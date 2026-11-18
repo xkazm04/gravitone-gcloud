@@ -5538,8 +5538,12 @@
           "revision": 8,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 5
+          "state": "not-applicable",
+          "priorNotApplicable": 5,
+          "evidence": "packages/producers/src/mv/plan.ts:25 The only video this context makes is a track-driven music video (fetch, analyse, treat, still, video), and the other producers are score, voice, words, script, article, dojo and forge. A search for bar race, statreel, evidence card, lead change and leader found nothing under packages/producers/src, so no narration-free data-video frame is designed here.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:9e140bec9e8eb951",
+          "evaluatedRevision": 8
         },
         {
           "subject": "generated-speech-acceptance",

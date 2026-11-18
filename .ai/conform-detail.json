@@ -26880,6 +26880,16 @@
       "evaluatedTs": "2026-11-18T22:13:43.066Z",
       "worker": "2b714385-21c0-4da2-b087-ae3234bcd367",
       "techniques": []
+    },
+    "06a49bc3-5cc1-4701-9869-efbacdcf5f6c/data-video-art-direction": {
+      "context": "audio-text-producers",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:17:13.653Z",
+      "worker": "34672900-ddb6-4345-9fce-13d143c8b26a",
+      "techniques": []
     }
   }
 }
