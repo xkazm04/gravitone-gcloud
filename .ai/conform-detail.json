@@ -26890,6 +26890,27 @@
       "evaluatedTs": "2026-11-18T22:17:13.653Z",
       "worker": "34672900-ddb6-4345-9fce-13d143c8b26a",
       "techniques": []
+    },
+    "969da751-61f5-40a0-a5fc-dfca59f20636/trust-base": {
+      "context": "kernel-python-protocol",
+      "subject": "trust-base",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:24:35.215Z",
+      "worker": "ad697cbd-2e35-4d01-b510-66ea468b4209",
+      "techniques": [
+        {
+          "technique": "trusted-leaf-gets-an-outside-test",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/py/verify_events.py:13 The Node test checks a second implementation for drift. It is not a witness for a body a checker was told to trust, because no checker reads this code."
+        },
+        {
+          "technique": "assumptions-are-build-errors",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/py/lease_pid.py:15 The platform fork is a runtime branch with no proof resting on it. No proof or type-level argument states an environment fact that a build would need to repeat."
+        }
+      ]
     }
   }
 }

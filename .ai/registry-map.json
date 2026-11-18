@@ -11231,7 +11231,11 @@
           "revision": 6,
           "changedAt": "2026-10-27",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/kernel/py/lease_pid.py:13 The Python kernel has no static checker for anything to override: a recursive search of packages/kernel/py found no mypy, pyright, typing, TYPE_CHECKING or `type: ignore`, the functions carry no annotations, and git ls-files lists no pyproject/mypy/pyright config. Types are checked at run time, as on this line, so there is no checker perimeter and no trust base in this subject's sense.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:0fd52192b37a88e4",
+          "evaluatedRevision": 6
         }
       ],
       "governance": "governed"
