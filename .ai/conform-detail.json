@@ -26855,6 +26855,26 @@
         "at": "2026-11-18T22:05:44.704392+00:00",
         "reason": "reviewer (sonnet): The anchor registry.ts:68 is an incidental line in the adapter table and does not show the precondition is absent. Elsewhere in the context, sources/article.ts accepts an `EngineDeps` with an injectable stub agent and a `launch` hook that starts `continueArticle` after an approve or rework. So the c"
       }
+    },
+    "4801e7ab-d365-4c2d-8351-adcf188ba3c1/live-system-demo-film": {
+      "context": "music-clip-engine",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:08:08.014Z",
+      "worker": "5db20953-46f8-4793-bf67-799011069876",
+      "techniques": []
+    },
+    "928a52be-b8cd-42e6-bc4a-3d3149bd4609/live-system-demo-film": {
+      "context": "audio-local-score-and-listen",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:08:08.014Z",
+      "worker": "5db20953-46f8-4793-bf67-799011069876",
+      "techniques": []
     }
   }
 }

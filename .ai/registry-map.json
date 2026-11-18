@@ -4900,9 +4900,13 @@
           "revision": 3,
           "changedAt": "2026-10-29",
           "confidence": "probable",
-          "state": "unknown",
+          "state": "not-applicable",
           "arrived": true,
-          "priorNotApplicable": 8
+          "priorNotApplicable": 8,
+          "evidence": "lib/sound/localScore.ts:1 This context compiles and renders local scores, previews audio, runs listen prompts and proposes voice FX. No demo film is captured, narrated or asserted. A search of lib/audio, lib/sound and lib/producers for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing. The Playwright hits in lib/sound/mv and lib/producers/reel render composed pages, and both sit outside this context's files.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:e3bb8c209c3765f1",
+          "evaluatedRevision": 3
         },
         {
           "subject": "agent-memory",
@@ -14526,9 +14530,13 @@
           "revision": 3,
           "changedAt": "2026-10-29",
           "confidence": "probable",
-          "state": "unknown",
+          "state": "not-applicable",
           "arrived": true,
-          "priorNotApplicable": 8
+          "priorNotApplicable": 8,
+          "evidence": "lib/music-clip/gpuShot.ts:1 The only browser this context drives is headless Chromium (Playwright). It photographs scene and board pages that a session authored, as a pure render(t) on a music track's clock (gpuShot.ts:13-21, boards.ts:19-24). That is generated picture for a music video, not a captured take of a live system whose claims could be asserted. A search of lib/music-clip for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:e3bb8c209c3765f1",
+          "evaluatedRevision": 3
         },
         {
           "subject": "voice-io",
