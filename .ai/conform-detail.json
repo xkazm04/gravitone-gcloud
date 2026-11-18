@@ -26845,16 +26845,11 @@
       "context": "board-decision-adapters",
       "subject": "agent-runtime-assembly",
       "bundle": "software-engineering",
-      "state": "unknown",
+      "state": "not-applicable",
       "evaluatedAt": "2026-11-18",
-      "evaluatedTs": "2026-11-18T22:05:11.252Z",
-      "techniques": [],
-      "withdrawn": {
-        "worker": "d25523bd-dcde-4494-ae96-9bbc4b15a70f",
-        "state": "not-applicable",
-        "at": "2026-11-18T22:05:44.704392+00:00",
-        "reason": "reviewer (sonnet): The anchor registry.ts:68 is an incidental line in the adapter table and does not show the precondition is absent. Elsewhere in the context, sources/article.ts accepts an `EngineDeps` with an injectable stub agent and a `launch` hook that starts `continueArticle` after an approve or rework. So the c"
-      }
+      "evaluatedTs": "2026-11-18T22:13:43.066Z",
+      "worker": "2b714385-21c0-4da2-b087-ae3234bcd367",
+      "techniques": []
     },
     "4801e7ab-d365-4c2d-8351-adcf188ba3c1/live-system-demo-film": {
       "context": "music-clip-engine",
@@ -26874,6 +26869,16 @@
       "evaluatedAt": "2026-11-18",
       "evaluatedTs": "2026-11-18T22:08:08.014Z",
       "worker": "5db20953-46f8-4793-bf67-799011069876",
+      "techniques": []
+    },
+    "df7b69e1-8e03-4636-a7bc-91e117f32faa/agent-runtime-assembly": {
+      "context": "produce-compose-receipt",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:13:43.066Z",
+      "worker": "2b714385-21c0-4da2-b087-ae3234bcd367",
       "techniques": []
     }
   }

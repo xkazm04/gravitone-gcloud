@@ -5763,7 +5763,11 @@
           "changedAt": "2026-11-06",
           "confidence": "probable",
           "priorNotApplicable": 7,
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "lib/decision/v1/applier.ts:52 The context maps a packet source to a store adapter and drains the kernel's apply outbox under leases. It assembles no agent run, hook chain or extension: a case-insensitive search of lib/decision/v1 for plugin, middleware, checkpoint, subagent and runAgent found nothing. Its only 'hook' hits are an idea's narrative hook and a comment.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         },
         {
           "subject": "eval-harness",
@@ -16771,8 +16775,12 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "state": "not-applicable",
+          "priorNotApplicable": 7,
+          "evidence": "packages/ui/src/components/produce/produce.ts:12 These are pure pricing-render components over @gt/domain/produce types, with no agent loop, hooks or contributed code. A case-insensitive search of packages/ui/src/components/produce for plugin, middleware, checkpoint, subagent, runAgent and agent found nothing.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         },
         {
           "subject": "plan-entitlements",
