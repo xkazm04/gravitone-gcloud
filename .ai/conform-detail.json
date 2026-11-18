@@ -26819,6 +26819,42 @@
       "evaluatedTs": "2026-11-17T23:10:25.802Z",
       "worker": "2a9e42d5-f64a-4760-80e5-9a95c3c6d29e",
       "techniques": []
+    },
+    "492013a4-a2b2-4f74-b6e3-9dde233632a9/agent-runtime-assembly": {
+      "context": "article-trials-and-medium",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:05:11.252Z",
+      "worker": "d25523bd-dcde-4494-ae96-9bbc4b15a70f",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:199 On recovery the dead lease is broken silently. The interrupted exec is never closed with an indeterminate record. The timeout path is honest by contrast: it records exitCode null and timedOut."
+        },
+        {
+          "technique": "nested-run-is-not-its-parent",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:620 The harness env (the seat CLIs claude, codex and agy run under it, per the comment above) strips credentials and git-locating variables by family, but not the identifiers of the launching agent's session. A seat started inside a trial exec that the article-run subagent launched inherits the parent's CLAUDE_CODE_*/CLAUDECODE variables."
+        }
+      ]
+    },
+    "9508a262-9b09-4e7e-ab74-ff10c182a001/agent-runtime-assembly": {
+      "context": "board-decision-adapters",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:05:11.252Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "d25523bd-dcde-4494-ae96-9bbc4b15a70f",
+        "state": "not-applicable",
+        "at": "2026-11-18T22:05:44.704392+00:00",
+        "reason": "reviewer (sonnet): The anchor registry.ts:68 is an incidental line in the adapter table and does not show the precondition is absent. Elsewhere in the context, sources/article.ts accepts an `EngineDeps` with an injectable stub agent and a `launch` hook that starts `continueArticle` after an approve or rework. So the c"
+      }
     }
   }
 }

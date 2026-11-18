@@ -2974,8 +2974,12 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "state": "deviation",
+          "priorNotApplicable": 7,
+          "evidence": "lib/articles/trial/store.ts:199 When a trial exec's CLI was killed, the next exec deletes the dead lease and writes nothing about the run it interrupted, so that measured exec has no record, its wall time is not charged to the sealed budget (lines 716-717 count recorded execs only), and its partial output is appended into the next exec's log, which reuses the same `${before.length + 1}.log` name.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         }
       ],
       "governance": "governed"
@@ -5754,8 +5758,8 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "priorNotApplicable": 7,
+          "state": "unknown"
         },
         {
           "subject": "eval-harness",
