@@ -9812,8 +9812,12 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "state": "deviation",
+          "priorNotApplicable": 7,
+          "evidence": "lib/foundry/strips/steps.ts:170 Every agent turn that did not complete (timed-out, unavailable, seat-limit, errored) settles its card as author-failed, with the real outcome kept only in the error string (line 171), and the plan never re-runs an author-failed card, so a run that never happened reads as a failure of the work.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         },
         {
           "subject": "agent-instruction-files",
@@ -13215,8 +13219,12 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "state": "deviation",
+          "priorNotApplicable": 7,
+          "evidence": "lib/ledger/v1/sources/strips.ts:42 A v1 strip run (and, by the same pattern, a training cycle at training.ts:169) whose driver died is drawn as running indefinitely, while turns.ts:186 and articles.ts:192 draw an ownerless record as interrupted; the operator sees live agent work that may be dead.",
+          "evaluatedAt": "2026-11-18",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         },
         {
           "subject": "settings",

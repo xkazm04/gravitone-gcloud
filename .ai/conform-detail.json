@@ -26911,6 +26911,54 @@
           "evidence": "packages/kernel/py/lease_pid.py:15 The platform fork is a runtime branch with no proof resting on it. No proof or type-level argument states an environment fact that a build would need to repeat."
         }
       ]
+    },
+    "946b3fa8-75ef-47c1-94b1-40703a9401b1/agent-runtime-assembly": {
+      "context": "foundry-strips-and-training",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:33:01.968Z",
+      "worker": "08680900-13b5-45da-9a86-9c7c71acac71",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/foundry/strips/steps.ts:170 Killed (timed-out) and never-started (unavailable, seat-limit) turns get the failure status; CardStatus has no indeterminate member, and the outcome is encoded in c.error text."
+        },
+        {
+          "technique": "substituted-result-attribution",
+          "verdict": "conformant",
+          "evidence": "lib/foundry/strips/author.ts:141 The dry stand-in says in the result itself (and in style.json notes) that no seat was called."
+        },
+        {
+          "technique": "guard-input-custody",
+          "verdict": "conformant",
+          "evidence": "lib/foundry/strips/author.ts:111 The agent's tool allowlist lives in the orchestrator's argv, not in a file in the agent's workspace. The workspace is wiped each turn (line 71), and the fix-turn baseline hash is held outside it (line 102)."
+        }
+      ]
+    },
+    "b94edc9f-f1d4-4be0-99cb-4483648000eb/agent-runtime-assembly": {
+      "context": "ledger-v1-sources",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:33:01.968Z",
+      "worker": "08680900-13b5-45da-9a86-9c7c71acac71",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/ledger/v1/sources/strips.ts:42 Turns and articles are drawn interrupted when the holder is gone (turns.ts:186, articles.ts:192); strips v1 and training cycles have no liveness evidence and are drawn running instead of indeterminate."
+        },
+        {
+          "technique": "substituted-result-attribution",
+          "verdict": "conformant",
+          "evidence": "lib/ledger/v1/sources/strips.ts:173 A dry run's stand-in pages are kept off the Weir (the gate pile), so substituted output is never offered as real work for a verdict."
+        }
+      ],
+      "registryProposal": "indeterminate-closure-on-interruption is written for a recovery that writes a closure; it has no rule for a read-only projection over records that carry no liveness evidence (no lease, no heartbeat). It should say whether such a projection draws 'unknown' rather than the record's last 'running'."
     }
   }
 }
