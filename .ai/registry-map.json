@@ -8365,8 +8365,12 @@
           "revision": 14,
           "changedAt": "2026-10-14",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 5
+          "state": "deviation",
+          "priorNotApplicable": 5,
+          "evidence": "packages/ui/src/components/floor/calendar.ts:164 Slots are ordered by publish time alone with no identity tiebreaker (railOf at :86, :91 and :97 do the same), and MonthCalendar cuts each day to MAX_PER_DAY=3, so when several channels publish at the same hour, which slots are drawn and which fold into '+N' (and which one the calendar's Enter opens) depends on the input order rather than on a total order.",
+          "evaluatedAt": "2026-11-19",
+          "evaluatedAgainst": "sha256-b2:c587a204413d5373",
+          "evaluatedRevision": 14
         },
         {
           "subject": "people-analytics-ethics",

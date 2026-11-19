@@ -27014,6 +27014,32 @@
       "evaluatedTs": "2026-11-19T22:18:59.676Z",
       "worker": "fbf24471-5d05-465d-8b54-c26f7aec770a",
       "techniques": []
+    },
+    "a0dd902a-5adc-4c0a-8b28-28239c18303e/table": {
+      "context": "floor-calendar-slots",
+      "subject": "table",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:25:50.478Z",
+      "worker": "04f9af9e-c98d-460c-b763-a073c3123c02",
+      "techniques": [
+        {
+          "technique": "sorting",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/floor/calendar.ts:164 No identity tiebreaker, although every slot has an id."
+        },
+        {
+          "technique": "grid-keyboard-model",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:160 Roving single tab stop, every day cell takes focus, and selection (violet .sel) is drawn apart from focus (cyan focus-visible). A structural gap outside the keyboard model: the weeks rowgroup (:147) holds gridcells with no role=row parents, so the columnheaders are not associated with the cells."
+        },
+        {
+          "technique": "filtering",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:77 The channel toggles are enumerated and commit on change (aria-pressed, :111). The days, state tallies and agenda all derive from the one applied set."
+        }
+      ]
     }
   }
 }
