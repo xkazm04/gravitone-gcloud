@@ -12265,8 +12265,12 @@
           "revision": 14,
           "changedAt": "2026-10-14",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 5
+          "state": "not-applicable",
+          "priorNotApplicable": 5,
+          "evidence": "app/_landing/cosmos/engine/scene.ts:1 This is a canvas engine for depth planes and scenes with no tabular records. A grep of app/_landing for aria-sort, columnheader, <table, paginat and csv found 0 hits.",
+          "evaluatedAt": "2026-11-19",
+          "evaluatedAgainst": "sha256-b2:c587a204413d5373",
+          "evaluatedRevision": 14
         },
         {
           "subject": "video-assembly",

@@ -26979,6 +26979,16 @@
       "evaluatedTs": "2026-11-19T22:05:51.495Z",
       "worker": "5a071661-f9f2-49b1-bc1b-4fd885277ae9",
       "techniques": []
+    },
+    "d627b5c0-0c27-4fd3-a621-4898fc4475cf/table": {
+      "context": "landing-cosmos-scenes",
+      "subject": "table",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:10:49.566Z",
+      "worker": "d46e8f6f-d16c-4817-9ae2-56c8db1bf348",
+      "techniques": []
     }
   }
 }
