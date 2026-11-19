@@ -18127,8 +18127,12 @@
           "revision": 3,
           "changedAt": "2026-10-29",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 4
+          "state": "not-applicable",
+          "priorNotApplicable": 4,
+          "evidence": "packages/ui/src/components/review/PacketReview.tsx:3 These are Board packet review and run-history UI components. They neither produce nor record a demo film, and a grep of packages/ui/src/components/review and packages/ui/src/components/runs for screencast, recordVideo, getDisplayMedia and \"demo film\" found nothing.",
+          "evaluatedAt": "2026-11-19",
+          "evaluatedAgainst": "sha256-b2:e3bb8c209c3765f1",
+          "evaluatedRevision": 3
         }
       ],
       "governance": "governed"
