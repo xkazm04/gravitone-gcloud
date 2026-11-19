@@ -26989,6 +26989,21 @@
       "evaluatedTs": "2026-11-19T22:10:49.566Z",
       "worker": "d46e8f6f-d16c-4817-9ae2-56c8db1bf348",
       "techniques": []
+    },
+    "9256d898-a1aa-470e-86db-7f3a9dee0865/data-video-art-direction": {
+      "context": "domain-parts-projects-slots",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:14:47.675Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "cc1b6140-ab84-4939-b027-90deca47f5de",
+        "state": "not-applicable",
+        "at": "2026-11-19T22:15:24.926910+00:00",
+        "reason": "reviewer (sonnet): partView.frames.ts, which is in this context, defines LayerView (bar, arrow, figure, caption), LookMiss, and the style the plates are drawn in, so the claim that these types carry no frame look is false."
+      }
     }
   }
 }
