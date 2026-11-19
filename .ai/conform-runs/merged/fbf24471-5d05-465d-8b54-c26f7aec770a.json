@@ -1,0 +1,138 @@
+{
+ "schema": "conform-run/1",
+ "worker": "fbf24471-5d05-465d-8b54-c26f7aec770a",
+ "subject": "live-system-demo-film",
+ "evaluatedAt": "2026-11-19T22:18:59.676484+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-editor-media-cut-score",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/[id]/[part]/_edit/Cut.tsx:3 These are operator editors for generated picture, score and voice parts (the cut is a workbench over the score's clock), not a scripted capture of a live software system; a case-insensitive search of the _edit directory for screencast, recorder, demo film and walkthrough found nothing (the only 'captur' hits are setPointerCapture and onFocusCapture).",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recorder",
+    "walkthrough"
+   ]
+  },
+  {
+   "context": "audio-cover-sleeve-and-routes",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/desk/sleeve/SleeveDesk.tsx:3 The sleeve desk and its routes compare, pick and serve music cover takes, with no demo film of a running system to capture, narrate or assert; a search of the sleeve directory and the audio/api file-door directories for screencast, recorder, demo film and walkthrough found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recorder",
+    "walkthrough"
+   ]
+  },
+  {
+   "context": "audio-cover-desk",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/Cover.tsx:3 The cover desk turns an uploaded song into generated cover takes and an A/B pick, so it never records or narrates a live system; a search of _cover for screencast, recorder, demo film and walkthrough found nothing (the 'demo' hits are only a fixture song's note, 'demo bounce').",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recorder",
+    "walkthrough"
+   ]
+  },
+  {
+   "context": "runs-console",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/runs/_runs/Runs.tsx:3 Runs is a job console that lists, inspects and acts on kernel jobs, and it neither drives nor captures a demo of the system; a search of the runs directory for screencast, recorder, demo film and walkthrough found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recorder",
+    "walkthrough"
+   ]
+  },
+  {
+   "context": "score-and-ads",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "lib/ads/validate.ts:396 The only 'demo' here is an ad-concept angle that has to state its picture claim, which is about generated spec ads, not a captured, narrated film of a running software system; a search of lib/score, lib/ads, lib/studio, lib/motion, lib/vocab and lib/frames for screencast, recorder, demo film and walkthrough found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recorder",
+    "walkthrough"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-19T22:18:59.676484+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "part-editor-media-cut-score",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:18:59.676484+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-sleeve-and-routes",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:18:59.676484+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-desk",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:18:59.676484+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "runs-console",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:18:59.676484+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "score-and-ads",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

@@ -27004,6 +27004,16 @@
         "at": "2026-11-19T22:15:24.926910+00:00",
         "reason": "reviewer (sonnet): partView.frames.ts, which is in this context, defines LayerView (bar, arrow, figure, caption), LookMiss, and the style the plates are drawn in, so the claim that these types carry no frame look is false."
       }
+    },
+    "51e3f5c9-f984-40e7-9588-f8eab2b916f9/live-system-demo-film": {
+      "context": "score-and-ads",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:18:59.676Z",
+      "worker": "fbf24471-5d05-465d-8b54-c26f7aec770a",
+      "techniques": []
     }
   }
 }

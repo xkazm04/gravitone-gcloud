@@ -18829,8 +18829,12 @@
           "revision": 3,
           "changedAt": "2026-10-29",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 8
+          "state": "not-applicable",
+          "priorNotApplicable": 8,
+          "evidence": "lib/ads/validate.ts:396 The only 'demo' here is an ad-concept angle that has to state its picture claim, which is about generated spec ads, not a captured, narrated film of a running software system; a search of lib/score, lib/ads, lib/studio, lib/motion, lib/vocab and lib/frames for screencast, recorder, demo film and walkthrough found nothing.",
+          "evaluatedAt": "2026-11-19",
+          "evaluatedAgainst": "sha256-b2:e3bb8c209c3765f1",
+          "evaluatedRevision": 3
         },
         {
           "subject": "cinematic-language",
