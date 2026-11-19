@@ -12113,8 +12113,12 @@
           "revision": 8,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 5
+          "state": "not-applicable",
+          "priorNotApplicable": 5,
+          "evidence": "app/_landing/cosmos/engine/palette.ts:1 The palette, ink and raster code paints the landing page's paper cosmos, not a data video, and a search of the engine directory for statreel, bar race, lead change, evidence card and leaderboard found nothing.",
+          "evaluatedAt": "2026-11-19",
+          "evaluatedAgainst": "sha256-b2:9e140bec9e8eb951",
+          "evaluatedRevision": 8
         },
         {
           "subject": "engine-binding-surface",

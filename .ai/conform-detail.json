@@ -26959,6 +26959,16 @@
         }
       ],
       "registryProposal": "indeterminate-closure-on-interruption is written for a recovery that writes a closure; it has no rule for a read-only projection over records that carry no liveness evidence (no lease, no heartbeat). It should say whether such a projection draws 'unknown' rather than the record's last 'running'."
+    },
+    "2ffc5528-1ffc-4179-bd6a-1a5f35e36da9/data-video-art-direction": {
+      "context": "landing-cosmos-paper-raster",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:02:53.733Z",
+      "worker": "af244aa4-75ed-489e-9a67-48e03d209fdd",
+      "techniques": []
     }
   }
 }
