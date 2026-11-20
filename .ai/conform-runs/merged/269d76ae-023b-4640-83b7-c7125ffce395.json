@@ -1,0 +1,117 @@
+{
+ "schema": "conform-run/1",
+ "worker": "269d76ae-023b-4640-83b7-c7125ffce395",
+ "subject": "live-system-demo-film",
+ "evaluatedAt": "2026-11-20T22:07:27.228573+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-editor-media-cut-score",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/[id]/[part]/_edit/Cut.tsx:3 These part editors review and steer generated frames, motion, score, voice and the cut of a produced film, not a captured, narrated demo of a running software system; a case-insensitive search of app/(studio)/projects/[id]/[part]/_edit for screencast, recordVideo, getDisplayMedia, gdigrab, playwright and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "audio-cover-sleeve-and-routes",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/desk/sleeve/SleeveDesk.tsx:3 The Sleeve desk and its file routes lay out, compare and pick generated cover takes and serve audio files; nothing drives or records a live system as a demo, and a search of app/(studio)/audio and app/api/sound/ab for screencast, recordVideo, getDisplayMedia, gdigrab, playwright and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "audio-cover-desk",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/Cover.tsx:3 The cover desk links a source song, briefs it, renders cover takes and judges them; it produces no demo film of a software system, and a search of app/(studio)/audio for screencast, recordVideo, getDisplayMedia, gdigrab, playwright and 'demo film' found nothing (the only 'demo' hits are fixture song notes such as 'demo bounce').",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "runs-console",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/runs/_runs/Runs.tsx:3 The Runs screen lists, inspects and acts on kernel jobs (pause, retry, re-route, music-video acts); it neither captures nor narrates a demo of a running system, and a search of app/(studio)/projects/runs for screencast, recordVideo, getDisplayMedia, gdigrab, playwright and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:07:27.228573+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "part-editor-media-cut-score",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:07:27.228573+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-sleeve-and-routes",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:07:27.228573+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-desk",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:07:27.228573+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "runs-console",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
