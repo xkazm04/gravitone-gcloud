@@ -1,0 +1,60 @@
+{
+ "schema": "conform-run/1",
+ "worker": "b063db2c-e660-43d2-a07a-5965e57df766",
+ "subject": "narrative-scroll-surface",
+ "evaluatedAt": "2026-11-20T22:30:13.150842+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-port-fixtures",
+   "subject": "narrative-scroll-surface",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/[id]/_part/fixtureExplainer.ts:16 These files are server-only fixture records (article sections, strip cards, voice takes, research beats) behind the part port, and they render no page. A search of the _part directory for IntersectionObserver, scrollY, useScroll, animation-timeline and scrollIntoView found nothing, so the subject's precondition does not hold: there is no explanatory page here for a borrowed-attention reader.",
+   "techniques": [
+    {
+     "technique": "sequence-as-spine",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/projects/[id]/_part/fixtureResearch.ts:45 In this code 'spine' means a film's composed beat picks (research data). It is not a visual spine on a scrolling page."
+    },
+    {
+     "technique": "illustration-carries-the-claim",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/projects/[id]/_part/fixtureExplainer.ts:32 Strip cards are fixture records for a produced explainer video's art, not illustrations placed on a narrative web page."
+    },
+    {
+     "technique": "scroll-bound-progression",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/projects/[id]/_part/fixtureExplainer.ts:1 Server-only data module with no animation or scroll binding. The grep for scroll APIs came back empty."
+    }
+   ],
+   "absenceTerms": [
+    "IntersectionObserver",
+    "scrollY",
+    "useScroll",
+    "animation-timeline",
+    "scrollIntoView"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:30:13.150842+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "narrative-scroll-surface"
+   ],
+   "techniques": [
+    "illustration-carries-the-claim",
+    "scroll-bound-progression",
+    "sequence-as-spine"
+   ],
+   "deviations": 0,
+   "context": "part-port-fixtures",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
