@@ -1,0 +1,66 @@
+{
+ "schema": "conform-run/1",
+ "worker": "f4a63f7e-34ba-4b70-8cae-5ef0fd5eb658",
+ "subject": "generative-provider-routing",
+ "evaluatedAt": "2026-11-20T22:27:15.995343+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "suno-driver-queue",
+   "subject": "generative-provider-routing",
+   "bundle": "media-generation",
+   "state": "deviation",
+   "evidence": "lib/sound/suno/drivers.ts:53 When the Suno grant status read throws, auto mode drops the API driver and sends the create through the browser driver without keeping any reason. Nothing on the job or clip records which driver served or why the API path dropped out, so an unpriced browser take cannot be explained from its own record.",
+   "techniques": [
+    {
+     "technique": "capability-to-vendor-plan",
+     "verdict": "conformant",
+     "evidence": "lib/sound/suno/drivers.ts:86 One vendor, one seam. Every caller (queue, library, CLI) gets its driver from sunoDriver(), and selectedSunoDriver (line 90) shows the same choice to the doctor read-only."
+    },
+    {
+     "technique": "non-silent-elimination",
+     "verdict": "deviation",
+     "evidence": "lib/sound/suno/drivers.ts:53 A status error is swallowed as an empty reason and the API path drops out silently. The fallback to generic 'failed' at queue.ts:249 is the same catch-all the technique forbids, even at single-vendor scale."
+    },
+    {
+     "technique": "vendor-fact-ledger",
+     "verdict": "deviation",
+     "evidence": "lib/sound/suno/store.ts:108 Request caps that route requests are stated as fact with no source class and no check date. docs/concepts/suno/README.md uses the VERIFIED/date discipline but does not carry these caps."
+    },
+    {
+     "technique": "unspent-budget-is-a-defect",
+     "verdict": "not-applicable",
+     "evidence": "lib/sound/suno/cli.ts:65 The operator decides spend by reviewing the queue and pressing Start or passing --yes; no producer here picks its own spend. Every job also renders on every model (queue.ts:52, models: [...SUNO_MODELS]), so the top-of-plan entry cannot go uncalled."
+    },
+    {
+     "technique": "extraction-model-bake-off",
+     "verdict": "not-applicable",
+     "evidence": "lib/sound/suno/propose.ts:193 The one structured-output turn writes Suno prompts. It does not label or extract fields at corpus scale."
+    }
+   ],
+   "registryProposal": "The subject is written around image and video vendors and multi-vendor chains. It has no wording for one vendor reached through two transports with different billing visibility (Suno's API driver reports credits; the browser driver is unpriced). It could say whether a transport switch counts as an elimination that must reach provenance."
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:27:15.995343+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "generative-provider-routing"
+   ],
+   "techniques": [
+    "capability-to-vendor-plan",
+    "extraction-model-bake-off",
+    "non-silent-elimination",
+    "unspent-budget-is-a-defect",
+    "vendor-fact-ledger"
+   ],
+   "deviations": 1,
+   "context": "suno-driver-queue",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

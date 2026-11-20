@@ -22524,7 +22524,11 @@
           "revision": 13,
           "changedAt": "2026-11-08",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "deviation",
+          "evidence": "lib/sound/suno/drivers.ts:53 When the Suno grant status read throws, auto mode drops the API driver and sends the create through the browser driver without keeping any reason. Nothing on the job or clip records which driver served or why the API path dropped out, so an unpriced browser take cannot be explained from its own record.",
+          "evaluatedAt": "2026-11-20",
+          "evaluatedAgainst": "sha256-b2:9ca2c31dc87ce079",
+          "evaluatedRevision": 12
         },
         {
           "subject": "admission-queue",

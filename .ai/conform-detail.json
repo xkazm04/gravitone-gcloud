@@ -27108,6 +27108,43 @@
         }
       ],
       "registryProposal": "source-as-data-without-the-app presents the scrape-vs-evaluate trade for registries in application source. It should also name the case met here: a population walk keyed on one declaration form (`export function`) is partial in a quieter way. The parse never fails; the population is simply defined too narrowly. Wrapped exports (memo/forwardRef) and default exports drop out with no record. A check could count the alternative forms and print them as skipped."
+    },
+    "8e1afe6e-41c9-41fe-b8c8-f01186dfa849/generative-provider-routing": {
+      "context": "suno-driver-queue",
+      "subject": "generative-provider-routing",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-20",
+      "evaluatedTs": "2026-11-20T22:27:15.995Z",
+      "worker": "f4a63f7e-34ba-4b70-8cae-5ef0fd5eb658",
+      "techniques": [
+        {
+          "technique": "capability-to-vendor-plan",
+          "verdict": "conformant",
+          "evidence": "lib/sound/suno/drivers.ts:86 One vendor, one seam. Every caller (queue, library, CLI) gets its driver from sunoDriver(), and selectedSunoDriver (line 90) shows the same choice to the doctor read-only."
+        },
+        {
+          "technique": "non-silent-elimination",
+          "verdict": "deviation",
+          "evidence": "lib/sound/suno/drivers.ts:53 A status error is swallowed as an empty reason and the API path drops out silently. The fallback to generic 'failed' at queue.ts:249 is the same catch-all the technique forbids, even at single-vendor scale."
+        },
+        {
+          "technique": "vendor-fact-ledger",
+          "verdict": "deviation",
+          "evidence": "lib/sound/suno/store.ts:108 Request caps that route requests are stated as fact with no source class and no check date. docs/concepts/suno/README.md uses the VERIFIED/date discipline but does not carry these caps."
+        },
+        {
+          "technique": "unspent-budget-is-a-defect",
+          "verdict": "not-applicable",
+          "evidence": "lib/sound/suno/cli.ts:65 The operator decides spend by reviewing the queue and pressing Start or passing --yes; no producer here picks its own spend. Every job also renders on every model (queue.ts:52, models: [...SUNO_MODELS]), so the top-of-plan entry cannot go uncalled."
+        },
+        {
+          "technique": "extraction-model-bake-off",
+          "verdict": "not-applicable",
+          "evidence": "lib/sound/suno/propose.ts:193 The one structured-output turn writes Suno prompts. It does not label or extract fields at corpus scale."
+        }
+      ],
+      "registryProposal": "The subject is written around image and video vendors and multi-vendor chains. It has no wording for one vendor reached through two transports with different billing visibility (Suno's API driver reports credits; the browser driver is unpriced). It could say whether a transport switch counts as an elimination that must reach provenance."
     }
   }
 }
