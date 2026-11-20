@@ -1,0 +1,136 @@
+{
+ "schema": "conform-run/1",
+ "worker": "4e16cd86-0e19-4bff-91d4-e4390acef268",
+ "subject": "table",
+ "evaluatedAt": "2026-11-20T22:14:07.659179+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "library-browser-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 The free-text search commits to a server render after a 220 ms pause in typing, which is the debounce the filtering technique names as a guess about when the user has finished. It also keeps the old query's rows on screen, marked aria-busy, while a new filter loads, which the technique forbids.",
+   "techniques": [
+    {
+     "technique": "filtering",
+     "verdict": "deviation",
+     "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 In the all-server regime free text should commit on an explicit act (Enter or submit), and Enter does work at :121. But a pause in typing also commits, so the query goes to the server on a debounce. Separately, Library.tsx:8 keeps the old rows under aria-busy during a filter change, and filtering rule 3 says that rule does not apply to a filter change."
+    },
+    {
+     "technique": "client-server-split",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/blocks.ts:83 Filter, sort and window all run on the server through the port. The client caches blocks by index and never re-sorts or re-filters (blocks.ts:6: the server's order is the only order)."
+    },
+    {
+     "technique": "performance",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:48 Rendering is windowed (on-screen rows plus 2 of overscan) on top of block-paged fetching. Options are memoized and keyed by c.id, with stable handlers passed through a ref (lines 58-65)."
+    },
+    {
+     "technique": "loading-and-empty-states",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:84 Blocks not yet held draw as same-size slots, so nothing moves when they land. Empty comes from the server-settled total, and a filtered empty offers 'clear filters' (:113). A block failure is a separate ErrorLine (Library.tsx:309). No placeholder appearance delay was seen."
+    },
+    {
+     "technique": "sorting",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/url.ts:74 There is always a named default sort, and the sort is part of the URL state (url.ts:87). The identity tiebreaker lives outside this context: packages/kernel/src/library/query.ts:31 ends every order with i.seq."
+    },
+    {
+     "technique": "grid-keyboard-model",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:98 One tab stop (tabIndex 0) with aria-activedescendant, and the arrow keys move between options. Rows are single selectable options, not cells. In list view the ColumnsHead is not associated with the cells, which the golden path's accessibility posture would question."
+    },
+    {
+     "technique": "one-door-for-range-writes",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/Results.tsx:87 A row can only be selected or opened. There is no cell editing, paste or fill. A grep for clipboard, onPaste and contentEditable in app/(studio)/library found nothing."
+    }
+   ],
+   "registryProposal": "The filtering technique's 'rows clear on filter change' rule conflicts with a deliberate choice here: the old rows stay on screen and the crumbs still name the old query (Library.tsx:8-9). The technique might say whether visibly naming the superseded predicate is enough."
+  },
+  {
+   "context": "floor-hub-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/floor/_floor/LaneCells.tsx:3 The Floor is a fixed board of four media lanes \u00d7 three stages, filled with run rows, piles and shelf cards, plus a month calendar, and there is no table for comparing records across columns. A search of app/(studio)/floor for <table, aria-sort, columnheader, csv and pagination found 0 hits.",
+   "techniques": [],
+   "absenceTerms": [
+    "<table",
+    "aria-sort",
+    "columnheader",
+    "csv"
+   ]
+  },
+  {
+   "context": "scout-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/scout/_scout/Band.tsx:3 Scout shows folded bands holding a stage graph, node panels and a split editor. The runs route only redirects to, or wraps, the shared Board component. A search of app/(studio)/scout for <table, aria-sort, columnheader, csv and pagination found 0 hits.",
+   "techniques": [],
+   "absenceTerms": [
+    "<table",
+    "aria-sort",
+    "columnheader",
+    "csv"
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "table",
+   "context": "ui-audio-ear-and-mix",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:14:07.659179+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [
+    "client-server-split",
+    "filtering",
+    "grid-keyboard-model",
+    "loading-and-empty-states",
+    "one-door-for-range-writes",
+    "performance",
+    "sorting"
+   ],
+   "deviations": 1,
+   "context": "library-browser-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:14:07.659179+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "floor-hub-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:14:07.659179+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "scout-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
