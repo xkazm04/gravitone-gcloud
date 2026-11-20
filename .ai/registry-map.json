@@ -11792,7 +11792,11 @@
           "revision": 14,
           "changedAt": "2026-09-25",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "deviation",
+          "evidence": "tests/live/kit.live.spec.ts:47 The gate that holds these specimen cards to the @gt/ui population builds that population by regex. The regex silently skips components exported as `export const X = memo(...)` (LibraryRow, LibraryTile) or as `export default function` (ModelStage), so a component of that shape never becomes a specimen requirement, and nothing reports how many were skipped.",
+          "evaluatedAt": "2026-11-20",
+          "evaluatedAgainst": "sha256-b2:fd96220db75846a1",
+          "evaluatedRevision": 14
         },
         {
           "subject": "live-system-demo-film",

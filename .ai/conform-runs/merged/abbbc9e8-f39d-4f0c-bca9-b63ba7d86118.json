@@ -1,0 +1,84 @@
+{
+ "schema": "conform-run/1",
+ "worker": "abbbc9e8-f39d-4f0c-bca9-b63ba7d86118",
+ "subject": "docs-sync",
+ "evaluatedAt": "2026-11-20T22:21:39.988360+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "kit-screen-specimens",
+   "subject": "docs-sync",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/live/kit.live.spec.ts:47 The gate that holds these specimen cards to the @gt/ui population builds that population by regex. The regex silently skips components exported as `export const X = memo(...)` (LibraryRow, LibraryTile) or as `export default function` (ModelStage), so a component of that shape never becomes a specimen requirement, and nothing reports how many were skipped.",
+   "techniques": [
+    {
+     "technique": "source-doc-mapping",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/kit/BoardKit.tsx:85 Each card declares the components it shows as data (`names` is written to data-specimen, per Spec.tsx:2-4). The population it is checked against is derived from the filesystem, not listed by hand, so the check covers the whole population as well as membership."
+    },
+    {
+     "technique": "same-change-enforcement",
+     "verdict": "conformant",
+     "evidence": "tests/live/kit.live.spec.ts:78 Reads the tree in the change, not a transcript. A new component with no card fails by name in the CI live lane on push and PR (repo-wide fact, see notes)."
+    },
+    {
+     "technique": "source-as-data-without-the-app",
+     "verdict": "deviation",
+     "evidence": "tests/live/kit.live.spec.ts:47 This is the pattern scrape the technique warns is silently partial. Measured today: 205 `export function` components were matched. LibraryRow and LibraryTile (export const ... = memo) and ModelStage (export default) were skipped without a message. The first two have cards anyway (LibraryKit.tsx:131, :150); ModelStage is named by no card."
+    },
+    {
+     "technique": "checked-vs-skipped-denominators",
+     "verdict": "deviation",
+     "evidence": "tests/live/kit.live.spec.ts:71 The floor is 25 against a real 205, the 'at least N' floor that cannot tell 30 from 205. No skipped count or reason is printed, so a walk that lost most of the population would still pass."
+    },
+    {
+     "technique": "coupled-surface-inventory",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/kit/LibraryKit.tsx:9 The specimen names a second coupled surface (the style contract), next to the /kit card and the INVENTORY.md row. The /kit card and the INVENTORY row are each checked independently with their own miss message (kit.live.spec.ts for the card; packages/ui/test/components/inventory.test.ts for the row)."
+    },
+    {
+     "technique": "named-duplication-points",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/kit/LibraryKit.tsx:86 The fact shown twice is one constant, and the comment names its authority (the screen's page.kindCounts). LedgerKit.tsx:57 likewise derives the range count from the same days the strip draws instead of restating it."
+    },
+    {
+     "technique": "dated-corrections",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/kit-sheet.test.ts:28 The specimen's false figure is kept visible next to the measured truth (127 events) and the instrument (case 7). This case has no date, while case 6 cites commit f03cf366. The record sits in the specimen's test, not in the kit file."
+    },
+    {
+     "technique": "rendered-surface-coupling",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/kit/BoardKit.tsx:6 Specimens are live renders of the components themselves, not stored rasters. The pictures they draw are fixture inputs, held to git-tracked files by kit-sheet case 6, so no derived figure can go stale."
+    }
+   ],
+   "registryProposal": "source-as-data-without-the-app presents the scrape-vs-evaluate trade for registries in application source. It should also name the case met here: a population walk keyed on one declaration form (`export function`) is partial in a quieter way. The parse never fails; the population is simply defined too narrowly. Wrapped exports (memo/forwardRef) and default exports drop out with no record. A check could count the alternative forms and print them as skipped."
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:21:39.988360+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "docs-sync"
+   ],
+   "techniques": [
+    "checked-vs-skipped-denominators",
+    "coupled-surface-inventory",
+    "dated-corrections",
+    "named-duplication-points",
+    "rendered-surface-coupling",
+    "same-change-enforcement",
+    "source-as-data-without-the-app",
+    "source-doc-mapping"
+   ],
+   "deviations": 1,
+   "context": "kit-screen-specimens",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
