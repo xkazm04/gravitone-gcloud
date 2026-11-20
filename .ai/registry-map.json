@@ -7644,8 +7644,12 @@
           "revision": 29,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 7
+          "state": "not-applicable",
+          "priorNotApplicable": 7,
+          "evidence": "packages/domain/src/packet.machine.ts:21 These are pure domain primitives: ids, AppError, the zod door, and the Board's packet and decision models with their state machine. They hold human decisions, not an agent loop, hook chain or extension surface. A search of packages/domain/src for registerTool, registerHook, middleware, subagent and modelContext found nothing.",
+          "evaluatedAt": "2026-11-20",
+          "evaluatedAgainst": "sha256-b2:c29c78bbbf9eb4fe",
+          "evaluatedRevision": 29
         },
         {
           "subject": "fleet-orchestration",

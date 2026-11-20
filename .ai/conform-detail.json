@@ -27040,6 +27040,22 @@
           "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:77 The channel toggles are enumerated and commit on change (aria-pressed, :111). The days, state tallies and agenda all derive from the one applied set."
         }
       ]
+    },
+    "ea68a117-e84a-4b1b-bff1-c49133e939a9/agent-runtime-assembly": {
+      "context": "domain-decision-board-core",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-20",
+      "evaluatedTs": "2026-11-20T22:04:41.509Z",
+      "worker": "90fd1326-65d0-4081-a2cd-6f01ad23c02a",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/packet.machine.ts:18 A crash mid-commit leaves a human-decision packet open for an idempotent retry. No outstanding agent or tool call is closed here, so the technique's precondition is absent."
+        }
+      ]
     }
   }
 }

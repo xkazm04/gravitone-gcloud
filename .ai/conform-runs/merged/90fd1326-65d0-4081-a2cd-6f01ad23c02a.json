@@ -1,0 +1,128 @@
+{
+ "schema": "conform-run/1",
+ "worker": "90fd1326-65d0-4081-a2cd-6f01ad23c02a",
+ "subject": "agent-runtime-assembly",
+ "evaluatedAt": "2026-11-20T22:04:41.509748+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "audio-studio-host",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/studio/_live/say.ts:8 The studio host only files the person's turns into the ledger and folds the agent's `audio.turn` answers back. The agent loop, its hook chain and any extension loading belong to an outside Claude Code session reached over MCP. A search of app/(studio)/audio for registerTool, registerHook, middleware, subagent and modelContext found nothing, so no runtime is assembled here.",
+   "techniques": [
+    {
+     "technique": "additive-input-at-the-call-boundary",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/audio/studio/_host/rooms.tsx:106 The host refuses a send only while its own Server Action is in flight, never while the agent is thinking, so it never cancels to make room. The model-call boundary where a follow-up would be injected lives in the outside agent's loop, not in this context."
+    },
+    {
+     "technique": "checkpoint-mode-custody",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/audio/studio/_live/say.ts:31 The conversation is an append-only ledger of idempotent per-turn events, not checkpoints written by a graph engine. Nothing forks it and nothing resumes it in a full or delta mode."
+    },
+    {
+     "technique": "session-scoped-capability",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/audio/studio/_live/presence.ts:36 The env-named token (presence.ts:22) only drives the 'listening' indicator. No capability is withheld or refused because of it, so it is not a roster gate."
+    }
+   ],
+   "absenceTerms": [
+    "registerTool",
+    "registerHook",
+    "middleware",
+    "subagent",
+    "modelContext"
+   ]
+  },
+  {
+   "context": "kit-design-system-specimens",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/kit/page.tsx:19 The /kit route renders static design-system specimens (tokens, controls, status and the like). A search of app/(studio)/kit for registerTool, registerHook, middleware, subagent, modelContext and plugin found nothing; 'Hook' there is a data-role measurement wrapper (Contract.tsx), not a runtime hook, so the subject's precondition does not hold.",
+   "techniques": [],
+   "absenceTerms": [
+    "registerTool",
+    "registerHook",
+    "middleware",
+    "subagent",
+    "modelContext"
+   ]
+  },
+  {
+   "context": "domain-decision-board-core",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "packages/domain/src/packet.machine.ts:21 These are pure domain primitives: ids, AppError, the zod door, and the Board's packet and decision models with their state machine. They hold human decisions, not an agent loop, hook chain or extension surface. A search of packages/domain/src for registerTool, registerHook, middleware, subagent and modelContext found nothing.",
+   "techniques": [
+    {
+     "technique": "indeterminate-closure-on-interruption",
+     "verdict": "not-applicable",
+     "evidence": "packages/domain/src/packet.machine.ts:18 A crash mid-commit leaves a human-decision packet open for an idempotent retry. No outstanding agent or tool call is closed here, so the technique's precondition is absent."
+    }
+   ],
+   "absenceTerms": [
+    "registerTool",
+    "registerHook",
+    "middleware",
+    "subagent",
+    "modelContext"
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "agent-runtime-assembly",
+   "context": "studio-routes-and-redirects",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-20T22:04:41.509748+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [
+    "additive-input-at-the-call-boundary",
+    "checkpoint-mode-custody",
+    "session-scoped-capability"
+   ],
+   "deviations": 0,
+   "context": "audio-studio-host",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:04:41.509748+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "kit-design-system-specimens",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-20T22:04:41.509748+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [
+    "indeterminate-closure-on-interruption"
+   ],
+   "deviations": 0,
+   "context": "domain-decision-board-core",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
