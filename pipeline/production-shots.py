@@ -9,14 +9,16 @@ One shot is one job file:
    "guides": [{"file": "pose.png", "at": 60}],                                     # optional further anchors
    "audio": "slice.wav",                                                           # optional: the track's slice for this shot, anchored at frame 0
    "control": "body-depth.mp4", "controlStrength": 1.0, "controlStart": 0.0, "controlEnd": 1.0,   # optional HARD control and its schedule
-   "prompt": "...", "frames": 73, "width": 1280, "height": 704, "seed": 1, "steps": 4}
+   "prompt": "...", "frames": 73, "width": 1280, "height": 704, "seed": 1, "steps": 4, "turbo": true}
 Frames snap to H3's 17k+5 grid (73, 90, 107, 124 ...). Nothing here reads another take's pixels.
 
 What the night measured (the log: foundry-out/production-fixture/quest-2026-11-21/LOG.md):
   - the soft video reference (a colour 3D blockout of the shot: room, camera, a mocap mannequin) gives smooth motion at the keyframe's own level;
   - the hard body-depth control at 1.0 gives smooth motion only when her body is large in frame, and always darker than the keyframe from
     frame 2 on (level it back to the take's own frame 0); below 1.0, or with no control and no video reference, H3 animates this look on twos;
-  - a room plate among the picture references owns the view: give it only to the shot that IS the plate's angle.
+  - a room plate among the picture references owns the view: give it only to the shot that IS the plate's angle;
+  - round 2 (same log): at a face of about 105 px the base model at 20 steps ("turbo": false) is no better than the 4-step turbo and
+    costs 5.5x; takes of 192 frames came back with held frames where takes of 158 or fewer did not; a dancing face under about 85 px deforms.
 
 Writes <out> (what H3 made, no grade) and one line to <out dir>/ledger.jsonl. Skips a shot whose file exists. Waits while ComfyUI's queue holds
 another job. Holds the box out of standby while it runs.
@@ -91,7 +93,7 @@ def graph(j):
         else:
             g["ga"] = {"class_type": "MiniMaxH3AddGuide", "inputs": {"positive": pos, "latent": ["cond", 1], "frame_idx": 0, "audio_vae": ["avae", 0], "audio": ["aud", 0]}}
             pos = ["ga", 0]
-    model = ["lora", 0]
+    model = ["lora", 0] if j.get("turbo", True) else ["unet", 0]      # "turbo": false = the base model without the 4-step LoRA (give it "steps": 20)
     if j.get("control"):
         g["mp"] = {"class_type": "ModelPatchLoader", "inputs": {"name": CNET}}
         g["cn"] = {"class_type": "MiniMaxH3FunControlNetApply", "inputs": {"model": model, "model_patch": ["mp", 0], "vae": ["vae", 0], "strength": j.get("controlStrength", 1.0),
