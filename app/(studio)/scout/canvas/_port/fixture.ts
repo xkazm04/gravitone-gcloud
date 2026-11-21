@@ -137,4 +137,8 @@ export const fixtureCanvas: ServerCanvas = {
     return ok(road);
   },
   ...fixtureProductions,
+  // WP-0 stubs (spark song-genre-and-mp3): WP-A1 fills them with fixture songs.
+  songs: async () => ok([]),
+  songGenre: async () => err("refused", "not built yet: the fixture songs land with WP-A1"),
+  songAttach: async () => err("refused", "not built yet: the fixture songs land with WP-A1"),
 };

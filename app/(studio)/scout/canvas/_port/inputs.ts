@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { GENRES } from "@gt/domain/release";
+
 import { ANCHOR_KINDS } from "../_canvas/tables.ts";
 import type { CanvasPort } from "./contract.ts";
 
@@ -37,6 +39,10 @@ export const audioIn = z.discriminatedUnion("verb", [
 ]);
 export const swapIn = z.object({ production: z.string().min(1).max(120), core: z.string().min(1).max(120) });
 export const productionVerdictIn = z.object({ production: z.string().min(1).max(120), node: nodeId, verdict: z.enum(["keep", "reject"]).nullable(), reasons: z.array(reason).max(11), note: z.string().max(2000).optional() });
+/** Spark song-genre-and-mp3. Screen-only writes: not in PORT_INPUTS, so the agent door cannot propose them. */
+export const songClipId = z.string().regex(/^sc-[0-9a-f]{10}$/, "a Suno clip id is sc- and 10 hex");
+export const songGenreIn = z.object({ clipId: songClipId, genre: z.string().trim().min(1).max(40), releaseGenre: z.enum(GENRES) });
+export const songAttachIn = z.object({ clipId: songClipId, path: z.string().trim().min(1).max(1024) });
 
 /** A write's input door, by port verb: what a proposal of that verb must parse through. */
 export const PORT_INPUTS = {

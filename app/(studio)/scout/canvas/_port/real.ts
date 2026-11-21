@@ -185,4 +185,10 @@ export const realCanvas: ServerCanvas = {
   swapPreview: async () => err("refused", PRODUCTION_REFUSAL),
   swapAccept: async () => err("refused", PRODUCTION_REFUSAL),
   productionVerdict: async () => err("refused", PRODUCTION_REFUSAL),
+  // WP-0 stubs (spark song-genre-and-mp3): WP-A1 fills them over lib/sound/suno/songActs.ts.
+  songs: async () => ok([]),
+  songGenre: async () => err("refused", SONG_REFUSAL),
+  songAttach: async () => err("refused", SONG_REFUSAL),
 };
+
+const SONG_REFUSAL = "not built yet: the song doors land with spark song-genre-and-mp3 WP-A1";

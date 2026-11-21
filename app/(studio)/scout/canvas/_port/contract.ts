@@ -8,6 +8,7 @@ import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGrap
 import type { Channel, Episode } from "@gt/domain/channel";
 
 import type { ReelRow } from "../../../reels/_port/types.ts";
+import type { SongAwaitingMaster } from "../../../../../lib/suno/types.ts";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { AnchorKind, Decision, Stance, Verdict } from "../_canvas/tables.ts";
@@ -96,7 +97,18 @@ export type CanvasView = {
   readonly refusals: Readonly<Partial<Record<keyof CanvasCaps, string>>>;
   /** The data reels this device holds (the /reels store's rows, read through its port at the page). */
   readonly reels?: readonly CanvasReel[];
+  /** Kept Suno songs waiting at Mastering (spark song-genre-and-mp3), read through the canvas port at the page. */
+  readonly songs?: readonly CanvasSong[];
 };
+
+/** A kept Suno song as the canvas files it: lib/suno/types.ts SongAwaitingMaster plus the house genre its lane holds
+ *  (null when the clip has no genre lane). `takeId` is non-null once an mp3 is attached. */
+export type CanvasSong = SongAwaitingMaster & { readonly genre: string | null; readonly lyrics?: string };
+
+/** Set a song's house genre (the canvas lane, free text, 1-40 chars) and its release genre (one of GENRES). */
+export type SongGenreInput = { readonly clipId: string; readonly genre: string; readonly releaseGenre: string };
+/** Copy a local audio file (mp3 | wav | flac) into the sound store as the song's take, measured, linked to the Suno song. */
+export type SongAttachInput = { readonly clipId: string; readonly path: string };
 
 /** A data reel on this device as the canvas files it: the /reels row (stage, poster, the film's frames). */
 export type CanvasReel = Pick<ReelRow, "slug" | "title" | "hook" | "stage" | "poster" | "strip" | "seconds" | "updatedAt" | "last">;
@@ -135,6 +147,10 @@ export type CanvasPort = {
   readonly swapAccept: (input: SwapInput) => Promise<ActionResult<{ readonly production: Production }>>;
   /** A verdict on one node of a production's review round (timeline or gallery), with reasons and a note. */
   readonly productionVerdict: (input: ProductionVerdictInput) => Promise<ActionResult<{ readonly production: Production }>>;
+  /** A song's genres (spark song-genre-and-mp3): answers the song as it now stands. */
+  readonly songGenre: (input: SongGenreInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
+  /** Attach a local audio file as the song's take: answers the song with its `takeId`, or the sidecar's sentence. */
+  readonly songAttach: (input: SongAttachInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
 };
 
 export type SwapInput = { readonly production: string; readonly core: string };

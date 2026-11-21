@@ -9,7 +9,7 @@ import type { Result } from "@gt/domain/errors";
 
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 
-import type { ProductionVerdictInput, SwapInput, AudioInput, AudioState, CanvasView, CommitDone, RoundGoal, ScoutNote, VerdictInput } from "./contract.ts";
+import type { ProductionVerdictInput, SwapInput, AudioInput, AudioState, CanvasSong, CanvasView, CommitDone, RoundGoal, ScoutNote, SongAttachInput, SongGenreInput, VerdictInput } from "./contract.ts";
 import type { AnchorKind, Stance } from "../_canvas/tables.ts";
 import { fixtureCanvas } from "./fixture.ts";
 import { realCanvas } from "./real.ts";
@@ -35,6 +35,10 @@ export type ServerCanvas = {
   readonly swapPreview: (input: SwapInput) => Promise<Result<SwapPreview>>;
   readonly swapAccept: (input: SwapInput) => Promise<Result<{ readonly production: Production }>>;
   readonly productionVerdict: (input: ProductionVerdictInput) => Promise<Result<{ readonly production: Production }>>;
+  /** Kept Suno songs waiting at Mastering, grouped nowhere: the scene lays them on their genre lanes. */
+  readonly songs: () => Promise<Result<readonly CanvasSong[]>>;
+  readonly songGenre: (input: SongGenreInput) => Promise<Result<{ readonly song: CanvasSong }>>;
+  readonly songAttach: (input: SongAttachInput) => Promise<Result<{ readonly song: CanvasSong }>>;
 };
 
 export function serverCanvas(): ServerCanvas {

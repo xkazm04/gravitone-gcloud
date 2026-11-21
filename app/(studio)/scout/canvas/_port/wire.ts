@@ -4,7 +4,7 @@ import "server-only";
 // as a prop (a reference per action crosses, never the module) - /scout's own shape (../../_port/wire.ts).
 import type { CanvasPort } from "./contract.ts";
 
-import { canvasCoresAction, canvasProductionVerdictAction, canvasProductionsAction, canvasSwapAcceptAction, canvasSwapPreviewAction, canvasAudioAction, canvasCommitAction, canvasGoalAction, canvasNoteAction, canvasPauseAction, canvasSplitAction, canvasUndoAction, canvasUnnoteAction, canvasVerdictsAction } from "./actions.ts";
+import { canvasCoresAction, canvasProductionVerdictAction, canvasProductionsAction, canvasSongAttachAction, canvasSongGenreAction, canvasSwapAcceptAction, canvasSwapPreviewAction, canvasAudioAction, canvasCommitAction, canvasGoalAction, canvasNoteAction, canvasPauseAction, canvasSplitAction, canvasUndoAction, canvasUnnoteAction, canvasVerdictsAction } from "./actions.ts";
 
 export const CANVAS_PORT: CanvasPort = {
   verdicts: canvasVerdictsAction,
@@ -21,4 +21,6 @@ export const CANVAS_PORT: CanvasPort = {
   swapPreview: canvasSwapPreviewAction,
   swapAccept: canvasSwapAcceptAction,
   productionVerdict: canvasProductionVerdictAction,
+  songGenre: canvasSongGenreAction,
+  songAttach: canvasSongAttachAction,
 };

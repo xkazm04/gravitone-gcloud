@@ -12,7 +12,7 @@ import { action } from "../../../../_server/action.ts";
 import type { Principal } from "../../../../../lib/principal.ts";
 import type { CanvasPort } from "./contract.ts";
 import { serverCanvas } from "./port.ts";
-import { audioIn, commitIn, goalIn, noteIn, pauseIn, productionVerdictIn, shares, splitIn, swapIn, undoIn, unnoteIn, verdictsIn } from "./inputs.ts";
+import { audioIn, commitIn, goalIn, noteIn, pauseIn, productionVerdictIn, shares, songAttachIn, songGenreIn, splitIn, swapIn, undoIn, unnoteIn, verdictsIn } from "./inputs.ts";
 
 type In<K extends keyof CanvasPort> = Parameters<CanvasPort[K]>[0];
 type Out<K extends keyof CanvasPort> = ReturnType<CanvasPort[K]>;
@@ -79,4 +79,14 @@ export async function canvasSwapAcceptAction(input: In<"swapAccept">): Out<"swap
 }
 export async function canvasProductionVerdictAction(input: In<"productionVerdict">): Out<"productionVerdict"> {
   return productionVerdictAction(input);
+}
+
+const songGenreAction = action("canvas song genre", songGenreIn, (i) => serverCanvas().songGenre(i));
+const songAttachAction = action("canvas song attach", songAttachIn, (i) => serverCanvas().songAttach(i));
+
+export async function canvasSongGenreAction(input: In<"songGenre">): Out<"songGenre"> {
+  return songGenreAction(input);
+}
+export async function canvasSongAttachAction(input: In<"songAttach">): Out<"songAttach"> {
+  return songAttachAction(input);
 }
