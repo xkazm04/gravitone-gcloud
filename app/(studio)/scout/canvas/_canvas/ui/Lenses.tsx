@@ -9,6 +9,8 @@
 // of a dry stretch; the map names that river itself ("dry beds · horror, food", scene/build.ts), and the river's
 // sheet says why it is dry, so the key added a third telling of a thing already labelled where it is drawn.
 
+import { useSyncExternalStore } from "react";
+
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import type { Tone as ChipTone } from "@gt/ui/components/chip/tone.ts";
 
@@ -53,15 +55,25 @@ export function followTop(st: CanvasStore): void {
   st.openSheet({ type: "river", ref: r });
 }
 
+/** Under this width an unlit lens draws its dot and count only; its word is its accessible name and its hover title. */
+const COMPACT = "(max-width: 2200px)";
+const subscribe = (cb: () => void): (() => void) => {
+  const m = window.matchMedia(COMPACT);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+
 export function Lenses() {
   const st = useCanvas();
+  // Words are dropped from the DOM, not drawn at 0px: the type floor reads every text node it can see.
+  const compact = useSyncExternalStore(subscribe, () => window.matchMedia(COMPACT).matches, () => false);
   const s = st.scene;
   const count = (k: Lens): number => s.items.filter((it) => lensOk(k, s.latest, it)).length;
   return (
     <div className={t.lenses} role="group" aria-label="States" data-role="lenses">
       {lensRows(s.latest).map(([k, tone, word]) => (
-        <span key={k} className={t.lens}>
-          <Chip label={word} value={count(k)} tone={tone} dot casing="lower" pressed={st.ui.lens === k} onPress={() => pickLens(st, k)} />
+        <span key={k} className={t.lens} title={compact && st.ui.lens !== k ? word : undefined}>
+          <Chip label={compact && st.ui.lens !== k ? "" : word} name={`${word} ${count(k)}`} value={count(k)} tone={tone} dot casing="lower" pressed={st.ui.lens === k} onPress={() => pickLens(st, k)} />
         </span>
       ))}
       <Chip label="kept most" tone="emerald" casing="lower" onPress={() => followTop(st)} />
