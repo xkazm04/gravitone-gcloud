@@ -1,43 +1,39 @@
 "use client";
 
-// THE DOCKS OVER THE MAP (port of the winner's chrome.js Ladder, Legend, Minimap and the projection dock). The ladder
-// is the four levels with zoom out / in and the whole studio; the legend is every state as the lens that isolates it,
-// with its count; the minimap is the continent with the viewport, dragged to move; the projection dock holds the two
-// illustrative assumptions the fans are drawn from. The right-side docks move aside for the sheet; the bottom docks
-// rise over a desk, and the legend gives way to it.
+// THE DOCKS OVER THE MAP (port of the winner's chrome.js Ladder, Minimap and the projection dock). The ladder is the
+// four levels with zoom out / in and the whole studio, drawn compact at the right end of the composer row (spark
+// canvas-agent: the row is the conversation's line in now); the minimap is the continent with the viewport, dragged
+// to move; the projection dock holds the two illustrative assumptions the fans are drawn from. The minimap moves aside
+// for the sheet and rises over a desk, and says its measured size to the store (st.ui.mini) so the composer row
+// and the conversation column end where it begins. The winner's legend became the header's lens chips (./Lenses.tsx).
 
 import { useEffect, useRef, useState } from "react";
 
 import { Field } from "@gt/ui/components/field/Field.tsx";
 
-import { shortNight } from "../scene/geo.ts";
-import type { CanvasStore } from "../store.ts";
-import { LEVELS, levelOf, type LevelIx, type Lens, type Tone } from "../tables.ts";
+import { LEVELS, levelOf, type LevelIx } from "../tables.ts";
 import { readPalette } from "../tokens.ts";
 import { useCanvas } from "../useCanvas.ts";
-import { flyBox, goLevel, home, locate, zoomBy } from "../render/camera.ts";
+import { goLevel, home, zoomBy } from "../render/camera.ts";
 import { drawMini, miniGo, newMini } from "../render/minimap.ts";
-import { lensOk } from "../render/prims.ts";
 import { onFrame } from "../render/state.ts";
-import { cx, kit } from "./kit.tsx";
+import { deskOpen } from "./chat/layout.ts";
+import { cx } from "./kit.tsx";
 import d from "./docks.module.css";
 
-const deskOpen = (st: CanvasStore): boolean => st.ui.surface !== null && (st.ui.surface.kind === "audio" || st.ui.surface.kind === "brief");
-
-/* ---------- Ladder: the four levels ---------- */
+/* ---------- Ladder: the four levels, compact at the composer row's right end ---------- */
 
 export function Ladder() {
   const st = useCanvas();
   const L = levelOf(st.ui.cam.z);
   return (
-    <div className={cx(d.dock, d.ladder, deskOpen(st) && d.deskOpen)} role="group" aria-label="Zoom level" data-role="ladder">
+    <div className={d.ladder} role="group" aria-label="Zoom level" data-role="ladder">
       <button type="button" className={d.zb} aria-label="Zoom out" onClick={() => zoomBy(st, 1 / 1.8)}>
         −
       </button>
       {LEVELS.map((l, i) => (
-        <button key={l.key} type="button" className={cx(L === i && d.on)} aria-pressed={L === i} onClick={() => goLevel(st, i as LevelIx)}>
-          <kbd className={kit.kbd}>{i + 1}</kbd>
-          {l.name}
+        <button key={l.key} type="button" className={cx(L === i && d.on)} aria-pressed={L === i} aria-label={`${i + 1} ${l.name}`} onClick={() => goLevel(st, i as LevelIx)}>
+          {i + 1}
         </button>
       ))}
       <button type="button" className={d.zb} aria-label="Zoom in" onClick={() => zoomBy(st, 1.8)}>
@@ -51,69 +47,24 @@ export function Ladder() {
   );
 }
 
-/* ---------- Legend: each state is also the lens that isolates it ---------- */
-
-type LensRow = readonly [Exclude<Lens, null>, Tone, string];
-
-export function Legend() {
-  const st = useCanvas();
-  const s = st.scene;
-  const rows: readonly LensRow[] = [
-    ["waits", "amber", "waits on you"],
-    ["kept", "emerald", "kept"],
-    ["open", "amber", "undecided"],
-    ["pending", "cyan", "rendering"],
-    ["dead", "rose", "failed · rejected"],
-    ["outline-kept", "violet", "outlined"],
-    ["paused", "faint", "paused"],
-    ["night", "cyan", `night ${shortNight(s.latest)}`],
-  ];
-  const count = (k: Lens): number => s.items.filter((it) => lensOk(k, s.latest, it)).length;
-  const pick = (k: Exclude<Lens, null>): void => {
-    st.setLens(k);
-    if (st.ui.lens !== "night") return;
-    const its = s.items.filter((it) => it.at === s.latest);
-    if (its.length === 0) return;
-    flyBox(st, Math.min(...its.map((i) => i.x)) - 80, Math.min(...its.map((i) => i.y)) - 80, Math.max(...its.map((i) => i.x)) + 120, Math.max(...its.map((i) => i.y)) + 80, 2.2);
-  };
-  const follow = (): void => {
-    const r = s.rivers.find((x) => x.rank === 1);
-    if (r === undefined) return;
-    locate(st, { type: "river", ref: r });
-    st.openSheet({ type: "river", ref: r });
-  };
-  const proj = (): void => {
-    st.set("projOpen", !st.ui.projOpen);
-  };
-  return (
-    <div className={cx(d.dock, d.legend, st.ui.sheetOpen && d.sheetOpen, deskOpen(st) && d.deskOpen)} role="group" aria-label="States" data-role="legend">
-      {rows.map(([k, tone, word]) => (
-        <button key={k} type="button" aria-pressed={st.ui.lens === k} onClick={() => pick(k)}>
-          <i style={{ background: `var(--${tone})` }} />
-          {word} <b>{count(k)}</b>
-        </button>
-      ))}
-      <button type="button" className={d.follow} onClick={follow}>
-        <i />
-        kept most
-      </button>
-      <span className={`${d.key} ${d.dry}`}>
-        <i />
-        dry bed
-      </span>
-      <button type="button" className={d.proj} onClick={proj}>
-        <i />
-        projected
-      </button>
-    </div>
-  );
-}
-
 /* ---------- Minimap: the continent, the viewport, where work waits ---------- */
 
 export function MiniMap() {
   const st = useCanvas();
   const ref = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (el === null) return;
+    const say = (): void => {
+      const m = st.ui.mini;
+      if (m.w !== el.offsetWidth || m.h !== el.offsetHeight) st.set("mini", { w: el.offsetWidth, h: el.offsetHeight });
+    };
+    say();
+    const ro = new ResizeObserver(say);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [st]);
   useEffect(() => {
     const cv = ref.current;
     if (cv === null) return;
@@ -143,7 +94,7 @@ export function MiniMap() {
     };
   }, [st]);
   return (
-    <div className={cx(d.dock, d.mini, st.ui.sheetOpen && d.sheetOpen, deskOpen(st) && d.deskOpen)} data-role="minimap">
+    <div ref={box} className={cx(d.dock, d.mini, st.ui.sheetOpen && d.sheetOpen, deskOpen(st) && d.deskOpen)} data-role="minimap">
       <canvas ref={ref} aria-label="Overview" />
     </div>
   );

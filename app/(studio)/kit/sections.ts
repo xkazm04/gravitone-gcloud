@@ -36,7 +36,7 @@ export const SECTIONS = [
   { id: "evidence", group: "signal", title: "Evidence", sub: "provenance · breaks · errors · facts" },
   { id: "status", group: "signal", title: "Status", sub: "STATUS · machine → look → label" },
   { id: "controls", group: "controls", title: "Buttons", sub: "tone · size · key · disabled" },
-  { id: "inputs", group: "controls", title: "Choices · fields", sub: "toggle · seg · field · facet · fold" },
+  { id: "inputs", group: "controls", title: "Choices · fields", sub: "toggle · seg · field · composer · facet · fold" },
   { id: "structure", group: "structure", title: "Panels · headings · empty", sub: "panel · caps heading · empty" },
   { id: "runs", group: "operations", title: "Runs", sub: "day-line · lane chip · load band · resource summary" },
   { id: "ledger", group: "operations", title: "Ledger", sub: "time strip · event row · json · stale" },

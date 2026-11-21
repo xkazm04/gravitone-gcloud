@@ -10,6 +10,10 @@
 // The production basin (spark character-cores S1) is read here too: the productions and the cores a production can
 // cast. A link can arrive on a production's street (`?street=<id>`, `&tray=1` for the cores, `&swap=<core>`
 // for a swap's preview, asked here so the street opens on it).
+//
+// The conversation with an outside agent (spark canvas-agent) reads its thread from the ledger in the browser;
+// `?chat=fixture` shows the scripted thread over the fixture's keys instead (the specimen cx and the legibility lane
+// capture).
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
@@ -20,6 +24,7 @@ import s from "../_scout/scout.module.css";
 import { ScoutHead } from "../_scout/ScoutHead.tsx";
 import { serverCanvas } from "./_port/port.ts";
 import { CANVAS_PORT } from "./_port/wire.ts";
+import { canvasNewThreadAct, canvasSayAct, canvasThreadAct } from "./_live/acts.ts";
 import { Canvas, type CanvasProds } from "./_canvas/ui/Canvas.tsx";
 
 export const metadata: Metadata = { title: "Gravitone · Scout canvas" };
@@ -51,7 +56,8 @@ async function prodsOf(raw: Search): Promise<CanvasProds> {
 
 export default async function ScoutCanvasPage({ searchParams }: { readonly searchParams: Promise<Search> }) {
   await connection();
-  const [view, facts, prod] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), searchParams.then(prodsOf)]);
+  const raw = await searchParams;
+  const [view, facts, prod] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), prodsOf(raw)]);
   const head = <ScoutHead facts={facts} />;
   if (!view.ok) {
     return (
@@ -64,7 +70,7 @@ export default async function ScoutCanvasPage({ searchParams }: { readonly searc
   return (
     <div className={s.page}>
       {head}
-      <Canvas view={view.value} port={CANVAS_PORT} prod={prod} />
+      <Canvas view={view.value} port={CANVAS_PORT} prod={prod} chat={one(raw, "chat") === "fixture" ? "fixture" : "live"} chatActs={{ say: canvasSayAct, thread: canvasThreadAct, fresh: canvasNewThreadAct }} />
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { TONES } from "@gt/ui/components/chip/tone.ts";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
+import { Composer } from "@gt/ui/components/composer/Composer.tsx";
 import { Crumbs } from "@gt/ui/components/crumbs/Crumbs.tsx";
 import { FacetRow } from "@gt/ui/components/facet/FacetRow.tsx";
 import { Field, Search, Select } from "@gt/ui/components/field/Field.tsx";
@@ -58,6 +59,7 @@ export function ControlSections() {
   const [win, setWin] = useState<(typeof WINDOWS)[number]["value"]>("24h");
   const [title, setTitle] = useState("Untitled film");
   const [query, setQuery] = useState("");
+  const [said, setSaid] = useState("");
   const [model, setModel] = useState<(typeof MODELS)[number]["value"]>("codex");
   const [facets, setFacets] = useState<ReadonlySet<string>>(new Set(["music"]));
   const [rails, setRails] = useState<ReadonlySet<string>>(new Set());
@@ -135,6 +137,12 @@ export function ControlSections() {
             <Search label="search the library" mode="library" value={query} onChange={setQuery} placeholder="mood:tense · kind:audio" />
             <Field label="title" value={title} onChange={setTitle} keyfield="title" />
             <Select label="model" options={MODELS} value={model} onChange={setModel} />
+          </div>
+        </Spec>
+        <Spec names={["Composer"]} source="composer/Composer.tsx" wide>
+          <div className={k.col}>
+            <Composer label="message to the agent" value={said} onChange={setSaid} onSend={() => setSaid("")} placeholder="why is kids / comedy drying up" lead={<Chip label="listening" tone="emerald" dot casing="lower" />} />
+            <Composer label="message to the agent, sending" value="open the gallery on the seeds" onChange={() => undefined} onSend={() => undefined} sending />
           </div>
         </Spec>
         <Spec names={["FacetRow"]} source="facet/FacetRow.tsx">

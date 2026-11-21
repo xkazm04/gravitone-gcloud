@@ -127,6 +127,11 @@ export const SCREENS = {
   scout: { url: "/scout" },
   // scout-canvas   the same graph as a map (docs/scout-canvas-port.md): basins, rivers, weirs, the toolbar and docks.
   "scout-canvas": { url: "/scout/canvas" },
+  // the conversation with an outside agent (spark canvas-agent): the scripted thread over the fixture's keys (every piece
+  // kind, a dismissed proposal, an absent place, a message still waiting), and the same with the item sheet slid over
+  // the column (a place chip pressed: the map flies there and opens its sheet).
+  "scout-canvas-chat": { url: "/scout/canvas?chat=fixture" },
+  "scout-canvas-chat-sheet": { url: "/scout/canvas?chat=fixture", open: "river comedy" },
   // the production basin's street (spark character-cores S1, fixture side): Unlatched's first minute on the timeline
   // street (the production's only street since 2026-11-20; the river and film-strip ids retired with them), its core
   // picker, a swap's preview (elif: frames drawn by the experiment; kaori: none drawn yet, pending), and the stale state

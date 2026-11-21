@@ -72,9 +72,9 @@ function View({ h }: { readonly h: Hit }): ReactNode {
 
 const sheetable = (h: Hit | null): h is Hit => h !== null && h.type !== "block" && h.type !== "note";
 
-/** What the sheet covers of the map's right edge, for the camera. */
+/** What the sheet covers of the map's right edge, for the camera; closed, the conversation column's (when it shows). */
 function setInset(st: CanvasStore, r: number): void {
-  st.ui.inset.r = r;
+  st.ui.inset.r = Math.max(r, st.ui.chatR);
 }
 
 export function Sheet() {

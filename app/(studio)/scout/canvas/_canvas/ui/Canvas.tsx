@@ -1,11 +1,11 @@
 "use client";
 
 // THE SCOUT CANVAS ISLAND - builds the store from the server's view, mounts every surface over the map (the toolbar, the
-// docks, the sheet, the desk, the gallery, the menu, the key sheet, the toast) and owns the map scope's keys: the
+// conversation, the docks, the sheet, the desk, the gallery, the menu, the key sheet, the toast) and owns the map scope's keys: the
 // winner's map.js and chrome.js commands, registered BY VERB with the app's one dispatcher (keys live in
 // packages/ui/src/keymap/bindings.ts, modes `canvas`, `canvas.desk`, `canvas-gallery`).
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { useKeys, type KeyHit } from "@gt/ui/keymap/dispatch";
 
@@ -15,14 +15,16 @@ import type { CanvasPort, CanvasView } from "../../_port/contract.ts";
 import { pause } from "../acts.ts";
 import { openNode, setTray, streetBack, streetOf } from "../production/acts.ts";
 import { Street } from "../production/Street.tsx";
-import { flyBox, flyTo, goLevel, home, levelUp, pan } from "../render/camera.ts";
-import { blockPoints, blocksUnder, scopeName, scopeOf } from "../scene/scopes.ts";
+import { flyTo, goLevel, home, levelUp, pan } from "../render/camera.ts";
+import { blocksUnder, scopeName, scopeOf } from "../scene/scopes.ts";
 import type { Hit, Scope } from "../scene/types.ts";
 import { CanvasStore } from "../store.ts";
 import type { LevelIx } from "../tables.ts";
 import { CanvasContext } from "../useCanvas.ts";
 import { Desk } from "./Desk.tsx";
-import { Ladder, Legend, MiniMap, ProjDock } from "./Docks.tsx";
+import { stepBlock } from "./blocker.ts";
+import { Chat, type ChatActs, type ChatSource } from "./chat/Chat.tsx";
+import { MiniMap, ProjDock } from "./Docks.tsx";
 import { Gallery } from "./Gallery.tsx";
 import { KeysSheet } from "./KeysSheet.tsx";
 import { MapCanvas } from "./MapCanvas.tsx";
@@ -41,21 +43,6 @@ const targetOf = (h: Hit | null): Scope | null => {
 
 function useMapKeys(st: CanvasStore): void {
   const here = (): Scope | null => targetOf(st.ui.hover) ?? targetOf(st.ui.sel);
-  const bp = useRef(-1);
-  const stepBlock = (d: number): void => {
-    const pts = blockPoints(st.scene);
-    if (pts.length === 0) {
-      st.say("0 waiting");
-      return;
-    }
-    bp.current = (bp.current + d + pts.length) % pts.length;
-    const p = pts[bp.current];
-    if (p === undefined) return;
-    const t = p.scope.ref;
-    flyBox(st, t.bx - 120, t.by - 90, t.bx + t.bw + 120, t.by + t.bh + 90, 3, 1.6);
-    st.set("pulse", { x: t.x, y: t.y, t0: performance.now() + 500 });
-    st.openSheet(p.scope);
-  };
   const cam = st.ui.cam;
   useKeys("canvas", {
     level: (hit: KeyHit) => goLevel(st, Math.max(0, Math.min(3, Number(hit.cap) - 1)) as LevelIx),
@@ -67,8 +54,8 @@ function useMapKeys(st: CanvasStore): void {
       const [dx, dy] = hit.cap === "←" ? [-s, 0] : hit.cap === "→" ? [s, 0] : hit.cap === "↑" ? [0, -s] : [0, s];
       pan(st, dx, dy);
     },
-    "next-block": () => stepBlock(1),
-    "prev-block": () => stepBlock(-1),
+    "next-block": () => stepBlock(st, 1),
+    "prev-block": () => stepBlock(st, -1),
     triage: () => {
       const sc = here() ?? { type: "all" };
       const b = blocksUnder(st.scene, sc);
@@ -105,6 +92,11 @@ function useMapKeys(st: CanvasStore): void {
       else if (st.ui.sheetOpen) st.closeSheet();
       else if (!streetBack(st)) levelUp(st);
     },
+    // Esc in a text field (Find, the composer) leaves it: the map keys are the map's again.
+    "leave-field": () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLElement) el.blur();
+    },
   }, { enabled: st.ui.surface?.kind !== "gallery" });
 }
 
@@ -125,7 +117,7 @@ function newStore(view: CanvasView, port: CanvasPort, prod: CanvasProds | undefi
   return st;
 }
 
-export function Canvas({ view, port, prod }: { readonly view: CanvasView; readonly port: CanvasPort; readonly prod?: CanvasProds }) {
+export function Canvas({ view, port, prod, chat = "live", chatActs }: { readonly view: CanvasView; readonly port: CanvasPort; readonly prod?: CanvasProds; readonly chat?: ChatSource; readonly chatActs: ChatActs }) {
   const [st] = useState(() => newStore(view, port, prod));
   useMapKeys(st);
   return (
@@ -134,8 +126,7 @@ export function Canvas({ view, port, prod }: { readonly view: CanvasView; readon
         <Toolbar />
         <div className={c.stage}>
           <MapCanvas />
-          <Ladder />
-          <Legend />
+          <Chat source={chat} acts={chatActs} />
           <MiniMap />
           <ProjDock />
           <Sheet />

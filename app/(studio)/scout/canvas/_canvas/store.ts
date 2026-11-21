@@ -62,6 +62,10 @@ export type Ui = {
   dpr: number;
   /** What the sheet (right) and the desk (bottom) cover of the map, in px. */
   inset: { r: number; b: number };
+  /** What the conversation column covers of the map's right edge while it shows; the sheet over it gives it back. */
+  chatR: number;
+  /** The minimap's box in px, measured: the composer row and the conversation column end where it begins. */
+  mini: { readonly w: number; readonly h: number };
   hover: Hit | null;
   sel: Hit | null;
   lens: Lens;
@@ -119,7 +123,7 @@ export class CanvasStore {
     this.scene = buildScene(view, prod.productions);
     const split = view.split ?? { adult: audShare(view, "adult"), family: audShare(view, "family"), kids: audShare(view, "kids") };
     this.ui = {
-      cam: { x: 0, y: 0, z: 1 }, W: 0, H: 0, dpr: 1, inset: { r: 0, b: 0 }, hover: null, sel: null, lens: null, reveal: 0, pulse: null,
+      cam: { x: 0, y: 0, z: 1 }, W: 0, H: 0, dpr: 1, inset: { r: 0, b: 0 }, chatR: 0, mini: { w: 0, h: 0 }, hover: null, sel: null, lens: null, reveal: 0, pulse: null,
       sheetOpen: false, surface: null, menu: null, keysOpen: false, notes: [...view.notes], goal: view.goal, mode: "dry", until: "06:00",
       split: { ...split }, splitSet: view.split !== undefined, assume: { views: 1500, rpm: 0.05 }, projOpen: false,
       log: [], slots: view.slots.filter((s) => s.state !== "cancelled"), flyers: [], cadence: 2, autoSlot: true, toast: null, error: null, busy: 0,
@@ -178,7 +182,7 @@ export class CanvasStore {
   closeSheet(): void {
     this.ui.sel = null;
     this.ui.sheetOpen = false;
-    this.ui.inset.r = 0;
+    this.ui.inset.r = this.ui.chatR;
     this.changed("surface");
   }
 

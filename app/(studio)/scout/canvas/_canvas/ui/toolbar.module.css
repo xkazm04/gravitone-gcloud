@@ -13,6 +13,17 @@
 
 .inbox { display: flex; gap: var(--sp-2); flex: none; }
 
+/* The lenses (the winner's legend, spark canvas-agent): @gt/ui Chips in one row that never wraps. A lit lens is the
+   legend's pressed row. Under 2200px an unlit lens keeps its dot and count and drops its word (font-size 0 on the
+   chip, its count restored), the lit one keeps its word: the word stays every chip's accessible name. */
+.lens { display: contents; }
+.lenses { display: flex; align-items: center; gap: var(--sp-1); flex: none; min-width: 0; }
+.lenses button[aria-pressed=true] { background: var(--ink-4); color: var(--ink-bright); border-color: var(--hair-3); }
+@media (max-width: 2200px) {
+  .lens button:not([aria-pressed=true]) { font-size: 0; gap: 0; }
+  .lens button:not([aria-pressed=true]) b { font-size: var(--fs-micro); margin-left: var(--sp-tight); }
+}
+
 .search { position: relative; flex: none; width: var(--w-search); }
 .search input { width: 100%; height: var(--h-field); border-radius: var(--r-control); border: 1px solid var(--hair-2); background: var(--ink); padding: 0 var(--sp-page) 0 var(--sp-page); font-size: var(--fs-ui); }
 .search input:focus { border-color: var(--focus-line); outline: none; }
@@ -37,6 +48,11 @@
 .iconbtn:hover { color: var(--text); border-color: var(--hair-3); }
 
 @media (max-width: 1500px) { .inbox [data-role="weir"] span { display: none; } }
+/* The lenses took the header's slack (spark canvas-agent): under 2000px the brand's word, Next night's words and most
+   of Find's width give it back (Next night keeps its moon and its accessible name); under 1400px the bar's gaps and
+   a folded lens's sides tighten, and a lit lens folds too (its lit ground says it is lit). Measured: the bar's scrollWidth equals its clientWidth at 1280, 1500 and 1920. */
+@media (max-width: 2000px) { .brand .nm, .nightBtn .word { display: none; } .search { width: 10rem; } .nightBtn { padding: 0 var(--sp-4); } }
+@media (max-width: 1400px) { .bar { gap: var(--sp-3); } .search { width: 8rem; } .lenses { gap: var(--sp-nudge); } .lens button { font-size: 0; gap: 0; padding: 0 var(--sp-1); } .lens button b { font-size: var(--fs-micro); margin-left: var(--sp-tight); } }
 @media (max-width: 1180px) { .brand .nm { display: none; } }
 @media (max-width: 920px) { .search { width: 10rem; } .lvl { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bar * { transition: none !important; animation: none !important; } }
