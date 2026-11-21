@@ -22,6 +22,7 @@ import { ARCHIVED_DOOR } from "../../../../../lib/foundry/scout/baseline.ts";
 import { onBaseline } from "../../../../../lib/foundry/scout/store.ts";
 import { pauseBranch, readSteer, resumeBranch, setSplit } from "../../../../../lib/foundry/scout/steer.ts";
 import type { SeedRef } from "../../../../../lib/foundry/scout/types.ts";
+import { attachSongFile, listSongs, setSongGenre } from "../../../../../lib/sound/suno/songActs.ts";
 import { serverBoard } from "../../../board/_port/port.ts";
 import { isScoutPacket } from "../../_scout/ScoutHead.tsx";
 import type { CanvasView, ScoutNote, VerdictInput } from "./contract.ts";
@@ -185,10 +186,20 @@ export const realCanvas: ServerCanvas = {
   swapPreview: async () => err("refused", PRODUCTION_REFUSAL),
   swapAccept: async () => err("refused", PRODUCTION_REFUSAL),
   productionVerdict: async () => err("refused", PRODUCTION_REFUSAL),
-  // WP-0 stubs (spark song-genre-and-mp3): WP-A1 fills them over lib/sound/suno/songActs.ts.
-  songs: async () => ok([]),
-  songGenre: async () => err("refused", SONG_REFUSAL),
-  songAttach: async () => err("refused", SONG_REFUSAL),
+  // Spark song-genre-and-mp3: kept Suno songs waiting at Mastering (lib/sound/suno/songActs.ts).
+  songs: async () => {
+    try {
+      return ok(await listSongs());
+    } catch (e) {
+      return err("unavailable", errorMessage(e));
+    }
+  },
+  songGenre: async (input) => {
+    const r = await setSongGenre(input);
+    return r.ok ? ok({ song: r.value }) : r;
+  },
+  songAttach: async (input) => {
+    const r = await attachSongFile(input);
+    return r.ok ? ok({ song: r.value }) : r;
+  },
 };
-
-const SONG_REFUSAL = "not built yet: the song doors land with spark song-genre-and-mp3 WP-A1";

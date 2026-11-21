@@ -105,9 +105,11 @@ export function mintSunoId(prefix: "sp" | "sj" | "sc"): string {
 
 /* ── validation: Suno's own form limits ───────────────────────────────────── */
 
-/** Suno's style box takes 200 characters on the custom form; the title 80. A
- *  longer line is cut at its last separator so a tag is never halved. */
-export const STYLE_MAX = 200;
+/** Suno v6's style box takes 1000 characters on the custom form (was 200 before v6; measured
+ *  2026-11-21 on the operator's own library, where styles of 600+ characters were accepted, and
+ *  on the v6 form's own counter); the title 80. A longer line is cut at its last separator so a
+ *  tag is never halved. */
+export const STYLE_MAX = 1000;
 export const TITLE_MAX = 80;
 const LYRICS_MAX = 3000;
 export const EXCLUDE_MAX = 200;
@@ -220,6 +222,8 @@ export interface ClipPatch {
   /** A lane wins over the job's; null clears it (a library clip goes back to
    *  ungrouped, a queue clip back to its job's lane). */
   lane?: SunoLane | null;
+  /** The release genre a distributor takes (@gt/domain/release GENRES); null deletes it. */
+  releaseGenre?: string | null;
 }
 
 /** The gate's writes on one clip: its verdict, its lane, or both at once. */
@@ -232,6 +236,8 @@ export async function patchClip(id: string, patch: ClipPatch): Promise<SunoClip>
     if (patch.verdict !== undefined) c.verdict = patch.verdict;
     if (patch.lane === null) delete c.lane;
     else if (patch.lane) c.lane = { ...patch.lane };
+    if (patch.releaseGenre === null) delete c.releaseGenre;
+    else if (patch.releaseGenre !== undefined) c.releaseGenre = patch.releaseGenre;
     return { ...c };
   });
 }

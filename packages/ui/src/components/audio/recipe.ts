@@ -62,8 +62,9 @@ export const SEED_LISTS: readonly { readonly list: SeedList; readonly label: str
   { list: "instruments", label: "instrument" },
 ];
 
-/** Suno's form limits (lib/sound/suno/store.ts STYLE_MAX, TITLE_MAX, EXCLUDE_MAX). */
-export const STYLE_MAX = 200;
+/** Suno's form limits (lib/sound/suno/store.ts STYLE_MAX, TITLE_MAX, EXCLUDE_MAX). The style box is 1000 on v6
+ *  (measured 2026-11-21, spark suno-prompt-atlas: the operator's own accepted styles run past 600; it was 200 before). */
+export const STYLE_MAX = 1000;
 export const TITLE_MAX = 80;
 export const EXCLUDE_MAX = 200;
 export const INSTRUMENTAL = "[Instrumental]";

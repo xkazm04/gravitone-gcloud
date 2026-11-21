@@ -5152,7 +5152,7 @@ export const MUTANTS: UnitMutant[] = [
     file: "packages/ui/src/components/audio/recipe.ts",
     find: "const style = fitTo([...g, ...mo, ...ins, ...tk].join(\", \"), STYLE_MAX);",
     replace: "const style = [...g, ...mo, ...ins, ...tk].join(\", \");",
-    why: "A long seed overruns Suno's 200-character style box and the vendor cuts a tag in half.",
+    why: "A long seed overruns Suno's 1000-character style box (v6) and the vendor cuts a tag in half.",
   },
   {
     id: "l52-variation-on-one-judgement",

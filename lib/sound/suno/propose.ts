@@ -108,12 +108,24 @@ export function parseProposals(json: unknown, count: number): { fields: NewPropo
 
 const sameLane = (a: SunoLane, b: SunoLane) => a.axis === b.axis && a.value === b.value;
 
-/** The lane's own prompts, newest first, then its job styles (a job outlives a deleted proposal):
- *  what is already written there, so a turn varies from it. One rule for the lane draft and the sentence. */
+/** The lane's own prompts, newest first, then the styles of the songs the operator KEPT on it
+ *  (newest first: a backfilled library song has no proposal and no job, and is the strongest
+ *  example of the lane there is), then its job styles (a job outlives a deleted proposal): what
+ *  is already written there, so a turn varies from it. One rule for the lane draft and the sentence.
+ *  A clip's lane is its own when it was moved, else its job's. */
 function laneExamples(f: Awaited<ReturnType<typeof readSuno>>, lane: SunoLane): string[] {
   const proposed = f.proposals.filter((p) => sameLane(p.lane, lane)).reverse().map((p) => p.fields.style);
+  const jobLane = new Map(f.jobs.map((j) => [j.id, j.lane] as const));
+  const kept = f.clips
+    .filter((c) => {
+      const l = c.lane ?? (c.jobId ? jobLane.get(c.jobId) : undefined);
+      return c.verdict === "keep" && l !== undefined && sameLane(l, lane);
+    })
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((c) => c.prompt?.style?.trim() ?? "")
+    .filter((s) => s !== "");
   const jobStyles = f.jobs.filter((j) => sameLane(j.lane, lane)).map((j) => j.fields.style);
-  return [...new Set([...proposed, ...jobStyles])].slice(0, EXAMPLES_MAX);
+  return [...new Set([...proposed, ...kept, ...jobStyles])].slice(0, EXAMPLES_MAX);
 }
 
 /* ── one prompt from a sentence (L52) ─────────────────────────────────────── */

@@ -13,7 +13,7 @@ import { AudioPrompt } from "../../src/components/audio/AudioPrompt.tsx";
 import { DraftList } from "../../src/components/audio/DraftList.tsx";
 import { VariationList } from "../../src/components/audio/VariationList.tsx";
 import { ReferenceList } from "../../src/components/audio/ReferenceList.tsx";
-import { BLANK_SEED, addTo, avoidFloats, compose, fitTo, handsOf, preferredFloats, removeFrom, sortTerms, sunoCut, sunoFieldsOf, termId, type Seed, type Term } from "../../src/components/audio/recipe.ts";
+import { BLANK_SEED, addTo, avoidFloats, compose, fitTo, handsOf, preferredFloats, removeFrom, sortTerms, STYLE_MAX, sunoCut, sunoFieldsOf, termId, type Seed, type Term } from "../../src/components/audio/recipe.ts";
 import { conceptFor, keyRelation, tempoError, variationsOfSeed } from "../../src/components/audio/variations.ts";
 
 const term = (facet: Term["facet"], t: string, n: number, kept: number, over: Partial<Term> = {}): Term => ({
@@ -92,10 +92,10 @@ describe("the recipe", () => {
     expect(sunoFieldsOf(BLANK_SEED, {})).toBeNull();
   });
 
-  test("a style line over Suno's 200 is cut at a separator, never mid-tag", () => {
-    const long = { ...BLANK_SEED, instruments: Array.from({ length: 40 }, (_, i) => `instrument-${i}`) };
+  test("a style line over Suno's STYLE_MAX is cut at a separator, never mid-tag", () => {
+    const long = { ...BLANK_SEED, instruments: Array.from({ length: 120 }, (_, i) => `instrument-${i}`) };
     const style = sunoFieldsOf(long, {})?.style ?? "";
-    expect(style.length).toBeLessThanOrEqual(200);
+    expect(style.length).toBeLessThanOrEqual(STYLE_MAX);
     expect(style.endsWith(",")).toBe(false);
     expect(style.split(", ").every((t) => /^instrument-\d+$/.test(t))).toBe(true);
     expect(fitTo("a b c", 3)).toBe("a b");
@@ -287,9 +287,9 @@ describe("the detail components' markup", () => {
 // stage S2); the recipe's limits they drew stay pure and are held here.
 describe("the seed's limits", () => {
   test("a seed past Suno's limits drops a counted number of its words from the form", () => {
-    const long = { ...SEED, instruments: Array.from({ length: 40 }, (_, i) => `instrument-${i}`) };
+    const long = { ...SEED, instruments: Array.from({ length: 120 }, (_, i) => `instrument-${i}`) };
     const n = sunoCut(long, {});
-    // 40 instruments of ~13 chars against 200: most of them, plus the tempo and key after them.
+    // 120 instruments of ~14 chars against 1000: dozens of them, plus the tempo and key after them.
     expect(n).toBeGreaterThan(20);
     expect(sunoFieldsOf(long, {})?.style.split(", ").length).toBe(long.genres.length + long.moods.length + long.instruments.length + 2 - n);
     expect(sunoCut(SEED, {})).toBe(0);

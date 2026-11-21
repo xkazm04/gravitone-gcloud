@@ -14,6 +14,7 @@ import type { AudioState, CanvasChannel, CanvasView, RoundGoal, ScoutNote } from
 import type { ServerCanvas } from "./port.ts";
 import { step, type ReelInfo } from "./reelRoad.ts";
 import { fixtureProductions } from "./fixtureProduction.ts";
+import { fixtureSongs } from "./fixtureSongs.ts";
 
 const DAY0 = "2026-11-19";
 
@@ -137,8 +138,5 @@ export const fixtureCanvas: ServerCanvas = {
     return ok(road);
   },
   ...fixtureProductions,
-  // WP-0 stubs (spark song-genre-and-mp3): WP-A1 fills them with fixture songs.
-  songs: async () => ok([]),
-  songGenre: async () => err("refused", "not built yet: the fixture songs land with WP-A1"),
-  songAttach: async () => err("refused", "not built yet: the fixture songs land with WP-A1"),
+  ...fixtureSongs,
 };
