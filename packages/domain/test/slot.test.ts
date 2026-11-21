@@ -43,6 +43,14 @@ describe("the slot record, Phase 6", () => {
     }
   });
 
+  it("names its channel account by id, omits it for the legacy account, and refuses one on a channel with no accounts", () => {
+    accept(slotSchema, { ...scheduled, account: "yt:sidequest.lab" });
+    expect(slotSchema.parse(scheduled)).not.toHaveProperty("account");
+    for (const account of ["", "sidequest", "yt:", "yt:Upper", "yt:has space", null]) refuse(slotSchema, { ...scheduled, account }, "account");
+    refuse(slotSchema, { ...scheduled, channel: "instagram", account: "yt:sidequest" }, "only a youtube slot names an account");
+    refuse(slotSchema, { ...scheduled, channel: "blog", libraryItemId: slotItemId.article("run-7f3a"), account: "yt:sidequest" }, "only a youtube slot names an account");
+  });
+
   it("names the plan part it places, when a project asked for it", () => {
     expect(accept(slotSchema, { ...scheduled, partId: "slot:cut" }).partId).toBe("slot:cut");
   });

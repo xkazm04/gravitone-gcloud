@@ -46,8 +46,8 @@ function admitPublication(row: SlotRow, draft: PublicationDraft): Publication {
 /** The slot, marked dry when its publication is (./schema.ts steps 2-4), and its publication. */
 function landIn(t: Tx, row: SlotRow, pub: Publication, by: Actor): SlotRow {
   if (publicationOfIn(t, row.slot.id) !== undefined) throw new AppError("conflict", `slot ${row.slot.id} already has a publication`);
-  const prior = priorPublicationIn(t, row.slot.libraryItemId, row.slot.channel, pub.dry);
-  if (prior !== undefined) throw new AppError("conflict", publishedText(row.slot.libraryItemId, row.slot.channel, prior.id, pub.dry));
+  const prior = priorPublicationIn(t, row.slot.libraryItemId, row.slot.channel, pub.dry, row.slot.account);
+  if (prior !== undefined) throw new AppError("conflict", publishedText(row.slot.libraryItemId, row.slot.channel, prior.id, pub.dry, row.slot.account));
   const slot = putSlotIn(t, row, toPublished(row.slot, pub.id), null, {
     by,
     type: "publish",

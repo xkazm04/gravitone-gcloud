@@ -18,9 +18,10 @@ import { METRICS_REFRESH, PUBLISH_TICK } from "@gt/producers/publish/timers";
 
 import type { TimerEntry } from "../../workers/timers.ts";
 import { blobRootOf } from "../kernelProcess.ts";
-import { missedWindowMs, WIRED_CHANNELS } from "../publish/channels.ts";
+import { tokenProviderFor } from "../publish/accounts.ts";
+import { missedWindowMs, WIRED_CHANNELS, youtubeCredentialsPresent } from "../publish/channels.ts";
 import { captionSidecar, getExport, listExports } from "../publish/exports.ts";
-import { RefreshTokenProvider, YOUTUBE_ENV_VARS } from "../publish/oauth.ts";
+import { RefreshTokenProvider, YOUTUBE_ENV_VARS, type TokenProvider } from "../publish/oauth.ts";
 import { readSession, removeSession, writeSession } from "../publish/sessions.ts";
 import { sha256File, YouTubeClient, type UploadVideoRequest } from "../publish/youtube.ts";
 
@@ -43,7 +44,21 @@ const ACT_CHANNELS: readonly Channel[] = ["blog"];
 
 export type Env = Readonly<Record<string, string | undefined>>;
 
-const present = (env: Env, name: string): boolean => (env[name]?.trim() ?? "") !== "";
+/**
+ * WHOSE TOKEN A SLOT SPENDS (spark youtube-channel-fleet WP1). A slot that names an account
+ * spends that account's token and no other: an account that is unknown, not connected or has no
+ * secret is `unauthenticated` with the connect command in the sentence - never a quiet fallback
+ * to the legacy token, which would upload to whatever channel IT controls. A slot with no
+ * account is the legacy environment account, exactly as before the fleet.
+ */
+export function providerFor(account: string | undefined, env: Env, fetchImpl?: typeof fetch): Result<TokenProvider> {
+  if (account !== undefined) {
+    const p = tokenProviderFor(account, { ...env }, fetchImpl);
+    return p === null ? err("unauthenticated", `${account} is not connected (npx tsx pipeline/publish.mts connect ${account.slice(3)})`) : ok(p);
+  }
+  const p = RefreshTokenProvider.fromEnv({ ...env }, fetchImpl);
+  return p === null ? err("unauthenticated", `YouTube credentials are not set (${YOUTUBE_ENV_VARS.join(", ")})`) : ok(p);
+}
 
 function request(slot: Slot, file: string): UploadVideoRequest {
   return {
@@ -76,7 +91,8 @@ export function youtubeAdapter(env: Env, fetchImpl?: typeof fetch): ChannelAdapt
         const up = await yt.uploadVideo(request(slot, exp.path), { expectedSha256: sha256 });
         const captions = await captionSidecar(exp.id);
         if (captions !== null) await yt.insertCaptions(up.id, captions, "en", "English");
-        const doc = { writtenAt: at, slot, export: { id: exp.id, path: exp.path, bytes: exp.bytes, sha256 }, captions, dryVideoId: up.id, publicationId, requests: yt.plan };
+        // the account by id only (the slot carries it too): which channel, never its credential
+        const doc = { writtenAt: at, slot, ...(slot.account === undefined ? {} : { account: slot.account }), export: { id: exp.id, path: exp.path, bytes: exp.bytes, sha256 }, captions, dryVideoId: up.id, publicationId, requests: yt.plan };
         // Plain JSON or nothing: the plan is a payload digest and a blob, both canonical.
         canonical(doc);
         return ok({ doc, dryId: up.id });
@@ -87,13 +103,13 @@ export function youtubeAdapter(env: Env, fetchImpl?: typeof fetch): ChannelAdapt
     async upload(slot, plan, hooks) {
       const pin = parseAt("publish plan", pinnedSchema, plan.doc);
       if (!pin.ok) return pin;
-      const provider = RefreshTokenProvider.fromEnv({ ...env }, fetchImpl);
-      if (provider === null) return err("unauthenticated", `YouTube credentials are not set (${YOUTUBE_ENV_VARS.join(", ")})`);
+      const provider = providerFor(slot.account, env, fetchImpl);
+      if (!provider.ok) return provider;
       const { path: file, sha256 } = pin.value.export;
       const resume = await readSession(slot.id, sha256);
       if (!resume.ok) return resume;
       try {
-        const yt = new YouTubeClient({ mode: "live", tokenProvider: provider, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) });
+        const yt = new YouTubeClient({ mode: "live", tokenProvider: provider.value, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) });
         const up = await yt.uploadVideo(request(slot, file), {
           ...(resume.value === undefined ? {} : { resumeSessionUri: resume.value }),
           expectedSha256: sha256,
@@ -107,11 +123,12 @@ export function youtubeAdapter(env: Env, fetchImpl?: typeof fetch): ChannelAdapt
       }
     },
     forget: (slotId) => removeSession(slotId),
-    async stats(ids): Promise<Result<readonly LifetimeStats[]>> {
-      const provider = RefreshTokenProvider.fromEnv({ ...env }, fetchImpl);
-      if (provider === null) return err("unauthenticated", `YouTube credentials are not set (${YOUTUBE_ENV_VARS.join(", ")})`);
+    async stats(ids, account): Promise<Result<readonly LifetimeStats[]>> {
+      // a private video's statistics are visible to its own channel only, so each account reads its own
+      const provider = providerFor(account, env, fetchImpl);
+      if (!provider.ok) return provider;
       try {
-        const yt = new YouTubeClient({ mode: "live", tokenProvider: provider, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) });
+        const yt = new YouTubeClient({ mode: "live", tokenProvider: provider.value, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) });
         const stats = await yt.fetchStats([...ids]);
         return ok(stats.map((s) => ({ platformId: s.videoId, views: s.viewCount, likes: s.likeCount, comments: s.commentCount })));
       } catch (e) {
@@ -140,7 +157,7 @@ export function publishDeps(o: BindOptions): Result<TickDeps> {
   const holder = o.holder ?? processHolder();
   const mode = publishMode({
     requested: env["PUBLISH_MODE"],
-    credentials: YOUTUBE_ENV_VARS.every((v) => present(env, v)),
+    credentials: youtubeCredentialsPresent(env),
     dryOnly: dryOnlyFrom(env),
     by: actorOf(holder),
     at: clock().toISOString(),

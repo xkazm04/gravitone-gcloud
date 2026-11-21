@@ -90,12 +90,13 @@ export function readPublicationIn(r: Reader, id: string): Publication | undefine
   return row === undefined ? undefined : readPublicationRow(row);
 }
 
-/** The publication already made of `item` on `channel` in this mode, if any - v1 publisher.ts's
- *  lookup before an upload (one per item x channel x mode; `slots_one_publication` backs it). */
-export function priorPublicationIn(r: Reader, item: string, channel: Channel, dry: boolean): Publication | undefined {
+/** The publication already made of `item` on `channel` as `account` (undefined = the legacy
+ *  environment account) in this mode, if any - v1 publisher.ts's lookup before an upload (one
+ *  per item x channel x account x mode; `slots_one_publication` backs it). */
+export function priorPublicationIn(r: Reader, item: string, channel: Channel, dry: boolean, account?: string): Publication | undefined {
   const row = r.get(
-    "SELECT p.record FROM publications p JOIN slots s ON s.id = p.slot_id WHERE s.item = ? AND s.channel = ? AND json_extract(p.record, '$.dry') = ? LIMIT 1",
-    item, channel, dry ? 1 : 0,
+    "SELECT p.record FROM publications p JOIN slots s ON s.id = p.slot_id WHERE s.item = ? AND s.channel = ? AND coalesce(s.account, '') = ? AND json_extract(p.record, '$.dry') = ? LIMIT 1",
+    item, channel, account ?? "", dry ? 1 : 0,
   );
   return row === undefined ? undefined : readPublicationRow(row);
 }

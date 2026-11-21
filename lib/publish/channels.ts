@@ -8,7 +8,9 @@
 // (lib/capabilities.ts's rule, applied to this seam).
 //
 // THREE STATUSES, AS StatReel SEEDED THEM (apps/server/src/calendar.ts seed()):
-//   live       PUBLISH_MODE=live AND every YouTube variable is present
+//   live       PUBLISH_MODE=live AND the OAuth client is set AND a token is held - the
+//              legacy YOUTUBE_REFRESH_TOKEN, or at least one connected channel account
+//              (./accounts.ts, spark youtube-channel-fleet)
 //   dry        everything else for YouTube — a publish writes a request plan
 //              and records `dry: true`; nothing reaches the network
 //   not_wired  TikTok and Instagram: their variables are DECLARED so the
@@ -22,6 +24,7 @@ import { spawnSync } from "node:child_process";
 
 import { canSpawnLocalBinaries } from "../deployment";
 
+import { connectedCount, YOUTUBE_ACCOUNTS_DIR_VAR } from "./accounts";
 import { YOUTUBE_ENV_VARS } from "./oauth";
 import type { PublishMode } from "./youtube";
 
@@ -51,6 +54,7 @@ export const PUBLISH_ENV_VARS: readonly string[] = [
   PUBLISH_MODE_VAR,
   PUBLISH_MISSED_MIN_VAR,
   ...YOUTUBE_ENV_VARS,
+  YOUTUBE_ACCOUNTS_DIR_VAR,
   ...TIKTOK_ENV_VARS,
   ...INSTAGRAM_ENV_VARS,
 ];
@@ -87,12 +91,21 @@ export function missedWindowMs(env: Readonly<Record<string, string | undefined>>
 
 const present = (env: NodeJS.ProcessEnv, name: string) => Boolean(env[name]?.trim());
 
-/** Whether YouTube would actually upload: requested live AND all three set.
- *  Requested live with a variable missing is NOT live — the channel reads
- *  `dry` and its note names what is missing, so the record (`dry: true`) and
- *  the readiness row agree. */
+/** Whether YouTube holds a credential to upload with: the OAuth client, and a token - the
+ *  legacy environment one or a connected account's. Presence only; a slot whose own account is
+ *  not connected still fails at its upload with that account named (lib/producers/publish.ts). */
+export function youtubeCredentialsPresent(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+  const [idVar, secretVar, refreshVar] = YOUTUBE_ENV_VARS;
+  const p = (name: string) => Boolean(env[name]?.trim());
+  return p(idVar) && p(secretVar) && (p(refreshVar) || connectedCount(env) > 0);
+}
+
+/** Whether YouTube would actually upload: requested live AND a credential held.
+ *  Requested live with one missing is NOT live — the channel reads `dry` and its
+ *  note names what is missing, so the record (`dry: true`) and the readiness row
+ *  agree. */
 export function youtubeEffectiveMode(env: NodeJS.ProcessEnv = process.env): PublishMode {
-  return publishModeFromEnv(env) === "live" && YOUTUBE_ENV_VARS.every((v) => present(env, v)) ? "live" : "dry";
+  return publishModeFromEnv(env) === "live" && youtubeCredentialsPresent(env) ? "live" : "dry";
 }
 
 // ── CLI probes ───────────────────────────────────────────────────────────────
@@ -137,14 +150,17 @@ export function channelReadiness(env: NodeJS.ProcessEnv = process.env): { channe
   const envRows = (names: readonly string[]) => names.map((name) => ({ name, present: present(env, name) }));
 
   const ytEnv = envRows(YOUTUBE_ENV_VARS);
-  const ytMissing = ytEnv.filter((e) => !e.present).map((e) => e.name);
+  const accounts = connectedCount(env);
+  // the legacy refresh token is not missing when a connected account stands in for it
+  const ytMissing = ytEnv.filter((e) => !e.present && !(e.name === YOUTUBE_ENV_VARS[2] && accounts > 0)).map((e) => e.name);
   const ytStatus = youtubeEffectiveMode(env);
+  const fleet = accounts > 0 ? ` · ${accounts} connected account(s)` : "";
   const ytNote =
     ytStatus === "live"
-      ? "private uploads; visibility is changed on YouTube by hand"
+      ? `private uploads; visibility is changed on YouTube by hand${fleet}`
       : mode === "live"
         ? `${PUBLISH_MODE_VAR}=live, but ${ytMissing.join(", ")} unset: publishing runs dry`
-        : `${PUBLISH_MODE_VAR}=dry: publishing writes a request plan, no upload`;
+        : `${PUBLISH_MODE_VAR}=dry: publishing writes a request plan, no upload${fleet}`;
 
   return {
     mode,

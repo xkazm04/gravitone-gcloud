@@ -39,6 +39,9 @@ export type WireSlot = {
   readonly missedAt: string | null;
   readonly createdAt: string;
   readonly partId: string | null;
+  /** The channel account that publishes it; the key is ABSENT for the legacy environment
+   *  account (as on the record), so a v1 reader sees exactly the keys it always saw. */
+  readonly account?: string;
 };
 
 export function wireSlot(row: SlotRow): WireSlot {
@@ -60,6 +63,7 @@ export function wireSlot(row: SlotRow): WireSlot {
     missedAt: s.missedAt ?? null,
     createdAt: row.createdAt,
     partId: s.partId ?? null,
+    ...(s.account === undefined ? {} : { account: s.account }),
   };
 }
 

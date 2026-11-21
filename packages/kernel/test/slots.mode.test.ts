@@ -91,7 +91,7 @@ describe("a dry publication holds nothing", () => {
       }),
     );
     const report = must(migrate(store, must(kernelModules()), { snapshotDir: tmp.dir }));
-    expect(report.applied).toEqual([2, 3, 4].map((version) => ({ module: "slots", version })));
+    expect(report.applied).toEqual([2, 3, 4, 5].map((version) => ({ module: "slots", version })));
     expect(must(getSlot(store, "sl-old")).dry).toBe(true);
     expect(must(createSlot(store, draft(), OP)).slot.state).toBe("scheduled");
     store.close();
