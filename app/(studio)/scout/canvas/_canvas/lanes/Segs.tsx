@@ -1,6 +1,6 @@
 "use client";
 
-// A ROAD'S ACHIEVED SEGMENTS as blocks - the continent's blocks (../render/labels.ts drawSegs) in the DOM, shared by
+// A ROAD'S ACHIEVED SEGMENTS as blocks - the canvas's road blocks (../render/laneKit.ts road) in the DOM, shared by
 // the three looks. One block per station in road order, its tone what was achieved there (./achieved.ts). `names`
 // writes each station's short name under its block; `counts` writes how many stand past it inside the block.
 
