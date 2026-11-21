@@ -23,6 +23,7 @@ const deps: McpDeps = {
   part: async () => (await import("../../(studio)/projects/[id]/_part/port.ts")).serverPart(),
   board: async () => (await import("../../(studio)/board/_port/port.ts")).serverBoard(),
   library: async () => (await import("../../(studio)/library/_port/port.ts")).serverLibrary(),
+  canvas: async () => (await import("../../(studio)/scout/canvas/_port/port.ts")).serverCanvas(),
   store: () => {
     const k = kernel();
     return k.ok ? { ok: true, value: k.value.store } : k;

@@ -137,7 +137,7 @@ export type CanvasThread = { readonly id: string; readonly turns: readonly Canva
 export type AgentPath =
   | { readonly view: ViewOpName }
   | { readonly proposal: ProposalVerb }
-  /** A read op of the door (canvas_view, canvas_inbox). */
+  /** A read op of the gt_canvas family (view, inbox). */
   | { readonly read: string }
   | { readonly exempt: string };
 
@@ -184,7 +184,7 @@ export const CANVAS_UI_OPS: Readonly<Record<string, AgentPath>> = {
   "ui:drag-pan": { view: "locate" },
   "ui:wheel-zoom": { view: "zoom" },
   "ui:select": { view: "locate" },
-  "ui:hover": { exempt: "a tip under the pointer; the agent reads canvas_view" },
+  "ui:hover": { exempt: "a tip under the pointer; the agent reads gt_canvas view" },
   "ui:context-menu": { exempt: "a menu of acts that each have their own row" },
   "ui:minimap": { view: "locate" },
   "ui:crumbs": { view: "locate" },
@@ -205,5 +205,5 @@ export const CANVAS_UI_OPS: Readonly<Record<string, AgentPath>> = {
   "ui:keep-cast": { view: "tray" },
   "ui:take-verdict": { proposal: "productionVerdict" },
   "ui:toast-dismiss": { exempt: "a toast is the person's notice" },
-  "ui:scene": { read: "canvas_view" },
+  "ui:scene": { read: "view" },
 };

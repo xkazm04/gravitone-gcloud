@@ -9,6 +9,7 @@ import type { ServerBoard } from "../../(studio)/board/_port/port.ts";
 import type { ServerLibrary } from "../../(studio)/library/_port/port.ts";
 import type { ServerPart } from "../../(studio)/projects/[id]/_part/port.ts";
 import type { ServerProduce } from "../../(studio)/projects/_port/port.ts";
+import type { ServerCanvas } from "../../(studio)/scout/canvas/_port/port.ts";
 import type { Agent } from "./principal.ts";
 
 // ONE OP OF THE AGENT DOOR - its words, its door (zod), its annotations and its handler. The rows
@@ -25,6 +26,9 @@ export type McpDeps = {
   readonly part: () => Promise<ServerPart>;
   readonly board: () => Promise<ServerBoard>;
   readonly library: () => Promise<ServerLibrary>;
+  /** The scout canvas's side. Optional so a door built before the canvas ops still types; absent, the canvas ops
+   *  load the port themselves (app/_server/mcp/tools/canvasView.ts canvasSide). */
+  readonly canvas?: () => Promise<ServerCanvas>;
   readonly store: () => Result<Store>;
 };
 

@@ -26,15 +26,15 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...STEER_OPS,
   ...AUDIO_STUDIO_READ_OPS,
   ...AUDIO_READ_OPS,
-  ...CANVAS_READ_OPS,
   ...LAUNCH_OPS,
   ...AUDIO_STUDIO_LAUNCH_OPS,
   ...AUDIO_LAUNCH_OPS,
-  ...CANVAS_LAUNCH_OPS,
   ...JOB_OPS,
   ...RELEASE_OPS,
   ...SPEND_OPS,
   ...SONGLAB_OPS,
+  ...CANVAS_READ_OPS,
+  ...CANVAS_LAUNCH_OPS,
 ];
 
 /** A description is a tool's whole introduction to a model; past this it is a paragraph. */
