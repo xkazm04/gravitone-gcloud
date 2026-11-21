@@ -191,6 +191,26 @@ export function importCharacterIn(t: Tx, row: CharacterImportRow, actor: Actor):
   return { did: "added", id };
 }
 
+/**
+ * A character another device created, by the id it was born with (spark device-metadata-sync, KS2: the know-how import).
+ * New: inserted with that id, saved, no pictures (this device draws its own). Known: its card replaced when it differs;
+ * pictures, origin and sources stay this device's. Emits `character.added` / `character.updated` only on a change.
+ */
+export function adoptCharacterIn(t: Tx, input: { readonly id: string; readonly card: CharacterCard; readonly origin: ImportPool }, actor: Actor): ImportOutcome {
+  if (!CHARACTER_ID_RE.test(input.id)) throw new AppError("invalid", `character: ${input.id} is not a character id`);
+  const card = must(parseAt("character card", characterCardSchema, input.card));
+  const held = rowOf(t, input.id);
+  if (held === undefined) {
+    t.run("INSERT INTO characters (id, origin, name, card, images, saved, created_at, updated_at) VALUES (?, ?, ?, ?, '[]', 1, ?, ?)", input.id, input.origin, card.name, canonical(card), t.at, t.at);
+    append(t, { actor, type: PRODUCTION_EVENTS.characterAdded, subject: { kind: "character", id: input.id }, data: { pool: "knowhow" } });
+    return { did: "added", id: input.id };
+  }
+  if (canonical(toStored(held).record.card) === canonical(card)) return { did: "unchanged", id: input.id };
+  t.run("UPDATE characters SET name = ?, card = ?, updated_at = ? WHERE id = ?", card.name, canonical(card), t.at, input.id);
+  append(t, { actor, type: PRODUCTION_EVENTS.characterUpdated, subject: { kind: "character", id: input.id }, data: { pool: "knowhow" } });
+  return { did: "updated", id: input.id };
+}
+
 export type NewCastCharacter = {
   readonly card: CharacterCard & { readonly age: number };
   readonly images: readonly CharacterImage[];
@@ -268,4 +288,22 @@ export function characterUses(r: Reader, id: string): readonly CharacterUse[] {
 /** Every character's uses, for the Library's one read. */
 export function allCharacterUses(r: Reader): ReadonlyMap<string, readonly CharacterUse[]> {
   return usesFrom(r, "");
+}
+
+/** A character as the know-how export reads it: the record, its pictures, and every source key that holds it. */
+export type CharacterExport = { readonly record: CharacterRecord; readonly images: readonly CharacterImage[]; readonly sourceKeys: readonly string[] };
+
+const exportOf = (r: Reader, row: Row): CharacterExport => {
+  const s = toStored(row);
+  const sourceKeys = r.all("SELECT source_key FROM character_sources WHERE character_id = ? ORDER BY source_key", s.record.id).map((x) => String(x["source_key"]));
+  return { ...s, sourceKeys };
+};
+
+/** Every character, saved or not, oldest first; or the one named (none when absent). */
+export function charactersForExport(r: Reader, id?: string): readonly CharacterExport[] {
+  if (id !== undefined) {
+    const row = rowOf(r, id);
+    return row === undefined ? [] : [exportOf(r, row)];
+  }
+  return r.all(`SELECT ${CHARACTER_COLUMNS} FROM characters ORDER BY created_at, id`).map((row) => exportOf(r, row));
 }

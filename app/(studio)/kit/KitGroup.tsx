@@ -38,6 +38,7 @@ import { StructureSection } from "./Structure.tsx";
 import { StudioSection } from "./StudioKit.tsx";
 import { StyleSection } from "./StyleKit.tsx";
 import { SunoSection } from "./SunoKit.tsx";
+import { TimelineSection } from "./TimelineKit.tsx";
 import { DRAWN_GROUPS, TokenSections } from "./Tokens.tsx";
 import k from "./kit.module.css";
 
@@ -88,6 +89,7 @@ const BODIES: Readonly<Record<KitGroupId, () => ReactNode>> = {
       <ProduceSection />
       <PartSection />
       <ReelSection />
+      <TimelineSection />
     </>
   ),
   audio: () => (

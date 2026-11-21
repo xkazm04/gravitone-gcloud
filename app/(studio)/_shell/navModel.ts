@@ -73,12 +73,14 @@ export function kitRooms(current: KitGroupId): Rooms {
   return { title: "Kit", rooms, groups: [{ id: "foundations", label: "Foundations", items: shelf("foundations") }, { id: "screens", label: "Screens", items: shelf("screens") }], stages: null, kinds: null };
 }
 
-/** The Scout's rooms (/scout, /scout/runs[/packet], /scout/productions, /scout/ventures), the current one the
+/** The Scout's rooms (/scout, /scout/canvas, /scout/runs[/packet], /scout/productions, /scout/ventures), the current one the
  *  pathname's; the Runs tally is the open scout packets the layout counted (undefined: the Board could not be read). */
 export function scoutRooms(pathname: string, undecided: number | undefined): Rooms {
-  const at = pathname.startsWith("/scout/runs") ? "runs" : pathname.startsWith("/scout/productions") ? "productions" : pathname.startsWith("/scout/ventures") ? "ventures" : "graph";
+  const at = pathname.startsWith("/scout/canvas") ? "canvas" : pathname.startsWith("/scout/runs") ? "runs" : pathname.startsWith("/scout/productions") ? "productions" : pathname.startsWith("/scout/ventures") ? "ventures" : "graph";
   const rows: readonly (readonly [string, string, string, RoomGlyphName])[] = [
     ["graph", "Graph", "/scout", "graph"],
+    // The map of the same graph (docs/scout-canvas-port.md), beside Graph until the owner promotes it.
+    ["canvas", "Canvas", "/scout/canvas", "graph"],
     ["runs", "Runs", "/scout/runs", "runs"],
     ["productions", "Productions", "/scout/productions", "production"],
     ["ventures", "Ventures", "/scout/ventures", "ventures"],

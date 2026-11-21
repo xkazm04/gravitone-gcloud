@@ -17,6 +17,7 @@
 // (migration plan §8.7, 2026-10-15). A `when` or a mode separates the verbs, so
 // `conflicts()` still proves no two rows fire on one press.
 
+import { canvas } from "./canvasBindings.ts";
 import { GLOBAL, compile, type Binding } from "./keymap.ts";
 
 const floor: Binding[] = [
@@ -68,6 +69,9 @@ const board: Binding[] = [
   { mode: "board.cull", keys: ["Z"], verb: "zoom", does: "zoom" },
   // T carries the cursor to the next tab's first run (storyboards, reels, images ... wrapping round).
   { mode: "board.cull", keys: ["T"], verb: "next-tab", does: "tab", when: "tabs" },
+  // V: one verdict pass over EVERY run of the packet, opened one after another across the tabs (operator,
+  // 2026-11-20: "one button to enter verdict mode for all items in the run").
+  { mode: "board.cull", keys: ["V"], verb: "sweep", does: "verdict mode" },
   // A note on the decision under the cursor (spark scout-decision-graph), for a source that keeps one:
   // E opens the row's one-line field, ⏎ in it saves the note with the verdict, Esc leaves it unsaved.
   { mode: "board.cull", keys: ["E"], verb: "note", does: "note", when: "notes" },
@@ -359,7 +363,7 @@ const jump: Binding[] = [
 ];
 
 export const BINDINGS: readonly Binding[] = [...floor, ...calendar,
-  ...slot, ...board, ...projects, ...compose, ...receipt, ...library, ...ledger, ...part, ...partL40, ...style, ...audio, ...songlab, ...reel, ...studio, ...jump];
+  ...slot, ...board, ...projects, ...compose, ...receipt, ...library, ...ledger, ...part, ...partL40, ...style, ...audio, ...songlab, ...reel, ...studio, ...jump, ...canvas];
 
 /** The app's one compiled keymap. */
 export const KEYMAP = compile(BINDINGS);

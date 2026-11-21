@@ -60,6 +60,8 @@ export const SCREENS = {
   "kit-law": { url: "/kit#colour" },
   "kit-parts": { url: "/kit/signal#signal" },
   "kit-migration": { url: "/kit/signal#status" },
+  // spark character-cores WP3: the track-locked Timeline's specimen.
+  "kit-timeline": { url: "/kit/production#timeline" },
   // The part editors (Phase 4 wave C, L38): a part of a seeded project, reached as its Plan row
   // reaches it. The fixture part side seeds these two projects' own records (their notebook,
   // their beat board), so each screen draws real work, not an empty state. why-bitcoin's script
@@ -123,6 +125,28 @@ export const SCREENS = {
   // scout          the scout's decision graph (spark scout-decision-graph): every branch's bands, stage columns,
   //                effort and the split. Reads the produce port's side: the fixture universe on the fixture lane.
   scout: { url: "/scout" },
+  // scout-canvas   the same graph as a map (docs/scout-canvas-port.md): basins, rivers, weirs, the toolbar and docks.
+  "scout-canvas": { url: "/scout/canvas" },
+  // the production basin's street (spark character-cores S1, fixture side): Unlatched's first minute on the timeline
+  // street (the production's only street since 2026-11-20; the river and film-strip ids retired with them), its core
+  // picker, a swap's preview (elif: frames drawn by the experiment; kaori: none drawn yet, pending), and the stale state
+  // after an accept (mirela; the accept holds for the dev server's life, so this id comes last).
+  "scout-canvas-street": { url: "/scout/canvas?street=unlatched" },
+  "scout-canvas-cores": { url: "/scout/canvas?street=unlatched&tray=1" },
+  "scout-canvas-swap": { url: "/scout/canvas?street=unlatched&swap=chr%3An01-elif" },
+  "scout-canvas-swap-pending": { url: "/scout/canvas?street=unlatched&swap=chr%3An03-kaori" },
+  // the timeline street's overlays (S1.5 WP7): a keyframe, a take with its verdict, a plate - each a press on the street
+  "scout-canvas-kf-overlay": { url: "/scout/canvas?street=unlatched", open: "B07, keyframes" },
+  "scout-canvas-clip-overlay": { url: "/scout/canvas?street=unlatched", open: "K02, clips" },
+  "scout-canvas-plate-overlay": { url: "/scout/canvas?street=unlatched", open: "SETUP-C, look" },
+  "scout-canvas-stale": { url: "/scout/canvas?street=unlatched&swap=chr%3An02-mirela", open: "Accept" },
+  // another device's production (spark device-metadata-sync KS3, fixture side: Unlatched as studio-pc holds it; both
+  // rivers and studio-pc's facts sit in `scout-canvas`'s Productions basin): its street read-only, a take's overlay
+  // with studio-pc's verdict as text and its media "on studio-pc", and a swap asked by link and refused in the street's
+  // error line. (A core held by two devices is on scout-canvas-cores: Hana, whom studio-pc holds pictures of too.)
+  "scout-canvas-foreign-street": { url: "/scout/canvas?street=unlatched-studio-pc" },
+  "scout-canvas-foreign-clip": { url: "/scout/canvas?street=unlatched-studio-pc", open: "K01, clips" },
+  "scout-canvas-foreign-refused": { url: "/scout/canvas?street=unlatched-studio-pc&swap=chr%3An01-elif" },
   // (scout-muse, the muse wing's graph, retired with the wing - spark scout-vision S3: the archive's nodes are in `scout`.)
   // scout-runs   the Runs tab: every scout night and seed batch on the rail, the newest open one on the Board desk.
   "scout-runs": { url: "/scout/runs" },
