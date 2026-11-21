@@ -13,6 +13,7 @@ import { isItemState, STAGES, STATE, zeroBlocks, type ItemState, type Stage } fr
 import { sx, SRC_X } from "./geo.ts";
 import type { Item, ItemAudio, ProvinceKey, River, Town } from "./types.ts";
 import { REEL_PLACE, REEL_RIVER, REEL_RIVER_NAME, reelItemId } from "./reels.ts";
+import { SONG_PLACE, songDay, songItemId, songRiverKey, songRiverName } from "./songs.ts";
 
 export type Chan = NonNullable<River["chan"]>;
 
@@ -148,6 +149,13 @@ export function material(view: CanvasView, productions: readonly Production[] = 
     add(river(REEL_RIVER, { basin: "reel", prov: "chan", name: REEL_RIVER_NAME }), {
       id: reelItemId(rl), node: null, label: rl.title, short: null, state: p.state, at: rl.updatedAt.slice(0, 10), si: p.si, ep: null,
       media: rl.poster === undefined ? null : { files: [{ type: "image", src: rl.poster, from: "poster" }] }, chanId: null, outline: false, audio: null, reel: rl,
+    });
+  }
+  // The kept Suno songs (spark song-genre-and-mp3): one river per house genre, each song at Mastering, waiting.
+  for (const sg of view.songs ?? []) {
+    add(river(songRiverKey(sg.genre), { basin: "song", prov: "songs", name: songRiverName(sg.genre), ...(sg.genre === null ? {} : { genre: sg.genre }) }), {
+      id: songItemId(sg), node: null, label: sg.title, short: null, state: SONG_PLACE.state, at: songDay(sg), si: SONG_PLACE.si, ep: null,
+      media: null, chanId: null, outline: false, audio: null, song: sg,
     });
   }
   // Rivers that never held a live node merge into one dry bed per audience.

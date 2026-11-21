@@ -5,6 +5,7 @@
 
 import type { Item, River, Scene } from "../scene/types.ts";
 import { REEL_RIVER } from "../scene/reels.ts";
+import { songSub } from "../scene/songs.ts";
 import { markOf, prodMarks, reachOf, riverMarks, segments, type Seg } from "./achieved.ts";
 
 export type Lane = {
@@ -58,6 +59,7 @@ export function laneOf(r: River): Lane {
 
 export const subOf = (it: Item): string => {
   if (it.reel !== undefined) return it.reel.hook;
+  if (it.song !== undefined) return songSub(it.song);
   const n = it.node;
   if (n === null) return it.ep?.logline ?? "outline";
   return [n.kind, n.subgenre, it.at].filter((x): x is string => x !== undefined && x !== "").join(" · ");

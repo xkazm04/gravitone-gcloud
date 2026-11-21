@@ -8,7 +8,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import * as acts from "../acts.ts";
-import type { CanvasCaps } from "../../_port/contract.ts";
+import type { CanvasCaps, CanvasSong } from "../../_port/contract.ts";
+import { SongDetail } from "../lanes/SongDetail.tsx";
 import { locate } from "../render/camera.ts";
 import { clamp, cut } from "../scene/geo.ts";
 import { anchorOf, blocksUnder, briefLine, notesAt, type Anchor } from "../scene/scopes.ts";
@@ -86,11 +87,17 @@ export function Menu() {
     window.addEventListener("pointermove", move, { passive: true });
     return () => window.removeEventListener("pointermove", move);
   }, []);
-  if (menu === null || menu.anchor === null) return null;
-  return <MenuCard key={`${menu.anchor.kind}:${menu.anchor.key}:${menu.x}:${menu.y}`} st={st} anchor={menu.anchor} target={targetOf(menu.target)} x={menu.x} y={menu.y} />;
+  // A song's record (spark song-genre-and-mp3) outlives the menu that opened it.
+  const [song, setSong] = useState<CanvasSong | null>(null);
+  return (
+    <>
+      {menu !== null && menu.anchor !== null && <MenuCard key={`${menu.anchor.kind}:${menu.anchor.key}:${menu.x}:${menu.y}`} st={st} anchor={menu.anchor} target={targetOf(menu.target)} x={menu.x} y={menu.y} onSong={setSong} />}
+      {song !== null && <SongDetail key={song.clipId} st={st} song={song} onClose={() => setSong(null)} />}
+    </>
+  );
 }
 
-function MenuCard({ st, anchor, target, x, y }: { readonly st: CanvasStore; readonly anchor: Anchor; readonly target: Place | null; readonly x: number; readonly y: number }) {
+function MenuCard({ st, anchor, target, x, y, onSong }: { readonly st: CanvasStore; readonly anchor: Anchor; readonly target: Place | null; readonly x: number; readonly y: number; readonly onSong: (s: CanvasSong) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(st.ui.menu?.text ?? "");
@@ -147,9 +154,14 @@ function MenuCard({ st, anchor, target, x, y }: { readonly st: CanvasStore; read
     e.stopPropagation();
     close();
   };
-  const go = (d: "triage" | "audio" | "pause" | "target" | "open"): void => {
+  const song = target !== null && target.type === "item" ? (target.ref.song ?? null) : null;
+  const go = (d: "triage" | "audio" | "pause" | "target" | "open" | "details"): void => {
     close();
     if (target === null) return;
+    if (d === "details") {
+      if (song !== null) onSong(song);
+      return;
+    }
     if (d === "triage") st.openSurface({ kind: "gallery", scope: target, block: null, focus: null });
     else if (d === "audio") st.openSurface({ kind: "audio", scope: target });
     else if (d === "pause" && rv !== null) {
@@ -235,6 +247,12 @@ function MenuCard({ st, anchor, target, x, y }: { readonly st: CanvasStore; read
             <button type="button" onClick={() => go("target")}>
               <Gl name="moon" />
               {`Goal: one more for ${ch.id}`}
+            </button>
+          )}
+          {song !== null && (
+            <button type="button" data-role="song-details" onClick={() => go("details")}>
+              <Gl name="eye" />
+              Details
             </button>
           )}
           <button type="button" onClick={() => go("open")}>

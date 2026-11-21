@@ -23,7 +23,7 @@ import { scoutHeaderFacts } from "../../_shell/headerFacts.ts";
 import s from "../_scout/scout.module.css";
 import { ScoutHead } from "../_scout/ScoutHead.tsx";
 import { serverCanvas } from "./_port/port.ts";
-import type { CanvasReel } from "./_port/contract.ts";
+import type { CanvasReel, CanvasSong } from "./_port/contract.ts";
 import { serverReels } from "../../reels/_port/port.ts";
 import { CANVAS_PORT } from "./_port/wire.ts";
 import { canvasNewThreadAct, canvasSayAct, canvasThreadAct } from "./_live/acts.ts";
@@ -66,10 +66,29 @@ async function reelsOf(): Promise<readonly CanvasReel[]> {
   }
 }
 
+/** The kept Suno songs waiting at Mastering, read through the canvas port (the same SIDE switch). A failed read files
+ *  none. */
+async function songsOf(): Promise<readonly CanvasSong[]> {
+  try {
+    const got = await serverCanvas().songs();
+    return got.ok ? got.value : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The songs' lanes as a key: a genre save that moves a row re-mounts the canvas on the refreshed view (the client
+ *  store is built once per mount, ./_canvas/ui/Canvas.tsx). An attach moves no row and keeps the mount. */
+function songLanesKey(songs: readonly CanvasSong[]): string {
+  let h = 5381;
+  for (const sg of songs) for (const ch of `${sg.clipId}=${sg.genre ?? ""};`) h = ((h << 5) + h + ch.charCodeAt(0)) | 0;
+  return `songs:${songs.length}:${(h >>> 0).toString(36)}`;
+}
+
 export default async function ScoutCanvasPage({ searchParams }: { readonly searchParams: Promise<Search> }) {
   await connection();
   const raw = await searchParams;
-  const [view, facts, prod, reels] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), prodsOf(raw), reelsOf()]);
+  const [view, facts, prod, reels, songs] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), prodsOf(raw), reelsOf(), songsOf()]);
   const head = <ScoutHead facts={facts} />;
   if (!view.ok) {
     return (
@@ -82,7 +101,7 @@ export default async function ScoutCanvasPage({ searchParams }: { readonly searc
   return (
     <div className={s.page}>
       {head}
-      <Canvas view={{ ...view.value, reels }} port={CANVAS_PORT} prod={prod} chat={one(raw, "chat") === "fixture" ? "fixture" : "live"} chatActs={{ say: canvasSayAct, thread: canvasThreadAct, fresh: canvasNewThreadAct }} />
+      <Canvas key={songLanesKey(songs)} view={{ ...view.value, reels, songs }} port={CANVAS_PORT} prod={prod} chat={one(raw, "chat") === "fixture" ? "fixture" : "live"} chatActs={{ say: canvasSayAct, thread: canvasThreadAct, fresh: canvasNewThreadAct }} />
     </div>
   );
 }

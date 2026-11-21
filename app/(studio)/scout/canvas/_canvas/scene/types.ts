@@ -9,7 +9,7 @@
 import type { GraphNode } from "@gt/domain/scoutGraph";
 import type { Episode } from "@gt/domain/channel";
 
-import type { CanvasChannel, CanvasMedia, CanvasReel, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
+import type { CanvasChannel, CanvasMedia, CanvasReel, CanvasSlot, CanvasSong, ReelAudio } from "../../_port/contract.ts";
 import type { Production } from "@gt/domain/productionGraph";
 
 import type { Family, FamilyKey, Station } from "../pipelines.ts";
@@ -47,6 +47,8 @@ export type Item = {
   lane: number;
   /** A data reel this device holds (the /reels store), filed in the Data reels basin. */
   readonly reel?: CanvasReel;
+  /** A kept Suno song waiting at Mastering (spark song-genre-and-mp3), filed in the Songs basin. */
+  readonly song?: CanvasSong;
   river: River;
   town: Town;
   /** The blocking point it is, recounted on every change. */

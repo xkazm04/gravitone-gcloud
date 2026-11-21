@@ -1,0 +1,11 @@
+/* A KEPT SONG'S RECORD (./SongDetail.tsx) - the pieces the street overlay's column does not hold: the record's list
+   without the browser's indents, a long style or lyric held to a scrolling box, the two edit rows. Over the @gt/ui
+   tokens; no colour typed. */
+
+.dl { margin: 0; }
+.dl dd { margin: 0; min-width: 0; }
+.scroll { display: block; max-height: 12rem; overflow: auto; padding-right: var(--sp-2); }
+.scroll:focus-visible { outline: var(--stroke-mark) solid var(--focus-line); outline-offset: 1px; }
+.edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.path { flex: 1 1 16rem; min-width: 0; display: flex; }
+.path > * { flex: 1; min-width: 0; }

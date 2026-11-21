@@ -11,6 +11,7 @@ import type { ProductionStation } from "@gt/domain/productionGraph";
 
 import { FAMILIES, type FamilyKey, type Station } from "../pipelines.ts";
 import { REEL_PLACE } from "../scene/reels.ts";
+import { SONG_PLACE } from "../scene/songs.ts";
 import type { Item, River } from "../scene/types.ts";
 import { STATE, type Tone } from "../tables.ts";
 
@@ -35,7 +36,7 @@ const PROD_STATION: Readonly<Record<ProductionStation, string>> = { track: "trac
 /** A scout node's or a reel's mark. Stage columns 0..5 are station longitudes; a kept output has gone past its cut. */
 export function markOf(it: Item): Mark {
   const row = STATE[it.state];
-  const x = it.reel !== undefined ? REEL_PLACE[it.reel.stage].x : it.si;
+  const x = it.reel !== undefined ? REEL_PLACE[it.reel.stage].x : it.song !== undefined ? SONG_PLACE.x : it.si;
   const kind: Mark["kind"] =
     it.state === "kept" ? "passed" : row.tone === "rose" ? "failed" : it.state === "pending" || it.state === "in-production" ? "making" : row.waits ? "waiting" : it.state === "paused" ? "waiting" : "passed";
   return { x, kind };
