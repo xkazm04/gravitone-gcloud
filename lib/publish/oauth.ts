@@ -113,7 +113,11 @@ export class RefreshTokenProvider implements TokenProvider {
 // redirect must echo. What does NOT come back is the keychain: the token lands in
 // ./accounts.ts's secrets file, the one place a per-channel token lives. `prompt=consent` every
 // time, because Google issues a refresh token only on a consent - and the third scope
-// (Analytics) means every channel consents afresh anyway.
+// (Analytics) means every channel consents afresh anyway. `select_account` beside it, because
+// without it Google reused the signed-in session's DEFAULT channel and never showed the brand
+// channel picker (measured 2026-11-21: the first live connect for @Gravitonetest came back as the
+// operator's personal channel and verification refused it) - a fleet connects a different
+// channel every time, so the picker is the step, not an option.
 
 /** Upload, manage (captions, branding) and read Analytics - what every channel account consents to. */
 export const YOUTUBE_SCOPES = [
@@ -173,7 +177,7 @@ export function consentUrl(o: { clientId: string; scopes: readonly string[]; red
     response_type: "code",
     scope: o.scopes.join(" "),
     access_type: "offline",
-    prompt: "consent",
+    prompt: "select_account consent",
     state: o.state,
     code_challenge: o.challenge,
     code_challenge_method: "S256",

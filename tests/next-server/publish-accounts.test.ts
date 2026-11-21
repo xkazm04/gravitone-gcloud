@@ -199,7 +199,7 @@ describe("consentLoopback - the installed-app flow, against a local redirect", (
     });
     await expect(done).rejects.toThrow("state this run did not issue");
     expect(sent?.origin).toBe("https://accounts.google.com");
-    expect(Object.fromEntries(sent?.searchParams ?? [])).toMatchObject({ access_type: "offline", prompt: "consent", code_challenge_method: "S256", response_type: "code", scope: YOUTUBE_SCOPES.join(" ") });
+    expect(Object.fromEntries(sent?.searchParams ?? [])).toMatchObject({ access_type: "offline", prompt: "select_account consent", code_challenge_method: "S256", response_type: "code", scope: YOUTUBE_SCOPES.join(" ") });
     expect(sent?.searchParams.get("redirect_uri")).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
 
     const ok = await consentLoopback({
