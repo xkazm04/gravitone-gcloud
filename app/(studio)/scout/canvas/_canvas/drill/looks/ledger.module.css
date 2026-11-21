@@ -1,0 +1,26 @@
+/* LOOK C · LEDGER - one outline on the left, the timeline pane on the right. Over the @gt/ui tokens; no colour typed. */
+
+.ledger { display: grid; grid-template-columns: minmax(28rem, 42%) minmax(0, 1fr); height: 100%; min-height: 0; }
+.tree { list-style: none; margin: 0; padding: var(--sp-3) 0 var(--sp-6); overflow: auto; border-right: 1px solid var(--hair-2); }
+.group { padding: var(--sp-4) var(--sp-wide) var(--sp-1); font: var(--fs-micro) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.lane { border-bottom: 1px solid var(--hair); }
+.laneRow { display: grid; grid-template-columns: 1rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-wide); border: 0; background: none; color: var(--text); text-align: left; }
+.laneRow:hover { background: var(--ink-2); }
+.open > .laneRow { background: var(--ink-2); }
+.caret { color: var(--muted); font: var(--fs-micro) var(--mono); }
+.laneName { font: 600 var(--fs-ui) var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { font: var(--fs-micro) var(--mono); color: var(--muted); }
+.pipes { list-style: none; margin: 0; padding: 0 0 var(--sp-2); background: var(--ink-1); }
+.pipe { display: grid; grid-template-columns: minmax(0, 1fr) auto 12.5rem; align-items: center; gap: var(--sp-3); padding: var(--sp-1) var(--sp-wide) var(--sp-1) calc(var(--sp-wide) + 1.75rem); }
+.pipe:hover { background: var(--ink-2); }
+.on { background: var(--ink-3); box-shadow: inset var(--stroke-mark) 0 0 var(--cyan); }
+.pipeName { border: 0; background: none; padding: 0; color: var(--text); text-align: left; font: var(--fs-ui) var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pipeName:hover { color: var(--cyan); }
+.pipe > :last-child { justify-self: end; }
+.pane { overflow: auto; min-width: 0; }
+.facts { padding: var(--sp-5) var(--sp-wide); display: flex; flex-direction: column; gap: var(--sp-4); }
+.facts h3 { margin: 0; font: 400 var(--fs-h2) var(--serif); color: var(--reading-bright); }
+.facts dl { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-1) var(--sp-5); margin: 0; font: var(--fs-ui) var(--mono); }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; color: var(--text); }
+.empty { height: 100%; background: var(--hatch-future); opacity: .5; }

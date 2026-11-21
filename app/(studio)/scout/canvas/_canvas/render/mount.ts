@@ -99,7 +99,9 @@ function activate(st: CanvasStore, pick: Pick | null, rect: DOMRect): void {
     }
     return st.closeSheet();
   }
-  if (h.type === "basin" || h.type === "prov" || h.type === "bundle") {
+  // A basin's title opens the drill on its lanes (prototype scout-canvas-nesting); the land around it still flies in.
+  if (h.type === "basin") return st.openSurface({ kind: "drill", basin: h.ref.key, lane: null, item: null });
+  if (h.type === "prov" || h.type === "bundle") {
     locate(st, h);
     return st.openSheet(h.type === "bundle" ? { type: "prov", ref: h.ref.prov } : h);
   }

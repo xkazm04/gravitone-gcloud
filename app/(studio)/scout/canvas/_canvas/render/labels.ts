@@ -5,6 +5,7 @@
 
 import { FAMILIES } from "../pipelines.ts";
 import { basinFacts } from "../production/model.ts";
+import { riverMarks, segments, type Seg } from "../drill/achieved.ts";
 import { BLOCK_KINDS, STATE, type BlockKind, type ItemState } from "../tables.ts";
 import { clamp, cut, LH, LW, shortNight, smooth, sum, sx } from "../scene/geo.ts";
 import { riverY } from "../scene/geometry.ts";
@@ -101,7 +102,33 @@ export function drawLabels(f: Frame): void {
   drawBasinLabels(f);
 }
 
-/** Continent: the basin's name, its facts, and what waits in it, in the margin west of the land. */
+const SEG_W = 12;
+const SEG_STEP = 15;
+const SEG_ROW = 18;
+
+/** The basin's road as blocks, right-aligned at x: one per station, coloured by what was achieved there
+ *  (../drill/achieved.ts). A planned station is an outline only. */
+function drawSegs(f: Frame, segs: readonly Seg[], x: number, y: number): void {
+  const { ctx, pal } = f;
+  const x0 = x - segs.length * SEG_STEP + (SEG_STEP - SEG_W);
+  segs.forEach((sg, i) => {
+    const bx = x0 + i * SEG_STEP;
+    if (sg.tone === "planned") {
+      ctx.strokeStyle = pal.c.faint;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.strokeRect(bx + 0.5, y + 0.5, SEG_W - 1, SEG_W - 1);
+      ctx.setLineDash([]);
+      return;
+    }
+    ctx.fillStyle = pal.c[sg.tone];
+    rr(ctx, bx, y, SEG_W, SEG_W, 2);
+    ctx.fill();
+  });
+}
+
+/** Continent: the basin's name, its facts, its road's achieved blocks, and what waits in it, in the margin west of
+ *  the land. */
 function drawBasinTitles(f: Frame): void {
   const { ctx, pal, kCont, W, H, st } = f;
   const { c } = pal;
@@ -114,8 +141,9 @@ function drawBasinTitles(f: Frame): void {
     let bw = ctx.measureText(b.name).width;
     ctx.font = font(pal, 12, "mono");
     for (const t of facts) bw = Math.max(bw, ctx.measureText(t).width);
-    bw = Math.max(bw, 150);
-    const bh = size + 8 + facts.length * 17 + kinds.length * 26;
+    const segs = segments(b.key, b.rivers.flatMap(riverMarks));
+    bw = Math.max(bw, 150, segs.length * SEG_STEP);
+    const bh = size + 8 + facts.length * 17 + SEG_ROW + kinds.length * 26;
     const [px0, py0] = toS(st, -215, b.y0 + 30);
     const px = Math.max(px0, bw + 16);
     const py = Math.max(Math.min(py0, H - bh - 66), prevEnd + 14);
@@ -132,7 +160,8 @@ function drawBasinTitles(f: Frame): void {
       text(f, t, px, y, font(pal, 12, "mono"), c.muted, { align: "right", force: true });
       y += 17;
     }
-    y += 4;
+    drawSegs(f, segs, px, y);
+    y += SEG_ROW + 4;
     for (const k of kinds) {
       const sc = { type: "basin", ref: b } as const;
       pill(f, px, y + 4, k, b.blocks[k], sc, { align: "right", word: true, alpha: kCont, busy: busyUnder(f, sc, k) });

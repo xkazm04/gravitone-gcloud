@@ -11,6 +11,7 @@ import { buildScene } from "./scene/index.ts";
 import type { Anchor } from "./scene/scopes.ts";
 import type { Hit, Item, Port, Scene, Scope } from "./scene/types.ts";
 import type { BlockKind, ItemState, Lens, Stance, Verdict } from "./tables.ts";
+import type { FamilyKey } from "./pipelines.ts";
 
 export type Cam = { x: number; y: number; z: number };
 
@@ -20,7 +21,12 @@ export type Surface =
   | { readonly kind: "audio"; readonly scope: Scope }
   | { readonly kind: "brief" }
   | { readonly kind: "street"; readonly production: string }
+  /** The drill (prototype scout-canvas-nesting): a basin's lanes, one lane's pipelines, one pipeline's timeline. */
+  | { readonly kind: "drill"; readonly basin: FamilyKey; readonly lane: string | null; readonly item: string | null }
   | null;
+
+/** TODO(prototype, 2026-11-28): consolidate the drill's look switcher once the owner picks a direction. */
+export type DrillLook = "lanes" | "shelves" | "ledger";
 
 /** The productions the side holds and the cores a production can cast (the production basin, spark character-cores). */
 export type Prods = { productions: Production[]; readonly cores: readonly CoreRef[] };
@@ -92,6 +98,7 @@ export type Ui = {
   error: string | null;
   busy: number;
   street: StreetUi;
+  drillLook: DrillLook;
 };
 
 export type Change = "verdict" | "commit" | "note" | "steer" | "audio" | "surface" | "camera" | "ui";
@@ -124,6 +131,7 @@ export class CanvasStore {
       split: { ...split }, splitSet: view.split !== undefined, assume: { views: 1500, rpm: 0.05 }, projOpen: false,
       log: [], slots: view.slots.filter((s) => s.state !== "cancelled"), flyers: [], cadence: 2, autoSlot: true, toast: null, error: null, busy: 0,
       street: { tray: false, asking: null, preview: null, ripple: null, error: null, focus: null },
+      drillLook: "lanes",
     };
   }
 

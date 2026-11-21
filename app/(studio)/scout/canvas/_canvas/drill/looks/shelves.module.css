@@ -1,0 +1,25 @@
+/* LOOK B · SHELVES - the contact sheet: cards on a grid, a drawer from the right for the timeline. Over the @gt/ui
+   tokens; no colour typed here. */
+
+.wrap { display: grid; grid-template-columns: 1fr; height: 100%; min-height: 0; }
+.withDrawer { grid-template-columns: minmax(0, 1fr) minmax(30rem, 46%); }
+.shelf { overflow: auto; padding: var(--sp-5) var(--sp-wide); display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sp-5); align-content: start; }
+.card { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--hair-2); border-radius: var(--r-control); background: var(--ink-2); color: var(--text); text-align: left; transition: border-color var(--dur-fast, .15s) var(--ease), background var(--dur-fast, .15s) var(--ease); }
+.card:hover { border-color: var(--hair-3); background: var(--ink-3); }
+.on { border-color: var(--cyan); }
+.pipe { cursor: default; }
+.open { display: flex; flex-direction: column; gap: var(--sp-2); padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.open:hover .title { color: var(--cyan); }
+.pics { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-xs); overflow: hidden; background: var(--letterbox); display: grid; }
+.quad { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; }
+.pics img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.noPic { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-xs); background: var(--hatch-future), var(--ink-1); }
+.title { font: 600 var(--fs-body) var(--sans); color: var(--text); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.meta { font: var(--fs-micro) var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tally { font: var(--fs-micro) var(--mono); color: var(--muted); }
+.emerald { color: var(--emerald); }
+.amber { color: var(--amber); }
+.cyan { color: var(--cyan); }
+.rose { color: var(--rose); }
+.drawer { border-left: 1px solid var(--hair-3); background: var(--sheet-ground); overflow: auto; animation: slide var(--dur-sheet) var(--ease); }
+@keyframes slide { from { transform: translateX(8%); opacity: 0; } }

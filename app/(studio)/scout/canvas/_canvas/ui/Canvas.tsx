@@ -15,6 +15,8 @@ import type { CanvasPort, CanvasView } from "../../_port/contract.ts";
 import { pause } from "../acts.ts";
 import { openNode, setTray, streetBack, streetOf } from "../production/acts.ts";
 import { Street } from "../production/Street.tsx";
+import { Drill } from "../drill/Drill.tsx";
+import { drillBack } from "../drill/acts.ts";
 import { flyBox, flyTo, goLevel, home, levelUp, pan } from "../render/camera.ts";
 import { blockPoints, blocksUnder, scopeName, scopeOf } from "../scene/scopes.ts";
 import type { Hit, Scope } from "../scene/types.ts";
@@ -103,6 +105,7 @@ function useMapKeys(st: CanvasStore): void {
       else if (st.ui.menu !== null) st.closeMenu();
       else if (st.ui.projOpen) st.set("projOpen", false);
       else if (st.ui.sheetOpen) st.closeSheet();
+      else if (drillBack(st)) return;
       else if (!streetBack(st)) levelUp(st);
     },
   }, { enabled: st.ui.surface?.kind !== "gallery" });
@@ -141,6 +144,7 @@ export function Canvas({ view, port, prod }: { readonly view: CanvasView; readon
           <Sheet />
           <Desk />
           <Street />
+          <Drill />
           <Menu />
           <KeysSheet />
           <Toast />

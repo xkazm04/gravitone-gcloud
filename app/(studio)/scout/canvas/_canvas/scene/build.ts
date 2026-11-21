@@ -12,6 +12,7 @@ import type { FamilyKey } from "../pipelines.ts";
 import { isItemState, STAGES, STATE, zeroBlocks, type ItemState, type Stage } from "../tables.ts";
 import { sx, SRC_X } from "./geo.ts";
 import type { Item, ItemAudio, ProvinceKey, River, Town } from "./types.ts";
+import { REEL_PLACE, REEL_RIVER, REEL_RIVER_NAME, reelItemId } from "./reels.ts";
 
 export type Chan = NonNullable<River["chan"]>;
 
@@ -140,6 +141,14 @@ export function material(view: CanvasView, productions: readonly Production[] = 
     for (const e of c.episodes) if (e.candidate === undefined) {
       add(chanRiver(c), { id: `ep:${e.id}`, node: null, label: `${e.title} — ${e.logline}`, short: null, state: stateOf(e.state), at: e.at.slice(0, 10), si: 2, ep: e, media: null, chanId: c.id, outline: true, audio: null });
     }
+  }
+  // The device's data reels (/reels' rows): one river, each reel a lot in the column its film stage reached.
+  for (const rl of view.reels ?? []) {
+    const p = REEL_PLACE[rl.stage];
+    add(river(REEL_RIVER, { basin: "reel", prov: "chan", name: REEL_RIVER_NAME }), {
+      id: reelItemId(rl), node: null, label: rl.title, short: null, state: p.state, at: rl.updatedAt.slice(0, 10), si: p.si, ep: null,
+      media: rl.poster === undefined ? null : { files: [{ type: "image", src: rl.poster, from: "poster" }] }, chanId: null, outline: false, audio: null, reel: rl,
+    });
   }
   // Rivers that never held a live node merge into one dry bed per audience.
   for (const r of rivers.slice()) {

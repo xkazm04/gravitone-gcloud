@@ -7,6 +7,8 @@ import type { ScoutGraph } from "@gt/domain/scoutGraph";
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 import type { Channel, Episode } from "@gt/domain/channel";
 
+import type { ReelRow } from "../../../reels/_port/types.ts";
+
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { AnchorKind, Decision, Stance, Verdict } from "../_canvas/tables.ts";
 
@@ -92,7 +94,12 @@ export type CanvasView = {
   readonly caps: CanvasCaps;
   /** Why a capability is off, in the side's own words, by capability. */
   readonly refusals: Readonly<Partial<Record<keyof CanvasCaps, string>>>;
+  /** The data reels this device holds (the /reels store's rows, read through its port at the page). */
+  readonly reels?: readonly CanvasReel[];
 };
+
+/** A data reel on this device as the canvas files it: the /reels row (stage, poster, the film's frames). */
+export type CanvasReel = Pick<ReelRow, "slug" | "title" | "hook" | "stage" | "poster" | "strip" | "seconds" | "updatedAt" | "last">;
 
 /** One verdict on one node; the server finds its packet and its cells. */
 export type VerdictInput = { readonly node: string; readonly verdict: Verdict | null; readonly reasons: readonly string[]; readonly note?: string };

@@ -19,6 +19,8 @@ import { scoutHeaderFacts } from "../../_shell/headerFacts.ts";
 import s from "../_scout/scout.module.css";
 import { ScoutHead } from "../_scout/ScoutHead.tsx";
 import { serverCanvas } from "./_port/port.ts";
+import type { CanvasReel } from "./_port/contract.ts";
+import { serverReels } from "../../reels/_port/port.ts";
 import { CANVAS_PORT } from "./_port/wire.ts";
 import { Canvas, type CanvasProds } from "./_canvas/ui/Canvas.tsx";
 
@@ -49,9 +51,19 @@ async function prodsOf(raw: Search): Promise<CanvasProds> {
   };
 }
 
+/** The device's data reels, read through /reels' own port (the same SIDE switch). A failed read files none. */
+async function reelsOf(): Promise<readonly CanvasReel[]> {
+  try {
+    const rows = await serverReels().listReels();
+    return rows.map(({ slug, title, hook, stage, poster, strip, seconds, updatedAt, last }) => ({ slug, title, hook, stage, strip, updatedAt, ...(poster === undefined ? {} : { poster }), ...(seconds === undefined ? {} : { seconds }), ...(last === undefined ? {} : { last }) }));
+  } catch {
+    return [];
+  }
+}
+
 export default async function ScoutCanvasPage({ searchParams }: { readonly searchParams: Promise<Search> }) {
   await connection();
-  const [view, facts, prod] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), searchParams.then(prodsOf)]);
+  const [view, facts, prod, reels] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), searchParams.then(prodsOf), reelsOf()]);
   const head = <ScoutHead facts={facts} />;
   if (!view.ok) {
     return (
@@ -64,7 +76,7 @@ export default async function ScoutCanvasPage({ searchParams }: { readonly searc
   return (
     <div className={s.page}>
       {head}
-      <Canvas view={view.value} port={CANVAS_PORT} prod={prod} />
+      <Canvas view={{ ...view.value, reels }} port={CANVAS_PORT} prod={prod} />
     </div>
   );
 }
