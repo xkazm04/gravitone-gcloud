@@ -104,8 +104,8 @@ export function material(view: CanvasView, productions: readonly Production[] = 
   };
   const items: Item[] = [];
   const itemBy = new Map<string, Item>();
-  const add = (r: River, it: Omit<Item, "river" | "town" | "block" | "rx" | "ry" | "x" | "y">): void => {
-    const full: Item = { ...it, river: r, town: unplaced(r), block: null, rx: 0, ry: 0, x: 0, y: 0 };
+  const add = (r: River, it: Omit<Item, "river" | "town" | "block" | "lane" | "rx" | "ry" | "x" | "y">): void => {
+    const full: Item = { ...it, river: r, town: unplaced(r), block: null, lane: 0, rx: 0, ry: 0, x: 0, y: 0 };
     r.items.push(full);
     items.push(full);
     itemBy.set(full.id, full);

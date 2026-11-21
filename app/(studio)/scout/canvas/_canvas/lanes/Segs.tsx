@@ -6,7 +6,7 @@
 
 import { cx } from "../ui/kit.tsx";
 import { SEG_WORD, segLabel, type Seg } from "./achieved.ts";
-import d from "./drill.module.css";
+import d from "./lanes.module.css";
 
 const TONE: Readonly<Record<Seg["tone"], string | undefined>> = { emerald: d.sEmerald, cyan: d.sCyan, amber: d.sAmber, rose: d.sRose, faint: d.sFaint, planned: d.sPlanned };
 

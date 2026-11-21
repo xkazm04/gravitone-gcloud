@@ -1,6 +1,6 @@
 "use client";
 
-// A PIPELINE'S STATE CONTROLS at genre focus - what can be done to it from here, by where its verdicts live: a scout
+// A PIPELINE'S STATE CONTROLS on its timeline - what can be done to it from here, by where its verdicts live: a scout
 // node that waits takes keep or reject (the Board's packet, through ../acts.ts verdict, undone with U); a device reel's
 // stops are decided at /reels; a production opens its timeline street. Nothing else is offered, so nothing is refused.
 
@@ -10,9 +10,9 @@ import { verdict } from "../acts.ts";
 import { STATE } from "../tables.ts";
 import { Gl, StateChip } from "../ui/kit.tsx";
 import { useCanvasStore } from "../useCanvas.ts";
-import { openPipe } from "./acts.ts";
+import { openProd } from "./acts.ts";
 import type { Pipe } from "./model.ts";
-import d from "./drill.module.css";
+import d from "./lanes.module.css";
 
 export function Controls({ pipe }: { readonly pipe: Pipe }) {
   const st = useCanvasStore();
@@ -20,7 +20,7 @@ export function Controls({ pipe }: { readonly pipe: Pipe }) {
   if (pipe.production !== null) {
     return (
       <span className={d.ctl}>
-        <button type="button" className={d.btn} onClick={() => openPipe(st, null, pipe.production)}>
+        <button type="button" className={d.btn} onClick={() => pipe.production !== null && openProd(st, pipe.production)}>
           <Gl name="play" /> Timeline
         </button>
       </span>

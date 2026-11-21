@@ -43,6 +43,8 @@ export type Item = {
   readonly outline: boolean;
   /** Set on a reel or a reel cut: its road to the calendar. */
   audio: ItemAudio | null;
+  /** Its row in its river's lane (./lanes.ts), waiting work first. */
+  lane: number;
   /** A data reel this device holds (the /reels store), filed in the Data reels basin. */
   readonly reel?: CanvasReel;
   river: River;

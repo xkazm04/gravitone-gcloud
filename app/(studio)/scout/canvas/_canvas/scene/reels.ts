@@ -4,7 +4,7 @@
 // authoring session under way is `in-production` or `pending`; a released film is `kept`; a dropped one is `thrown`.
 //
 // `x` is the reel family's station longitude the stage reached (pipelines.ts FAMILIES.reel), what the achieved blocks
-// colour (../drill/achieved.ts).
+// colour (../lanes/achieved.ts).
 
 import type { FilmStage } from "@/lib/reel/film";
 

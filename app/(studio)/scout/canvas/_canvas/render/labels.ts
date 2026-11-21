@@ -5,7 +5,7 @@
 
 import { FAMILIES } from "../pipelines.ts";
 import { basinFacts } from "../production/model.ts";
-import { riverMarks, segments, type Seg } from "../drill/achieved.ts";
+import { riverMarks, segments, type Seg } from "../lanes/achieved.ts";
 import { BLOCK_KINDS, STATE, type BlockKind, type ItemState } from "../tables.ts";
 import { clamp, cut, LH, LW, shortNight, smooth, sum, sx } from "../scene/geo.ts";
 import { riverY } from "../scene/geometry.ts";
@@ -107,7 +107,7 @@ const SEG_STEP = 15;
 const SEG_ROW = 18;
 
 /** The basin's road as blocks, right-aligned at x: one per station, coloured by what was achieved there
- *  (../drill/achieved.ts). A planned station is an outline only. */
+ *  (../lanes/achieved.ts). A planned station is an outline only. */
 function drawSegs(f: Frame, segs: readonly Seg[], x: number, y: number): void {
   const { ctx, pal } = f;
   const x0 = x - segs.length * SEG_STEP + (SEG_STEP - SEG_W);

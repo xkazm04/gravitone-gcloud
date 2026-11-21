@@ -11,6 +11,7 @@ import type { CanvasStore } from "../store.ts";
 import { calX, toS, toW } from "./camera.ts";
 import { ringR, Z } from "./prims.ts";
 import { rs, type Hot, type MapHit } from "./state.ts";
+import { lanesOn } from "./lanes.ts";
 
 export type Pick = { readonly hit: MapHit; readonly soft: boolean };
 
@@ -25,6 +26,8 @@ export function pickAt(st: CanvasStore, hot: readonly Hot[], sxp: number, syp: n
     if (h !== undefined && sxp >= h.x && sxp <= h.x + h.w && syp >= h.y && syp <= h.y + h.h) return P(h.hit);
   }
   if (syp < 27) return null;
+  // below the continent only the lanes' own boxes answer (./lanes.ts)
+  if (lanesOn(z)) return null;
   for (const p of s.ports) {
     const [px, py] = toS(st, p.x, p.y);
     if (Math.hypot(sxp - px, syp - py) < 11) return P({ type: "port", ref: p });

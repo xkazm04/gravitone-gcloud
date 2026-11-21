@@ -4,6 +4,8 @@
 // answers by level, right-click or a long press opens the menu, a double click zooms in) and the hover. It writes the
 // store's camera and UI state directly; React hears through st.changed(). Answers the unmount.
 
+import { flyBasin, flyLane, openPipe, openProd } from "../lanes/acts.ts";
+import { lanesOn } from "./lanes.ts";
 import { tick } from "../acts.ts";
 import { anchorOf, anchorPoint } from "../scene/scopes.ts";
 import { LH, LW } from "../scene/geo.ts";
@@ -99,9 +101,12 @@ function activate(st: CanvasStore, pick: Pick | null, rect: DOMRect): void {
     }
     return st.closeSheet();
   }
-  // A basin's title opens the drill on its lanes (prototype scout-canvas-nesting); the land around it still flies in.
-  if (h.type === "basin") return st.openSurface({ kind: "drill", basin: h.ref.key, lane: null, item: null });
-  if (h.type === "prov" || h.type === "bundle") {
+  // Below the continent the canvas is lanes (prototype scout-canvas-nesting): a basin's title flies to its lanes, a lane
+  // to its pipelines' rows, a row to street zoom with its timeline docked; a production's row opens its street.
+  if (h.type === "basin" && !pick.soft) return flyBasin(st, h.ref);
+  if (lanesOn(z) && h.type === "river") return h.ref.prod !== null && z >= Z.town ? openProd(st, h.ref.prod.id) : flyLane(st, h.ref);
+  if (lanesOn(z) && h.type === "item") return openPipe(st, h.ref);
+  if (h.type === "basin" || h.type === "prov" || h.type === "bundle") {
     locate(st, h);
     return st.openSheet(h.type === "bundle" ? { type: "prov", ref: h.ref.prov } : h);
   }

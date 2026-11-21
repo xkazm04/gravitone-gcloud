@@ -12,12 +12,11 @@ import type { Item } from "../scene/types.ts";
 import { STAGES, STAGE_NAME, STATE } from "../tables.ts";
 import { cx, StateChip } from "../ui/kit.tsx";
 import { useCanvas } from "../useCanvas.ts";
-import { markOf, segments } from "./achieved.ts";
 import { openPipe } from "./acts.ts";
 import { Controls } from "./Controls.tsx";
-import { lineageOf, posterOf, type Pipe } from "./model.ts";
+import { lineageOf, pipeOf, posterOf } from "./model.ts";
 import { Segs } from "./Segs.tsx";
-import d from "./drill.module.css";
+import d from "./lanes.module.css";
 
 const mmss = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -60,7 +59,7 @@ function Lineage({ it }: { readonly it: Item }) {
             {here.map((x) => {
               const poster = posterOf(x);
               return (
-                <button key={x.id} type="button" className={cx(d.node, x === it && d.on, d[STATE[x.state].tone])} aria-current={x === it ? "true" : undefined} onClick={() => openPipe(st, x.id)}>
+                <button key={x.id} type="button" className={cx(d.node, x === it && d.on, d[STATE[x.state].tone])} aria-current={x === it ? "true" : undefined} onClick={() => openPipe(st, x)}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- a node's first frame by the scout file door */}
                   {poster !== null && <img src={poster} alt="" loading="lazy" />}
                   <span>{x.short ?? x.label}</span>
@@ -77,11 +76,10 @@ function Lineage({ it }: { readonly it: Item }) {
 
 export function Detail({ it }: { readonly it: Item }) {
   const fam = it.river.basin;
-  const pipe: Pipe = { id: it.id, label: it.label, sub: "", segs: segments(fam, [markOf(it)]), item: it, poster: posterOf(it), at: it.at, production: null };
+  const pipe = pipeOf(it);
   return (
     <section className={d.detail} aria-label={`${it.label}: timeline`}>
       <header className={d.detailHead}>
-        <h3>{it.label}</h3>
         <span className={d.meta}>{[FAMILIES[fam].name, it.river.name, it.at].join(" · ")}</span>
         <Controls pipe={pipe} />
       </header>
