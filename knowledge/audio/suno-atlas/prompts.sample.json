@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "model": "v6",
+  "asOf": "2026-11-21",
+  "settings": { "variety": 0, "note": "Variety 0 keeps the style verbatim (52/54 takes, 2026-10-22)." },
+  "genres": [
+    {
+      "genre": "Liquid Drum & Bass",
+      "grounding": ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"],
+      "recipes": [
+        {
+          "id": "liquid-drum-and-bass-a",
+          "angle": "Rolling Rhodes, warm sub, female hook",
+          "style": "liquid drum and bass, 174 BPM, F minor, rolling two-step breakbeat, warm round sub bass, soft Rhodes chords, airy female vocal hook, lush pads, crisp hi-hats, small room reverb, uplifting and nocturnal",
+          "structure": "[Intro: filtered Rhodes, vinyl air, no drums]\n\n[Build: hats enter, riser]\n\n[Drop: full rolling break, sub bass, Rhodes stabs]\n\n[Verse: female vocal, close mic, half-sung]\nCity lights are breathing slow\nI can feel the river flow\n\n[Hook]\nHold on, hold on to the night\n\n[Break: pads only, vocal echo]\n\n[Drop: full break, hook chopped]\n\n[Outro: Rhodes alone]\n[End]",
+          "exclude": "dubstep, wobble",
+          "instrumental": false,
+          "weirdness": 40,
+          "styleInfluence": 70,
+          "why": "Suno's DnB page names 174-176 and a subgenre; BPM in style held +-3 on the liquid takes."
+        },
+        {
+          "id": "liquid-drum-and-bass-b",
+          "angle": "Instrumental deep liquid for a bed",
+          "style": "instrumental liquid drum and bass, 174 BPM, deep minimal rolling break, heavy clean sub bass, washed jazz piano, field-recording rain, long evolving pads, sparse arrangement, piano leads, drums support",
+          "structure": "[Intro: rain, piano]\n\n[Drop: rolling break, sub]\n\n[Break: piano and pads]\n\n[Drop: break returns, piano variation]\n\n[Outro: rain]\n[End]",
+          "exclude": "vocals, choir, vocal samples",
+          "instrumental": true,
+          "weirdness": 35,
+          "styleInfluence": 75,
+          "why": "Toggle plus Exclude vocals held 12/12 instrumental; stating what leads is the muddy-mix counter."
+        },
+        {
+          "id": "liquid-drum-and-bass-c",
+          "angle": "Soulful male vocal, live drums feel",
+          "style": "soulful liquid drum and bass, 172 BPM, live-sounding breakbeat with ghost notes, upright bass feel sub, warm electric piano, male soul vocal, tape saturation, close mic, bittersweet",
+          "structure": "[Intro: electric piano, tape hiss]\n\n[Verse: male soul vocal, intimate]\nTold you I would wait for spring\nNow the winter's everything\n\n[Pre-Chorus: drums build]\nAnd I keep on running\n\n[Chorus: full break, vocal doubled]\nRun to you, run to you\n\n[Break: bass and keys]\n\n[Chorus]\nRun to you, run to you\n\n[Outro]\n[End]",
+          "exclude": "trap hats",
+          "instrumental": false,
+          "weirdness": 45,
+          "styleInfluence": 60,
+          "why": "Physical recording words beat 'realistic'; per-section delivery cues reached one tested track."
+        }
+      ]
+    },
+    {
+      "genre": "Boom Bap",
+      "grounding": ["00000000-0000-4000-8000-000000000003"],
+      "recipes": [
+        {
+          "id": "boom-bap-a",
+          "angle": "Dusty jazz loop, laid-back flow",
+          "style": "boom bap hip hop, 90 BPM, dusty jazz piano sample loop, vinyl crackle, dry punchy snare, deep kick, upright bass, laid-back male rap, conversational flow, scratched hook",
+          "structure": "[Intro: vinyl crackle, piano loop]\n\n[Verse 1: laid-back male rap]\nWoke up early, city still asleep\nCounting every promise that I couldn't keep\n\n[Hook: scratched vocal cuts]\nBack on the block where the stories grow\n\n[Verse 2]\nCorner store light flickers like a pulse\nEvery verse I write is someone's waltz\n\n[Hook]\nBack on the block where the stories grow\n\n[Outro: loop fades]\n[End]",
+          "exclude": "trap, 808 rolls",
+          "instrumental": false,
+          "weirdness": 40,
+          "styleInfluence": 70,
+          "why": "Boom bap sits 85-100 BPM; keeping trap drum language out avoids the pull to modern trap."
+        },
+        {
+          "id": "boom-bap-b",
+          "angle": "Instrumental beat tape",
+          "style": "instrumental boom bap beat, 88 BPM, chopped soul sample, swung drums, dusty snare, warm bass line, vinyl crackle, beat tape feel, sample leads, drums support",
+          "structure": "[Intro: sample alone]\n\n[Beat: drums enter]\n\n[Break: drums drop out]\n\n[Beat: sample flipped]\n\n[Outro]\n[End]",
+          "exclude": "vocals, rap, choir",
+          "instrumental": true,
+          "weirdness": 50,
+          "styleInfluence": 65,
+          "why": "A beat tape is a usable project asset; the instrumental recipe keeps rap out."
+        },
+        {
+          "id": "boom-bap-c",
+          "angle": "Storytelling verse, sung hook",
+          "style": "storytelling boom bap, 94 BPM, minor key string sample, hard dry drums, male rap with clear diction, female sung hook, small room, gritty",
+          "structure": "[Intro: strings]\n\n[Verse 1: narrative rap, clear diction]\nShe left a note beneath the door\nSaid she wasn't coming back no more\n\n[Hook: female sung, soulful]\nAnd the rain keeps falling down\n\n[Verse 2: rap intensifies]\nI read it twice and then I read it slow\n\n[Hook]\nAnd the rain keeps falling down\n\n[Outro: strings]\n[End]",
+          "exclude": "autotune",
+          "instrumental": false,
+          "weirdness": 45,
+          "styleInfluence": 60,
+          "why": "Verse/hook cycles are the genre's native form; a sung hook gives a quick read on a hit."
+        }
+      ]
+    }
+  ]
+}

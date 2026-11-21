@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suno v6 atlas</title>
+<!-- Template for pipeline/suno-atlas.mts render (lib/sound/suno/atlas.ts fills the four slots).
+     Self-contained: no external script, stylesheet or font. Verdicts live in localStorage under
+     the atlas key, every access guarded, so the page works with storage blocked. -->
+<style>
+:root {
+  --bg: #f6f5f1; --surface: #ffffff; --ink: #1b1d21; --muted: #5d6169; --line: #d9d7d0;
+  --code-bg: #f0eee8; --accent: #2f5bd3; --focus: #2f5bd3;
+  --hit: #1f7a3d; --asset: #2f5bd3; --near: #9a6200; --miss: #b3261e; --on: #ffffff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121418; --surface: #1b1e24; --ink: #e8e9ec; --muted: #a2a7b1; --line: #343944;
+    --code-bg: #23272f; --accent: #8fb0ff; --focus: #8fb0ff;
+    --hit: #5cc98a; --asset: #8fb0ff; --near: #e8b04a; --miss: #ff8a80; --on: #121418;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 8px; }
+h2 { font-size: 1.25rem; margin: 0 0 12px; padding-top: 8px; }
+h3 { font-size: 1rem; margin: 0; flex: 1 1 auto; min-width: 0; }
+code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.85rem; }
+.meta, .sliders { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; }
+.meta div, .sliders div { display: flex; gap: 6px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.setnote { color: var(--muted); margin: 6px 0 0; }
+.bar {
+  position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; margin: 16px 0;
+}
+.filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.total { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: auto; }
+button {
+  font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.export { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.index { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 16px; }
+.index a { color: var(--accent); }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.count.done { color: var(--hit); font-weight: 600; }
+.genre { margin-bottom: 32px; scroll-margin-top: 64px; }
+.grounding { color: var(--muted); font-size: 0.85rem; margin: -6px 0 12px; overflow-wrap: anywhere; }
+.grounding span { margin-right: 4px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; scroll-margin-top: 64px;
+}
+.card[data-verdict="hit"] { border-left: 4px solid var(--hit); }
+.card[data-verdict="asset"] { border-left: 4px solid var(--asset); }
+.card[data-verdict="near"] { border-left: 4px solid var(--near); }
+.card[data-verdict="miss"] { border-left: 4px solid var(--miss); }
+.card-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rid { color: var(--muted); }
+.chip { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+.chip-inst { color: var(--accent); border-color: var(--accent); }
+.block { min-width: 0; }
+.block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.block-label { font-weight: 600; font-size: 0.85rem; }
+.chars { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; margin-right: auto; }
+.copy.done { color: var(--hit); border-color: var(--hit); }
+pre.field {
+  margin: 0; padding: 8px 10px; background: var(--code-bg); border-radius: 6px;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto;
+}
+pre.field.empty { color: var(--muted); }
+.why { color: var(--muted); font-size: 0.85rem; margin: 0; }
+.verdict { display: flex; flex-wrap: wrap; gap: 6px; }
+.vbtn.v-hit[aria-pressed="true"] { background: var(--hit); border-color: var(--hit); color: var(--on); }
+.vbtn.v-asset[aria-pressed="true"] { background: var(--asset); border-color: var(--asset); color: var(--on); }
+.vbtn.v-near[aria-pressed="true"] { background: var(--near); border-color: var(--near); color: var(--on); }
+.vbtn.v-miss[aria-pressed="true"] { background: var(--miss); border-color: var(--miss); color: var(--on); }
+.fld { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--muted); }
+.fld textarea, .fld input {
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; resize: vertical;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<header><!--ATLAS:HEADER--></header>
+<div class="bar">
+  <div class="filters" role="group" aria-label="Filter recipes">
+    <button type="button" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-filter="unjudged" aria-pressed="false">Unjudged</button>
+    <button type="button" data-filter="hit" aria-pressed="false">Hit</button>
+    <button type="button" data-filter="asset" aria-pressed="false">Asset</button>
+    <button type="button" data-filter="near" aria-pressed="false">Near</button>
+    <button type="button" data-filter="miss" aria-pressed="false">Miss</button>
+  </div>
+  <span class="total" id="total" aria-label="judged recipes"></span>
+  <button type="button" class="export" id="export">Export verdicts</button>
+</div>
+<nav aria-label="Genres"><!--ATLAS:INDEX--></nav>
+<!--ATLAS:BODY-->
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "__ATLAS_KEY__";
+  var state = { version: 1, verdicts: {} };
+  try {
+    var raw = window.localStorage.getItem(KEY);
+    var parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && parsed.version === 1 && parsed.verdicts && typeof parsed.verdicts === "object") state = parsed;
+  } catch (e) { /* storage blocked or corrupt: the page runs on memory */ }
+
+  function save() {
+    try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* memory only */ }
+  }
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".card"));
+  var filter = "all";
+
+  function entry(id) { return state.verdicts[id] || {}; }
+  function touch(id, patch) {
+    var cur = entry(id), next = {};
+    var k;
+    for (k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) next[k] = cur[k];
+    for (k in patch) if (Object.prototype.hasOwnProperty.call(patch, k)) {
+      if (patch[k] === undefined || patch[k] === "") delete next[k]; else next[k] = patch[k];
+    }
+    delete next.at;
+    if (Object.keys(next).length === 0) { delete state.verdicts[id]; } else { next.at = new Date().toISOString(); state.verdicts[id] = next; }
+    save();
+  }
+
+  function paintCard(card) {
+    var e = entry(card.dataset.recipe);
+    if (e.verdict) card.dataset.verdict = e.verdict; else delete card.dataset.verdict;
+    card.querySelectorAll(".vbtn").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.v === e.verdict)); });
+  }
+  function paintCounts() {
+    var judged = {}, all = 0;
+    cards.forEach(function (c) {
+      if (entry(c.dataset.recipe).verdict) { judged[c.dataset.gslug] = (judged[c.dataset.gslug] || 0) + 1; all++; }
+    });
+    document.querySelectorAll(".count").forEach(function (el) {
+      var n = judged[el.dataset.count] || 0, of = Number(el.dataset.of);
+      el.textContent = n + "/" + of;
+      el.classList.toggle("done", n === of);
+    });
+    document.getElementById("total").textContent = all + "/" + cards.length;
+  }
+  function paintFilter() {
+    cards.forEach(function (c) {
+      var v = entry(c.dataset.recipe).verdict;
+      c.hidden = !(filter === "all" || (filter === "unjudged" ? !v : v === filter));
+    });
+    document.querySelectorAll(".genre").forEach(function (s) {
+      s.hidden = !s.querySelector(".card:not([hidden])");
+    });
+    document.querySelectorAll("[data-filter]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.filter === filter)); });
+  }
+
+  cards.forEach(function (card) {
+    var id = card.dataset.recipe, e = entry(id);
+    var note = card.querySelector(".note"), song = card.querySelector(".song");
+    note.value = e.note || "";
+    song.value = e.songId || "";
+    card.querySelectorAll(".vbtn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        touch(id, { verdict: entry(id).verdict === b.dataset.v ? undefined : b.dataset.v });
+        paintCard(card); paintCounts(); paintFilter();
+      });
+    });
+    note.addEventListener("change", function () { touch(id, { note: note.value.trim() }); });
+    song.addEventListener("change", function () { touch(id, { songId: song.value.trim() }); });
+    paintCard(card);
+  });
+
+  document.querySelectorAll("[data-filter]").forEach(function (b) {
+    b.addEventListener("click", function () { filter = b.dataset.filter; paintFilter(); });
+  });
+
+  function selectText(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  function copied(btn, okay) {
+    btn.textContent = okay ? "Copied" : "Selected";
+    btn.classList.toggle("done", okay);
+    window.setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1400);
+  }
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var el = document.getElementById(btn.dataset.copy);
+      var text = el.classList.contains("empty") ? "" : el.textContent;
+      function fallback() {
+        selectText(el);
+        var okay = false;
+        try { okay = document.execCommand("copy"); } catch (e) { okay = false; }
+        copied(btn, okay);
+      }
+      if (navigator.clipboard && window.isSecureContext !== false) {
+        navigator.clipboard.writeText(text).then(function () { copied(btn, true); }, fallback);
+      } else { fallback(); }
+    });
+  });
+
+  document.getElementById("export").addEventListener("click", function () {
+    var out = [];
+    cards.forEach(function (c) {
+      var e = entry(c.dataset.recipe);
+      if (!e.verdict) return;
+      var v = { recipe: c.dataset.recipe, genre: c.dataset.genre, verdict: e.verdict };
+      if (e.note) v.note = e.note;
+      if (e.songId) v.songId = e.songId;
+      v.at = e.at || new Date().toISOString();
+      out.push(v);
+    });
+    var body = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), verdicts: out }, null, 2);
+    var url = URL.createObjectURL(new Blob([body], { type: "application/json" }));
+    var a = document.createElement("a");
+    a.href = url; a.download = "atlas-verdicts.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  paintCounts(); paintFilter();
+})();
+</script>
+</body>
+</html>

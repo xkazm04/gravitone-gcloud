@@ -35,6 +35,7 @@
     "dojo:status": "npx tsx pipeline/dojo-status.mts",
     "suno:import": "npx tsx pipeline/suno-import.mts",
     "suno:backfill": "npx tsx pipeline/suno-backfill.mts",
+    "suno:atlas": "npx tsx pipeline/suno-atlas.mts",
     "suno:api": "npx tsx pipeline/suno-api.mts",
     "verify:text": "npx tsx pipeline/verify-text-engine.mts",
     "check:trailer-structure": "npx tsx pipeline/trailer-structure-regression.mts",
