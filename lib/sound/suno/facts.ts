@@ -249,6 +249,18 @@ export async function factsOfSunoClip(clipId: string): Promise<Result<StudioTake
   }
 }
 
+/** Every take pulled from a Suno song, as Suno clip id -> take id (one read of each file). */
+export async function pulledTakesBySunoClip(): Promise<ReadonlyMap<string, string>> {
+  const [takes, held] = await Promise.all([readTakes(), readFactsFile()]);
+  const ids = new Set(takes.takes.map((t) => t.id));
+  const out = new Map<string, string>();
+  for (const [id, raw] of Object.entries(held.facts)) {
+    const rec = recordSchema.safeParse(raw);
+    if (rec.success && rec.data.sunoClipId !== undefined && ids.has(id)) out.set(rec.data.sunoClipId, id);
+  }
+  return out;
+}
+
 /** The most `audio.taste` events one fold reads (newest kept): bounded-enumeration. */
 export const TASTE_READ_MAX = 5000;
 const TASTE_PAGE = 1000;

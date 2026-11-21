@@ -16,6 +16,8 @@ grant the operator made. The account, the credits and the session are the operat
 | `lib/sound/suno/library.ts` | `importSunoLibrary()` — the library into the store, deduped by song id. |
 | `pipeline/suno-browser.mjs` | `npm run suno:browser` — opens the profile. |
 | `pipeline/suno-import.mts` | `npm run suno:import` — the library import without the app. |
+| `lib/sound/suno/backfill.ts` | `applyBackfill()` / `songsAwaitingMaster()` — liked songs filed as picked takes waiting at Mastering. |
+| `pipeline/suno-backfill.mts` | `npm run suno:backfill -- <manifest> [--apply] [--awaiting]` — files a reviewed manifest. |
 
 ## Choosing a driver
 
@@ -188,6 +190,25 @@ Errors, shown to the operator verbatim: `not signed in to suno`, `suno browser n
 First live run, 2026-10-11, operator's account: 149 clips (73 `v6`, 61 `v6-wild`, 15
 `v6-mini`), 3 pages; a second run added 0. Seven songs made earlier that day (the four
 `Gravitone probe` smoke clips among them) were trashed by then and are, correctly, not imported.
+
+## Backfilling liked songs to Mastering
+
+Songs made and liked on suno.com before the studio existed enter the pipeline having reached Song
+idea, Generation and Take picked (spark `suno-backfill`, 2026-11-21). The source is a **reviewed
+manifest**, not Suno: a session pages the operator's own liked songs through the Suno MCP
+(`library-list liked=true`, then `audio-retrieve` per song for lyrics), proposes a genre per song,
+the operator corrects it, and `npm run suno:backfill` files it (dry by default, `--apply` writes).
+
+- Each row becomes, or updates, a `SunoClip` with `origin: "library"`, verdict `keep`, the **house
+  genre** as `lane {axis: "genre"}` (finer than the release list: "Trip-Hop", "Neurofunk"; free
+  text), `releaseGenre` (one of `GENRES`, `@gt/domain/release`), sub-genre `tags`, and Suno's
+  `metadata.description` as `brief`. No bytes, no receipt: the mp3 comes through the priced pull
+  when the song is mastered.
+- Idempotent by song id against every stored clip; an operator's `drop` is never overturned.
+- `songsAwaitingMaster()` is the read a canvas draws: kept clips grouped by house genre, minus any
+  whose pulled take has a `remaster` child.
+- First run, 2026-11-21, this machine: 134 liked songs, 133 filed in 23 house genres (one had no
+  style prompt). The manifest and the pre-run `suno.json` sit in `foundry-out/sound/suno-backfill/`.
 
 ## Models
 
