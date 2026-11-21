@@ -95,7 +95,7 @@ screen shows the thing, the value carries `view`, a deep-link path: `/projects/<
 
 `GRAVITONE_MCP_PROJECTION` is read once when the server starts. It is server-only.
 
-- `family` (default): six tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab` and `gt_release`. Each takes
+- `family` (default): seven tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release` and `gt_canvas`. Each takes
   `{op, ...args}`. Its `inputSchema` is a JSON-Schema `oneOf` over its ops, discriminated by `op`. Its
   annotations are the most severe of its ops'.
 - `operation`: one tool per op, `gt_<family>_<op>`.
@@ -307,6 +307,44 @@ release store (`lib/release/store.ts`), which writes the kernel's `releases` tab
   1.32.2, a devDependency imported only there) completes initialize, lists the tools and calls
   `gt_read projects`. It reaches the route's own `POST` through a fetch shim that answers any other
   method 405.
+
+## The scout canvas (spark canvas-agent)
+
+/scout/canvas has a conversation column on the right and a composer in the bottom row. An outside agent
+(`/canvas-agent`, `.claude/skills/canvas-agent/SKILL.md`) answers it over `gt_canvas`, the /audio relay
+shape on the canvas's own wire (`app/(studio)/scout/canvas/_agent/kinds.ts`, zod-free):
+
+| op | kind | what it does |
+| --- | --- | --- |
+| `inbox` | read, long-poll | the person's unanswered `canvas.say` turns after `after` (each with `here`, and `answer` when it is a press on a proposal), the thread, the head seq; `waitS` 0..25 |
+| `view` | read | the scene projected small (`app/_server/mcp/tools/canvasView.ts`): basins, provinces, rivers with their counts, blockers, open packets, notes, goal, split, caps and refusals, productions; one place's items when `place` is given, paged |
+| `guide` | read | the vocabulary and the door's JSON Schemas, derived from the wire and `_port/inputs.ts`, nothing hand-written |
+| `turn` | write | one agent turn onto the current thread through the canvas turn door (`_agent/door.ts`); `check: true` files nothing |
+
+The rule it holds:
+
+- **The agent never writes a store.** A turn carries view ops (camera, lens, sheet, surface, street; applied once
+  by the browser when the turn first arrives) and proposals. A proposal is `{id, verb, input, why}`, where `verb`
+  is a CanvasPort write and `input` parses through the SAME zod door the screen's Server Action uses
+  (`_port/inputs.ts` `PORT_INPUTS`). Accepting it runs the screen's own act, and the press is relayed back as a
+  user turn with `answer`. Nothing lets an agent accept its own proposal.
+- **Every id resolves against the live scene** before a turn is filed: places (`_agent/place.ts`), node ids, pause
+  refs (a river's group), slots, productions, note and core ids (`_agent/resolve.ts`). A miss is cut and named in
+  `dropped`; a turn left with no pieces is refused (registry prompt-safety/model-output-as-untrusted).
+- **Tally rows are the server's**, counted from the scene (`_agent/tally.ts`); rows an agent sends are replaced and
+  named in `dropped`.
+- **Spend stays the person's press**: `audio {verb:"run"}` is filed like any proposal and launches nothing.
+
+Ledger: `canvas.say` / `canvas.turn` / `canvas.thread` on lane `scout`, subject `{kind: "canvas-thread", id}`,
+keyed `canvas-say:<turn id>` and so on, appended once. One rolling thread: the newest `canvas.thread` names the
+current one, and a new thread is the person's act. Presence is the act token named `canvas-agent`
+(`GRAVITONE_CANVAS_AGENT_TOKEN_NAME`), used in the last 90 s.
+
+Parity: `CANVAS_UI_OPS` names, for every canvas keymap binding and every keyless control, its view op, proposal
+verb, read op or the reason it has none. `tests/next-server/canvas-parity.test.ts` fails when a binding, a port
+write or a view op is added without its row. Tests: `tests/next-server/canvas-door.test.ts` (the door over the
+fixture scene), `tests/next-server/mcp-canvas.test.ts` (both projections, the long-poll, dropped ids, a spend
+proposal that launches nothing).
 
 ## The song lab (spark yue2-song-lab)
 

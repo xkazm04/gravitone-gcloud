@@ -202,3 +202,12 @@ Links (also the `cx-screens.mjs` ids `scout-canvas-street`, `-cores`, `-swap`, `
 
 Pure readings in `_canvas/production/model.ts` (lanes and ruler, overlay runs, receipt, drift words), tested on the
 fixture in `tests/next-server/scout-canvas-production.test.ts`.
+
+## The conversation (spark canvas-agent, 2026-11-21)
+
+The legend left the right column: its lenses are a chip row with counts in the header (`ui/Lenses.tsx`), the
+projected toggle beside them. The right column is now the conversation with an outside agent (`ui/chat/`), and the
+bottom-left row is the composer with a compact ladder segment at its end; keys 1-4 / + / - / 0 are unchanged. The
+Sheet overlays the column; a desk lifts the composer and ends the column at its top edge. The wire, the door and
+the agent's rules are `docs/mcp.md` "The scout canvas"; `?chat=fixture` shows a scripted thread over the fixture
+scene (`_agent/fixtureThread.ts`), the specimen for cx (`scout-canvas-chat`).
