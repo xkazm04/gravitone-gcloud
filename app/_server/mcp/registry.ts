@@ -3,6 +3,7 @@ import { MCP_FAMILIES, type McpAnnotations, type McpFamily } from "@gt/domain/mc
 import type { McpToolSpec } from "./op.ts";
 import { AUDIO_LAUNCH_OPS, AUDIO_READ_OPS } from "./tools/audio.ts";
 import { AUDIO_STUDIO_LAUNCH_OPS, AUDIO_STUDIO_READ_OPS } from "./tools/audioStudio.ts";
+import { CANVAS_LAUNCH_OPS, CANVAS_READ_OPS } from "./tools/canvas.ts";
 import { JOB_OPS } from "./tools/job.ts";
 import { LAUNCH_OPS } from "./tools/launch.ts";
 import { READ_OPS } from "./tools/read.ts";
@@ -25,9 +26,11 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...STEER_OPS,
   ...AUDIO_STUDIO_READ_OPS,
   ...AUDIO_READ_OPS,
+  ...CANVAS_READ_OPS,
   ...LAUNCH_OPS,
   ...AUDIO_STUDIO_LAUNCH_OPS,
   ...AUDIO_LAUNCH_OPS,
+  ...CANVAS_LAUNCH_OPS,
   ...JOB_OPS,
   ...RELEASE_OPS,
   ...SPEND_OPS,
