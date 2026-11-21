@@ -147,6 +147,23 @@
     "mark main.audio-module__sKegKG__main > section.Composer-module__lWpjGq__composer > div.Composer-module__lWpjGq__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
     "text main.audio-module__sKegKG__main > section.Composer-module__lWpjGq__composer > div.Composer-module__lWpjGq__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
+  "scout-canvas": [
+    "mark div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-chat": [
+    "mark div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-chat-sheet": [
+    "mark div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "mark div.sheet-module__2M2OEW__sec > div.sheet-module__2M2OEW__pips > div.sheet-module__2M2OEW__pip.sheet-module__2M2OEW__planned > div.sheet-module__2M2OEW__bar",
+    "text div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-street": [
+    "mark div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
   "studio-cut": [],
   "studio-frames": [],
   "studio-motion": [],
@@ -157,5 +174,9 @@
   "wizard-discipline": [],
   "wizard-name": [],
   "wizard-style": [],
-  "wizard-template": []
+  "wizard-template": [],
+  "route:/scout/canvas": [
+    "mark div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__row > div.chat-module__laiUoa__line > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ]
 }
