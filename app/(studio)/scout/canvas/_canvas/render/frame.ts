@@ -9,6 +9,7 @@ import type { CanvasStore } from "../store.ts";
 import type { Palette } from "../tokens.ts";
 import { toW, vh, vw } from "./camera.ts";
 import { drawLabels } from "./labels.ts";
+import { drawLanes, lanesOn } from "./lanes.ts";
 import { drawBlocks, drawRings } from "./lots.ts";
 import { drawNotes, drawPins, drawRulers } from "./overlays.ts";
 import { drawFlyers, drawPort } from "./ports.ts";
@@ -45,6 +46,12 @@ export function draw(st: CanvasStore, ctx: CanvasRenderingContext2D, pal: Palett
     hot: [],
   };
 
+  // Below the continent the lanes replace the map (./lanes.ts): the map is drawn only while it still shows.
+  if (f.kCont <= 0.01) {
+    screen();
+    drawLanes(f);
+    return f.hot;
+  }
   world();
   drawGround(f);
   ctx.save();
@@ -70,5 +77,10 @@ export function draw(st: CanvasStore, ctx: CanvasRenderingContext2D, pal: Palett
   drawNotes(f);
   drawPins(f);
   drawRulers(f);
+  if (f.kCont < 1) {
+    // the crossfade: the map's hit boxes go when the lanes take the clicks
+    if (lanesOn(z)) f.hot.length = 0;
+    drawLanes(f);
+  }
   return f.hot;
 }

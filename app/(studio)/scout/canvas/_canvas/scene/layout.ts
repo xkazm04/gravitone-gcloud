@@ -7,6 +7,7 @@ import { FAMILIES, FAMILY_ORDER, WITH_PRODUCTIONS } from "../pipelines.ts";
 import { STATE } from "../tables.ts";
 import { clamp, coastX, COAST_X, GUT, hash, LH, LW, PX, PY, SEA_X, sx } from "./geo.ts";
 import type { Material } from "./build.ts";
+import { laneHeight, numberRows } from "./lanes.ts";
 import type { Basin, Night, Port, Post, Province, ProvinceKey, River, Town, World } from "./types.ts";
 
 const PROV_NAME: Readonly<Record<ProvinceKey, string>> = { songs: "Suno lane", chan: "Channels", adult: "Adult", family: "Family", kids: "Kids", early: "Early nights", archive: "Archive", prod: "Music clips" };
@@ -61,6 +62,9 @@ export function layoutWorld(m: Material, basins: Basin[]): number {
         for (const t of r.towns) h = Math.max(h, t.bh + 30);
         if (r.chan !== null) h = Math.max(h, r.chan.shipRows * PY + 34, 60);
         if (r.synthetic) h = 92;
+        // below the continent a river is a lane: as tall as its pipelines' rows (./lanes.ts)
+        h = Math.max(h, laneHeight(r));
+        numberRows(r);
         r.province = p;
         r.y0 = Y;
         r.h = h;

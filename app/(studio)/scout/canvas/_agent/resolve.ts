@@ -97,6 +97,7 @@ export function viewFault(scene: Scene, v: ViewOp, known: Known): string | null 
       return placeFault(scene, v.place);
     case "surface": {
       if (v.surface === "street" && v.production === undefined) return "a street surface names its production";
+      if (v.surface === "timeline" && v.place?.type !== "item") return "a timeline surface names its pipeline (an item place)";
       const pf = v.place === undefined ? null : placeFault(scene, v.place);
       return pf ?? (v.production === undefined ? null : productionFault(scene, v.production, false));
     }

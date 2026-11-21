@@ -15,6 +15,7 @@ import type { CanvasPort, CanvasView } from "../../_port/contract.ts";
 import { pause } from "../acts.ts";
 import { openNode, setTray, streetBack, streetOf } from "../production/acts.ts";
 import { Street } from "../production/Street.tsx";
+import { TimelineDock } from "../lanes/TimelineDock.tsx";
 import { flyTo, goLevel, home, levelUp, pan } from "../render/camera.ts";
 import { blocksUnder, scopeName, scopeOf } from "../scene/scopes.ts";
 import type { Hit, Scope } from "../scene/types.ts";
@@ -90,6 +91,7 @@ function useMapKeys(st: CanvasStore): void {
       else if (st.ui.menu !== null) st.closeMenu();
       else if (st.ui.projOpen) st.set("projOpen", false);
       else if (st.ui.sheetOpen) st.closeSheet();
+      else if (st.ui.surface?.kind === "timeline") st.closeSurface();
       else if (!streetBack(st)) levelUp(st);
     },
     // Esc in a text field (Find, the composer) leaves it: the map keys are the map's again.
@@ -132,6 +134,7 @@ export function Canvas({ view, port, prod, chat = "live", chatActs }: { readonly
           <Sheet />
           <Desk />
           <Street />
+          <TimelineDock />
           <Menu />
           <KeysSheet />
           <Toast />

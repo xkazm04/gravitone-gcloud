@@ -1,0 +1,56 @@
+/* THE LANES' DOM PIECES - the achieved blocks, a pipeline's controls and the docked timeline (the lanes themselves are
+   drawn on the canvas, ../render/lanes.ts). Over the @gt/ui tokens; tints by color-mix, no colour typed here. */
+
+/* a control */
+.btn { display: inline-flex; align-items: center; gap: var(--sp-1); height: var(--sp-7); padding: 0 var(--sp-3); border-radius: var(--r-control); border: 1px solid var(--hair-2); background: var(--ink-3); color: var(--text); font: var(--fs-bar) var(--mono); text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--hair-3); }
+.keep { color: var(--emerald); border-color: color-mix(in srgb, var(--emerald) 45%, transparent); }
+.reject { color: var(--rose); border-color: color-mix(in srgb, var(--rose) 50%, transparent); }
+.ctl { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+/* the achieved blocks */
+.segs { display: inline-flex; gap: var(--sp-hair); align-items: flex-start; }
+.seg { display: inline-flex; flex-direction: column; align-items: center; gap: var(--sp-1); }
+.seg small { font: var(--fs-micro) var(--mono); color: var(--muted); max-width: 5.5rem; text-align: center; line-height: 1.2; }
+.blk { display: inline-grid; place-items: center; border-radius: var(--r-meter); font-style: normal; color: var(--ink); font: 600 var(--fs-micro) var(--mono); }
+.sm .blk { width: .625rem; height: .625rem; }
+.md .blk { width: .875rem; height: .875rem; }
+.lg { gap: var(--sp-2); }
+.lg .blk { width: 3.5rem; height: 1.25rem; }
+.named .seg { min-width: 3.5rem; }
+.sEmerald { background: var(--emerald); }
+.sCyan { background: var(--cyan); }
+.sAmber { background: var(--amber); }
+.sRose { background: var(--rose); }
+.sFaint { background: var(--ink-4); box-shadow: inset 0 0 0 1px var(--faint); }
+.sPlanned { background: var(--hatch-future); box-shadow: inset 0 0 0 1px var(--faint); }
+.segKey { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); font: var(--fs-micro) var(--mono); color: var(--muted); }
+.segKey > span { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.segKey .blk { width: .625rem; height: .625rem; }
+
+/* the timeline (level c) */
+.detail { padding: var(--sp-5) var(--sp-wide) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-4); }
+.detailHead { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.detailHead h3 { margin: 0; font: 400 var(--fs-h2) var(--serif); color: var(--reading-bright); }
+.meta { font: var(--fs-micro) var(--mono); color: var(--muted); }
+.hook { margin: 0; font: var(--fs-read) var(--serif); color: var(--reading); max-width: 60rem; }
+.clock { display: flex; flex-direction: column; gap: var(--sp-3); align-items: flex-start; }
+.frames { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--sp-hair); width: 100%; }
+.frames li { display: flex; flex-direction: column; gap: var(--sp-1); }
+.frames img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: var(--r-meter); background: var(--letterbox); }
+.frames small { font: var(--fs-micro) var(--mono); color: var(--muted); }
+.noFilm { width: 100%; padding: var(--sp-6); text-align: center; font: var(--fs-ui) var(--mono); color: var(--muted); background: var(--hatch-future), var(--ink-1); border-radius: var(--r-xs); }
+.lineage { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
+.stageCol { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; padding-top: var(--sp-2); border-top: 1px solid var(--hair-2); }
+.stageCol h4 { margin: 0; font: var(--fs-micro) var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.node { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); border: 1px solid var(--hair-2); border-radius: var(--r-xs); background: var(--ink-2); color: var(--text); text-align: left; font: var(--fs-micro) var(--sans); }
+.node:hover { border-color: var(--hair-3); }
+.node img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-meter); }
+.node > span:first-of-type { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.node.on { border-color: var(--cyan); background: var(--ink-3); }
+.emerald { border-left: var(--stroke-mark) solid var(--emerald); }
+.amber { border-left: var(--stroke-mark) solid var(--amber); }
+.cyan { border-left: var(--stroke-mark) solid var(--cyan); }
+.rose { border-left: var(--stroke-mark) solid var(--rose); }
+.violet { border-left: var(--stroke-mark) solid var(--violet); }
+.faint { border-left: var(--stroke-mark) solid var(--faint); }

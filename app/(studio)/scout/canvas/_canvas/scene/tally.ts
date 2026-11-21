@@ -17,6 +17,8 @@ const superseded = (it: Item, c: Ctx): boolean =>
   });
 
 export function blockKind(it: Item, c: Ctx): BlockKind | null {
+  // A device reel's stops are decided at /reels (its own verdict store), never by a scout packet: no weir here.
+  if (it.reel !== undefined) return null;
   if (STATE[it.state].waits) return it.node?.kind === "seed" ? "seeds" : "verdict";
   if (it.audio !== null && it.state === "kept" && !superseded(it, c)) {
     if (it.audio.step >= CHAIN_DONE) return null;

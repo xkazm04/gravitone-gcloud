@@ -7,6 +7,7 @@
 import { brief, commit, decide, note, pause, run, schedule, slotAct, split, setGoal, undo, unnote, uncommitted, verdict } from "../_canvas/acts.ts";
 import { writeVerdict } from "../_canvas/production/ClipOverlay.tsx";
 import { acceptSwap, openNode, openStreet, previewCore, setTray, streetOf } from "../_canvas/production/acts.ts";
+import { openPipe } from "../_canvas/lanes/acts.ts";
 import { goLevel, home, locate, zoomBy } from "../_canvas/render/camera.ts";
 import type { Item, Scope } from "../_canvas/scene/types.ts";
 import type { CanvasStore } from "../_canvas/store.ts";
@@ -98,6 +99,12 @@ function openSurfaceOp(st: CanvasStore, op: Extract<ViewOp, { op: "surface" }>):
       return true;
     case "street":
       return op.production !== undefined && onStreet(st, op.production);
+    case "timeline": {
+      const it = op.place?.type === "item" ? st.scene.itemBy.get(op.place.id) : undefined;
+      if (it === undefined) return false;
+      openPipe(st, it);
+      return true;
+    }
   }
 }
 

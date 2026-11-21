@@ -20,6 +20,8 @@ export type Surface =
   | { readonly kind: "audio"; readonly scope: Scope }
   | { readonly kind: "brief" }
   | { readonly kind: "street"; readonly production: string }
+  /** A pipeline's timeline, docked under the lanes at street zoom (prototype scout-canvas-nesting). */
+  | { readonly kind: "timeline"; readonly item: string }
   | null;
 
 /** The productions the side holds and the cores a production can cast (the production basin, spark character-cores). */

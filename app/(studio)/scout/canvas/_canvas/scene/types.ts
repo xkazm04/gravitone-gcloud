@@ -9,7 +9,7 @@
 import type { GraphNode } from "@gt/domain/scoutGraph";
 import type { Episode } from "@gt/domain/channel";
 
-import type { CanvasChannel, CanvasMedia, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
+import type { CanvasChannel, CanvasMedia, CanvasReel, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
 import type { Production } from "@gt/domain/productionGraph";
 
 import type { Family, FamilyKey, Station } from "../pipelines.ts";
@@ -43,6 +43,10 @@ export type Item = {
   readonly outline: boolean;
   /** Set on a reel or a reel cut: its road to the calendar. */
   audio: ItemAudio | null;
+  /** Its row in its river's lane (./lanes.ts), waiting work first. */
+  lane: number;
+  /** A data reel this device holds (the /reels store), filed in the Data reels basin. */
+  readonly reel?: CanvasReel;
   river: River;
   town: Town;
   /** The blocking point it is, recounted on every change. */

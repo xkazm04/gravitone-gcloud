@@ -25,7 +25,7 @@ export type PlaceRef = { readonly type: PlaceType; readonly id: string };
 
 /* ── what the browser tells the agent ────────────────────────────────────── */
 
-export const SURFACE_KINDS = ["gallery", "audio", "brief", "street"] as const;
+export const SURFACE_KINDS = ["gallery", "audio", "brief", "street", "timeline"] as const;
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
 
 /** The view as the person sees it when they send: the /audio `mix` precedent for state only the browser holds. */
@@ -55,7 +55,7 @@ export type ViewOp =
   /** A lens on the map; omitted `lens` clears it. */
   | { readonly op: "lens"; readonly lens?: Exclude<Lens, null> }
   | { readonly op: "find"; readonly q: string }
-  /** Open a surface: gallery/audio over a place (and a blocker kind), the brief desk, or a production's street. */
+  /** Open a surface: gallery/audio over a place (and a blocker kind), the brief desk, a production's street, or a pipeline's timeline (its item). */
   | { readonly op: "surface"; readonly surface: SurfaceKind; readonly place?: PlaceRef; readonly block?: BlockKind; readonly production?: string }
   /** Close the surface, the sheet, or both. */
   | { readonly op: "close"; readonly what: "surface" | "sheet" | "all" }
