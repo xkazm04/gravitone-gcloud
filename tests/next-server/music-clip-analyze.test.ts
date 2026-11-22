@@ -11,7 +11,8 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { analyzeTrack } from "@/lib/music-clip/analyze";
-import type { FetchLike } from "@/lib/music-clip/gemini";
+import type { ReasonFn } from "@/lib/music-clip/gemini";
+import type { TextResult } from "@/lib/text/types";
 import type { TimelineV1 } from "@/lib/music-clip/types";
 
 const RATE = 22050;
@@ -48,14 +49,14 @@ function writeWav(file: string): void {
 const LYRICS = "[Verse]\none\ntwo\n\n[Chorus]\nthree\nfour\n";
 const STYLE = "test pulse, 120 BPM";
 
-function standIn(answer: unknown, status = 200): { fetch: FetchLike; calls: number } {
+function standIn(answer: unknown, status = 200): { reason: ReasonFn; calls: number } {
   const box = {
     calls: 0,
-    fetch: (async () => {
+    reason: (async () => {
       box.calls++;
-      const text = status === 200 ? JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }) : "overloaded";
-      return { ok: status === 200, status, text: async () => text };
-    }) as FetchLike,
+      if (status !== 200) throw new Error(`Google answered ${status}: overloaded`);
+      return { text: JSON.stringify(answer), json: answer, provenance: { model: "gemini-3.8-flash" } } as unknown as TextResult;
+    }) as ReasonFn,
   };
   return box;
 }
@@ -91,7 +92,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 describe("analyzeTrack", () => {
   it("dry: no vendor call, a valid timeline, every line section-only", async () => {
     const s = standIn({});
-    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: true }, { fetch: s.fetch, apiKey: "k" });
+    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: true }, { reason: s.reason, apiKey: "k" });
     expect(s.calls).toBe(0);
     checkShape(tl);
     expect(tl.track).toMatchObject({ file: "clicks.wav", durationS: DUR, sampleRate: RATE });
@@ -102,7 +103,7 @@ describe("analyzeTrack", () => {
 
   it("live-shaped: one call, times snapped to the clicks", async () => {
     const s = standIn({ lines: [{ id: "L001", startS: 2.3, endS: 3 }, { id: "L002", startS: 6.2, endS: 7 }, { id: "L003", startS: 24.3, endS: 25 }, { id: "L004", startS: 28.21, endS: 29 }], sections: [] });
-    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: false }, { fetch: s.fetch, apiKey: "k" });
+    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: false }, { reason: s.reason, apiKey: "k" });
     expect(s.calls).toBe(1);
     checkShape(tl);
     expect(tl.lyrics.every((l) => l.source === "gemini+snap")).toBe(true);
@@ -112,7 +113,7 @@ describe("analyzeTrack", () => {
 
   it("a refused call is a warning and the section-only floor, not a failure", async () => {
     const s = standIn(null, 503);
-    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: false }, { fetch: s.fetch, apiKey: "k" });
+    const tl = await analyzeTrack({ audioPath: wav, lyricsText: LYRICS, styleText: STYLE, dry: false }, { reason: s.reason, apiKey: "k" });
     checkShape(tl);
     expect(tl.lyrics.every((l) => l.confidence === "section-only")).toBe(true);
     expect(tl.warnings.some((w) => w.includes("the Gemini call failed") && w.includes("503"))).toBe(true);

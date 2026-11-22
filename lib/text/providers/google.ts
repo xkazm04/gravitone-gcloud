@@ -185,6 +185,9 @@ const MODEL_FOR_TURN: Record<TextRequest["turn"], () => string> = {
   draft: flash,
   // Pinned, never env-steered: see SUNO_LISTEN_MODEL.
   "suno-listen": () => SUNO_LISTEN_MODEL,
+  // The other two audio turns hear on the same pinned, priced model.
+  "lyric-times": () => SUNO_LISTEN_MODEL,
+  "track-listen": () => SUNO_LISTEN_MODEL,
   probe: flash,
 };
 
@@ -350,6 +353,7 @@ export function googleProvider(): TextProvider {
       const body: Record<string, unknown> = {
         contents: [{ role: "user", parts }],
         generationConfig: {
+          ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
           ...(native ? { responseMimeType: "application/json", responseSchema: native } : {}),
         },
         // NO TOOL DECLARATIONS, ever. This matches what the local engine is

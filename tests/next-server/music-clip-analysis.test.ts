@@ -2,7 +2,7 @@
 // answer is known. A lyrics sheet whose ids and tags can be counted by hand; a
 // click track at 120 BPM and one that slows to 110, where every beat's true
 // time is the click that made it; a snap over a hand-placed onset list; and
-// Gemini's answer held to the rules through a stand-in fetch - good, out of
+// Gemini's answer held to the rules through a stand-in for the engine's door - good, out of
 // order, out of range, refused. No network, no store.
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { crossCheckBoundaries, deriveVoice, lineSections, nearest, sectionOnly, snapLyrics } from "@/lib/music-clip/align";
 import { assignBars, bpmFromBeats, refineBeatTimes, trackBeatFrames } from "@/lib/music-clip/beats";
 import { pickOnsets, spectrum } from "@/lib/music-clip/dsp";
-import { askGeminiForLineTimes, longestIncreasing, validateLineTimes, type FetchLike } from "@/lib/music-clip/gemini";
+import { askGeminiForLineTimes, longestIncreasing, validateLineTimes, type ReasonFn } from "@/lib/music-clip/gemini";
+import type { TextResult } from "@/lib/text/types";
 import { parseLyrics, tagLabel } from "@/lib/music-clip/lyricsParse";
 import { alignToUnits, cutsPerBarFor, snapToDownbeat } from "@/lib/music-clip/sections";
 import { estimateTempo, parseBpmPrior } from "@/lib/music-clip/tempo";
@@ -204,40 +205,44 @@ describe("snap", () => {
   });
 });
 
-/** A stand-in for the vendor: answers `answer` as Gemini's text part. */
-function standIn(answer: unknown, status = 200): { fetch: FetchLike; calls: { url: string; body: string }[] } {
-  const calls: { url: string; body: string }[] = [];
+type Heard = { turn: string; prompt: string; audio?: { mimeType: string; bytes: Uint8Array }; schema?: unknown; temperature?: number };
+
+/** A stand-in for the reasoning engine's door (the seam analyze and gemini.ts
+ *  take, so no test reaches the network): answers `answer` as the engine would,
+ *  or fails with the vendor's words. */
+function standIn(answer: unknown, status = 200): { reason: ReasonFn; calls: Heard[] } {
+  const calls: Heard[] = [];
   return {
     calls,
-    fetch: async (url, init) => {
-      calls.push({ url, body: init.body });
-      const text = status === 200 ? JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(answer) }] } }] }) : `{"error":{"message":"quota"}}`;
-      return { ok: status === 200, status, text: async () => text };
+    reason: async (req) => {
+      calls.push(req as Heard);
+      if (status !== 200) throw new Error(`Google answered ${status}: quota`);
+      return { text: JSON.stringify(answer), json: answer, provenance: { model: "gemini-3.8-flash" } } as unknown as TextResult;
     },
   };
 }
 
 describe("gemini", () => {
   const ids = ["L001", "L002", "L003", "L004"];
-  const ask = (f: FetchLike) =>
-    askGeminiForLineTimes({ audio: new Uint8Array([1, 2, 3]), mimeType: "audio/mp3", lines: ids.map((id) => ({ id, text: id })), durationS: 30, apiKey: "test-key", model: "m-test", fetch: f });
+  const ask = (reason: ReasonFn) =>
+    askGeminiForLineTimes({ audio: new Uint8Array([1, 2, 3]), mimeType: "audio/mp3", lines: ids.map((id) => ({ id, text: id })), durationS: 30, reason });
 
-  it("asks once, inline, with the schema, the key in the header and the lines in the prompt", async () => {
+  it("asks once, as the lyric-times turn, with the audio, the schema and the lines in the prompt", async () => {
     const s = standIn({ lines: [], sections: [] });
-    const a = await ask(s.fetch);
-    expect(a.ok).toBe(true);
+    const a = await ask(s.reason);
+    expect(a).toEqual({ ok: true, value: { lines: [], sections: [] }, model: "gemini-3.8-flash" });
     expect(s.calls).toHaveLength(1);
-    expect(s.calls[0].url).toContain("/models/m-test:generateContent");
-    const body = JSON.parse(s.calls[0].body);
-    expect(body.contents[0].parts[0].inlineData.data).toBe("AQID");
-    expect(body.generationConfig.responseMimeType).toBe("application/json");
-    expect(body.contents[0].parts[1].text).toContain("L003: L003");
-    expect(s.calls[0].body).not.toContain("test-key");
+    expect(s.calls[0].turn).toBe("lyric-times");
+    expect([...s.calls[0].audio!.bytes]).toEqual([1, 2, 3]);
+    expect(s.calls[0].audio!.mimeType).toBe("audio/mp3");
+    expect(s.calls[0].temperature).toBe(0);
+    expect(s.calls[0].schema).toBeDefined();
+    expect(s.calls[0].prompt).toContain("L003: L003");
   });
 
   it("accepts a good answer whole", async () => {
     const good = { lines: ids.map((id, i) => ({ id, startS: 10 + i * 2, endS: 11 + i * 2 })), sections: [{ label: "verse", startS: 10 }] };
-    const a = await ask(standIn(good).fetch);
+    const a = await ask(standIn(good).reason);
     const v = validateLineTimes(a.ok ? a.value : undefined, ids, 30);
     expect([...v.times.keys()]).toEqual(ids);
     expect(v.dropped).toEqual([]);
@@ -246,7 +251,7 @@ describe("gemini", () => {
 
   it("keeps the longest increasing run of a non-monotone answer and drops the rest", async () => {
     const bad = { lines: [{ id: "L001", startS: 10, endS: 11 }, { id: "L002", startS: 25, endS: 26 }, { id: "L003", startS: 14, endS: 15 }, { id: "L004", startS: 16, endS: 17 }], sections: [] };
-    const a = await ask(standIn(bad).fetch);
+    const a = await ask(standIn(bad).reason);
     const v = validateLineTimes(a.ok ? a.value : undefined, ids, 30);
     expect([...v.times.keys()]).toEqual(["L001", "L003", "L004"]);
     expect(v.dropped).toEqual([{ id: "L002", why: "out of order" }]);
@@ -271,12 +276,12 @@ describe("gemini", () => {
   });
 
   it("turns a refusal into an error, never a throw", async () => {
-    const a = await ask(standIn(null, 429).fetch);
-    expect(a).toEqual({ ok: false, error: 'gemini m-test answered 429: {"error":{"message":"quota"}}' });
+    const a = await ask(standIn(null, 429).reason);
+    expect(a).toEqual({ ok: false, error: "gemini gemini-3.8-flash: Google answered 429: quota" });
     const thrown = await ask(async () => {
       throw new Error("socket hang up");
     });
-    expect(thrown).toEqual({ ok: false, error: "gemini m-test: socket hang up" });
+    expect(thrown).toEqual({ ok: false, error: "gemini gemini-3.8-flash: socket hang up" });
   });
 
   it("longestIncreasing finds a longest strictly increasing run", () => {

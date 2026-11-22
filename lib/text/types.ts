@@ -234,6 +234,14 @@ export interface SourceReceipt {
  *                        the daemon cannot hear and refuse it before dispatch.
  *                        Priced per audio second before it runs (a receipt),
  *                        pressed by the person, never by an agent.
+ *   · `lyric-times`     lib/music-clip/gemini.ts — when each lyric line of a
+ *                        finished track is sung: the mp3 inline, the lines in the
+ *                        prompt, a strict-JSON answer held to validateLineTimes.
+ *                        Audio, so google alone, on the listener's pinned model.
+ *   · `track-listen`    pipeline/track-mirror/listen.mts — an independent read
+ *                        of a reference track's sound (genre, instruments, form),
+ *                        run several times and trusted where the reads agree.
+ *                        Audio, so google alone, on the listener's pinned model.
  */
 export type TurnClass =
   | "edit-plan"
@@ -253,6 +261,8 @@ export type TurnClass =
   | "voice-fx"
   | "draft"
   | "suno-listen"
+  | "lyric-times"
+  | "track-listen"
   | "probe";
 
 /**
@@ -379,6 +389,10 @@ export interface TextRequest extends TextSteer {
   /** Audio the model must hear with the prompt (see `TextAudio`). Only an
    *  adapter that can hear accepts it; every other one refuses before dispatch. */
   audio?: TextAudio;
+  /** Sampling temperature, for an adapter that exposes one (google). A turn
+   *  that wants repeatable answers (`lyric-times`: 0) or independent reads
+   *  (`track-listen`) says so; the local CLI has no such knob and ignores it. */
+  temperature?: number;
   /**
    * The application's ceiling, in milliseconds.
    *

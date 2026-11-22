@@ -13,7 +13,7 @@ import type { Alignment, Analysis } from "@/lib/suno/api/wire";
 import { analyzeTrack } from "@/lib/music-clip/analyze";
 import { runAnalyze } from "@/lib/music-clip/folder";
 import { fixtureTimeline } from "@/lib/music-clip/fixtures/timeline";
-import type { FetchLike } from "@/lib/music-clip/gemini";
+import type { ReasonFn } from "@/lib/music-clip/gemini";
 import { parseLyrics } from "@/lib/music-clip/lyricsParse";
 import { buildSections, snapToDownbeat } from "@/lib/music-clip/sections";
 import {
@@ -226,8 +226,14 @@ const STYLE = "test pulse, 120 BPM";
 const never = async (): Promise<SunoGrid> => {
   throw new Error("the suno seam was called");
 };
-function gemini(): { fetch: FetchLike; calls: number } {
-  const box: { fetch: FetchLike; calls: number } = { calls: 0, fetch: (async () => (box.calls++, { ok: false, status: 503, text: async () => "overloaded" })) as FetchLike };
+function gemini(): { reason: ReasonFn; calls: number } {
+  const box: { reason: ReasonFn; calls: number } = {
+    calls: 0,
+    reason: (async () => {
+      box.calls++;
+      throw new Error("overloaded");
+    }) as ReasonFn,
+  };
   return box;
 }
 
@@ -269,7 +275,7 @@ describe("analyzeTrack with a Suno song", () => {
   it("live: suno's beats, tempo, key, parts and word times; Gemini is not called", async () => {
     const g = gemini();
     let asked = "";
-    const tl = await analyzeTrack(input({ dry: false, suno: { id: "click" } }), { fetch: g.fetch, sunoGrid: async (id) => ((asked = id), clickGrid()) });
+    const tl = await analyzeTrack(input({ dry: false, suno: { id: "click" } }), { reason: g.reason, sunoGrid: async (id) => ((asked = id), clickGrid()) });
     expect(asked).toBe("click");
     expect(g.calls).toBe(0);
     expect(tl.key).toBe("B minor");
@@ -290,7 +296,7 @@ describe("analyzeTrack with a Suno song", () => {
 
   it("unavailable analysis: the local grid stands, the warning is carried", async () => {
     const plain = await analyzeTrack(input());
-    const tl = await analyzeTrack(input({ dry: false, suno: { id: "click" } }), { fetch: gemini().fetch, apiKey: "k", sunoGrid: async () => ({ warnings: ["suno: analysis unavailable; the local pass stands"] }) });
+    const tl = await analyzeTrack(input({ dry: false, suno: { id: "click" } }), { reason: gemini().reason, apiKey: "k", sunoGrid: async () => ({ warnings: ["suno: analysis unavailable; the local pass stands"] }) });
     expect(tl.beats).toEqual(plain.beats);
     expect(tl.tempo).toEqual(plain.tempo);
     expect(tl.key).toBeUndefined();

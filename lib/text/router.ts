@@ -116,6 +116,8 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // it, so it is google alone in both postures. Listing the CLI would put a
     // guaranteed `invalid-request` at the head of every trail.
     "suno-listen": ["google"],
+    "lyric-times": ["google"],
+    "track-listen": ["google"],
     probe: ["claude-cli"],
   },
   cloud: {
@@ -138,6 +140,8 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // daemon where OLLAMA_HOST names one, an honest no-key refusal where not.
     draft: ["ollama"],
     "suno-listen": ["google"],
+    "lyric-times": ["google"],
+    "track-listen": ["google"],
     probe: ["google"],
   },
 };
@@ -246,6 +250,8 @@ const DEFAULT_TIMEOUT_MS: Record<TurnClass, number> = {
   // One take of a few minutes in, one small read out; the few MB sent inline
   // are the slow half. The sound turns' ceiling.
   "suno-listen": 300_000,
+  "lyric-times": 300_000,
+  "track-listen": 300_000,
   probe: 30_000,
 };
 

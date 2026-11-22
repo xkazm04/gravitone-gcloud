@@ -18,16 +18,25 @@
 // refuses rather than uploading through the Files API, which nothing here
 // needs for a 6 MB track.
 //
-// `fetch` is injectable so the tests hand in a stand-in and never touch the
-// network. The key is passed in, never read or logged here.
+// THE CALL GOES THROUGH THE REASONING ENGINE, as the `lyric-times` turn
+// (lib/text/router.ts: google alone, on the pinned listener model), so it is a
+// [text] line, a recorded turn and a booked text spend like every other turn -
+// it used to be a bare POST that none of those could see. This module once
+// stayed out of the engine to keep that dependency graph away from the clip CLI;
+// the router is imported LAZILY, inside the call, so the pure half of this file
+// (the validator below, which align.ts and the tests load) still loads nothing
+// of it, and a dry run never pays for it.
+//
+// `reason` is injectable so the tests hand in a stand-in and never touch the
+// network. The key is the engine's (GOOGLE_AI_API_KEY), never read or logged here.
 
-export type FetchLike = (
-  url: string,
-  init: { method: "POST"; headers: Record<string, string>; body: string; signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
+import type { TextRequest, TextResult } from "../text/types";
 
-/** lib/text/providers/google.ts SUNO_LISTEN_MODEL: the model this repo already
- *  sends audio to and has a price row for. Not imported, to keep this module
+export type ReasonFn = (req: TextRequest) => Promise<TextResult>;
+
+/** lib/text/providers/google.ts SUNO_LISTEN_MODEL: the model the `lyric-times`
+ *  turn is pinned to. Informational: the engine decides, and the model that
+ *  answered is in the result's provenance. Not imported, to keep this module
  *  free of the text engine's dependency graph; keep the two in step. */
 export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 export const INLINE_MAX_BYTES = 20_000_000;
@@ -37,10 +46,7 @@ export interface GeminiLineTimesAsk {
   mimeType: string;
   lines: { id: string; text: string; tag?: string }[];
   durationS: number;
-  apiKey: string;
-  model?: string;
-  fetch?: FetchLike;
-  baseUrl?: string;
+  reason?: ReasonFn;
   timeoutMs?: number;
 }
 
@@ -82,28 +88,21 @@ function prompt(ask: GeminiLineTimesAsk): string {
 /** One generateContent call. Never throws: a refusal, a timeout, a non-JSON
  *  answer are all `{ ok: false, error }` with the vendor's words kept. */
 export async function askGeminiForLineTimes(ask: GeminiLineTimesAsk): Promise<GeminiAnswer> {
-  const model = ask.model?.trim() || DEFAULT_GEMINI_MODEL;
-  const b64 = Buffer.from(ask.audio).toString("base64");
-  if (b64.length + 64_000 > INLINE_MAX_BYTES) return { ok: false, error: `audio is ${ask.audio.length} bytes; inline requests stop at ${INLINE_MAX_BYTES} and this pass does not upload` };
-  const doFetch: FetchLike = ask.fetch ?? ((url, init) => fetch(url, init));
-  const base = ask.baseUrl ?? "https://generativelanguage.googleapis.com/v1beta";
-  const body = JSON.stringify({
-    contents: [{ role: "user", parts: [{ inlineData: { mimeType: ask.mimeType, data: b64 } }, { text: prompt(ask) }] }],
-    generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0 },
-  });
+  const model = DEFAULT_GEMINI_MODEL;
+  if (Math.ceil(ask.audio.length / 3) * 4 + 64_000 > INLINE_MAX_BYTES) return { ok: false, error: `audio is ${ask.audio.length} bytes; inline requests stop at ${INLINE_MAX_BYTES} and this pass does not upload` };
   try {
-    const res = await doFetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": ask.apiKey },
-      body,
-      signal: AbortSignal.timeout(ask.timeoutMs ?? 240_000),
+    const reason: ReasonFn = ask.reason ?? (await import("../text/router")).reason;
+    const res = await reason({
+      turn: "lyric-times",
+      prompt: prompt(ask),
+      audio: { mimeType: ask.mimeType, bytes: ask.audio },
+      schema: SCHEMA,
+      temperature: 0,
+      ...(ask.timeoutMs !== undefined ? { timeoutMs: ask.timeoutMs } : {}),
     });
-    const text = await res.text();
-    if (!res.ok) return { ok: false, error: `gemini ${model} answered ${res.status}: ${text.slice(0, 400)}` };
-    const j = JSON.parse(text) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const answer = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    if (!answer.trim()) return { ok: false, error: `gemini ${model} returned no text` };
-    return { ok: true, value: JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, "")), model };
+    const answer = res.json ?? (res.text.trim() ? JSON.parse(res.text.replace(/^```(?:json)?\s*|\s*```$/g, "")) : undefined);
+    if (answer === undefined) return { ok: false, error: `gemini ${res.provenance.model} returned no text` };
+    return { ok: true, value: answer, model: res.provenance.model };
   } catch (e) {
     return { ok: false, error: `gemini ${model}: ${e instanceof Error ? e.message : String(e)}` };
   }
