@@ -34,7 +34,9 @@ export type Draft = {
   /** Where the table comes from: the source, its licence, what one row is. */
   readonly plan?: string;
   readonly gate?: GateEstimate;
-  /** The image the person picked from a moodboard: the reference a t3 moodboard draws from. */
+  /** The frame written as text, region by region: what a t3 moodboard draws from (text only, no image attached). */
+  readonly transcript?: string;
+  /** The image the person picked from a moodboard: the look they lean to. */
   readonly pick?: MoodImage;
 };
 
@@ -49,7 +51,7 @@ export const PROPOSAL_VERBS = ["draft", "moodboard", "create"] as const;
 export type ProposalVerb = (typeof PROPOSAL_VERBS)[number];
 
 /** Fill or replace the card: title, hook and path whole (held to lib/reel/state.ts parseIdea at accept). */
-export type DraftInput = { readonly title: string; readonly hook: string; readonly path: string; readonly slug?: string; readonly plan?: string; readonly gate?: GateEstimate };
+export type DraftInput = { readonly title: string; readonly hook: string; readonly path: string; readonly slug?: string; readonly plan?: string; readonly gate?: GateEstimate; readonly transcript?: string };
 /** Three concept images for the card as it stands, on the operator's ChatGPT seat. */
 export type MoodboardInput = { readonly technique?: MoodboardTechnique };
 /** The reel folder from the card as it stands, then its page. */

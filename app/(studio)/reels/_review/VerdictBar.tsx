@@ -3,11 +3,13 @@
 // THE STOP'S VERDICT. The film stop answers take, redo or drop; the release stop keep or reject. Reasons are the
 // reel source's words (chips), the box holds words; P (or the pin button) stamps the drafted reasons and words at
 // the playhead as a note and clears the draft, so a redo can carry a dozen moments. A redo owes a reason or a note
-// pinned to the film; a release reject owes a reason. Drop is the one answer that cannot be walked back, so it asks
-// twice and says what it does. A verdict is OF the subject sha the page read: no sha, no verdict.
+// pinned to the film; a release reject owes a reason. Drop is the one answer that cannot be walked back: it is the
+// reel's reject (lib/reel/reject.ts, the canvas's too), so its first press asks for the count and the second deletes
+// the media and keeps the prompts. A verdict is OF the subject sha the page read: no sha, no verdict.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
+import type { RejectReport } from "@/lib/reel/reject";
 import type { ReelPin } from "@/lib/reel/store";
 
 import { Button } from "@gt/ui/components/button/Button.tsx";
@@ -19,6 +21,7 @@ import { TextArea } from "@gt/ui/components/field/Field.tsx";
 import { MAX_REASONS } from "../_port/reasons.ts";
 import { pinnable } from "./pins.ts";
 import type { ReviewActions } from "./props.ts";
+import { RejectConfirm } from "./RejectConfirm.tsx";
 import r from "./review.module.css";
 
 export type Draft = { readonly reasons: readonly string[]; readonly text: string };
@@ -53,7 +56,7 @@ export function VerdictBar(p: {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | undefined>();
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState<RejectReport | null>(null);
   const { draft, onDraft } = p;
 
   const toggle = (word: string) => {
@@ -75,18 +78,28 @@ export function VerdictBar(p: {
       setError(why);
       return;
     }
-    if (a === "drop" && !armed) {
-      setArmed(true);
-      return;
-    }
     const note = draft.text.trim();
     const of = p.of;
     setError(undefined);
+    if (a === "drop") {
+      // The reject's two presses: the dry count, then the act. The reasons and the note ride on the drop it records.
+      const ask = { slug: p.slug, ...(draft.reasons.length === 0 ? {} : { reasons: draft.reasons }), ...(note === "" ? {} : { reason: note }) };
+      start(async () => {
+        const res = await p.actions.reject(armed === null ? { ...ask, dry: true } : ask);
+        if (!res.ok) {
+          setError(res.error.error);
+          setArmed(null);
+          return;
+        }
+        if (armed === null) setArmed(res.value);
+        else router.refresh();
+      });
+      return;
+    }
     start(async () => {
       const res = await p.actions.decide({ slug: p.slug, key: p.stop, verdict: a, reasons: draft.reasons, of, ...(note === "" ? {} : { note }), ...(p.stop === "film" && p.pins.length > 0 ? { pins: p.pins } : {}) });
       if (!res.ok) {
         setError(res.error.error);
-        setArmed(false);
         return;
       }
       router.refresh();
@@ -122,13 +135,16 @@ export function VerdictBar(p: {
           ))}
         </ol>
       )}
-      <div className={r.answers}>
-        {WORDS[p.stop].map(([a, label, tone]) => (
-          <Button key={a} label={a === "drop" && armed ? "drop this reel for good" : label} tone={a === "drop" && armed ? "rose" : tone} solid={a === "keep"} pending={pending} disabled={p.of === undefined} onPress={() => send(a)} />
-        ))}
-        {armed && <Button label="keep it" size="sm" onPress={() => setArmed(false)} />}
-      </div>
-      {error !== undefined && <ErrorLine message={error} live />}
+      {armed === null ? (
+        <div className={r.answers}>
+          {WORDS[p.stop].map(([a, label, tone]) => (
+            <Button key={a} label={label} tone={tone} solid={a === "keep"} pending={pending} disabled={p.of === undefined} onPress={() => send(a)} />
+          ))}
+        </div>
+      ) : (
+        <RejectConfirm plan={armed} pending={pending} onConfirm={() => send("drop")} onCancel={() => setArmed(null)} {...(error === undefined ? {} : { error })} />
+      )}
+      {error !== undefined && armed === null && <ErrorLine message={error} live />}
     </section>
   );
 }

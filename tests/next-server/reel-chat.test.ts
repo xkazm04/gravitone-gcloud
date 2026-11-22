@@ -24,7 +24,7 @@ import { queryEvents } from "@gt/kernel/events-query";
 import { openKernel } from "@gt/kernel/kernel";
 import type { Store } from "@gt/kernel/store";
 
-import { applyDraft, draftOfThread, ideaRefusal, latestMoodboard, slugShown } from "../../app/(studio)/reels/new/_agent/draft.ts";
+import { applyDraft, draftOfThread, ideaRefusal, latestMoodboard, openingDraft, slugShown } from "../../app/(studio)/reels/new/_agent/draft.ts";
 import { parseReelAgentTurn, parseReelUserTurn } from "../../app/(studio)/reels/new/_agent/door.ts";
 import { fixtureReelThread } from "../../app/(studio)/reels/new/_agent/fixtureThread.ts";
 import { EMPTY_DRAFT, REEL_CHAT, type DraftInput } from "../../app/(studio)/reels/new/_agent/kinds.ts";
@@ -34,7 +34,7 @@ import type { Agent } from "../../app/_server/mcp/principal.ts";
 import { registryFaults } from "../../app/_server/mcp/registry.ts";
 import { answerRpc } from "../../app/_server/mcp/rpc.ts";
 import { appendSay, currentThread } from "../../lib/chat/relay.ts";
-import { MOODBOARD_DEFAULT, moodboardPrompts, techniquePrompt } from "../../lib/reel/moodboard.ts";
+import { MOODBOARD_DEFAULT, moodboardPrompts, NO_TRANSCRIPT, techniquePrompt } from "../../lib/reel/moodboard.ts";
 import { createReel } from "../../lib/reel/studio.ts";
 
 const OP: Actor = { kind: "operator", id: "operator" };
@@ -98,6 +98,18 @@ describe("the draft card", () => {
     expect(draftOfThread([])).toEqual(EMPTY_DRAFT);
   });
 
+  it("opens on the hand-saved card when it is newer than the person's last turn, else on that turn's", () => {
+    const turns = fixtureReelThread();
+    const lastAt = [...turns].reverse().find((t) => t.from === "user")?.at ?? "";
+    const mine = { ...EMPTY_DRAFT, title: "edited by hand", transcript: "top left: the year" };
+    expect(openingDraft(turns, { at: "2099-01-01T00:00:00.000Z", draft: mine })).toEqual(mine);
+    expect(openingDraft(turns, { at: lastAt, draft: mine })).toEqual(draftOfThread(turns));
+    expect(openingDraft([], { at: "2000-01-01T00:00:00.000Z", draft: mine })).toEqual(mine);
+    expect(openingDraft([], null)).toEqual(EMPTY_DRAFT);
+    expect(applyDraft(mine, { ...IDEA }).transcript).toBe("top left: the year");
+    expect(applyDraft(mine, { ...IDEA, transcript: "right: bars" }).transcript).toBe("right: bars");
+  });
+
   it("creates the reel folder at `idea` from the card, as the create accept does", async () => {
     const card = applyDraft(EMPTY_DRAFT, IDEA);
     const made = must(await createReel(slugShown(card), { title: card.title, hook: card.hook, path: card.path }));
@@ -109,7 +121,7 @@ describe("the draft card", () => {
 });
 
 describe("the moodboard prompts", () => {
-  it("are three variations of the default technique, and t3 needs a reference", () => {
+  it("are three variations of the default technique, and t3 reads a frame transcript, text only", () => {
     expect(MOODBOARD_DEFAULT).toBe("t2");
     const three = moodboardPrompts(IDEA);
     expect(Array.isArray(three) && three.length).toBe(3);
@@ -118,8 +130,15 @@ describe("the moodboard prompts", () => {
     for (const p of three) expect(p.startsWith(techniquePrompt(IDEA, "t2"))).toBe(true);
     expect(techniquePrompt(IDEA, "t2")).toContain(`TITLE: ${IDEA.title}`);
     expect(techniquePrompt(IDEA, "t1")).toContain(`titled "${IDEA.title}"`);
-    expect(moodboardPrompts(IDEA, "t3")).toContain("reference");
-    expect(moodboardPrompts(IDEA, "t3", true)).toHaveLength(3);
+    expect(moodboardPrompts(IDEA, "t3")).toBe(NO_TRANSCRIPT);
+    expect(moodboardPrompts({ ...IDEA, transcript: "  \n" }, "t3")).toBe(NO_TRANSCRIPT);
+    const t3 = moodboardPrompts({ ...IDEA, transcript: "top left: the year\n\nright: ten bars, the leader gold" }, "t3");
+    if (typeof t3 === "string") throw new Error(t3);
+    expect(t3).toHaveLength(3);
+    expect(t3[0]).toContain("- top left: the year\n- right: ten bars, the leader gold");
+    // No technique speaks of an attached image any more but to say there is none.
+    for (const t of ["t1", "t2"] as const) expect(techniquePrompt(IDEA, t)).not.toMatch(/attached/i);
+    expect(t3[0]).toContain("no image is attached");
   });
 });
 

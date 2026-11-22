@@ -22,7 +22,7 @@ import type { Store } from "@gt/kernel/store";
 import { answerOf, merge, waitingOf } from "../../app/(studio)/_chat/turns.ts";
 import { CHAT_SURFACES, type AnyTurn } from "../../app/(studio)/_chat/wire.ts";
 import { readInbox } from "../../lib/chat/inbox.ts";
-import { appendSay, appendTurn, currentThread, latestThread, mintThreadId, newThread, readThread, saidIn } from "../../lib/chat/relay.ts";
+import { appendDraft, appendSay, appendTurn, currentThread, latestDraft, latestThread, mintThreadId, newThread, readThread, saidIn } from "../../lib/chat/relay.ts";
 
 const OP: Actor = { kind: "operator", id: "operator" };
 const AG: Actor = { kind: "agent", id: "agent" };
@@ -117,5 +117,32 @@ describe("two surfaces are isolated", () => {
     must(appendSay(store, REELS, { thread: reel, turn: user("u1", "hi") }, OP));
     const reelRows = must(queryEvents(store, { type: ["reel-chat.say"], limit: 10 })).events;
     expect(reelRows.map((e) => [e.type, e.lane, e.subject?.kind])).toEqual([["reel-chat.say", "reel", "reel-chat-thread"]]);
+  });
+});
+
+describe("what waits for the agent", () => {
+  const JOB: Actor = { kind: "machine", id: "reel-moodboard" };
+
+  it("a job's turn answers nobody: the person's line before it still waits, and only the agent's turn answers it", async () => {
+    const rn = must(currentThread(store, REELS, OP));
+    must(appendSay(store, REELS, { thread: rn, turn: user("u1", "show me a look") }, OP));
+    must(appendTurn(store, REELS, { thread: rn, turn: agent("mb-1") }, JOB));
+    const waiting = must(await readInbox(store, REELS, {}));
+    expect((waiting["messages"] as { turn: AnyTurn }[]).map((m) => m.turn.id)).toEqual(["u1"]);
+    must(appendTurn(store, REELS, { thread: rn, turn: agent("a1", "u1") }, AG));
+    expect(must(await readInbox(store, REELS, {}))["messages"]).toEqual([]);
+  });
+
+  it("keeps the card's hand edits on their own, newest first, and refuses a surface with no card", () => {
+    const rn = must(currentThread(store, REELS, OP));
+    expect(must(latestDraft(store, REELS, rn))).toBeNull();
+    must(appendDraft(store, REELS, { thread: rn, id: "d1", at: "2026-11-22T10:01:00.000Z", draft: { title: "A" } }, OP));
+    must(appendDraft(store, REELS, { thread: rn, id: "d2", at: "2026-11-22T10:02:00.000Z", draft: { title: "AB" } }, OP));
+    expect(must(latestDraft(store, REELS, rn))).toEqual({ id: "d2", at: "2026-11-22T10:02:00.000Z", draft: { title: "AB" } });
+    // A draft is no say: nothing waits for the agent because of it.
+    expect(must(readThread<AnyTurn>(store, REELS, rn)).turns).toEqual([]);
+    const cv = must(currentThread(store, CANVAS, OP));
+    const r = appendDraft(store, CANVAS, { thread: cv, id: "d1", at: "2026-11-22T10:01:00.000Z", draft: {} }, OP);
+    expect(!r.ok && r.error.message).toBe("canvas keeps no draft card");
   });
 });

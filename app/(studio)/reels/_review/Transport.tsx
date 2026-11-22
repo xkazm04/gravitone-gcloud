@@ -9,13 +9,15 @@ import { mss } from "@gt/ui/components/filmstrip/Filmstrip.tsx";
 import { FPS } from "./useLinked.ts";
 import r from "./review.module.css";
 
-export function Transport({ t, duration, playing, marks, onToggle, onSeek }: {
+export function Transport({ t, duration, playing, marks, onToggle, onSeek, phone = true }: {
   readonly t: number;
   readonly duration: number;
   readonly playing: boolean;
   readonly marks: readonly { readonly at: number; readonly label: string }[];
   readonly onToggle: () => void;
   readonly onSeek: (t: number) => void;
+  /** False for one film on its own (an older cut): no phone clock beside it. */
+  readonly phone?: boolean;
 }) {
   const share = duration > 0 ? Math.min(1, t / duration) : 0;
   return (
@@ -34,9 +36,11 @@ export function Transport({ t, duration, playing, marks, onToggle, onSeek }: {
         </span>
         <input className={r.range} type="range" min={0} max={duration > 0 ? duration : 1} step={1 / FPS} value={Math.min(t, duration > 0 ? duration : 1)} onChange={(e) => onSeek(Number(e.currentTarget.value))} aria-label="playhead" aria-valuetext={`${mss(t)} of ${mss(duration)}`} />
       </span>
-      <span className={r.phoneClock} aria-label={`phone ${mss(t / 2)}`}>
-        phone {mss(t / 2)}
-      </span>
+      {phone && (
+        <span className={r.phoneClock} aria-label={`phone ${mss(t / 2)}`}>
+          phone {mss(t / 2)}
+        </span>
+      )}
     </div>
   );
 }

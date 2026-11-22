@@ -1,13 +1,11 @@
 // THE MOODBOARD JOB'S TWO STEPS (WP-C; the launch and the binding are ./reelMoodboard.ts).
 //
-//   draw   the request's prompts as image turns at once on the ChatGPT seat (live), or as stand-ins booked as
+//   draw   the request's prompts (text only, no image attached) as image turns at once on the ChatGPT seat (live), or as stand-ins booked as
 //          would-calls (dry); each PNG lands in the kernel's blob store by its sha256. An image that fails is named
 //          in its own words and the rest stand: three concepts with one missing is still a moodboard.
 //   post   one agent-side turn onto the request's thread: an image piece holding the shas (and what failed), filed
 //          through the shared chat relay (lib/chat/relay.ts) once under an id the job fixes, so a resumed post appends
 //          nothing twice.
-import { readFile } from "node:fs/promises";
-
 import { errorMessage } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import { blobStore } from "@gt/kernel/blob";
@@ -34,31 +32,19 @@ const ACTOR = { kind: "machine", id: "reel-moodboard" } as const;
 
 type Drawn = { readonly n: number; readonly sha?: string; readonly failed?: string };
 
-async function referenceOf(store: Store, sha: string | undefined): Promise<readonly Uint8Array[]> {
-  if (sha === undefined) return [];
-  const at = blobStore(blobRootOf(store)).pathOf({ sha256: sha, bytes: 0, mime: PNG });
-  if (!at.ok) throw at.error;
-  return [new Uint8Array(await readFile(at.value))];
-}
-
 export async function drawAct(e: MoodboardEngines, store: Store, req: MoodboardRequest, ctx: StepContext): Promise<StepOutcome> {
   const blobs = blobStore(blobRootOf(store));
-  let refs: readonly Uint8Array[];
-  try {
-    refs = await referenceOf(store, req.ref);
-  } catch (x) {
-    return { kind: "fatal", code: "not-found", message: `the picked reference ${req.ref ?? ""} is not in the blob store: ${errorMessage(x)}` };
-  }
   const live = ctx.job.mode.kind === "live";
   const one = async (prompt: string, n: number): Promise<Drawn> => {
     try {
-      const ask: CodexRequest = { prompt, aspect: "16:9", ...(refs.length === 0 ? {} : { refs }) };
+      // Text only (the owner, 2026-11-22): a concept that came from an attached image proves nothing about control.
+      const ask: CodexRequest = { prompt, aspect: "16:9" };
       const got = live
         ? await e.draw(ask)
         : await meteredCall<{ png: Uint8Array; model: string }>(ctx, {
             provider: "codex",
             model: CODEX_MODEL,
-            payload: { prompt, aspect: "16:9", refs: refs.length },
+            payload: { prompt, aspect: "16:9" },
             estimate: req.estimates.draw,
             stand: () => ({ png: new Uint8Array(standIdea(n)), model: "dry stand-in" }),
             live: async () => ({ value: { model: CODEX_MODEL, ...(await e.draw(ask)) }, unpriced: "the operator's ChatGPT seat: no per-image bill; its quota is the limit" }),

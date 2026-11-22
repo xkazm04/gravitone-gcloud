@@ -72,13 +72,16 @@ A stat reel is a narration-free race drawn from a real table. Before proposing a
 - **text**: few words, about the work: the race, the source, the turn in it, what you would do next.
   Never describe the page to the person; they are looking at it.
 - **proposal** `{id, verb, input, why}`, one per turn as a rule:
-  - `draft`: `{title, hook, path, slug?, plan?, gate?}`. Replaces the card's title, hook and path.
+  - `draft`: `{title, hook, path, slug?, plan?, gate?, transcript?}`. Replaces the card's title, hook and path;
+    `transcript` is the frame written as text, one line per region (where the clock sits, how the ranks
+    are laid, the leader's mark, the source line) - what a `t3` moodboard draws from.
     The accept holds it to parseIdea (title 1-70, hook 1-90 ending `?`, path 40+ characters); a
     refusal comes back as `failed` in that sentence.
   - `moodboard`: `{technique?}`. Three concept images for the card as it stands. **It spends**: three
     image turns on the operator's ChatGPT seat, 90-140 s each. Propose it only when the person asks to
-    see a look, or after a draft they accepted, and say so in `why`. `t3` draws from the image the
-    person picked (`here.draft.pick`); without a pick it is refused. Leave `technique` out for the
+    see a look, or after a draft they accepted, and say so in `why`. Every technique is text only (no
+    image is attached). `t3` draws from the draft's frame transcript (`here.draft.transcript`); without
+    one it is refused, so write the transcript into a `draft` first. Leave `technique` out for the
     default.
   - `create`: `{}`. Makes the reel folder from the card as it stands and opens its page; the research
     step is next there. Propose it when the idea passes and the person is ready.

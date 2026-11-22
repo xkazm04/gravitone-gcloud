@@ -10,7 +10,8 @@
 // answers that job, never a second. The seat line is UNPRICED (the ChatGPT seat bills no image; its quota is the
 // limit). GRAVITONE_DRY_ONLY=1 refuses a live launch (kernel armLive), and a dry job draws stand-ins.
 //
-// A MOODBOARD IS A LOOK REFERENCE (lib/reel/moodboard.ts): the model invents every name and number it draws.
+// A MOODBOARD IS A LOOK REFERENCE (lib/reel/moodboard.ts): the model invents every name and number it draws. Every
+// technique is TEXT ONLY (the owner, 2026-11-22): no image is attached to a turn, t3 included.
 //
 // It runs on the worker like any job, and in this process too (`driveMoodboardJob`, the worker's own rules): the
 // /reels/new accept drives it right after the launch, and the lane's lease keeps a worker from running it twice.
@@ -65,14 +66,13 @@ export const moodboardRequestSchema = z
     proposal: z.string().regex(THREAD).optional(),
     technique: z.enum(MOODBOARD_TECHNIQUES),
     prompts: z.array(z.string().min(1).max(8000)).min(1).max(6),
-    /** t3's reference: a picked moodboard image, by its blob sha. */
+    /** A request filed before 2026-11-22's text-only rule named t3's reference image; it is read and never sent. */
     ref: z.string().regex(SHA).optional(),
     title: z.string().min(1).max(200),
     estimates: z.object({ draw: estimateSchema, post: estimateSchema }).strict(),
     by: z.string().min(1).max(200),
   })
-  .strict()
-  .refine((r) => r.technique !== "t3" || r.ref !== undefined, { message: "a t3 moodboard draws from a reference", path: ["ref"] });
+  .strict();
 export type MoodboardRequest = Parsed<z.output<typeof moodboardRequestSchema>>;
 
 export const parseMoodboardRequest = (raw: unknown): Result<MoodboardRequest> => parseAt("reel moodboard request", moodboardRequestSchema, raw);
@@ -115,7 +115,7 @@ function optionOf(step: MoodboardStep, images: number): ModelOption {
 type Body = Omit<MoodboardRequest, "by">;
 
 function receiptIn(r: Reader, body: Body, mode: ReceiptMode, now: number): Receipt {
-  const key = `${REEL_MOODBOARD}:${body.thread}@${createHash("sha256").update(JSON.stringify([body.technique, body.prompts, body.ref ?? ""])).digest("hex").slice(0, 12)}`;
+  const key = `${REEL_MOODBOARD}:${body.thread}@${createHash("sha256").update(JSON.stringify([body.technique, body.prompts])).digest("hex").slice(0, 12)}`;
   const lines: PlanLine[] = MOODBOARD_STEPS.map((step, i) => ({ key: `${key}/${step}`, label: step, lane: MOODBOARD_LANE, units: 1, option: optionOf(step, body.prompts.length), after: i === 0 ? [] : [`${key}/${MOODBOARD_STEPS[i - 1] ?? ""}`], order: i, status: "pending" }));
   return receiptFor({ subject: { kind: "run", lane: "image" }, lines, plan: lines, queue: readQueue(r), capacity: LANE_CAPACITY, now, mode });
 }
@@ -126,10 +126,9 @@ export type MoodboardAsk = {
   readonly thread: string;
   readonly proposal?: string;
   /** The card's idea: the prompts read it; parseIdea judges it first. */
-  readonly draft: { readonly title: string; readonly hook: string; readonly path: string };
+  /** `transcript`: the frame written as text, what t3 draws from (text only: no image is ever attached). */
+  readonly draft: { readonly title: string; readonly hook: string; readonly path: string; readonly transcript?: string };
   readonly technique?: MoodboardTechnique;
-  /** The picked image t3 draws from. */
-  readonly ref?: string;
   readonly mode: ReceiptMode;
   readonly actor: Actor;
   readonly token?: string;
@@ -166,7 +165,7 @@ export function launchMoodboard(a: MoodboardAsk): Result<MoodboardLaunch> {
   const idea = parseIdea(a.draft);
   if (typeof idea === "string") return err("refused", `a moodboard reads the idea: ${idea}`);
   const technique = a.technique ?? MOODBOARD_DEFAULT;
-  const prompts = moodboardPrompts(idea, technique, a.ref !== undefined);
+  const prompts = moodboardPrompts({ ...idea, ...(a.draft.transcript === undefined ? {} : { transcript: a.draft.transcript }) }, technique);
   if (typeof prompts === "string") return err("refused", prompts);
   const s = a.store === undefined ? processStore() : ok(a.store);
   if (!s.ok) return s;
@@ -175,7 +174,7 @@ export function launchMoodboard(a: MoodboardAsk): Result<MoodboardLaunch> {
   if (!open.ok) return open;
   if (open.value !== undefined) return ok({ kind: "existing", jobId: open.value.id, state: open.value.state });
 
-  const body: Body = { thread: a.thread, ...(a.proposal === undefined ? {} : { proposal: a.proposal }), technique, prompts: [...prompts], ...(technique === "t3" && a.ref !== undefined ? { ref: a.ref } : {}), title: idea.title, estimates: ESTIMATES };
+  const body: Body = { thread: a.thread, ...(a.proposal === undefined ? {} : { proposal: a.proposal }), technique, prompts: [...prompts], title: idea.title, estimates: ESTIMATES };
   const now = a.now ?? Date.now();
   const first = store.read((r) => receiptIn(r, body, a.mode, now));
   if (!first.ok) return first;

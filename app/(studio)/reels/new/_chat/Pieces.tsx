@@ -21,7 +21,7 @@ function Text({ piece }: { readonly piece: Of<"text"> }) {
   return <p className={c.prose}>{piece.text}</p>;
 }
 
-/** One moodboard image: pressed, it becomes the card's pick (the reference a t3 moodboard draws from). */
+/** One moodboard image: pressed, it becomes the card's pick (the look the person leans to; no moodboard draws from it). */
 export function Frame({ ctx, img, size = "sm" }: { readonly ctx: ReelCtx; readonly img: MoodImage; readonly size?: "sm" | "lg" }) {
   const picked = samePick(ctx.draft.pick, img);
   return (

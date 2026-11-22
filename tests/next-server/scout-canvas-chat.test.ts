@@ -43,6 +43,7 @@ const port: CanvasPort = {
   songSave: async (i) => wire(await fixtureCanvas.songSave(i)),
   songArchive: async (i) => wire(await fixtureCanvas.songArchive(i)),
   songRestore: async (i) => wire(await fixtureCanvas.songRestore(i)),
+  rejectReel: async () => ({ ok: false, error: { error: "the fixture side deletes nothing", code: "refused" } }),
 };
 
 async function store(): Promise<CanvasStore> {

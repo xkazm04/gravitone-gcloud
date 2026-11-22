@@ -16,9 +16,13 @@ const MESSAGES_MAX = 50;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-/** The thread's says that no agent turn follows: what waits for the agent. */
-function unanswered(s: ChatSurface, events: readonly ChatLedgerEvent[]): ChatLedgerEvent[] {
-  const lastTurn = events.reduce((m, e) => (e.type === s.events.turn ? Math.max(m, e.seq) : m), 0);
+/** A turn a job filed (the moodboard's image turn, lib/producers/reelMoodboardActs.ts), not the agent's: it answers
+ *  nobody, so a person's line before it still waits for the agent. */
+export const jobFiled = (e: Pick<ChatLedgerEvent, "actor">): boolean => e.actor?.kind === "machine";
+
+/** The thread's says that no agent turn follows: what waits for the agent. A job's turn is not an answer. */
+export function unanswered(s: ChatSurface, events: readonly ChatLedgerEvent[]): ChatLedgerEvent[] {
+  const lastTurn = events.reduce((m, e) => (e.type === s.events.turn && !jobFiled(e) ? Math.max(m, e.seq) : m), 0);
   return events.filter((e) => e.type === s.events.say && e.seq > lastTurn).sort((a, b) => a.seq - b.seq);
 }
 

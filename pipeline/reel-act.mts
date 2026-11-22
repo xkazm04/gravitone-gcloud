@@ -11,6 +11,10 @@
 //        [--live] [--token <t>] [--drive] [--json]
 //        without --token: the receipt (lines, price, the token) and nothing launched; with the token: launched,
 //        and --drive runs it to its end on this process (the worker's rules) instead of waiting for a worker
+//   npx tsx pipeline/reel-act.mts reject <slug> --by operator [--reason <r>] [--who <id>] [--dry] [--json]
+//        the canvas's Reject and /reels' drop (lib/reel/reject.ts): the film stop's drop or the reel's rejected mark,
+//        its prompts kept, every media file and its exports-root copies deleted and recorded, its slots cancelled;
+//        --dry prints what it would delete and touches nothing
 //   npx tsx pipeline/reel-act.mts drive <jobId>                                  [--json]
 //        (a /reels/new moodboard job too: job:reel-moodboard:<thread>:<n>)
 //        run one queued reel job on this process (a launch whose worker is not running)
@@ -34,10 +38,10 @@ import "./lib-hooks.mts";
 import path from "node:path";
 
 const args = process.argv.slice(2);
-const VERBS = ["status", "verdict", "launch", "drive"] as const;
+const VERBS = ["status", "verdict", "launch", "reject", "drive"] as const;
 type Verb = (typeof VERBS)[number];
 const VALUED = new Set(["--store", "--by", "--who", "--reason", "--note", "--token", "--account"]);
-const FLAGS = new Set(["--json", "--live", "--drive"]);
+const FLAGS = new Set(["--json", "--live", "--drive", "--dry"]);
 
 const positional = args.filter((a, i) => !a.startsWith("--") && !VALUED.has(args[i - 1] ?? ""));
 const values = (name: string): string[] => args.flatMap((a, i) => (a === name && args[i + 1] !== undefined ? [args[i + 1] ?? ""] : []));
@@ -65,6 +69,7 @@ const { dryOnlyFrom } = await import("@gt/kernel/dryrun");
 const { closeKernel, kernel, storeLocation } = await import("../lib/kernelStore.ts");
 const { driveReelJob, launchReelJob, REEL_JOB_KINDS } = await import("../lib/producers/reel.ts");
 const { reelStatus, reelVerdict } = await import("../lib/reel/act.ts");
+const { rejectReel } = await import("../lib/reel/reject.ts");
 
 type Out = { readonly code: 0 | 1; readonly doc: unknown; readonly lines: readonly string[] };
 
@@ -123,6 +128,22 @@ async function run(v: Verb, slug: string): Promise<Out> {
     if (!d.ok) return failed(d.error);
     const slots = d.value.slots ?? [];
     return { code: 0, doc: d.value, lines: [`${slug} ${key} ${word}: ${d.value.recorded}`, ...slots.map((s) => `  slot ${s}`)] };
+  }
+
+  if (v === "reject") {
+    const by = value("--by");
+    if (by !== "operator" && by !== "agent") usage("a reject is somebody's: say who with --by operator");
+    const reason = value("--reason");
+    const who = value("--who");
+    const r = await rejectReel(slug, { by, dry: args.includes("--dry"), store, ...(reason === undefined ? {} : { reason }), ...(who === undefined ? {} : { who }) });
+    if (!r.ok) return failed(r.error);
+    const x = r.value;
+    const lines = [
+      `${slug} reject${x.dry ? " (dry)" : ""}: ${x.recorded}, ${x.deleted.length} deleted, ${(x.bytes / 1e9).toFixed(2)} GB, ${x.kept} kept`,
+      ...x.deleted.map((d) => `  ${x.dry ? "would delete" : "deleted"} ${d.file} ${(d.bytes / 1e6).toFixed(1)} MB`),
+      ...x.slots.map((s) => `  ${x.dry ? "would cancel" : "cancelled"} slot ${s}`),
+    ];
+    return { code: 0, doc: x, lines };
   }
 
   const kind = REEL_JOB_KINDS.find((x) => x === positional[2]);

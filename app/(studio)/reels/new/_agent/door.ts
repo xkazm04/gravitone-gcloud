@@ -12,8 +12,8 @@ import { z } from "zod";
 import { parseAt } from "@gt/domain/door";
 import { err, ok, type Result } from "@gt/domain/errors";
 
-import { MOODBOARD_TECHNIQUES } from "../../../../../lib/reel/moodboard.ts";
-import { AGENT_PIECE_KINDS, PIECE_KINDS, PROPOSAL_VERBS, type AgentTurn, type Dropped, type GateEstimate, type Piece, type Proposal, type ProposalVerb, type UserTurn } from "./kinds.ts";
+import { MOODBOARD_TECHNIQUES, TRANSCRIPT_MAX } from "../../../../../lib/reel/moodboard.ts";
+import { AGENT_PIECE_KINDS, PIECE_KINDS, PROPOSAL_VERBS, type AgentTurn, type Draft, type Dropped, type GateEstimate, type Piece, type Proposal, type ProposalVerb, type UserTurn } from "./kinds.ts";
 
 /** What one agent turn may hold. gt_read reel_guide publishes these. */
 export const TURN_BOUNDS = { pieces: 12, text: 4000, why: 400, plan: 1200 } as const;
@@ -34,10 +34,19 @@ const draft = z.strictObject({
   slug: z.string().max(80),
   plan: z.string().max(TURN_BOUNDS.plan).optional(),
   gate: gate.optional(),
+  transcript: z.string().max(TRANSCRIPT_MAX).optional(),
   pick: moodImage.optional(),
 });
 
 const here = z.strictObject({ draft });
+
+/** The card as the person left it between turns (`reel-chat.draft`): whole or refused, at the turn's own bounds. */
+export function parseReelDraft(raw: unknown): Result<Draft> {
+  const p = parseAt("reel-chat.draft", draft, raw);
+  if (!p.ok) return p;
+  const d: Draft = p.value;
+  return ok(d);
+}
 const answer = z.strictObject({ proposal: turnId, outcome: z.enum(["accepted", "dismissed", "failed"]), error: z.string().max(2000).optional() });
 
 const userTurn = z
@@ -63,7 +72,7 @@ export function parseReelUserTurn(raw: unknown): Result<UserTurn> {
 
 /** Each verb's input: what its accept takes. gt_read reel_guide publishes their JSON Schemas. */
 export const PROPOSAL_INPUTS = {
-  draft: z.strictObject({ title: z.string().min(1).max(200), hook: z.string().min(1).max(200), path: z.string().min(1).max(4000), slug: z.string().max(80).optional(), plan: z.string().max(TURN_BOUNDS.plan).optional(), gate: gate.optional() }),
+  draft: z.strictObject({ title: z.string().min(1).max(200), hook: z.string().min(1).max(200), path: z.string().min(1).max(4000), slug: z.string().max(80).optional(), plan: z.string().max(TURN_BOUNDS.plan).optional(), gate: gate.optional(), transcript: z.string().max(TRANSCRIPT_MAX).optional() }),
   moodboard: z.strictObject({ technique: technique.optional() }),
   create: z.strictObject({}),
 } as const satisfies Record<ProposalVerb, z.ZodObject>;

@@ -16,6 +16,7 @@ import { latestMoodboard, slugShown } from "../_agent/draft.ts";
 import { GATE_FLOORS, GATE_KEYS, type Draft, type GateKey } from "../_agent/kinds.ts";
 import type { ReelCtx } from "../_chat/ctx.ts";
 import { Frame } from "../_chat/Pieces.tsx";
+import { TRANSCRIPT_MAX } from "../../../../../lib/reel/moodboard.ts";
 import { IDEA_LIMITS } from "../slug.ts";
 import s from "./card.module.css";
 
@@ -83,6 +84,9 @@ export function DraftCard({ ctx }: { readonly ctx: ReelCtx }) {
       <div className={s.line}>
         <TextArea label="sourcing plan: the source, its licence, what one row is" value={draft.plan ?? ""} onChange={(v) => set({ plan: v })} maxLength={1200} rows={2} placeholder="OICA production statistics, CC BY; one row per country per year" />
       </div>
+      <div className={s.line}>
+        <TextArea label="frame transcript: one line per region" value={draft.transcript ?? ""} onChange={(v) => set({ transcript: v })} maxLength={TRANSCRIPT_MAX} rows={3} placeholder="top left: the year, 160 px condensed" />
+      </div>
       <Gate draft={draft} />
       {board !== null && (
         <div className={s.board} role="group" aria-label="moodboard">
@@ -96,6 +100,7 @@ export function DraftCard({ ctx }: { readonly ctx: ReelCtx }) {
         <span className={s.mono}>{`/reels/${slug}`}</span>
       </div>
       {error !== undefined && <ErrorLine message={error} live />}
+      {ctx.saveError !== null && <ErrorLine message={ctx.saveError} />}
       <div className={s.foot}>
         <Button label="Create reel" tone="emerald" solid pending={busy} disabled={slug === "" || draft.title.trim() === ""} submit />
         <Button label="Cancel" href="/reels" />

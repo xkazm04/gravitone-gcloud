@@ -17,6 +17,7 @@ import type { Store } from "@gt/kernel/store";
 
 import { exportsRoot } from "../publish/exports.ts";
 import { mutateState } from "../producers/reel/folder.ts";
+import { slugOfExport } from "./rejectPlan.ts";
 import { exportFate, type ExportSlot } from "./retention.ts";
 import { listReelSlugs, reelDir } from "./store.ts";
 import type { ArchivedFile, ReelState } from "./types.ts";
@@ -42,11 +43,8 @@ export function kernelExportSlots(store: Store): ExportSlots {
 
 const REEL_EXPORT = /^(reel-[A-Za-z0-9_-]+)\.(mp4|json)$/;
 
-/** The reel an export id belongs to: the longest slug whose `reel-<slug>-<face>` prefixes it. */
-export function slugOfExport(exportId: string, slugs: readonly string[]): string | undefined {
-  const hits = slugs.filter((s) => exportId === `reel-${s}-desktop` || exportId === `reel-${s}-phone` || exportId.startsWith(`reel-${s}-desktop-`) || exportId.startsWith(`reel-${s}-phone-`));
-  return hits.sort((a, b) => b.length - a.length)[0];
-}
+// The reel an export id belongs to lives with the reject's pure rules (./rejectPlan.ts), which read it too.
+export { slugOfExport };
 
 const mtimeOf = (abs: string): Promise<{ size: number; at: string } | undefined> =>
   stat(abs).then((s) => (s.isFile() ? { size: s.size, at: s.mtime.toISOString() } : undefined), () => undefined);

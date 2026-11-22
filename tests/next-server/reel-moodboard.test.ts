@@ -1,7 +1,7 @@
 // A NEW REEL'S MOODBOARD JOB (lib/producers/reelMoodboard.ts, ./reelMoodboardActs.ts; WP-C 2026-11-22) on a temp
 // kernel with a counted fake for the Codex image turn - codex itself never runs here. The receipt comes first and
 // launches nothing; the confirm enqueues one job per thread at a time; a live drive makes three blobs and files ONE
-// image turn onto the conversation thread; a dry drive draws stand-ins and calls nothing; t3 needs a reference.
+// image turn onto the conversation thread; a dry drive draws stand-ins and calls nothing; t3 needs a frame transcript and attaches no image.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -81,11 +81,11 @@ describe("the moodboard job", () => {
     expect(must(launchMoodboard({ thread, draft: DRAFT, mode: "live", actor: OP, dryOnly: false, store, token: "stale" })).kind).toBe("existing");
   });
 
-  it("refuses an idea parseIdea refuses, t3 without a pick, and live in a dry-only process", () => {
+  it("refuses an idea parseIdea refuses, t3 without a transcript, and live in a dry-only process", () => {
     const bad = launchMoodboard({ thread, draft: { ...DRAFT, hook: "Britain wins" }, mode: "live", actor: OP, dryOnly: false, store });
     expect(!bad.ok && bad.error.message).toContain("hook is a question");
     const t3 = launchMoodboard({ thread, draft: DRAFT, technique: "t3", mode: "live", actor: OP, dryOnly: false, store });
-    expect(!t3.ok && t3.error.message).toContain("reference");
+    expect(!t3.ok && t3.error.message).toContain("frame transcript");
     const r = must(launchMoodboard({ thread, draft: DRAFT, mode: "live", actor: OP, dryOnly: true, store }));
     if (r.kind !== "receipt") throw new Error(r.kind);
     const live = launchMoodboard({ thread, draft: DRAFT, mode: "live", actor: OP, dryOnly: true, store, token: r.receipt.token });
@@ -114,15 +114,16 @@ describe("the moodboard job", () => {
     expect(blobRootOf(store).startsWith(path.dirname(location))).toBe(true);
   });
 
-  it("draws t3 from the picked image as its reference", async () => {
+  it("draws t3 from the draft's frame transcript, and attaches no image to any turn", async () => {
     const e = fakeEngines();
-    const ref = must(await blobStore(blobRootOf(store)).put(new TextEncoder().encode("the pick"), "image/png"));
-    const r = must(launchMoodboard({ thread, draft: DRAFT, technique: "t3", ref: ref.sha256, mode: "live", actor: OP, dryOnly: false, store }));
+    const draft = { ...DRAFT, transcript: "top left: the year, condensed\nright: eight bars, the leader in gold" };
+    const r = must(launchMoodboard({ thread, draft, technique: "t3", mode: "live", actor: OP, dryOnly: false, store }));
     if (r.kind !== "receipt") throw new Error(r.kind);
-    const jobId = launched(must(launchMoodboard({ thread, draft: DRAFT, technique: "t3", ref: ref.sha256, mode: "live", actor: OP, dryOnly: false, store, token: r.receipt.token })));
+    const jobId = launched(must(launchMoodboard({ thread, draft, technique: "t3", mode: "live", actor: OP, dryOnly: false, store, token: r.receipt.token })));
     expect(must(await driveMoodboardJob(store, location, jobId, { dryOnly: false, engines: e })).outcome).toBe("done");
-    expect(e.asked.map((a) => a.refs?.length)).toEqual([1, 1, 1]);
-    expect(new TextDecoder().decode(e.asked[0]?.refs?.[0])).toBe("the pick");
+    expect(e.asked).toHaveLength(3);
+    expect(e.asked.every((a) => a.refs === undefined)).toBe(true);
+    expect(e.asked.every((a) => a.prompt.includes("- right: eight bars, the leader in gold"))).toBe(true);
   });
 
   it("draws stand-ins dry and calls nothing", async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 // WALKING INTO A LOT - its pictures, its own words, its road to the calendar (a kept reel), where it was decided, the
-// episode it serves, the notes pinned on it, what it grew from and into, and its night's street. The winner's
+// episode it serves, the notes pinned on it, a device reel's reject, what it grew from and into, and its night's street. The winner's
 // sheet.js SHEETS.item.
 
 import { isArchiveNode } from "@gt/domain/scoutGraph";
@@ -14,6 +14,7 @@ import { ChainSteps } from "../ChainPips.tsx";
 import { Chip, StateChip } from "../kit.tsx";
 import s from "../sheet.module.css";
 import { crumbsFor, Head } from "./Head.tsx";
+import { ReelReject } from "./ReelReject.tsx";
 import { dayLabel, EpCard, MediaStrip, NotesSec, Rows, Sec, stageName } from "./shared.tsx";
 
 export function ItemSheet({ it }: { readonly it: Item }) {
@@ -111,6 +112,11 @@ export function ItemSheet({ it }: { readonly it: Item }) {
           </Sec>
         )}
         <NotesSec sel={sel} />
+        {it.reel !== undefined && it.reel.stage !== "dropped" && (
+          <Sec>
+            <ReelReject it={it} />
+          </Sec>
+        )}
         {ups.length > 0 && (
           <Sec title="Grew from" n={ups.length}>
             <Rows its={ups} />

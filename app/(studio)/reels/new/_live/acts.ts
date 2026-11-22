@@ -17,21 +17,20 @@ import { dryOnlyFrom } from "@gt/kernel/dryrun";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import { action } from "../../../../_server/action.ts";
 import { chatServerActs } from "../../../../_server/chat/acts.ts";
-import { currentThread } from "../../../../../lib/chat/relay.ts";
+import { appendDraft, currentThread, latestDraft } from "../../../../../lib/chat/relay.ts";
 import { kernel, storeLocation } from "../../../../../lib/kernelStore.ts";
 import { actorOf } from "../../../../../lib/principal.ts";
-import { MOODBOARD_TECHNIQUES } from "../../../../../lib/reel/moodboard.ts";
+import { MOODBOARD_TECHNIQUES, TRANSCRIPT_MAX } from "../../../../../lib/reel/moodboard.ts";
 import { driveMoodboardJob, launchMoodboard, type MoodboardLaunch } from "../../../../../lib/producers/reelMoodboard.ts";
 import type { ChatPresence, SayFiled } from "../../../_chat/wire.ts";
-import { parseReelUserTurn } from "../_agent/door.ts";
-import { REEL_CHAT, type ReelChatThread, type ReelChatTurn, type UserTurn } from "../_agent/kinds.ts";
+import { parseReelDraft, parseReelUserTurn } from "../_agent/door.ts";
+import { REEL_CHAT, type Draft, type ReelChatThread, type ReelChatTurn, type UserTurn } from "../_agent/kinds.ts";
 
 const acts = chatServerActs<UserTurn, ReelChatTurn>(REEL_CHAT, "reel chat", parseReelUserTurn);
 
 const moodboardInput = z.strictObject({
-  draft: z.strictObject({ title: z.string().max(200), hook: z.string().max(200), path: z.string().max(4000) }),
+  draft: z.strictObject({ title: z.string().max(200), hook: z.string().max(200), path: z.string().max(4000), transcript: z.string().max(TRANSCRIPT_MAX).optional() }),
   technique: z.enum(MOODBOARD_TECHNIQUES).optional(),
-  ref: z.string().regex(/^[0-9a-f]{64}$/).optional(),
   proposal: z.string().regex(/^[a-z0-9-]{1,64}$/).optional(),
   token: z.string().min(1).max(400).optional(),
 });
@@ -48,7 +47,6 @@ const moodboard = action("reel moodboard", moodboardInput, async (i, who): Promi
     thread: thread.value,
     draft: i.draft,
     ...(i.technique === undefined ? {} : { technique: i.technique }),
-    ...(i.ref === undefined ? {} : { ref: i.ref }),
     ...(i.proposal === undefined ? {} : { proposal: i.proposal }),
     ...(i.token === undefined ? {} : { token: i.token }),
     mode: dryOnly ? "dry" : "live",
@@ -69,6 +67,40 @@ const moodboard = action("reel moodboard", moodboardInput, async (i, who): Promi
 });
 
 export type MoodboardActInput = z.input<typeof moodboardInput>;
+
+// The card's hand edits, saved on their own (debounced by the page) as `reel-chat.draft` on the current thread, so a
+// reload shows them though no turn carried them; the next turn's `here` carries the card as usual.
+const draftSave = action("reel draft save", z.strictObject({ id: z.string().regex(/^[a-z0-9-]{1,64}$/), at: z.iso.datetime({ offset: true }), draft: z.unknown() }), async (i, who): Promise<Result<{ readonly seq: number }>> => {
+  const k = kernel();
+  if (!k.ok) return k;
+  const actor = actorOf(who);
+  const thread = currentThread(k.value.store, REEL_CHAT, actor);
+  if (!thread.ok) return thread;
+  const d = parseReelDraft(i.draft);
+  if (!d.ok) return d;
+  return appendDraft(k.value.store, REEL_CHAT, { thread: thread.value, id: i.id, at: i.at, draft: d.value }, actor);
+});
+
+const draftRead = action("reel draft read", z.strictObject({}), async (_i, who): Promise<Result<{ readonly at: string; readonly draft: Draft } | null>> => {
+  const k = kernel();
+  if (!k.ok) return k;
+  const thread = currentThread(k.value.store, REEL_CHAT, actorOf(who));
+  if (!thread.ok) return thread;
+  const held = latestDraft(k.value.store, REEL_CHAT, thread.value);
+  if (!held.ok) return held;
+  if (held.value === null) return ok(null);
+  // A card that no longer reads (the door tightened since) is no card: the thread's own stands.
+  const d = parseReelDraft(held.value.draft);
+  return ok(d.ok ? { at: held.value.at, draft: d.value } : null);
+});
+
+export async function reelDraftSaveAct(input: { readonly id: string; readonly at: string; readonly draft: Draft }): Promise<ActionResult<{ readonly seq: number }>> {
+  return draftSave(input);
+}
+
+export async function reelDraftReadAct(): Promise<ActionResult<{ readonly at: string; readonly draft: Draft } | null>> {
+  return draftRead({});
+}
 
 export async function reelChatSayAct(input: { readonly turn: unknown }): Promise<ActionResult<SayFiled>> {
   return acts.say(input);

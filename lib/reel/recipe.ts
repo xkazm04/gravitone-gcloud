@@ -59,6 +59,8 @@ export type ReelRecipe = {
   readonly verdicts: ReelVerdicts["stops"];
   readonly published: readonly { readonly face: FilmFace; readonly slotId: string; readonly at: string; readonly dry: boolean }[];
   readonly archived: readonly ArchivedFile[];
+  /** The reel was rejected without a film drop (lib/reel/reject.ts): when, and why when said. */
+  readonly rejected?: { readonly at: string; readonly reason?: string };
   /** What a rebuild from this record cannot reproduce exactly. */
   readonly limits: readonly string[];
 };
@@ -138,7 +140,8 @@ export async function buildRecipe(o: {
     encode: { codec: "libx264", passes: 2, preset: "slow", pixFmt: "yuv420p", audio: "aac", targets: { desktop: FILM_SPEC.desktop.targetBytes, phone: FILM_SPEC.phone.targetBytes }, copies },
     verdicts: o.verdicts.stops,
     published: o.published,
-    archived: film?.archived ?? [],
+    archived: [...(film?.archived ?? []), ...(state.rejected?.archived ?? [])],
+    ...(state.rejected === undefined ? {} : { rejected: { at: state.rejected.at, ...(state.rejected.reason === undefined ? {} : { reason: state.rejected.reason }) } }),
     limits: [
       "The bed is kept only as its Suno prompt: Suno does not make the same track twice, so a rebuild has a different song.",
       "A re-render on another machine or GPU matches the original closely but not bit for bit.",
@@ -188,6 +191,7 @@ export function recipeDoc(r: ReelRecipe): string {
     L.push(`- ${stop}: ${v.verdict}${v.reasons.length === 0 ? "" : ` (${v.reasons.join(", ")})`}, round ${v.round}, ${v.at}${v.note === undefined ? "" : ` - ${v.note}`}`);
     for (const pin of v.pins ?? []) L.push(`  - at ${pin.t.toFixed(1)} s${pin.reasons.length === 0 ? "" : ` [${pin.reasons.join(", ")}]`}: ${pin.text}`);
   }
+  if (r.rejected !== undefined) L.push(`- rejected: ${r.rejected.at}${r.rejected.reason === undefined ? "" : ` - ${r.rejected.reason}`}`);
   L.push("", "## Published", "");
   if (r.published.length === 0) L.push("- not yet");
   for (const p of r.published) L.push(`- ${p.face}: slot \`${p.slotId}\` at ${p.at}${p.dry ? " (dry)" : ""}`);

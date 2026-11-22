@@ -56,7 +56,7 @@ export function reelChatGuide(): Obj {
     pieceKinds: AGENT_PIECE_KINDS,
     proposalVerbs: PROPOSAL_VERBS,
     spends: ["moodboard"],
-    moodboard: { techniques: MOODBOARD_TECHNIQUES, default: MOODBOARD_DEFAULT, images: 3, t3: "draws from the draft's picked image (here.draft.pick); refused without one" },
+    moodboard: { techniques: MOODBOARD_TECHNIQUES, default: MOODBOARD_DEFAULT, images: 3, t3: "draws from the draft's frame transcript (here.draft.transcript, text only: no image is attached); refused without one" },
     gateFloors: GATE_FLOORS,
     bounds: TURN_BOUNDS,
     here: z.toJSONSchema(TURN_DOORS.here),

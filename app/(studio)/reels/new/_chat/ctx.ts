@@ -8,9 +8,8 @@ import type { Draft, MoodImage } from "../_agent/kinds.ts";
 import type { ReelThread } from "./useReelThread.ts";
 
 export type MoodboardAsk = {
-  readonly draft: { readonly title: string; readonly hook: string; readonly path: string };
+  readonly draft: { readonly title: string; readonly hook: string; readonly path: string; readonly transcript?: string };
   readonly technique?: MoodboardTechnique;
-  readonly ref?: string;
   readonly proposal?: string;
   readonly token?: string;
 };
@@ -25,4 +24,6 @@ export type ReelCtx = {
   readonly moodboard: MoodboardFn;
   /** Make the reel from a card: null when it is made (the page moves to it), else the refusal's sentence. */
   readonly create: (d: Draft) => Promise<string | null>;
+  /** The card's own save refused, in the side's words; null while it saves. */
+  readonly saveError: string | null;
 };

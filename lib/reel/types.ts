@@ -260,7 +260,10 @@ export type ArchiveRule =
   | "release-30d-unpublished"
   | "dropped"
   | "stray-with-masters"
-  | "export-orphaned";
+  | "export-orphaned"
+  // The owner's rule of 2026-11-22: a reel rejected from the canvas or /reels keeps its prompts as a rejected path and
+  // loses every media file at once (lib/reel/reject.ts).
+  | "rejected";
 
 /** A file that was deleted, and the record that says so (the record outlives the media). */
 export interface ArchivedFile {
@@ -294,6 +297,20 @@ export interface FilmRecord {
   readonly authoredAt?: string;
 }
 
+/**
+ * A reel rejected with no film stop to record the drop on (no film, an older cut, or a film whose stop already holds
+ * another verdict for these bytes): the mark that it left the walk, and what the reject deleted when it had no film.
+ */
+export interface ReelRejection {
+  readonly at: string;
+  readonly by: "operator";
+  /** The ledger id of whoever pressed it. */
+  readonly who?: string;
+  readonly reason?: string;
+  /** What the reject deleted, for a reel with no film record to hold it. */
+  readonly archived?: readonly ArchivedFile[];
+}
+
 export interface ReelState {
   readonly v: 1;
   readonly slug: string;
@@ -305,6 +322,8 @@ export interface ReelState {
   readonly cuts: Partial<Record<ReelCut, CutRecord>>;
   /** The film (one timeline, desktop and phone faces). Absent until a page pair was authored or imported. */
   readonly film?: FilmRecord;
+  /** Set by lib/reel/reject.ts when the reel was rejected without a film drop. Absent: not rejected that way. */
+  readonly rejected?: ReelRejection;
   readonly updatedAt: string;
 }
 

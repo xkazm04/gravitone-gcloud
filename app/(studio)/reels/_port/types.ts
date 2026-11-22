@@ -29,6 +29,9 @@ export type ReelRow = {
   readonly progress?: { readonly face: FilmFace; readonly frame: number; readonly frames: number };
 };
 
+/** The one film an older cut reel has: which cut, which of its files, its still. */
+export type OlderCutMedia = { readonly src: string; readonly cut: "short" | "long"; readonly kind: "final" | "strip" | "shot"; readonly poster?: string };
+
 export type ReelTableView = {
   readonly unit: string;
   readonly granularity: string;
@@ -65,6 +68,8 @@ export type ReelDetail = ReelRow & {
     readonly releaseDesktop?: string;
     readonly releasePhone?: string;
     readonly bed?: string;
+    /** An older cut's own render (pipeline/reel.mts, no film): the file it has, best first - final, strip, shot. */
+    readonly cut?: OlderCutMedia;
   };
   readonly bedPrompt?: BedPrompt;
   /** WP4 (optional add): `film/publish.json` as lib/reel/studio.ts `readPublish` reads it; absent before it is written. */

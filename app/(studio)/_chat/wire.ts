@@ -16,7 +16,8 @@ export type ChatSurfaceId = (typeof CHAT_SURFACE_IDS)[number];
 /** Where one surface's conversation lives in the ledger, and whose token says an agent listens. */
 export type ChatSurface = {
   readonly id: ChatSurfaceId;
-  readonly events: { readonly say: string; readonly turn: string; readonly thread: string };
+  /** `draft`: the surface keeps a card the person edits by hand, saved on its own between turns (reels-new). */
+  readonly events: { readonly say: string; readonly turn: string; readonly thread: string; readonly draft?: string };
   readonly lane: string;
   /** The subject every event of this surface names: one conversation thread. */
   readonly subjectKind: string;
@@ -42,7 +43,7 @@ export const CHAT_SURFACES = {
   },
   "reels-new": {
     id: "reels-new",
-    events: { say: "reel-chat.say", turn: "reel-chat.turn", thread: "reel-chat.thread" },
+    events: { say: "reel-chat.say", turn: "reel-chat.turn", thread: "reel-chat.thread", draft: "reel-chat.draft" },
     lane: "reel",
     subjectKind: "reel-chat-thread",
     threadPrefix: "rn",

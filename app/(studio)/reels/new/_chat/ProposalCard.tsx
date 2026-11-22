@@ -5,7 +5,8 @@
 // and the press is filed as the person's turn (accept-as-turn), with the card as it stands after it:
 //
 //   draft      the card's title, hook and path replaced; held to parseIdea first, refused in its sentence
-//   moodboard  the receipt (the operator's ChatGPT seat, three image turns), then its confirm launches the job
+//   moodboard  the receipt (the operator's ChatGPT seat, three image turns; no ceiling field - the seat takes none),
+//              then its confirm launches the job
 //   create     the reel folder from the card, then its page
 //
 // Once answered the card shows the outcome, and a failure its own words.
@@ -45,7 +46,6 @@ type Outcome = Omit<Answer, "proposal">;
 export function ProposalCard({ ctx, p }: { readonly ctx: ReelCtx; readonly p: Proposal }) {
   const [pressing, setPressing] = useState(false);
   const [receipt, setReceipt] = useState<{ readonly r: ReceiptValue; readonly at: number; readonly changes?: ReceiptChanges } | null>(null);
-  const [ceiling, setCeiling] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
   const done = answerOf(ctx.thread.turns, p.id);
   const spends = SPENDS(p);
@@ -56,11 +56,10 @@ export function ProposalCard({ ctx, p }: { readonly ctx: ReelCtx; readonly p: Pr
   async function moodboard(token?: string): Promise<void> {
     if (p.verb !== "moodboard") return;
     const technique = p.input.technique;
-    const pick = ctx.draft.pick;
+    const transcript = ctx.draft.transcript;
     const r = await ctx.moodboard({
-      draft: { title: ctx.draft.title, hook: ctx.draft.hook, path: ctx.draft.path },
+      draft: { title: ctx.draft.title, hook: ctx.draft.hook, path: ctx.draft.path, ...(transcript === undefined || transcript.trim() === "" ? {} : { transcript }) },
       ...(technique === undefined ? {} : { technique }),
-      ...(technique === "t3" && pick !== undefined ? { ref: pick.sha } : {}),
       proposal: p.id,
       ...(token === undefined ? {} : { token }),
     });
@@ -132,7 +131,7 @@ export function ProposalCard({ ctx, p }: { readonly ctx: ReelCtx; readonly p: Pr
       )}
       {done === null && receipt !== null && (
         <>
-          <Receipt receipt={receipt.r} {...(receipt.changes === undefined ? {} : { changes: receipt.changes })} ceiling={ceiling} onCeiling={setCeiling} onConfirm={() => void confirm()} busy={pressing} {...(error === undefined ? {} : { error })} nowMs={receipt.at} />
+          <Receipt receipt={receipt.r} {...(receipt.changes === undefined ? {} : { changes: receipt.changes })} onConfirm={() => void confirm()} busy={pressing} {...(error === undefined ? {} : { error })} nowMs={receipt.at} />
           <div className={c.acts}>
             <Button label="Dismiss" size="sm" disabled={pressing} onPress={dismiss} />
           </div>

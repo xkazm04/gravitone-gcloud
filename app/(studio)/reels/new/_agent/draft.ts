@@ -1,12 +1,12 @@
 // THE DRAFT CARD'S PURE RULES (WP-C): an accepted `draft` proposal applied to the card, the card a thread last left
-// (the person's newest turn carries it as `here.draft`), the newest moodboard, and the idea's own judgement - the
+// (the person's newest turn carries it as `here.draft`, a hand-saved card newer than it wins), the newest moodboard, and the idea's own judgement - the
 // server's parseIdea (lib/reel/state.ts), so the card refuses in the sentence createReel would.
 
 import { parseIdea } from "../../../../../lib/reel/state.ts";
 import { slugOf } from "../slug.ts";
 import { EMPTY_DRAFT, type AgentTurn, type Draft, type DraftInput, type MoodImage, type ReelChatTurn } from "./kinds.ts";
 
-/** The card with a draft proposal's input applied: title, hook and path replaced; slug, plan and gate when it names them. */
+/** The card with a draft proposal's input applied: title, hook and path replaced; slug, plan, gate and transcript when it names them. */
 export function applyDraft(card: Draft, input: DraftInput): Draft {
   const { pick } = card;
   return {
@@ -16,6 +16,7 @@ export function applyDraft(card: Draft, input: DraftInput): Draft {
     slug: input.slug ?? card.slug,
     ...(input.plan !== undefined ? { plan: input.plan } : card.plan !== undefined ? { plan: card.plan } : {}),
     ...(input.gate !== undefined ? { gate: input.gate } : card.gate !== undefined ? { gate: card.gate } : {}),
+    ...(input.transcript !== undefined ? { transcript: input.transcript } : card.transcript !== undefined ? { transcript: card.transcript } : {}),
     ...(pick === undefined ? {} : { pick }),
   };
 }
@@ -31,11 +32,24 @@ export const slugShown = (card: Draft): string => (card.slug.trim() === "" ? slu
 
 /** The card as the thread last left it: the person's newest turn's `here`. */
 export function draftOfThread(turns: readonly ReelChatTurn[]): Draft {
+  return lastCardOf(turns)?.draft ?? EMPTY_DRAFT;
+}
+
+/** The person's newest turn's card and its instant, or null before their first turn. */
+function lastCardOf(turns: readonly ReelChatTurn[]): { readonly at: string; readonly draft: Draft } | null {
   for (let i = turns.length - 1; i >= 0; i--) {
     const t = turns[i];
-    if (t?.from === "user") return t.here.draft;
+    if (t?.from === "user") return { at: t.at, draft: t.here.draft };
   }
-  return EMPTY_DRAFT;
+  return null;
+}
+
+/** The card a page opens on: the hand-saved card (`reel-chat.draft`) when it is newer than the person's last turn,
+ *  else that turn's. ISO instants compare as text. */
+export function openingDraft(turns: readonly ReelChatTurn[], saved: { readonly at: string; readonly draft: Draft } | null): Draft {
+  const last = lastCardOf(turns);
+  if (saved !== null && (last === null || saved.at > last.at)) return saved.draft;
+  return last?.draft ?? EMPTY_DRAFT;
 }
 
 /** The newest moodboard in the thread: its images and its job. */

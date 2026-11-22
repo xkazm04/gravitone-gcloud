@@ -41,7 +41,8 @@ const verdictOn = (v: ReelVerdict | undefined, subject: string | undefined): Ree
 export function filmStageOf(state: ReelState, verdicts: ReelVerdicts): FilmStage {
   const film = state.film;
   // A drop is final whichever round it was given in: an abandoned reel does not come back by being re-rendered.
-  if (verdicts.stops.film?.verdict === "drop") return "dropped";
+  // A reel rejected with no film stop to drop it on (lib/reel/reject.ts) has left the walk the same way.
+  if (verdicts.stops.film?.verdict === "drop" || state.rejected !== undefined) return "dropped";
   if (film === undefined) {
     // A cut record is the older pipeline's work on this table (any of briefed, proofed, cut): the reel is that cut.
     if (Object.keys(state.cuts).length > 0) return "cut";

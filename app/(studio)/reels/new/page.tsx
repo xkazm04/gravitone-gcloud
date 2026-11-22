@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 import { createReelAction } from "../_actions/create.ts";
 import { SIDE } from "../_port/port.ts";
-import { reelChatNewThreadAct, reelChatSayAct, reelChatThreadAct, reelMoodboardAct } from "./_live/acts.ts";
+import { reelChatNewThreadAct, reelChatSayAct, reelChatThreadAct, reelDraftReadAct, reelDraftSaveAct, reelMoodboardAct } from "./_live/acts.ts";
 import { NewReel } from "./NewReel.tsx";
 
 export const metadata: Metadata = { title: "Gravitone · New reel" };
@@ -15,5 +15,5 @@ export const metadata: Metadata = { title: "Gravitone · New reel" };
 export default async function NewReelPage({ searchParams }: { readonly searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const chat = (await searchParams)["chat"];
   const source = SIDE === "fixture" || chat === "fixture" ? "fixture" : "live";
-  return <NewReel source={source} acts={{ say: reelChatSayAct, thread: reelChatThreadAct, fresh: reelChatNewThreadAct, create: createReelAction, moodboard: reelMoodboardAct }} />;
+  return <NewReel source={source} acts={{ say: reelChatSayAct, thread: reelChatThreadAct, fresh: reelChatNewThreadAct, create: createReelAction, moodboard: reelMoodboardAct, saveDraft: reelDraftSaveAct, readDraft: reelDraftReadAct }} />;
 }

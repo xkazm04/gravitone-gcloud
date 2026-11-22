@@ -4,9 +4,11 @@
 //
 //   t1  a prose brief: the title, the question, the visual idea and the moment, then what a finished frame holds
 //   t2  a structured spec: one labelled line per constraint (TITLE, QUESTION, CORE METAPHOR, MOMENT, FORMAT, ...)
-//   t3  from a reference frame: the attached image re-imagined as a stronger frame of the same video. A new reel has
-//       no frame of its own, so its reference is the person's pick from an earlier moodboard; without one, t3 is
-//       refused and the caller says so.
+//   t3  a frame transcript: the frame written out as text, region by region (where the clock sits, how the ranks are
+//       laid, the leader's mark, the source line). TEXT ONLY: the owner ruled on 2026-11-22 that a concept must come
+//       from text, since attaching a reference image proves nothing about control - the bake-off's t3 attached the
+//       current frame, and no image is attached here any more. A new reel has no frame to transcribe, so the transcript
+//       is the layout the agent writes into the draft (`transcript`); without one t3 is refused and the caller says so.
 //
 // A MOODBOARD IS A LOOK REFERENCE, NEVER A FRAME OF THE FILM. The film's every frame is drawn by a page from a sourced
 // table (the /reel skill: no image model); a picture here only argues for a palette, a type face and a metaphor.
@@ -24,8 +26,12 @@ export const MOODBOARD_DEFAULT: MoodboardTechnique = "t2";
 /** Images one moodboard request makes: three variations of one technique. */
 export const MOODBOARD_IMAGES = 3;
 
-/** What the prompts read of a draft. `moment` is the turning point the film builds to, when the draft names one. */
-export type MoodboardDraft = { readonly title: string; readonly hook: string; readonly path: string; readonly moment?: string; readonly fonts?: string };
+/** What the prompts read of a draft. `moment` is the turning point the film builds to, when the draft names one;
+ *  `transcript` the frame written as text, t3's whole input. */
+export type MoodboardDraft = { readonly title: string; readonly hook: string; readonly path: string; readonly moment?: string; readonly fonts?: string; readonly transcript?: string };
+
+/** The most a frame transcript may hold: a frame's regions, one line each. */
+export const TRANSCRIPT_MAX = 2000;
 
 /** One variation per image: the same reel at three points of its race, so the three differ by more than a seed. */
 const VARIATIONS: readonly string[] = [
@@ -60,8 +66,18 @@ function t2(d: MoodboardDraft): string {
   ].join("\n");
 }
 
+/** The transcript's lines, trimmed, blanks gone. */
+const transcriptLines = (t: string | undefined): string[] => (t ?? "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== "");
+
 function t3(d: MoodboardDraft): string {
-  return `The attached image is the current frame of a narration-free data-visualization video titled "${d.title}" (${d.hook}). Re-imagine it as a stronger frame of the same video: keep its subject, its data metaphor and the kind of chart it is, but improve composition, lighting, depth, typography and finish so it would stop a viewer scrolling. Keep names and numbers legible and plausible; no people, no logos.`;
+  return [
+    `Draw one frame of a narration-free data-visualization video titled "${d.title}" (${d.hook}), laid out exactly as this frame transcript says, region by region. Nothing else is given: no image is attached.`,
+    `FRAME TRANSCRIPT:`,
+    ...transcriptLines(d.transcript).map((l) => `- ${l}`),
+    `FORMAT: 16:9 landscape, one still of an animated chart, not a poster.`,
+    `TYPE: crisp, correctly spelled; names and numbers legible and plausible.`,
+    `AVOID: people, logos, watermarks, gibberish text, anything the transcript does not name.`,
+  ].join("\n");
 }
 
 const BY: Readonly<Record<MoodboardTechnique, (d: MoodboardDraft) => string>> = { t1, t2, t3 };
@@ -69,12 +85,15 @@ const BY: Readonly<Record<MoodboardTechnique, (d: MoodboardDraft) => string>> = 
 /** One technique's prompt for a draft, without a variation line: the bake-off's prompt exactly. */
 export const techniquePrompt = (draft: MoodboardDraft, technique: MoodboardTechnique): string => BY[technique](draft);
 
+/** t3's refusal without a transcript, in one sentence. */
+export const NO_TRANSCRIPT = "t3 draws from a frame transcript: write the frame's layout into the draft's transcript first";
+
 /**
- * The MOODBOARD_IMAGES prompts of one request: the technique's prompt, each with its variation line. t3 takes a
- * reference image; `hasReference` false refuses it in one sentence (a string) rather than drawing without one.
+ * The MOODBOARD_IMAGES prompts of one request: the technique's prompt, each with its variation line. Every technique is
+ * text only. t3 reads the draft's frame transcript; with none it is refused in one sentence (a string).
  */
-export function moodboardPrompts(draft: MoodboardDraft, technique: MoodboardTechnique = MOODBOARD_DEFAULT, hasReference = false): readonly string[] | string {
-  if (technique === "t3" && !hasReference) return "t3 draws from a reference frame: pick an image from an earlier moodboard first";
+export function moodboardPrompts(draft: MoodboardDraft, technique: MoodboardTechnique = MOODBOARD_DEFAULT): readonly string[] | string {
+  if (technique === "t3" && transcriptLines(draft.transcript).length === 0) return NO_TRANSCRIPT;
   const base = techniquePrompt(draft, technique);
   return VARIATIONS.slice(0, MOODBOARD_IMAGES).map((v) => `${base}\n${v}`);
 }

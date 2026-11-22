@@ -9,6 +9,7 @@ import type { Channel, Episode } from "@gt/domain/channel";
 import type { TrackFacts, TrackFactsPatch } from "@gt/domain/track";
 
 import type { ReelRow } from "../../../reels/_port/types.ts";
+import type { RejectReport } from "../../../../../lib/reel/reject.ts";
 import type { SongAwaitingMaster } from "../../../../../lib/suno/types.ts";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
@@ -163,6 +164,8 @@ export type CanvasPort = {
   readonly songSave: (input: SongSaveInput) => Promise<ActionResult<SongSaved>>;
   readonly songArchive: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
   readonly songRestore: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
+  /** Reject a device reel (/reels' own act, lib/reel/reject.ts): its prompts kept, its media freed; `dry` counts. */
+  readonly rejectReel: (input: { readonly slug: string; readonly reason?: string; readonly dry?: boolean }) => Promise<ActionResult<RejectReport>>;
 };
 
 export type SwapInput = { readonly production: string; readonly core: string };

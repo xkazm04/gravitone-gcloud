@@ -9,7 +9,8 @@ import type { LibraryItemInput } from "@gt/domain/libraryItem";
 import { readState } from "../../producers/reel/folder.ts";
 import { filmStageOf, type FilmStage } from "../../reel/film.ts";
 import { RECIPE_DOC } from "../../reel/recipe.ts";
-import { archivedBytes, mastersGone } from "../../reel/retention.ts";
+import { reelFreedBytes } from "../../reel/rejectPlan.ts";
+import { mastersGone } from "../../reel/retention.ts";
 import { listReelSlugs, readVerdicts, reelDir } from "../../reel/store.ts";
 import { FILM_DIR } from "../../reel/types.ts";
 import { isoOf, type Feed, type FeedItem, type FeedRead } from "./types.ts";
@@ -20,6 +21,10 @@ import { isoOf, type Feed, type FeedItem, type FeedRead } from "./types.ts";
 // One `video` item per reel, format `reel`: its media is the poster (an image is its own cover, so the tile shows
 // it), and its detail's text is RECIPE.md, the recipe written for a person (`gravitone.reel-recipe/1` beside it is
 // the machine's). A reel whose masters are still on disk is the /reels screen's, not the Library's.
+//
+// A REJECTED reel (lib/reel/reject.ts: the canvas's Reject, /reels' drop) is shelved too, whatever it had: it is a
+// rejected path whose prompts are its record. Its item is `rejected`, its text RECIPE.md, and it has no media (the
+// reject took the poster with the films), so the tile draws the item with nothing to show.
 //
 // Read through the reel store's own readers; nothing here writes a reel folder. The sync's prune keeps an item only
 // while this feed lists it: a reel folder deleted by hand leaves the Library on the next sync.
@@ -34,19 +39,21 @@ async function shelveReel(slug: string, fixture: boolean): Promise<FeedItem | { 
   const dir = reelDir(slug);
   const state = await readState(dir);
   const film = state.film;
-  if (film === undefined || !mastersGone(film, new Set())) return undefined;
-  const stage = filmStageOf(state, await readVerdicts(dir));
+  const verdicts = await readVerdicts(dir);
+  const rejected = state.rejected !== undefined || (verdicts.stops.film?.verdict === "drop" && (film?.archived ?? []).some((a) => a.rule === "rejected"));
+  if (!rejected && (film === undefined || !mastersGone(film, new Set()))) return undefined;
+  const stage = filmStageOf(state, verdicts);
   const recipe = await readFile(path.join(dir, RECIPE_DOC), "utf8").catch(() => undefined);
   if (recipe === undefined) return { skip: `${RECIPE_DOC} is not there: the sweep writes it before it deletes, so this reel was archived by another hand` };
-  const poster = path.join(dir, FILM_DIR, film.thumbs?.poster ?? "poster.jpg");
-  const last = (film.archived ?? []).at(-1)?.at;
-  const at = isoOf(last) ?? isoOf(film.renders.desktop?.renderedAt);
-  const gb = archivedBytes(film) / 1e9;
+  const poster = path.join(dir, FILM_DIR, film?.thumbs?.poster ?? "poster.jpg");
+  const last = [...(film?.archived ?? []), ...(state.rejected?.archived ?? [])].at(-1)?.at ?? state.rejected?.at;
+  const at = isoOf(last) ?? isoOf(film?.renders.desktop?.renderedAt);
+  const gb = reelFreedBytes(state) / 1e9;
   const item: LibraryItemInput = {
     kind: "video",
     id: reelItemId(slug),
     title: state.idea.title,
-    state: STATE[stage] ?? "unjudged",
+    state: rejected ? "rejected" : (STATE[stage] ?? "unjudged"),
     collections: [],
     origin: "reel",
     rights: { use: "publishable" },
@@ -57,7 +64,7 @@ async function shelveReel(slug: string, fixture: boolean): Promise<FeedItem | { 
   };
   return {
     item,
-    meta: `${stage} · ${gb.toFixed(2)} GB archived`,
+    meta: `${rejected ? "rejected" : stage} · ${gb.toFixed(2)} GB ${rejected ? "freed" : "archived"}`,
     extras: { prompt: recipe, run: { id: slug, stage } },
     ...((await isFile(poster)) ? { file: { abs: poster, mime: "image/jpeg" } } : {}),
   };

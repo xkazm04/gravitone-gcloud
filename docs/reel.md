@@ -145,7 +145,8 @@ shorter than the desktop film is refused with the length to ask Suno for.
 screen makes (`lib/reel/act.ts`): `status <slug>` (stage, bed, copies, jobs, the next act as a command),
 `verdict <slug> film|release keep|reject|drop --by operator|agent [--reason r]... [--note "..."]`, `launch <slug>
 <kind>` (the receipt, nothing launched) then `--token <t> [--drive]` (launched; `--drive` runs it on this process),
-and `drive <jobId>`. `--by` is required on a verdict and a keep that is not the operator's is refused. A release
+`reject <slug> --by operator [--reason r] [--who id] [--dry]` (the reject, below), and `drive <jobId>`. `--by` is
+required on a verdict and a keep that is not the operator's is refused. A release
 keep with `--account <yt:id|@handle>` lands the phone copy as a Short and the desktop copy as a Video on that
 connected channel (category 27, as `publish.mts draft` does); without it, on the legacy environment account.
 
@@ -181,7 +182,10 @@ server.
   in the server process at once (no worker runs today); a worker would take it the same way, and the lane's lease
   keeps it to one drive. `GRAVITONE_DRY_ONLY=1` makes it dry: stand-in pictures, nothing called.
 - **The prompts** (`lib/reel/moodboard.ts`): the 2026-11-22 bake-off's three techniques - `t1` a prose brief, `t2`
-  a structured spec, `t3` from a reference frame (the person's pick from an earlier moodboard; refused without one).
+  a structured spec, `t3` a frame transcript: the frame as text, one line per region, from the draft's
+  `transcript` (the agent writes it into a `draft` proposal; refused without one). Every technique is text only: no
+  image is attached to a turn (the owner's ruling of 2026-11-22; the bake-off's t3 attached the current frame). A
+  request filed earlier may still carry `ref`; it is read and never sent.
   `MOODBOARD_DEFAULT` is `t2` until the owner's bake-off verdict sets it. Three images a request, three variations
   of one technique (early in the race, the turning point, late). **A moodboard is a look reference**: the model
   invents every name and number it draws, and nothing reads one as data.
@@ -192,7 +196,16 @@ claude mcp add --transport http gravitone http://localhost:<port>/api/mcp --head
 npx tsx pipeline/reel-act.mts drive job:reel-moodboard:<thread>:<n>  # drive a queued moodboard by hand
 ```
 
-Tests: `tests/next-server/chat-relay.test.ts` (the relay per surface, surfaces isolated),
+- **What waits for the agent** (`lib/chat/inbox.ts`): a person's line no agent turn follows. A turn a job filed
+  (actor kind `machine`: the moodboard's image turn) answers nobody, so the line before it still waits.
+- **The card's hand edits** are saved on their own, one second after the typing stops, as `reel-chat.draft`
+  (`{thread, id, at, draft}`, the card through the turn door's draft schema) on the current thread; the page opens
+  on that card when it is newer than the person's last turn, else on the turn's `here.draft`. A draft is not a say:
+  nothing waits for the agent because of it.
+- **The moodboard receipt** has no ceiling field: the seat takes none (`Receipt` without `onCeiling` draws none).
+
+Tests: `tests/next-server/chat-relay.test.ts` (the relay per surface, surfaces isolated, a job's turn waits, the
+saved card),
 `reel-chat.test.ts` (door, card, create, `reel_inbox` / `reel_turn`), `reel-moodboard.test.ts` (fake Codex: receipt
 first, three blobs, one image turn).
 
@@ -248,3 +261,46 @@ recipe is written before any deletion and again after. A rebuild from the recipe
 
 Once both masters are archived the reel is in /library: one `video` item `video:reel:<slug>`, format `reel`, origin
 `reel` (`lib/library/feeds/reel.ts`), its poster the media and `RECIPE.md` its text.
+
+## Reject (the owner's rule of 2026-11-22)
+
+"If I delete the item from canvas in UI, the deletion itself should be more sophisticated - keep prompts as
+rejected path, delete media files to free disk." The canvas had no delete for a reel: a reel lot's sheet
+(`/scout/canvas`, `ui/sheet/ReelReject.tsx`) now has **reject reel**, and `/reels/<slug>`'s film-stop **drop** is the
+same act. The first press asks for the count (`dry`), the confirm states it ("Deletes N media files (X GB) and
+cancels K Calendar slots; keeps the idea, table, pages, verdicts and recipe."), the second press rejects. One act,
+`lib/reel/reject.ts` `rejectReel(slug, {by, who?, reason?, reasons?, dry?})`, behind the Server Action
+`app/(studio)/reels/_actions/reject.ts` and `reel-act.mts reject`. The rules are `lib/reel/rejectPlan.ts`.
+
+1. Refused for anyone but the operator, while a reel job is open (queued, leased, running), and while a slot of the
+   reel is `publishing`. A missing reel is `not-found`.
+2. The decision: the film stop's `drop` through `decideReelStop` when the film's stop is open for its current bytes
+   (the reasons and the note ride on it); otherwise - no film, an older cut, a film whose stop already holds a keep
+   or a redo for these bytes - the reel's own mark, `reel.json` `rejected: {at, by: "operator", who?, reason?}`.
+   Either reads as stage `dropped`.
+3. `recipe.json` + `RECIPE.md` written before anything is deleted (and again after; a mark prints as `rejected:`).
+4. Every `scheduled`, `missed` or `failed` slot naming one of the reel's exports cancelled through the kernel's
+   `cancelSlot` (soft: rows stay).
+5. Deleted at once: every media file by extension (`.mp4 .webm .mov .mkv .png .jpg .jpeg .webp .gif .avif .wav .m4a
+   .mp3 .aac .flac .ogg .opus`) anywhere in the folder, the whole of `film/stills/`, `film/thumbs/`, `review/`,
+   `sound/` and `_ws/`, and the reel's exports-root copies (`reel-<slug>-<face>[...]`, `.mp4`, `.json`,
+   `.partial.mp4`; the longest slug owns an export, so `sun` never takes `sun-and-wind`'s). Each is a `rejected`
+   row with its bytes: in `film.archived`, or in the mark's `archived` when there is no film.
+6. Kept: `reel.json`, `verdicts.json` and its log, the recipe, `NOTES.md`, `table.json`, `continuity.json`, plans,
+   briefs and every page, module and data file (anything that is not a picture, a film or a sound). A moodboard's
+   prompts live in the ledger (`reel.moodboard-requested`) and are not touched.
+
+Idempotent: a second reject answers `already` with nothing deleted and writes nothing. The rejected path stays
+visible: `/reels` (stage `dropped`, no poster, `archived X GB` on the page), the canvas (`thrown`), and `/library`
+(`video:reel:<slug>`, state `rejected`, meta `rejected · X GB freed`, `RECIPE.md` its text, no media). The fixture
+side answers the dry count from its own records and refuses a real reject.
+
+## An older cut plays the cut it has
+
+A reel the older `pipeline/reel.mts` path cut (stage `cut`, "older cut") has no film pair. `/reels/<slug>` plays its
+own render with the review's player (`_review/OlderCut.tsx`: `useLinked` with the one face as its clock, the
+review's transport without the phone clock): the first of `<cut>/render/final.mp4`, `<cut>/render/strip.mp4`,
+`<cut>/shot/shot.mp4` (`short` before `long`), its still `render/poster.jpg` or `shot/still.png`, through the reel
+file door (`/api/foundry/file?kind=reel&run=<slug>&path=<cut>/...`). On this machine (2026-11-22) `f1-wins` has
+`short/render/strip.mp4`; `orbital-launches`, `us-electricity` and `f1-wins-3d` have only `short/shot/shot.mp4`
+(6 s), which is what they play.

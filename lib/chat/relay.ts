@@ -10,7 +10,7 @@
 import { randomBytes } from "node:crypto";
 
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Actor } from "@gt/domain/event";
+import type { Actor, EventData } from "@gt/domain/event";
 import { queryEvents } from "@gt/kernel/events-query";
 import { appendOnce } from "@gt/kernel/ingest";
 import type { Store } from "@gt/kernel/store";
@@ -28,8 +28,8 @@ export const THREAD_TURNS_MAX = 200;
 const keyOf = (type: string, id: string): string => `${type.replace(/\./g, "-")}:${id}`;
 const subject = (s: ChatSurface, thread: string) => ({ kind: s.subjectKind, id: thread });
 
-/** A ledger row as the fold and the inbox read it. */
-export type ChatLedgerEvent = { readonly seq: number; readonly at: string; readonly type: string; readonly data: unknown };
+/** A ledger row as the fold and the inbox read it. `actor` is who filed it: a job's turn is a `machine`'s. */
+export type ChatLedgerEvent = { readonly seq: number; readonly at: string; readonly type: string; readonly data: unknown; readonly actor?: Actor };
 type Page = { readonly events: readonly ChatLedgerEvent[]; readonly head: number; readonly capped: boolean };
 
 /** A surface's events of one thread (or every thread), by seq. */
@@ -43,7 +43,7 @@ export function chatEvents(store: Store, s: ChatSurface, q: { readonly types: re
     ...(q.after === undefined ? {} : { after: q.after }),
   });
   if (!page.ok) return page;
-  return ok({ events: page.value.events.map((e) => ({ seq: e.seq, at: e.at, type: e.type, data: e.data })), head: page.value.head, capped: page.value.capped });
+  return ok({ events: page.value.events.map((e) => ({ seq: e.seq, at: e.at, type: e.type, data: e.data, actor: e.actor })), head: page.value.head, capped: page.value.capped });
 }
 
 function fileTurn(store: Store, s: ChatSurface, type: string, thread: string, turn: AnyTurn, actor: Actor): Result<SayFiled> {
@@ -149,4 +149,32 @@ export function saidIn(store: Store, s: ChatSurface, thread: string, id: string)
   const r = chatEvents(store, s, { types: [s.events.say], thread, order: "desc", limit: THREAD_SCAN });
   if (!r.ok) return r;
   return ok(threadTurns(s, r.value.events).some((x) => x.turn.id === id));
+}
+
+/* ── a surface's hand-edited card ────────────────────────────────────────── */
+
+/** A card as the person left it, saved between turns: its own id and instant, the card whole. */
+export type SavedDraft = { readonly id: string; readonly at: string; readonly draft: unknown };
+
+/** File the card as it stands (`<surface>.draft`, already through the surface's draft door), once under its id. */
+export function appendDraft(store: Store, s: ChatSurface, input: { readonly thread: string } & SavedDraft, actor: Actor): Result<{ readonly seq: number }> {
+  const type = s.events.draft;
+  if (type === undefined) return err("invalid", `${s.id} keeps no draft card`);
+  const data = { thread: input.thread, id: input.id, at: input.at, draft: input.draft };
+  const appended = store.tx((t) => appendOnce(t, { actor, type, lane: s.lane, key: keyOf(type, `${input.thread}-${input.id}`), subject: subject(s, input.thread), data: JSON.parse(JSON.stringify(data)) as EventData }));
+  if (!appended.ok) return appended;
+  if (!appended.value.same) return err("conflict", `${type}: draft ${input.id} is already in the ledger with another card`);
+  return ok({ seq: appended.value.event.seq });
+}
+
+/** The newest card saved on a thread, or null: the person's hand edits since the last turn. */
+export function latestDraft(store: Store, s: ChatSurface, thread: string): Result<SavedDraft | null> {
+  const type = s.events.draft;
+  if (type === undefined) return ok(null);
+  const r = chatEvents(store, s, { types: [type], thread, order: "desc", limit: 1 });
+  if (!r.ok) return r;
+  const d = r.value.events[0]?.data;
+  if (typeof d !== "object" || d === null) return ok(null);
+  const { id, at, draft } = d as { id?: unknown; at?: unknown; draft?: unknown };
+  return typeof id === "string" && typeof at === "string" && draft !== undefined ? ok({ id, at, draft }) : ok(null);
 }

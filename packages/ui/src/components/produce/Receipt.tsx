@@ -12,7 +12,9 @@
 //
 // A ceiling is a stop point, not a gate: a receipt whose worst case crosses it still confirms,
 // and carries `may stop at ceiling` beside the field (the job stops before the unit that would
-// cross it). Only a ceiling that is not a dollar amount disarms the confirm.
+// cross it). Only a ceiling that is not a dollar amount disarms the confirm. A launch that takes
+// no ceiling (its act has no field for one: a seat's image turns) passes no `onCeiling`, and
+// the receipt draws no field it would ignore.
 import type { ReactNode } from "react";
 
 import type { Receipt as ReceiptValue, ReceiptLine } from "@gt/domain/produce";
@@ -36,8 +38,10 @@ export type ReceiptProps = {
   readonly receipt: ReceiptValue;
   /** Set when this receipt replaced one the operator had read (a stale confirm). */
   readonly changes?: ReceiptChanges;
-  readonly ceiling: string;
-  readonly onCeiling: (text: string) => void;
+  /** The typed ceiling; with no `onCeiling` the field is not drawn and this is ignored. */
+  readonly ceiling?: string;
+  /** Absent: the launch takes no ceiling, so there is no field. */
+  readonly onCeiling?: (text: string) => void;
   readonly onConfirm: () => void;
   readonly busy: boolean;
   /** The server refused the confirm (budget, unavailable...), verbatim. */
@@ -90,8 +94,8 @@ function Line({ l, marks, added, nowMs }: { readonly l: ReceiptLine; readonly ma
   );
 }
 
-export function Receipt({ receipt: r, changes = NO_CHANGES, ceiling, onCeiling, onConfirm, busy, error, nowMs }: ReceiptProps) {
-  const parsed = parseCeiling(ceiling);
+export function Receipt({ receipt: r, changes = NO_CHANGES, ceiling = "", onCeiling, onConfirm, busy, error, nowMs }: ReceiptProps) {
+  const parsed = parseCeiling(onCeiling === undefined ? "" : ceiling);
   // At the ceiling the receipt was read at, the mark IS the server's verdict (the one the launch
   // event records); at any other typed value it is the same rule on the typed text.
   const over = parsed.ok && (parsed.value !== undefined && parsed.value === r.ceilingUsd ? r.overCeiling : mayStopAtCeiling(r, parsed.value));
@@ -169,19 +173,21 @@ export function Receipt({ receipt: r, changes = NO_CHANGES, ceiling, onCeiling, 
             {said("etaAt")}
           </dd>
         </dl>
-        <label className={s.ceiling}>
-          <span>ceiling $</span>
-          <input
-            className={cx(s.field, !parsed.ok && s.bad)}
-            inputMode="decimal"
-            aria-label="ceiling in dollars"
-            aria-invalid={parsed.ok ? undefined : true}
-            value={ceiling}
-            placeholder="none"
-            onChange={(e) => onCeiling(e.currentTarget.value)}
-            {...{ [FIELD_ATTR]: CEILING_FIELD }}
-          />
-        </label>
+        {onCeiling !== undefined && (
+          <label className={s.ceiling}>
+            <span>ceiling $</span>
+            <input
+              className={cx(s.field, !parsed.ok && s.bad)}
+              inputMode="decimal"
+              aria-label="ceiling in dollars"
+              aria-invalid={parsed.ok ? undefined : true}
+              value={ceiling}
+              placeholder="none"
+              onChange={(e) => onCeiling(e.currentTarget.value)}
+              {...{ [FIELD_ATTR]: CEILING_FIELD }}
+            />
+          </label>
+        )}
         {!parsed.ok && <ErrorLine message={parsed.error} />}
         {over && parsed.ok && parsed.value !== undefined && <Chip label="may stop at ceiling" tone="amber" name={`worst case ${overWords(worst, parsed.value)[0]} over the ceiling ${overWords(worst, parsed.value)[1]}`} />}
         <button
