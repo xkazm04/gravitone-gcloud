@@ -168,6 +168,8 @@ export type TimelineData = {
   readonly edits: readonly number[];
   readonly gaps: readonly { readonly startS: number; readonly endS: number }[];
   readonly turn: { readonly atS: number; readonly label: string } | null;
+  /** Further scenes whose mood is the turn: marked beside the first, each by its own name. */
+  readonly moreTurns?: readonly { readonly atS: number; readonly label: string }[];
   readonly finish: readonly FinishRow[];
   readonly unplaced: readonly { readonly label: string; readonly why: string; readonly owner: string | null }[];
   readonly monitor: Readonly<Record<string, MonitorFrame>>;

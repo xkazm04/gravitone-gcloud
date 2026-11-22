@@ -238,7 +238,7 @@ function Timeline(p: P & { readonly data: TimelineData }) {
                     <Seg label="zoom" options={CLOCK_ZOOM_OPTIONS} value={zoom} onChange={setZoom} />
                   </div>
                 </div>
-                <CutClock label="lanes" totalS={d.totalS} scenes={d.scenes} lanes={lanes} zoom={Number(zoom)} clock={tr.clock} selected={sel} sceneLane={false} marks={d.turn === null ? [] : [{ atS: d.turn.atS, label: d.turn.label }]} onSeek={tr.seek} onSelect={setSel} />
+                <CutClock label="lanes" totalS={d.totalS} scenes={d.scenes} lanes={lanes} zoom={Number(zoom)} clock={tr.clock} selected={sel} sceneLane={false} marks={d.turn === null ? [] : [d.turn, ...(d.moreTurns ?? [])].map((t) => ({ atS: t.atS, label: t.label }))} onSeek={tr.seek} onSelect={setSel} />
               </>
             )}
           </>

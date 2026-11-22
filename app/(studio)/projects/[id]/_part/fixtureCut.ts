@@ -6,7 +6,7 @@ import { err, ok, type Result } from "@gt/domain/errors";
 import { finishOpLabel, type AdAspect, type AdFinishData, type ClipView, type CutData, type CutOp, type ExportView, type FinishRow, type PartActKind, type PartActView, type PartVerdict, type TimelineData } from "@gt/domain/partView";
 
 import { compileCut, cutDocumentHash } from "@/lib/cut/cutDocument";
-import { deriveTimeline, turnOf, type CutClip, type DerivedCut, type OwnerStep } from "@/lib/cut/deriveTimeline";
+import { deriveTimeline, turnsOf, type CutClip, type DerivedCut, type OwnerStep } from "@/lib/cut/deriveTimeline";
 import { finishLine } from "@/lib/cut/finishLine";
 import { finishRule } from "@/lib/parts/verdict";
 import { drawnStart, nudgeOffsets, offsetFrom, shownStatus, type Offsets } from "@/lib/cut/offsets";
@@ -141,7 +141,8 @@ function timeline(ctx: KCtx, c: CutRec): TimelineData {
     clips,
     edits: editPoints(cut, c.offsets),
     gaps: face(ctx) === "explainer" ? [] : musicGaps(cut),
-    turn: turnOf(cut.scenes),
+    turn: turnsOf(cut.scenes)[0] ?? null,
+    ...(turnsOf(cut.scenes).length > 1 ? { moreTurns: turnsOf(cut.scenes).slice(1) } : {}),
     finish: rowsOf(ctx, cut, c.offsets),
     unplaced: cut.unplaced.map((u) => ({ label: u.label, why: u.why, owner: ownerKey(ctx, u.owner) })),
     monitor: Object.fromEntries(

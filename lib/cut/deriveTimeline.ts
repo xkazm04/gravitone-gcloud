@@ -317,7 +317,15 @@ export function sceneIndexAt(scenes: CutScene[], t: number): number {
 
 /** Where the act-two turn lands, read off the scenes — the rule the old Cut
  *  applied to the fixture's moods, now applied to whatever the cut is. */
+const TURN = /\bturn\b/i;
+
+/** Every scene whose mood is the WORD turn, in clock order (a section "Returns" is not one).
+ *  More than one is the cut saying two things are the turn: the editor marks each by its own
+ *  name, so the first is not silently the only. */
+export function turnsOf(scenes: CutScene[]): { atS: number; label: string }[] {
+  return scenes.filter((s) => TURN.test(s.mood)).map((s) => ({ atS: s.startS, label: s.label }));
+}
+
 export function turnOf(scenes: CutScene[]): { atS: number; label: string } | null {
-  const sc = scenes.find((s) => /turn/i.test(s.mood));
-  return sc ? { atS: sc.startS, label: sc.label } : null;
+  return turnsOf(scenes)[0] ?? null;
 }
