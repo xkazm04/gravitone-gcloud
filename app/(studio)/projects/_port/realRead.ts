@@ -2,6 +2,7 @@ import "server-only";
 
 import { parseJsonAt } from "@gt/domain/door";
 import { jobSchema, type Job, type JobState } from "@gt/domain/job";
+import { JOB_ENDING_EVENTS } from "@gt/domain/job.endings";
 import { LANE_CAPACITY, RESOURCE_LANES, type MediaLane } from "@gt/domain/lane";
 import { isWork, type Part, type WorkPart } from "@gt/domain/part";
 import type { ModelOption, PlanEstimate } from "@gt/domain/produce";
@@ -32,7 +33,7 @@ import { firstSentence } from "./names.ts";
 /** Bounded like Runs' kernel read (runs/_runs/load.ts KERNEL_CAP): the newest jobs. */
 export const JOBS_CAP = 500;
 const IDS_PER_QUERY = 200;
-const ENDED = ["job.done", "job.failed", "job.interrupted", "job.cancelled"] as const;
+const ENDED = JOB_ENDING_EVENTS;
 
 const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
 
@@ -41,8 +42,8 @@ const MEDIA_OF: Readonly<Record<string, MediaLane>> = { extract: "image", forge:
 
 type Times = { start?: number; end?: number };
 
-/** When each job last started and ended, from its own events, a bounded query per 200 ids. */
-function timesOf(r: Reader, ids: readonly string[]): Map<string, Times> {
+/** When each job last started and ended, from its own events, a bounded query per 200 ids. Exported for the test that pins a money stop among the endings. */
+export function timesOf(r: Reader, ids: readonly string[]): Map<string, Times> {
   const out = new Map<string, Times>();
   for (let i = 0; i < ids.length; i += IDS_PER_QUERY) {
     const batch = ids.slice(i, i + IDS_PER_QUERY);
