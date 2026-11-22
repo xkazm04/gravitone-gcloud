@@ -7,7 +7,8 @@ import { ledgerFor } from "@/lib/script/constraints";
 import { runGate, type GateReport } from "@/lib/script/gate";
 import { ATTRIBUTION_OF } from "@/lib/script/impact";
 import type { Beat } from "@/lib/script/types";
-import { KIND_LABEL, NOTE_KINDS, overrideLineOf, usageIn, type Version } from "@/lib/script/versions";
+import { blockingFindings, KIND_LABEL, NOTE_KINDS, overrideLineOf, usageIn, type Version } from "@/lib/script/versions";
+import { revisionCompare } from "./scriptCompare.ts";
 import { energyPoints } from "@/lib/script/trailer/cut";
 import { derive, edited } from "@/lib/script/trailer/ops";
 import { runStructureCheck, ADVISORY_RULES } from "@/lib/script/trailer/structure";
@@ -68,7 +69,8 @@ function beatsWithSeconds(beats: readonly Beat[], durationS: number, attribution
 
 const versionView = (v: Version): VersionView => {
   const line = overrideLineOf(v);
-  return { id: v.id, label: v.label, basedOn: v.basedOn, at: new Date(v.createdAt).toISOString(), notes: v.notes.length, ...(line === null ? {} : { override: line }) };
+  const waived = v.override?.waived?.length;
+  return { id: v.id, label: v.label, basedOn: v.basedOn, at: new Date(v.createdAt).toISOString(), notes: v.notes.length, ...(line === null ? {} : { override: line }), ...(waived === undefined ? {} : { waived }) };
 };
 
 function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
@@ -103,7 +105,13 @@ function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
   const counts = dealt === null ? null : countsOf(dealt.source.notebook);
   const staged = s.staged === null ? undefined : (() => {
     const g = rollupOf(ctx, s, s.staged);
-    return { ...versionView(s.staged), gate: { blocked: g.blocked, blocking: g.blocking }, refusals: s.staged.refusals.map((r) => `${title.get(r.cardId) ?? r.cardId} · ${KIND_LABEL[r.kind]} — ${r.why}`) };
+    return {
+      ...versionView(s.staged),
+      gate: { blocked: g.blocked, blocking: g.blocking },
+      refusals: s.staged.refusals.map((r) => `${title.get(r.cardId) ?? r.cardId} · ${KIND_LABEL[r.kind]} — ${r.why}`),
+      findings: blockingFindings(g).map((f) => ({ ...findingOf({ ...f, verdict: "violation" }), renderId: f.renderId })),
+      compare: revisionCompare(s, base, s.staged),
+    };
   })();
   return {
     face: "document",

@@ -36,7 +36,7 @@ export const scriptOpSchema = z.discriminatedUnion("op", [
   o({ op: z.literal("note-add"), cardId: id, kind: note, text: text(500).optional() }),
   o({ op: z.literal("note-remove"), noteId: id }),
   o({ op: z.literal("accept"), versionId: id }),
-  o({ op: z.literal("accept-over-gate"), versionId: id }),
+  o({ op: z.literal("accept-over-gate"), versionId: id, waived: z.array(o({ rule: text(80), subject: text(200), at: text(40).optional(), renderId: id.optional() })).max(50) }),
   o({ op: z.literal("discard-staged"), versionId: id }),
   o({ op: z.literal("restore-version"), versionId: id }),
   o({ op: z.literal("patch-beat"), beatId: id, label: text(200).optional(), text: text(2000).optional() }),

@@ -23,7 +23,7 @@ import type { OperatorKind, WorkKind } from "@gt/catalog/recipes";
 import type { Discipline } from "@gt/catalog/projects";
 
 import type { Receipt } from "./produce.ts";
-import type { AdBriefField, Connector, NoteKind, ResearchData, ScriptData } from "./partView.data.ts";
+import type { AdBriefField, Connector, NoteKind, ResearchData, ScriptData, Waiver } from "./partView.data.ts";
 import { FRAMES_ACTS, MOTION_ACTS, type FramesData, type FramesOp, type MotionData, type MotionOp } from "./partView.frames.ts";
 import { CUT_ACTS, SCORE_ACTS, type CutData, type CutOp, type ScoreData, type ScoreOp } from "./partView.finish.ts";
 import { ARTICLE_ACTS, RENDER_ACTS, STRIPS_ACTS, VOICE_ACTS, WORDS_ACTS, type AlbumOp, type ArticleData, type ExplainerOp, type RenderData, type StripsData, type VoiceData, type WordsData } from "./partView.album.ts";
@@ -170,8 +170,10 @@ export type ScriptOp =
   | { readonly op: "note-add"; readonly cardId: string; readonly kind: NoteKind; readonly text?: string }
   | { readonly op: "note-remove"; readonly noteId: string }
   | { readonly op: "accept"; readonly versionId: string }
-  /** Accept a staged version whose gate blocks: the override is recorded on the version. */
-  | { readonly op: "accept-over-gate"; readonly versionId: string }
+  /** Accept a staged version whose gate blocks, waiving each blocking finding BY NAME: refused
+   *  unless every one is listed, and a waiver naming no blocking finding is refused too. The
+   *  waivers are recorded on the version's override. */
+  | { readonly op: "accept-over-gate"; readonly versionId: string; readonly waived: readonly Waiver[] }
   | { readonly op: "discard-staged"; readonly versionId: string }
   /** Restore-forward: mints a NEW staged version from an old one; history never rewinds. */
   | { readonly op: "restore-version"; readonly versionId: string }

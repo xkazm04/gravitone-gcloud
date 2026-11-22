@@ -7,7 +7,8 @@
 // (restore is forward), the notes. INSPECTOR: one view at a time - the render gate, the
 // constraint ledger, coverage, spend, tracks - of the selected candidate (v1's page tabs).
 // HEADER: adopt is an op; compose and recalibrate are receipts. A staged recalibration sits
-// above the document with accept / accept over the gate (recorded) / discard.
+// above the document (./Staged.tsx): its beat comparison, accept / accept over the gate with each
+// blocking finding waived by name (recorded) / discard.
 //
 // Gate, ledger and refusal sentences are the work and are drawn verbatim. Deleted from v1: the
 // "your clock is not read" admission (the clock is read), the matrix explainer paragraph, the
@@ -28,6 +29,7 @@ import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { Findings } from "./Findings.tsx";
+import { StagedRevision } from "./Staged.tsx";
 import type { EditorProps, Send } from "./PartEditor.tsx";
 import s from "./Editors.module.css";
 
@@ -158,7 +160,7 @@ export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProp
               {d.versions.map((v, i) => (
                 <div key={v.id} className={s.row}>
                   <span className={cx(s.mono, s.grow, s.ell)}>{v.label}</span>
-                  {v.override !== undefined && <Chip label="override" tone="amber" casing="lower" />}
+                  {v.override !== undefined && <Chip label={v.waived === undefined ? "override" : `override · ${v.waived}`} tone="amber" casing="lower" />}
                   {i < d.versions.length - 1 && d.staged === undefined && <Button label="restore" size="sm" disabled={busy} onPress={() => send({ op: "restore-version", versionId: v.id })} />}
                 </div>
               ))}
@@ -189,25 +191,7 @@ export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProp
               {d.conflicts.length > 0 && <Chip label="descoped but spoken" value={d.conflicts.length} tone="amber" />}
               {d.candidates.length > 0 && <Chip label="enforced" value={`${d.rollup.enforced}%`} casing="lower" />}
             </div>
-            {d.staged !== undefined && (
-              <div className={s.staged} data-staged={d.staged.id}>
-                <div className={s.row}>
-                  <Chip label={d.staged.label} tone="amber" casing="lower" />
-                  <span className={cx(s.mono, s.grow)}>{d.staged.gate.blocked ? `gate blocks on ${d.staged.gate.blocking.join(", ")}` : "gate clean"}</span>
-                  {d.staged.gate.blocked ? (
-                    <Button label="accept over the gate" size="sm" tone="amber" disabled={busy} onPress={() => send({ op: "accept-over-gate", versionId: d.staged?.id ?? "" })} />
-                  ) : (
-                    <Button label="accept" size="sm" tone="emerald" disabled={busy} onPress={() => send({ op: "accept", versionId: d.staged?.id ?? "" })} />
-                  )}
-                  <Button label="discard" size="sm" disabled={busy} onPress={() => send({ op: "discard-staged", versionId: d.staged?.id ?? "" })} />
-                </div>
-                {d.staged.refusals.map((r) => (
-                  <p key={r} className={s.risk}>
-                    {r}
-                  </p>
-                ))}
-              </div>
-            )}
+            {d.staged !== undefined && <StagedRevision key={d.staged.id} staged={d.staged} send={send} busy={busy} />}
             {c === undefined ? (
               <Empty label="no candidate selected" />
             ) : (

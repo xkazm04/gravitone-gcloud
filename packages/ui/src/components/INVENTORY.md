@@ -341,6 +341,7 @@ Part workspace (`/projects/[id]/[part]`).
 | `RailList` | v1 research board (39 cards, 7000 px) | P | one listbox, windowed past a screen, active-descendant keyboard (J / K); selected row scrolled into view; row height `h-pile-face`, or 1.5x when tall |
 | `VerdictChip` | STEPS-DESIGN §1 header verdict | P | the part's state as a status pill, its first reason in the work's words, the rest in a Tip on `+N` |
 | `FrameCanvas` | v1 app/_phases/frames/parts.tsx `FrameCanvas` | P (Frames, Motion) | plate underneath, vector elements, then texts, in percent of the frame; 16:9 or 9:16; plate absent as a dashed ground; hidden layer faint, selected ringed with a resize handle; unsourced figure marked ●; drag local until release, one edit; Motion movers over the same plate |
+| `BeatCompare` | none (the prototype has no revision view; tiger C3a) | P (Script) | a staged revision against the accepted one, a row per beat: glyph per change (= kept, ~ rewritten, ↦ retimed, − cut, + added), timecode before → after, old line struck and new line in ink, cards before → after when they moved; a simulated revision drawn as card seconds before → after, never prose; every row named |
 
 Cull and status.
 

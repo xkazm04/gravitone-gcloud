@@ -4843,6 +4843,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A figure cites a fact this notebook does not hold: the citation launders an unchecked number.",
   },
   {
+    id: "script-accept-over-gate-waives-unnamed",
+    test: "tests/next-server/parts-script-revision.test.ts",
+    file: "app/(studio)/projects/[id]/_part/fixtureScript.ts",
+    find: "if (named !== null && !named.ok) return no(named.why);",
+    replace: "if (named !== null && !named.ok && named.why === \"\") return no(named.why);",
+    why: "An accept over the gate that names fewer than every blocking finding goes through: the unnamed ones are waived by nobody.",
+  },
+  {
+    id: "script-compare-retime-reads-kept",
+    test: "tests/next-server/parts-script-revision.test.ts",
+    file: "lib/script/compare.ts",
+    find: 'x.text.trim() !== y.text.trim() ? "rewritten" : x.at !== y.at ? "retimed" : "kept"',
+    replace: 'x.text.trim() !== y.text.trim() ? "rewritten" : "kept"',
+    why: "A beat the revision moved in time is drawn as kept: the person accepting cannot see the retime.",
+  },
+  {
     id: "frames-binds-a-descoped-card",
     test: "tests/next-server/parts-figure-standing.test.ts",
     file: "app/(studio)/projects/[id]/_part/fixtureFrames.ts",
