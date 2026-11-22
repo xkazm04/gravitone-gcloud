@@ -50,9 +50,9 @@ describe("the registry", () => {
 });
 
 describe("a part's edit ops (tiger S2)", () => {
-  it("are one read and two writes in their own family, none launching or destroying", () => {
-    expect(opsOf("edit").map((s) => s.op)).toEqual(["part", "part_op", "part_undo"]);
-    expect(opsOf("edit").find((s) => s.op === "part")).toMatchObject({ writes: false, annotations: { readOnlyHint: true } });
+  it("are two reads and two writes in their own family, none launching or destroying", () => {
+    expect(opsOf("edit").map((s) => s.op)).toEqual(["part", "part_op", "part_undo", "credentials"]);
+    for (const op of ["part", "credentials"]) expect(opsOf("edit").find((s) => s.op === op), op).toMatchObject({ writes: false, annotations: { readOnlyHint: true } });
     for (const op of ["part_op", "part_undo"]) expect(opsOf("edit").find((s) => s.op === op), op).toMatchObject({ writes: true, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } });
   });
 });

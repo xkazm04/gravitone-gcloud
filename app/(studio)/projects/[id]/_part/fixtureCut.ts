@@ -3,9 +3,11 @@ import "server-only";
 import { recipeById } from "@gt/catalog/recipes";
 import type { BlobRef } from "@gt/domain/blob";
 import { err, ok, type Result } from "@gt/domain/errors";
-import { finishOpLabel, type AdAspect, type AdFinishData, type ClipView, type CutData, type CutOp, type ExportView, type FinishRow, type PartActKind, type PartActView, type PartVerdict, type TimelineData } from "@gt/domain/partView";
+import { finishOpLabel, type AdAspect, type CredentialsView, type AdFinishData, type ClipView, type CutData, type CutOp, type ExportView, type FinishRow, type PartActKind, type PartActView, type PartVerdict, type TimelineData } from "@gt/domain/partView";
 
-import { compileCut, cutDocumentHash } from "@/lib/cut/cutDocument";
+import { compileCut, cutDocumentHash, type CutDocument } from "@/lib/cut/cutDocument";
+import { compileCredentials, credentialsDigest } from "@/lib/cut/credentials";
+import type { CredentialInputs } from "@/lib/parts/credentialsRead";
 import { deriveTimeline, turnOf, type CutClip, type DerivedCut, type OwnerStep } from "@/lib/cut/deriveTimeline";
 import { finishLine } from "@/lib/cut/finishLine";
 import { finishRule } from "@/lib/parts/verdict";
@@ -22,6 +24,8 @@ import { engineOf, heldTakes, unitsOf, verdictFor, type ScoreRec } from "./fixtu
 import { explainerCut } from "./fixtureExplainer.ts";
 import { asObj, type KCtx, type KindModule, type Obj, type Recs } from "./kinds.ts";
 import { keyOfKind } from "./fixtureAlbum.ts";
+import { researchRecords } from "./realResearch.ts";
+import { scriptRecords } from "./realScript.ts";
 
 // THE CUT PART (L40; STEPS-DESIGN §2 cut). The film's lanes over one clock with the score, its
 // finish line, the sync bench, and the animatic export; the ad's finish; the explainer's cut over
@@ -40,7 +44,9 @@ import { keyOfKind } from "./fixtureAlbum.ts";
 //   · v1's Cut fell back to Glass Harbor's hand-typed cut for one seeded project. There is no
 //     fixture fallback: no frames record is an empty cut and an upstream break.
 
-export type ExportRec = { readonly id: string; readonly at: number; readonly mode: "dry" | "live"; readonly label: string; readonly hash: string; readonly blob?: BlobRef; readonly aspect?: AdAspect };
+/** `credentials`: the credentials compiled with the export (tiger L1) - the real side stores
+ *  `{ blob, digest }` (lib/producers/cut.ts), this side the digest alone. */
+export type ExportRec = { readonly id: string; readonly at: number; readonly mode: "dry" | "live"; readonly label: string; readonly hash: string; readonly blob?: BlobRef; readonly aspect?: AdAspect; readonly credentials?: string | { readonly digest: string; readonly blob?: BlobRef } };
 export type CutRec = { readonly offsets: Offsets; readonly exports: readonly ExportRec[]; readonly finish: AdsFinishData | null };
 
 type Face = "timeline" | "explainer" | "finish";
@@ -91,17 +97,28 @@ function takeBlob(score: ScoreRec, cueId: string): string | undefined {
 }
 
 function exportView(e: ExportRec): ExportView {
-  return { id: e.id, at: new Date(e.at).toISOString(), mode: e.mode, label: e.label, ...(e.blob === undefined ? {} : { blob: e.blob.sha256, bytes: e.blob.bytes }) };
+  return { id: e.id, at: new Date(e.at).toISOString(), mode: e.mode, label: e.label, ...(e.blob === undefined ? {} : { blob: e.blob.sha256, bytes: e.blob.bytes }), ...(e.credentials === undefined ? {} : { credentials: typeof e.credentials === "string" ? e.credentials : e.credentials.digest }) };
 }
 
-function docHash(ctx: KCtx, cut: DerivedCut, offsets: Offsets): string {
+/** The cut as an EDL, compiled over this side's records (the credentials lane reads it too). */
+export function documentOf(ctx: KCtx, cut: DerivedCut, offsets: Offsets): CutDocument {
   const score = ctx.rec("score");
   const takes: Record<string, string> = {};
   for (const s of score.spots ?? []) {
     const b = takeBlob(score, s.id);
     if (b !== undefined) takes[s.id] = `sha256:${b}`;
   }
-  return cutDocumentHash(compileCut(cut, offsets, takes));
+  return compileCut(cut, offsets, takes);
+}
+const docHash = (ctx: KCtx, cut: DerivedCut, offsets: Offsets): string => cutDocumentHash(documentOf(ctx, cut, offsets));
+
+/** The cut's credentials now (lib/cut/credentials.ts) over this side's step records - research and
+ *  script added where the side keeps them as working records - or null for an ad's finish. */
+export function credentialsOf(ctx: KCtx, inputs: CredentialInputs): CredentialsView | null {
+  if (face(ctx) === "finish") return null;
+  const records = new Map([...Object.entries({ ...researchRecords(ctx.rec("research")), ...scriptRecords(ctx.rec("script")) }), ...ctx.records()]);
+  const c = compileCredentials(documentOf(ctx, derivedOf(ctx), ctx.rec("cut").offsets), records, inputs.logs, inputs.jobs, inputs.packets);
+  return { digest: credentialsDigest(c), credentials: c };
 }
 
 /** The explainer plans no score: its finish line holds no music rows. */
@@ -265,7 +282,8 @@ function land(ctx: KCtx, c: CutRec, act: PartActKind, at: number, jobId: string,
   const n = c.exports.length + 1;
   if (act === "export-animatic") {
     const cut = derivedOf(ctx);
-    const e: ExportRec = { id: `export-${n}`, at, mode: engineOf(ctx, "cut", 0).mode, label: `animatic ${n}`, hash: docHash(ctx, cut, c.offsets) };
+    const creds = ctx.credentials === undefined ? null : credentialsOf(ctx, ctx.credentials());
+    const e: ExportRec = { id: `export-${n}`, at, mode: engineOf(ctx, "cut", 0).mode, label: `animatic ${n}`, hash: docHash(ctx, cut, c.offsets), ...(creds === null ? {} : { credentials: creds.digest }) };
     void jobId;
     return ok({ ...c, exports: [...c.exports, e] });
   }

@@ -5,7 +5,9 @@ import type { PartActResult, PartOpResult, PartView } from "@gt/domain/partView"
 
 import type { Who } from "../../_port/port.ts";
 import type { PartPort } from "./contract.ts";
-import { loadPart, opPart, partRecs, undoPart } from "./fixture.ts";
+import { loadPart, opPart, partRec, partRecs, undoPart } from "./fixture.ts";
+import { withCredentials } from "./cutCredentials.ts";
+import { fixtureInputs } from "./fixtureHistory.ts";
 import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
@@ -40,9 +42,16 @@ const parentNow = (parentId: string): ParentNow => {
   const p = partRecs(parentId, now());
   return p.ok ? parentNowOf(p.value.research.data, p.value.script.data) : null;
 };
-const view = (r: Result<PartView>): Result<PartView> => (r.ok ? { ok: true, value: markMoved(r.value, parentNow) } : r);
-const outcome = (r: Result<PartOpResult>): Result<PartOpResult> => (r.ok ? { ok: true, value: r.value.kind === "applied" ? { ...r.value, view: markMoved(r.value.view, parentNow) } : { ...r.value, current: markMoved(r.value.current, parentNow) } } : r);
-const launched = (r: Result<PartActResult>): Result<PartActResult> => (r.ok && r.value.kind === "launched" ? { ok: true, value: { ...r.value, view: markMoved(r.value.view, parentNow) } } : r);
+// A cut's credentials read every part's log (./cutCredentials.ts), attached after the view.
+const credentialed = (v: PartView): PartView => {
+  if (v.kind !== "cut") return v;
+  const p = partRec(v.projectId, v.key, now());
+  return p.ok ? withCredentials(v, p.value.ctx, () => fixtureInputs(v.projectId, p.value.ctx.plan)) : v;
+};
+const shown = (v: PartView): PartView => markMoved(credentialed(v), parentNow);
+const view = (r: Result<PartView>): Result<PartView> => (r.ok ? { ok: true, value: shown(r.value) } : r);
+const outcome = (r: Result<PartOpResult>): Result<PartOpResult> => (r.ok ? { ok: true, value: r.value.kind === "applied" ? { ...r.value, view: shown(r.value.view) } : { ...r.value, current: shown(r.value.current) } } : r);
+const launched = (r: Result<PartActResult>): Result<PartActResult> => (r.ok && r.value.kind === "launched" ? { ok: true, value: { ...r.value, view: shown(r.value.view) } } : r);
 
 /** Who acts on the fixture's log, as the real side names them (./realScene.ts `actorOfWho`). */
 const as = (w: Who | undefined) => ({ kind: w?.kind ?? "operator", id: w?.who ?? "operator" });

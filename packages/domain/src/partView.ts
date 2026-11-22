@@ -36,6 +36,7 @@ export * from "./partView.frames.ts";
 export * from "./partView.finish.ts";
 export * from "./partView.album.ts";
 export * from "./partView.history.ts";
+export * from "./partView.credentials.ts";
 
 /* ── kinds ────────────────────────────────────────────────────────────────── */
 

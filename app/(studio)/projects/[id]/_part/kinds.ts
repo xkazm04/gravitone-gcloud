@@ -3,6 +3,8 @@ import "server-only";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { EDITOR_KINDS, type EditorKind, type PartActKind, type PartActView, type PartData, type PartOp, type PartVerdict, type PartView } from "@gt/domain/partView";
 
+import type { CredentialInputs } from "@/lib/parts/credentialsRead";
+
 import type { Ctx } from "./fixture.ts";
 import type { ResearchRec } from "./fixtureResearch.ts";
 import type { ScriptRec } from "./fixtureScript.ts";
@@ -60,7 +62,12 @@ export function isLaterKind(kind: string): kind is LaterKind {
  *  later kind's `toRecords` plus script's ads-scenarios) - what lib/parts/verdict reads, so a
  *  verdict is computed one way on both sides. A module's SEED must not call `records()`: it maps
  *  every planned kind, and a kind still seeding would be asked for itself. */
-export type KCtx = Ctx & { readonly rec: <K extends EditorKind>(kind: K) => RecOf[K]; readonly records: () => Recs };
+export type KCtx = Ctx & {
+  readonly rec: <K extends EditorKind>(kind: K) => RecOf[K];
+  readonly records: () => Recs;
+  /** Every part's log as a cut's credentials read it (tiger L1); set where a landing needs them. */
+  readonly credentials?: () => CredentialInputs;
+};
 
 /** One later editor kind. Every function is pure; `at` and `jobId` are parameters. */
 export type KindModule<K extends LaterKind> = {

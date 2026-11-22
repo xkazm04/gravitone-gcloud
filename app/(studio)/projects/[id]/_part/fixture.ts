@@ -27,7 +27,7 @@ import { RESEARCH, type ResearchRec } from "./fixtureResearch.ts";
 import { SCRIPT, type ScriptRec } from "./fixtureScript.ts";
 import { encodeRecord } from "@gt/domain/steps/registry";
 import { effective, opWrite, undoIn, write, type Rec } from "./fixtureLog.ts";
-import { historyOf, jobOf } from "./fixtureHistory.ts";
+import { fixtureInputs, historyOf, jobOf } from "./fixtureHistory.ts";
 import { LANDING_ORDER, failedLandingOf, landingOf } from "./fixtureWorld/land.ts";
 import { failedOf, runningOf } from "./fixtureJobs.ts";
 import { isLaterKind, later, type KCtx, type LaterKind, type RecOf as KindRecOf } from "./kinds.ts";
@@ -363,7 +363,7 @@ export function landAct(b: ActBasis, act: PartActKind, jobId: string): Result<Pa
   const at = b.ctx.now;
   if (isLaterKind(b.kind)) {
     const rec = laterRec(b.ctx, b.kind);
-    const next = later(b.kind).land(kctxOf(b.ctx), act, at, jobId, b.target);
+    const next = later(b.kind).land({ ...kctxOf(b.ctx), credentials: () => fixtureInputs(b.ctx.project.id, b.ctx.plan) }, act, at, jobId, b.target);
     if (!next.ok) return next;
     write(rec, asRec(next.value), { label: b.target === undefined ? act : `${act} ${b.target}`, by: jobId, kind: "job", at, job: jobOf(b.part) });
     return viewOf(b.ctx, b.kind);

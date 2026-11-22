@@ -13,6 +13,7 @@
 
 import type { FxChain } from "./audio.fx.ts";
 import type { EngineView } from "./partView.data.ts";
+import type { CredentialsView } from "./partView.credentials.ts";
 
 /* ── one clock (lib/cut/deriveTimeline.ts, shared by score and cut) ──────── */
 
@@ -147,7 +148,8 @@ export type FinishRow = {
   readonly deny?: string;
 };
 
-export type ExportView = { readonly id: string; readonly at: string; readonly mode: "dry" | "live"; readonly label: string; readonly blob?: string; readonly bytes?: number };
+/** `credentials`: the digest of the credentials the export shipped with (lib/cut/credentials.ts). */
+export type ExportView = { readonly id: string; readonly at: string; readonly mode: "dry" | "live"; readonly label: string; readonly blob?: string; readonly bytes?: number; readonly credentials?: string };
 
 /** One picture under the monitor: the plate if there is one, else the unit's words. `url` is the
  *  plate by whatever door serves it - /api/blob/<sha> for a kernel blob, a public path or a data:
@@ -174,6 +176,8 @@ export type TimelineData = {
   readonly exports: readonly ExportView[];
   /** The EDL's digest (cutDocument.ts `cutDocumentHash`): an export is of THIS cut or an older one. */
   readonly docHash: string;
+  /** The cut's credentials as it stands now, attached by the part side (it reads every part's log). */
+  readonly credentials?: CredentialsView;
 };
 
 export type AdAspect = "9:16" | "1:1" | "4:5" | "16:9";

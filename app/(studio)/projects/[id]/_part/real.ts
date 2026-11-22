@@ -26,6 +26,8 @@ import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
 import { researchOf } from "./realResearch.ts";
 import { scriptOf } from "./realScript.ts";
 import { diffIn, restoreIn } from "./realTrail.ts";
+import { withCredentials } from "./cutCredentials.ts";
+import { credentialInputsIn } from "@/lib/parts/credentialsRead";
 
 // THE REAL PART SIDE (L36) - the PartPort over the kernel's `parts` module: the part's records
 // are rows under their v1 keys, every edit is a row in an append-only op log, undo appends the
@@ -114,7 +116,9 @@ export function makeRealPart(deps: RealDeps): ServerPart {
     unwrap(
       store.read((r) => {
         const s = sceneOf(r, projectId, key, deps.now());
-        return s.ok ? ok(markMoved(unboundActs(viewOf(r, s.value)), (parentId) => parentNowIn(r, parentId))) : s;
+        if (!s.ok) return s;
+        const v = withCredentials(viewOf(r, s.value), s.value.ctx, () => credentialInputsIn(r, projectId, s.value.read.plan.parts));
+        return ok(markMoved(unboundActs(v), (parentId) => parentNowIn(r, parentId)));
       }),
     );
   const write = (projectId: string, key: string, baseRev: number, op: PartOp | null, run: (t: Reader, s: Scene) => OpPlan) =>

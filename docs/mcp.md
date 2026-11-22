@@ -155,6 +155,7 @@ results and the ledger events are identical.
 | edit | `part` | `projectId`, `key` (the part's view: rev, verdict, data, `ops`, `history`) | |
 | edit | `part_op` | `projectId`, `key`, `baseRev`, `edit` (one editor op, the Server Actions' `PartOp` door) | yes |
 | edit | `part_undo` | `projectId`, `key`, `baseRev` | yes |
+| edit | `credentials` | `projectId`, `key` (a cut: `digest`, `credentials` per segment, each export's digest) | |
 
 How the `edit` family writes (tiger S2): an op lands on the part's log at `baseRev` under the token's name
 (`by` = the token's name, the ledger's actor `agent`), and shows on the part's trail beside the operator's
@@ -163,6 +164,13 @@ ops and the jobs' landings. A stale `baseRev` answers `{kind: "conflict", rev, p
 in the kernel's words (`<label> is operator's; athena undoes only its own op`). The operator's ⌫ reverts
 an agent's op like any other. No edit op launches or spends; a part's acts stay `part_receipt` and `part_act`.
 The arg is `edit`, not `op`, because a family tool's `op` names the door's op.
+
+`credentials` (tiger L1) is the cut's credentials as the lane under the Cut monitor draws them: per
+segment what made it (provider, model, dry or live, usd, job), which cards its figures cite with their
+standing now, and the decisions behind it (ops by operator and agent, Board culls, accepts over the gate
+with their waivers by name); then `synthetic`, figures sourced n/m and stand-ins. The export stores the
+same document as a JSON blob beside its mp4 (`cut.exports[].credentials {blob, digest}`). An unmeasured
+check is `unmeasured`, never a pass. It lives in `edit` because `gt_read`'s description is at its cap.
 
 How `composer_run` and `plan_launch` decide:
 

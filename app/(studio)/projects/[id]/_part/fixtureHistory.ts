@@ -3,7 +3,10 @@ import "server-only";
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
 import { HISTORY_SHOWN, type PartLogJob, type PartLogLine } from "@gt/domain/partView";
-import type { WorkPlanPart } from "@gt/domain/produce";
+import type { PlanView, WorkPlanPart } from "@gt/domain/produce";
+
+import type { CredentialLog } from "@/lib/cut/credentials";
+import type { CredentialInputs } from "@/lib/parts/credentialsRead";
 
 import { write, type Entry, type Rec } from "./fixtureLog.ts";
 
@@ -15,11 +18,11 @@ import { write, type Entry, type Rec } from "./fixtureLog.ts";
 
 const ACT: Readonly<Record<Entry<object>["kind"], PartLogLine["act"]>> = { op: "op", job: "land", undo: "undo" };
 
-/** The record's whole log as the trail draws it, newest first, at most HISTORY_SHOWN rows. */
-export function historyOf<R>(rec: Rec<R>): PartLogLine[] {
+/** The record's whole log as the trail draws it, newest first, at most `limit` rows. */
+export function historyOf<R>(rec: Rec<R>, limit: number = HISTORY_SHOWN): PartLogLine[] {
   return [...rec.log]
     .reverse()
-    .slice(0, HISTORY_SHOWN)
+    .slice(0, limit)
     .map((e) => ({ n: e.n, act: ACT[e.kind], label: e.label, by: e.by, actor: e.actor, at: new Date(e.at).toISOString(), undone: e.undone, gate: e.gate !== undefined, ...(e.job === undefined ? {} : { job: e.job }) }));
 }
 
@@ -59,4 +62,22 @@ export function revertIn<R extends object>(rec: Rec<R>, target: Entry<R>, now: n
   }
   write(rec, { ...rec.data, ...target.before }, { label: `revert ${target.label}`, by: by.id, actor: by.kind, kind: "op", at: now });
   return ok(null);
+}
+
+/** What a cut's credentials read on this side (tiger L1): every planned part's whole log, the jobs
+ *  its landings name, and no packet commits - the fixture's Board culls carry only their packet id,
+ *  so a packet's keeps and rejects read as unknown (null), never as none. A part never opened has
+ *  no record and so no log; reading here seeds nothing. */
+export function fixtureInputs(projectId: string, plan: Pick<PlanView, "parts">): CredentialInputs {
+  const u = globalThis.__gtPartFixture;
+  const logs: CredentialLog[] = [];
+  const jobs: Record<string, PartLogJob> = {};
+  for (const p of plan.parts) {
+    const rec: Rec<object> | undefined = u === undefined ? undefined : p.kind === "research" ? u.research.get(projectId) : p.kind === "script" ? u.script.get(projectId) : u.later.get(`${p.kind}:${projectId}`);
+    if (rec === undefined || rec.log.length === 0) continue;
+    const gates = Object.fromEntries(rec.log.flatMap((e) => (e.gate === undefined ? [] : [[e.n, e.gate]])));
+    logs.push({ part: p.kind, lines: historyOf(rec, Number.MAX_SAFE_INTEGER), ...(Object.keys(gates).length === 0 ? {} : { gates }) });
+    for (const e of rec.log) if (e.job !== undefined) jobs[e.by] = e.job;
+  }
+  return { logs, jobs, packets: [] };
 }

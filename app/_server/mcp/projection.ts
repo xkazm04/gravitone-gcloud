@@ -54,7 +54,7 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   // The scout canvas conversation (spark canvas-agent): the person's turns, the map projected small, an answer.
   canvas: { title: "Scout canvas", lead: "The scout canvas conversation: read the person's turns and the map, answer with places, media, tallies and proposals they accept." },
   // A part's view and its op log (tiger S2): the editors' own ops, at a rev, under the token's name.
-  edit: { title: "Edit a part", lead: "A part's view and its op log: read it, edit it at a rev, undo this token's own op. Nothing here spends." },
+  edit: { title: "Edit a part", lead: "A part's view and its op log: read it, edit it at a rev, undo this token's own op, read a cut's credentials. Nothing here spends." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
 };
 
