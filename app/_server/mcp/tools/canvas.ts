@@ -1,14 +1,13 @@
-import { randomBytes } from "node:crypto";
-
 import { z } from "zod";
 
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { Store } from "@gt/kernel/store";
 
 import { parseAgentTurn, placeRef, TURN_BOUNDS, TURN_DOORS } from "../../../(studio)/scout/canvas/_agent/door.ts";
-import { CANVAS_EVENTS, PIECE_KINDS, PLACE_TYPES, PROPOSAL_VERBS, SURFACE_KINDS, TALLY_METRICS, VIEW_OPS } from "../../../(studio)/scout/canvas/_agent/kinds.ts";
+import { CANVAS_CHAT, CANVAS_EVENTS, PIECE_KINDS, PLACE_TYPES, PROPOSAL_VERBS, SURFACE_KINDS, TALLY_METRICS, VIEW_OPS } from "../../../(studio)/scout/canvas/_agent/kinds.ts";
 import { PORT_INPUTS } from "../../../(studio)/scout/canvas/_port/inputs.ts";
-import { appendCanvasTurn, canvasEvents, currentThread, heldAgentAt, latestThread, threadTurns, THREAD_SCAN, type CanvasLedgerEvent } from "../../../(studio)/scout/canvas/_live/thread.ts";
+import { appendCanvasTurn, canvasEvents, currentThread, heldAgentAt, threadTurns, THREAD_SCAN } from "../../../(studio)/scout/canvas/_live/thread.ts";
+import { agentTurnId, INBOX_WAIT_MAX_S, POLL_MS, readInbox, type InboxArgs } from "../../../../lib/chat/inbox.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type Obj } from "../op.ts";
 import type { Agent } from "../principal.ts";
 import { canvasSide, ITEMS_MAX, loadCanvas, projectCanvas } from "./canvasView.ts";
@@ -23,69 +22,13 @@ import { canvasSide, ITEMS_MAX, loadCanvas, projectCanvas } from "./canvasView.t
 //   turn   (launch, write) one agent turn through the canvas turn door onto the current thread. It files
 //                 proposals; it never runs one - the person's press runs the screen's act in the browser.
 
-export const POLL_MS = 500;
-export const INBOX_WAIT_MAX_S = 25;
-const MESSAGES_MAX = 50;
+export { INBOX_WAIT_MAX_S, POLL_MS } from "../../../../lib/chat/inbox.ts";
 
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-const threadOfRow = (e: CanvasLedgerEvent): string | null => {
-  const t = typeof e.data === "object" && e.data !== null ? (e.data as { thread?: unknown }).thread : undefined;
-  return typeof t === "string" ? t : null;
-};
-
-/** The thread's says that no agent turn follows: what waits for the agent. */
-function unanswered(events: readonly CanvasLedgerEvent[]): CanvasLedgerEvent[] {
-  const lastTurn = events.reduce((m, e) => (e.type === CANVAS_EVENTS.turn ? Math.max(m, e.seq) : m), 0);
-  return events.filter((e) => e.type === CANVAS_EVENTS.say && e.seq > lastTurn).sort((a, b) => a.seq - b.seq);
+/** The long-poll: what is new after `after` (none given: what waits in the current thread). The shared chat's inbox
+ *  (../../chat/inbox.ts) over the canvas surface. */
+export function readCanvasInbox(store: Store, a: InboxArgs, pollMs = POLL_MS): Promise<Result<Obj>> {
+  return readInbox(store, CANVAS_CHAT, a, pollMs);
 }
-
-type InboxArgs = { readonly after?: number | undefined; readonly waitS?: number | undefined };
-
-/** The long-poll: what is new after `after` (none given: what waits in the current thread). */
-export async function readCanvasInbox(store: Store, a: InboxArgs, pollMs = POLL_MS): Promise<Result<Obj>> {
-  const started = Date.now();
-  const deadline = started + (a.waitS ?? 0) * 1000;
-  let after = a.after;
-  let found: CanvasLedgerEvent[] = [];
-  let head = 0;
-  for (;;) {
-    if (after === undefined) {
-      const thread = latestThread(store);
-      if (!thread.ok) return thread;
-      const r = thread.value === null ? canvasEvents(store, { types: [CANVAS_EVENTS.say], order: "desc", limit: 1 }) : canvasEvents(store, { types: [CANVAS_EVENTS.say, CANVAS_EVENTS.turn], thread: thread.value, order: "desc", limit: THREAD_SCAN });
-      if (!r.ok) return r;
-      found = thread.value === null ? [] : unanswered(r.value.events).slice(0, MESSAGES_MAX);
-      head = r.value.head;
-      // Nothing waits: from here on, only what is newer than the ledger's head now.
-      if (found.length === 0) after = head;
-    } else {
-      const r = canvasEvents(store, { types: [CANVAS_EVENTS.say], after, order: "asc", limit: MESSAGES_MAX });
-      if (!r.ok) return r;
-      found = [...r.value.events];
-      head = r.value.head;
-    }
-    const left = deadline - Date.now();
-    if (found.length > 0 || left <= 0) break;
-    await sleep(Math.min(pollMs, left));
-  }
-  const current = latestThread(store);
-  if (!current.ok) return current;
-  const messages = found.flatMap((e) => threadTurns([e]).map((x) => ({ thread: threadOfRow(e), seq: x.seq, at: x.at, turn: x.turn })));
-  const lastSeen = found.at(-1)?.seq;
-  return ok({
-    ...(current.value === null ? {} : { thread: current.value }),
-    messages,
-    head,
-    // The `after` for the next call: past every message answered here, or the head when none came.
-    next: lastSeen ?? Math.max(after ?? 0, head),
-    ...(found.length >= MESSAGES_MAX ? { truncated: true } : {}),
-    waitedMs: Date.now() - started,
-  });
-}
-
-const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
-const agentTurnId = (nowMs: number): string => `a-${nowMs.toString(36)}-${[...randomBytes(4)].map((b) => BASE36[b % 36] ?? "0").join("")}`;
 
 type TurnArgs = { readonly turn: Readonly<Record<string, unknown>>; readonly check?: boolean | undefined };
 

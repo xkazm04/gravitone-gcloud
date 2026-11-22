@@ -7,6 +7,7 @@ import { CANVAS_LAUNCH_OPS, CANVAS_READ_OPS } from "./tools/canvas.ts";
 import { JOB_OPS } from "./tools/job.ts";
 import { LAUNCH_OPS } from "./tools/launch.ts";
 import { READ_OPS } from "./tools/read.ts";
+import { REEL_CHAT_LAUNCH_OPS, REEL_CHAT_READ_OPS } from "./tools/reelChat.ts";
 import { RELEASE_OPS } from "./tools/release.ts";
 import { SONGLAB_OPS } from "./tools/songlab.ts";
 import { SPEND_OPS } from "./tools/spend.ts";
@@ -26,9 +27,11 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...STEER_OPS,
   ...AUDIO_STUDIO_READ_OPS,
   ...AUDIO_READ_OPS,
+  ...REEL_CHAT_READ_OPS,
   ...LAUNCH_OPS,
   ...AUDIO_STUDIO_LAUNCH_OPS,
   ...AUDIO_LAUNCH_OPS,
+  ...REEL_CHAT_LAUNCH_OPS,
   ...JOB_OPS,
   ...RELEASE_OPS,
   ...SPEND_OPS,

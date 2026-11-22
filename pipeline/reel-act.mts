@@ -12,6 +12,7 @@
 //        without --token: the receipt (lines, price, the token) and nothing launched; with the token: launched,
 //        and --drive runs it to its end on this process (the worker's rules) instead of waiting for a worker
 //   npx tsx pipeline/reel-act.mts drive <jobId>                                  [--json]
+//        (a /reels/new moodboard job too: job:reel-moodboard:<thread>:<n>)
 //        run one queued reel job on this process (a launch whose worker is not running)
 //
 //   --store <file>  the kernel store (default as the app: GRAVITONE_STORE_PATH, else foundry-out/gravitone.sqlite)
@@ -81,7 +82,8 @@ if (!k.ok) emit(failed(k.error));
 const store = k.value.store;
 
 async function drive(jobId: string): Promise<Out> {
-  const r = await driveReelJob(store, storeLocation(), jobId, { dryOnly: dryOnlyFrom(process.env) });
+  // A /reels/new moodboard (job:reel-moodboard:<thread>:<n>) drives through its own producer, under the same rules.
+  const r = jobId.startsWith("job:reel-moodboard:") ? await (await import("../lib/producers/reelMoodboard.ts")).driveMoodboardJob(store, storeLocation(), jobId, { dryOnly: dryOnlyFrom(process.env) }) : await driveReelJob(store, storeLocation(), jobId, { dryOnly: dryOnlyFrom(process.env) });
   if (!r.ok) return failed(r.error);
   const end = r.value;
   const good = end.outcome === "done";

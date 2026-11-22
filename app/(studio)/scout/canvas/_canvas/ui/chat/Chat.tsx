@@ -7,10 +7,9 @@
 
 import { useState } from "react";
 
-import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { Composer } from "@gt/ui/components/composer/Composer.tsx";
 
-import type { CanvasPresence } from "../../../_live/acts.ts";
+import { Presence } from "../../../../../_chat/Presence.tsx";
 import { useCanvas } from "../../useCanvas.ts";
 import { Ladder } from "../Docks.tsx";
 import { Column } from "./Column.tsx";
@@ -19,10 +18,6 @@ import { useThread, type ChatActs, type ChatSource } from "./useThread.ts";
 import c from "./chat.module.css";
 
 export type { ChatActs, ChatSource };
-
-function Presence({ presence }: { readonly presence: CanvasPresence }) {
-  return presence === "listening" ? <Chip label="listening" tone="emerald" dot casing="lower" /> : <Chip label="nobody listening" ghost casing="lower" />;
-}
 
 export function Chat({ source, acts }: { readonly source: ChatSource; readonly acts: ChatActs }) {
   const st = useCanvas();

@@ -164,6 +164,10 @@ export const SCREENS = {
   "reels-review": { url: "/reels/towers-of-light" },
   // reels-cut      a reel the older CLI cut path made: a table and a cut record, no film, every step folded.
   "reels-cut": { url: "/reels/orbital-launches" },
+  // reels-new      a reel talked through before it exists (WP-C): the scripted thread on the fixture side - a draft
+  //                accepted, a moodboard's three concepts with one picked, a create proposal open, a line still waiting -
+  //                beside the draft card it filled.
+  "reels-new": { url: "/reels/new" },
   ledger: { url: "/ledger" },
   runs: { url: "/projects/runs" },
   "library-style": { url: "/library/style/painted-3d" },

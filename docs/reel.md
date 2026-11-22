@@ -155,6 +155,47 @@ connected channel (category 27, as `publish.mts draft` does); without it, on the
 `<root>/_shared/data/`, the masters measured and hashed, thumbs and poster drawn. No table is invented; `status`
 prints the film. The Strait imported in 71 s (1.1 GB of masters).
 
+## The conversation before a reel (/reels/new, WP-C 2026-11-22)
+
+`/reels/new` is a conversation with an outside agent beside a **draft card**: title, hook, path and slug (the old
+idea form's fields, still editable by hand), the agent's sourcing plan, its estimate of the continuity gate (steps,
+on screen, lead changes, overtakes, events; amber under the REEL-DATA-PROMPT floors), and the newest moodboard with
+the person's pick. The engine is a Claude Code session outside the app - the `/reel-agent` skill - answering through
+the MCP door, as `/studio-agent` does for /audio and `/canvas-agent` for /scout/canvas. No model is called by the
+server.
+
+- **The wire.** `reel-chat.say` (the person's turn, `here.draft` the card as they saw it), `reel-chat.turn` (the
+  agent's, or the moodboard job's), `reel-chat.thread`, on lane `reel`, subject `reel-chat-thread`. Pieces: `text`,
+  `proposal`, and `image` (the moodboard job's only; an agent's image piece is dropped). Proposal verbs: `draft`
+  (fill or replace the card, held to `parseIdea` at accept), `moodboard` (spends), `create` (`createReel` from the
+  card, then `/reels/<slug>`). The agent never accepts; the person's press is filed back as their turn.
+- **The shared chat.** The canvas's relay was lifted, not copied: the frame and surface table
+  `app/(studio)/_chat/wire.ts`, the ledger relay and inbox `lib/chat/` (in lib because the moodboard job files
+  through it from the worker, where `server-only` refuses to load), the Server Actions and presence
+  `app/_server/chat/`, the thread client `app/(studio)/_chat/useChatThread.ts`. The canvas files the same
+  `canvas.*` events as before.
+- **The moodboard job** (`reel-moodboard`, seat.text, `lib/producers/reelMoodboard.ts`): receipt first (an unpriced
+  seat line: the ChatGPT seat bills no image), then `draw` - three `codex exec` image turns at once through
+  `lib/imaging/local/codex.ts` (the lib port of the trailer's `codexImage`), each PNG a kernel blob served at
+  `/api/blob/<sha>` - and `post`, one image turn on the thread. One open moodboard per thread. The accept drives it
+  in the server process at once (no worker runs today); a worker would take it the same way, and the lane's lease
+  keeps it to one drive. `GRAVITONE_DRY_ONLY=1` makes it dry: stand-in pictures, nothing called.
+- **The prompts** (`lib/reel/moodboard.ts`): the 2026-11-22 bake-off's three techniques - `t1` a prose brief, `t2`
+  a structured spec, `t3` from a reference frame (the person's pick from an earlier moodboard; refused without one).
+  `MOODBOARD_DEFAULT` is `t2` until the owner's bake-off verdict sets it. Three images a request, three variations
+  of one technique (early in the race, the turning point, late). **A moodboard is a look reference**: the model
+  invents every name and number it draws, and nothing reads one as data.
+
+```bash
+node pipeline/token.mts mint --name reel-agent --scope act          # the agent's token (presence: used in the last 90 s)
+claude mcp add --transport http gravitone http://localhost:<port>/api/mcp --header "Authorization: Bearer <token>"
+npx tsx pipeline/reel-act.mts drive job:reel-moodboard:<thread>:<n>  # drive a queued moodboard by hand
+```
+
+Tests: `tests/next-server/chat-relay.test.ts` (the relay per surface, surfaces isolated),
+`reel-chat.test.ts` (door, card, create, `reel_inbox` / `reel_turn`), `reel-moodboard.test.ts` (fake Codex: receipt
+first, three blobs, one image turn).
+
 ## Not built yet
 
 - **A schedule control on the Board.** The cull desk has none, so a time is typed as a `calendar:` note.

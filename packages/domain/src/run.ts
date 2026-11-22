@@ -104,6 +104,9 @@ export const PRODUCERS = [
   "reel-author",
   "reel-render",
   "reel-release",
+  // A new reel's moodboard (WP-C, 2026-11-22): three concept images for the /reels/new draft, Codex image turns on the
+  // operator's ChatGPT seat (seat.text), filed into the conversation (lib/producers/reelMoodboard.ts).
+  "reel-moodboard",
 ] as const;
 export const producerNameSchema = z.enum(PRODUCERS);
 export type ProducerName = z.output<typeof producerNameSchema>;

@@ -5,16 +5,21 @@
 // resolver both sides use is ./place.ts. Absent values: an optional key is OMITTED, never null - except
 // `Here.sel: null`, which says nothing is selected.
 
+import { CHAT_SURFACES, type Answer, type ChatThread, type Dropped } from "../../../_chat/wire.ts";
 import type { BlockKind, Lens, LevelIx } from "../_canvas/tables.ts";
 import type { CanvasPort } from "../_port/contract.ts";
 
-/* ── the ledger ──────────────────────────────────────────────────────────── */
+export type { Answer, Dropped };
 
-export const CANVAS_EVENTS = { say: "canvas.say", turn: "canvas.turn", thread: "canvas.thread" } as const;
+/* ── the ledger: the canvas surface of the shared chat (../../../_chat/wire.ts) ── */
+
+/** The conversation's surface: its events, lane, subject and token. */
+export const CANVAS_CHAT = CHAT_SURFACES.canvas;
+export const CANVAS_EVENTS = CANVAS_CHAT.events;
 export type CanvasEventType = (typeof CANVAS_EVENTS)[keyof typeof CANVAS_EVENTS];
-export const CANVAS_LANE = "scout";
+export const CANVAS_LANE = CANVAS_CHAT.lane;
 /** The subject every canvas event names: one conversation thread. */
-export const CANVAS_SUBJECT_KIND = "canvas-thread";
+export const CANVAS_SUBJECT_KIND = CANVAS_CHAT.subjectKind;
 
 /* ── places ──────────────────────────────────────────────────────────────── */
 
@@ -100,9 +105,6 @@ export type Piece =
 
 /* ── turns ───────────────────────────────────────────────────────────────── */
 
-/** What became of a proposal: the person's press, relayed so the agent sees it. */
-export type Answer = { readonly proposal: string; readonly outcome: "accepted" | "dismissed" | "failed"; readonly error?: string };
-
 export type UserTurn = {
   readonly id: string;
   readonly from: "user";
@@ -126,11 +128,8 @@ export type AgentTurn = {
 
 export type CanvasTurn = UserTurn | AgentTurn;
 
-/** What the door cut from an agent turn, by position, so the agent can fix it next turn. */
-export type Dropped = { readonly at: string; readonly reason: string };
-
 /** One thread as the column folds it from the ledger. */
-export type CanvasThread = { readonly id: string; readonly turns: readonly CanvasTurn[]; readonly head: number };
+export type CanvasThread = ChatThread<CanvasTurn>;
 
 /* ── parity: every actionable UI op names its agent path ─────────────────── */
 

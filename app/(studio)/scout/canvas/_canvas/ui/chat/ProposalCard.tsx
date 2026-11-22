@@ -12,6 +12,7 @@ import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 
+import { answerOf } from "../../../../../_chat/turns.ts";
 import { acceptProposal } from "../../../_agent/apply.ts";
 import { SPENDS, type Answer, type Proposal } from "../../../_agent/kinds.ts";
 import type { CanvasStore } from "../../store.ts";
@@ -85,16 +86,12 @@ export function spendOf(st: CanvasStore, p: Proposal): string | null {
 
 const OUTCOME = { accepted: { label: "accepted", tone: "emerald" }, dismissed: { label: "dismissed", tone: "neutral" }, failed: { label: "failed", tone: "rose" } } as const;
 
-/** The person's last answer to this proposal, in the thread. */
-const answerOf = (thread: Thread, id: string): Answer | null => {
-  let a: Answer | null = null;
-  for (const t of thread.turns) if (t.from === "user" && t.answer?.proposal === id) a = t.answer;
-  return a;
-};
+/** The person's last answer to this proposal, in the thread (the shared rule, ../../../../../_chat/turns.ts). */
+const answerOfThread = (thread: Thread, id: string): Answer | null => answerOf(thread.turns, id);
 
 export function ProposalCard({ st, thread, p }: { readonly st: CanvasStore; readonly thread: Thread; readonly p: Proposal }) {
   const [pressing, setPressing] = useState(false);
-  const done = answerOf(thread, p.id);
+  const done = answerOfThread(thread, p.id);
   const spend = spendOf(st, p);
   const accept = async (): Promise<void> => {
     setPressing(true);

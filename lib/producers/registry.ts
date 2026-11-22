@@ -36,6 +36,7 @@ import { SCOUT_ASSET_LANES, scoutAssetProducer } from "./scoutAsset.ts";
 import { scoutIdeasProducer } from "./scoutIdea.ts";
 import { scoutReelsProducer } from "./scoutReel.ts";
 import { REEL_JOB_KINDS, reelJobProducer } from "./reel.ts";
+import { moodboardProducer } from "./reelMoodboard.ts";
 import { scoutPieceProducer } from "./scoutPiece.ts";
 import { scoutSheetProducer } from "./scoutSheet.ts";
 import { coverProducer } from "./cover.ts";
@@ -198,6 +199,8 @@ export const BOUND: readonly Bound[] = [
   // A /reels film (spark reel-studio WP2): its table and pages on the Claude seat (seat.text), its faces rendered and its
   // publish copies encoded on this box (box.render) - four producers, one per job a reel walks through.
   ...REEL_JOB_KINDS.map((kind): Bound => ({ name: kind, producer: reelJobProducer(kind) })),
+  // A new reel's moodboard (WP-C): three Codex concept images on the ChatGPT seat, filed into the /reels/new thread.
+  { name: "reel-moodboard", producer: moodboardProducer() },
   ...stepsBound(),
 ];
 

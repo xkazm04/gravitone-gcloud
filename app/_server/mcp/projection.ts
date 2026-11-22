@@ -44,8 +44,8 @@ export type PublishedTool = {
 
 const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; readonly lead: string } } = {
   // Trimmed for the audio studio's ops (spark audio-agent-studio S2): lead + op names fit DESCRIPTION_MAX.
-  read: { title: "Read the studio", lead: "Studio, Ledger and audio reads." },
-  launch: { title: "Compose and launch", lead: "Compose, launch, render; paid live asks to spend." },
+  read: { title: "Read the studio", lead: "Reads." },
+  launch: { title: "Compose and launch", lead: "Launches; paid live asks to spend." },
   job: { title: "Act on jobs", lead: "Pause, resume, retry, reorder, re-route or cancel a job; acknowledge a held lane." },
   spend: { title: "Spend requests", lead: "Spend requests this token filed, and the operator's verdicts." },
   // The YuE2 song lab (spark yue2-song-lab): renders, scores, post-chains and blind pairs; never a verdict.
