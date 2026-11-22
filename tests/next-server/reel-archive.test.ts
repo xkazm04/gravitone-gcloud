@@ -1,7 +1,8 @@
 // The reel retention sweep (spark reel-studio, the owner's rule of 2026-11-18): lib/reel/retention.ts says what is
 // due, lib/reel/archive.ts writes the recipe first, deletes, and records each deletion in reel.json.
 //
-// Pinned: a master's 14 days do not run while the film is in review, sound or release; a mix goes once its copy is
+// Pinned: a master's 14 days do not run while the film is in sound or release (review has its own 30-day cap,
+// tests/next-server/reel-retention.test.ts); a mix goes once its copy is
 // encoded; the final cut (both copies) goes 3 days after a REAL publication, never after a dry one; the bed goes with
 // the last cut; the recipe and the thumbnails survive; a file found already gone is recorded once, marked; a dry
 // sweep writes nothing.

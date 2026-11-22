@@ -166,22 +166,44 @@ prints the film. The Strait imported in 71 s (1.1 GB of masters).
 - **Scout's continuity record.** `/scout` reels still record no steps, lead changes or event plan (registry
   `data-video-virality`, a recorded deviation on `scout-producers`); their data is not in the reel table shape.
 
-## Retention (spark reel-studio, the owner's rule of 2026-11-18)
+## Retention (spark reel-studio, the owner's rules of 2026-11-18 and 2026-11-22)
 
 Films are heavy (a desktop master is up to 750 MB) and disposable once a person has decided on them; the record is
-not. The worker's `reel-archive` timer (hourly, `lib/producers/reelArchive.ts`) runs `lib/reel/archive.ts`
-`sweepReels`, and `npx tsx pipeline/reel-archive.mts [--dry] [--slug s] [--now ISO]` runs it by hand.
+not. `lib/reel/archive.ts` `sweepReels` runs:
 
-| What | When it goes (`lib/reel/retention.ts`) |
-|---|---|
-| masters `film-desktop.mp4`, `film-phone.mp4`, and `stills/` | 14 days after the render; the clock is paused while the film is in review, sound or release |
-| mixes `mix-*.mp4` | as soon as that face's copy is encoded |
-| final cut `release-*.mp4` and the Calendar's copy in the exports root | 3 days after that face's slot really published (a dry publication starts no clock) |
-| the bed | with the last cut; its Suno prompt stays in the recipe |
+- weekly, Sundays 04:00 local, as a Windows scheduled task the operator installs:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File pipeline/reel-archive-task.ps1 [-Install | -Uninstall | -Status | -Run [-Dry]]`
+  (bare: prints what it would register). Logs: `foundry-out/reels/_archive-logs/<date-time>.log`.
+- hourly while a worker runs (`reel-archive` timer, `lib/producers/reelArchive.ts`).
+- by hand: `npx tsx pipeline/reel-archive.mts [--dry] [--slug s] [--now ISO] [--json]`.
+
+A deleting sweep holds `<reels>/.archive.lock`; a second one prints `busy` and touches nothing. The rules are
+idempotent, so the timer and the task together do no harm.
+
+| What | When it goes (`lib/reel/retention.ts`) | Rule |
+|---|---|---|
+| masters `film-desktop.mp4`, `film-phone.mp4` | 14 days after the render, once the film is redone, released or dropped | `master-14d` |
+| the same masters of a film still in review | 30 days after the render | `master-30d-idle` |
+| mixes `mix-*.mp4` | as soon as that face's copy is encoded | `mix-encoded` |
+| `release-<face>.mp4`, its exports-root copy and `.json` sidecar | 3 days after that face's slot really published (a dry publication starts no clock) | `cut-3d-published` |
+| the same, for a released face never really published | 30 days after the release keep | `release-30d-unpublished` |
+| the same, for a dropped film | at the next sweep | `dropped` |
+| the bed | with the last cut, only when its Suno prompt is recorded | `bed-with-cut` |
+| `film/stills/`, `film/still*.png`, the reel's `review/`, `_ws/`, and `sound/` (only under a bed with a prompt) | once both masters are gone | `stray-with-masters` |
+| exports-root `reel-*.mp4` + `.json` no reel rule took | every slot missed or cancelled, or no slot a day after it landed; published: 3 days after; dry-published only: 30 days after it landed | `export-orphaned` (and the two above) |
+
+Masters are held at idea, data, authoring, rendering, sound and release, and at any stage the table does not name.
+A bed without a recorded prompt is never deleted: the sweep prints `refused bed.<ext> ... its Suno prompt is not
+recorded` and takes the rest. `sound/` is refused the same way. A reel's own rules see only its current round's
+export; older rounds and drafts (`reel-<slug>-<face>-<sha8>`) are the exports pass's.
 
 What stays: `reel.json` (every deletion recorded in `film.archived`: file, bytes, sha, rule, time, `foundMissing`
-when it was already gone), `recipe.json` (`gravitone.reel-recipe/1`: idea, table, page code by sha, render settings,
-bed prompt and mux filters, encode settings, verdicts with their pins, publications, what was archived, and what a
-rebuild cannot reproduce) with its readable `RECIPE.md`, the page code and `data/`, the table, the poster and the
-thumbnails. The recipe is written before any deletion and again after. A rebuild from the recipe is not built yet:
-"Render again" / "Release again" on an archived film fails on the missing master.
+when it was already gone; `reel:<path>` is under the reel's folder, `exports:<name>` in the exports root),
+`recipe.json` (`gravitone.reel-recipe/1`: idea, table, page code by sha, render settings, bed prompt and mux
+filters, encode settings, verdicts with their pins, publications, what was archived, and what a rebuild cannot
+reproduce) with its readable `RECIPE.md`, the page code and `data/`, the table, the poster and the thumbnails. The
+recipe is written before any deletion and again after. A rebuild from the recipe is not built yet: "Render again" /
+"Release again" on an archived film fails on the missing master.
+
+Once both masters are archived the reel is in /library: one `video` item `video:reel:<slug>`, format `reel`, origin
+`reel` (`lib/library/feeds/reel.ts`), its poster the media and `RECIPE.md` its text.

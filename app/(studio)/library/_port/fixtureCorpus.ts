@@ -10,8 +10,8 @@ import "server-only";
 // illustrative (@gt/domain/libraryItem), so here every item is `fixture` - honest about being a
 // fixture universe - except a tenth that are `derived` and name the item they came from.
 // Four game-asset `model` items (./fixtureModels.ts), six muse `character` items
-// (./fixtureCharacters.ts) and the scout's four genres and one venture (./fixtureGenres.ts) take the
-// last documents' places, so the corpus stays 5,000 and every
+// (./fixtureCharacters.ts), the scout's four genres and one venture (./fixtureGenres.ts) and two archived
+// reels (./fixtureReels.ts) take the last documents' places, so the corpus stays 5,000 and every
 // record drawn before them is the one it always was.
 // A few items carry the media trouble the index measures at ingest (an export that does not
 // decode, a plate whose file is gone), so the attention facet has something to find.
@@ -25,6 +25,7 @@ import type { libraryItemSchema } from "@gt/domain/libraryItem";
 import { fixtureCharacters } from "./fixtureCharacters.ts";
 import { FIXTURE_VENTURE_NAMES, fixtureGenres } from "./fixtureGenres.ts";
 import { fixtureModels } from "./fixtureModels.ts";
+import { fixtureReels } from "./fixtureReels.ts";
 import { BUNDLES, CLIPS, CUT_JOBS, DECK, dataBlob, fileBlob, HUNTS, LESSONS, MECHANISMS, PALETTES, peaksOf, PROJECTS, rng, RUNS, SCENES, SOUND, STYLES, SUBJECTS, TOPICS, TRIAL_STYLES, type FixtureMedia } from "./fixtureData.ts";
 
 type Raw = z.input<typeof libraryItemSchema>;
@@ -180,6 +181,7 @@ export function buildCorpus(): readonly FixtureRecord[] {
   const models = fixtureModels();
   const characters = fixtureCharacters();
   const genres = fixtureGenres();
+  const reels = fixtureReels();
   const sum = quota.reduce((s, q) => s + q[1], 0);
 
   // ── styles first: every other kind points at them ──
@@ -318,6 +320,8 @@ export function buildCorpus(): readonly FixtureRecord[] {
         const runId = r() < 0.08 ? pick(RUNS.articles) : undefined;
         const f: Record<string, string[]> = { bundle: [bundle], techniques: [techniqueBand(techniques)], ...(runId === undefined ? {} : { run: [runId] }), project: proj(0.05) };
         const b = base("doc", `${cap(words(subject))} · note ${1 + Math.floor(r() * 24)}`, "reference", "registry", f, r() < 0.3 ? undefined : date());
+        // The reels' places: their documents are drawn and not shelved, so the stream - and derive() after it - is unchanged.
+        if (i >= n - reels.length) continue;
         add({
           raw: { kind: "doc", vocabulary: { bundle, subject, techniques }, ...b },
           f,
@@ -347,13 +351,19 @@ export function buildCorpus(): readonly FixtureRecord[] {
     const raw: Raw = "ladder" in g.vocabulary ? { kind: "genre", vocabulary: g.vocabulary, ...common } : { kind: "venture", vocabulary: g.vocabulary, ...common };
     add({ raw, f: g.f, meta: g.meta, extras: g.extras, lineage: [...g.lineage], media });
   }
+  // Last, the archived reels (lib/library/feeds/reel.ts's shape): the poster is the media and its own cover, the recipe the text.
+  for (const x of reels) {
+    const f: Record<string, string[]> = { format: ["reel"], captions: ["none"] };
+    const b = { ...base("video", x.title, x.state, "reel", f, x.at), id: `video:reel:${x.slug}` };
+    add({ raw: { kind: "video", vocabulary: { format: "reel", captions: "none" }, ...b, media: { sha256: x.poster.sha, bytes: 160_000, mime: x.poster.mime } }, f, meta: x.meta, extras: { prompt: x.recipe, run: { id: x.slug, stage: x.stage } }, lineage: [], media: { ...heldFacts(x.poster, 70, x.at), posterSha: x.poster.sha } });
+  }
   return derive(out, r);
 }
 
 /** A tenth of the corpus becomes `derived`: same vocabulary, and a lineage node naming its parent. */
 function derive(all: FixtureRecord[], r: () => number): FixtureRecord[] {
   return all.map((x, i) => {
-    if (i < STYLES.length || x.raw.kind === "model" || x.raw.kind === "character" || x.raw.kind === "genre" || x.raw.kind === "venture" || r() > 0.1) return x;
+    if (i < STYLES.length || x.raw.kind === "model" || x.raw.kind === "character" || x.raw.kind === "genre" || x.raw.kind === "venture" || x.raw.origin === "reel" || r() > 0.1) return x;
     const parent = all.find((p, j) => j < i && p.raw.kind === x.raw.kind && p.raw.source === "fixture");
     if (parent === undefined) return x;
     const f = { ...x.f, source: ["derived"] };

@@ -247,11 +247,24 @@ export interface BedRecord {
  * published, the bed with it, and the mixes as soon as the copies are encoded. What survives is the recipe
  * (`<slug>/recipe.json` + `RECIPE.md`), the page code, the table, the poster and the thumbnails.
  */
-export type ArchiveRule = "master-14d" | "mix-encoded" | "cut-3d-published" | "bed-with-cut";
+export type ArchiveRule =
+  | "master-14d"
+  | "mix-encoded"
+  | "cut-3d-published"
+  | "bed-with-cut"
+  // The owner's caps of 2026-11-22: a film idle in review 30 days loses its masters; a released face never really
+  // published loses its copies 30 days after the release keep; a dropped film's copies go at once; the working
+  // folders (stills, review/, sound/, _ws/) go with the masters; an exports-root reel copy whose slot is gone,
+  // missed or cancelled goes on its own.
+  | "master-30d-idle"
+  | "release-30d-unpublished"
+  | "dropped"
+  | "stray-with-masters"
+  | "export-orphaned";
 
 /** A file that was deleted, and the record that says so (the record outlives the media). */
 export interface ArchivedFile {
-  /** Film-relative, or `exports:<name>` for the Calendar's copy in the exports root. */
+  /** Film-relative, `reel:<path>` for one under the reel's own folder, or `exports:<name>` for the Calendar's copy in the exports root. */
   readonly file: string;
   readonly bytes: number;
   readonly sha?: string;
