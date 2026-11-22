@@ -9,14 +9,15 @@ import "server-only";
 // Cost (measured on the WP1 dev server, see the WP1 report): compose reads two indexed event queries (the newest
 // studio event, then that one conversation by its subject) rather than the studio port's whole fold; release reads
 // the record list, not the release port's shelf of kept takes; strengths and lessons share ONE sound-ledger read.
-// Batch has no read: no export lists batches (an sfx batch is a kernel Run, a music batch N Suno drafts), so its
-// card says nothing rather than claim an absence it did not look for.
+// Batch reads the newest batch from what a batch leaves (lib/sound/batchList.ts: an sfx batch's brief file, a music
+// batch's N Suno drafts in suno.json) - one file or one listing, never the kernel's Runs (WP-F2).
 import { parseStudioEvent, STUDIO_EVENTS, type StudioEventType } from "@gt/domain/audio.studio.events";
 import { queryEvents } from "@gt/kernel/events-query";
 import { MIN_N } from "@gt/ui/components/audio/strengths.ts";
 
 import { kernel } from "../../../../lib/kernelStore.ts";
 import { listReleases } from "../../../../lib/release/store.ts";
+import { newestBatch } from "../../../../lib/sound/batchList.ts";
 import { listCovers } from "../../../../lib/sound/cover/store.ts";
 import { isVersionOnly } from "../../../../lib/sound/ledger.ts";
 import { readHunts, readLedger } from "../../../../lib/sound/store.ts";
@@ -26,7 +27,7 @@ import { STUDIO_SUBJECT_KIND } from "../studio/_live/say.ts";
 import { fixturePort as studioFixture } from "../studio/_port/fixture.ts";
 import { foldStudioEvents } from "../studio/_port/ledger.ts";
 import type { StudioSource } from "../studio/url.ts";
-import { composeState, coverState, huntState, lessonsState, providersAtFloor, releaseState, strengthsState, type Room, type RoomState, type RoomStates } from "./roomState.ts";
+import { batchState, composeState, coverState, huntState, lessonsState, providersAtFloor, releaseState, strengthsState, type Room, type RoomState, type RoomStates } from "./roomState.ts";
 
 /** The most of one conversation the compose state reads (the kernel's page cap). */
 const SESSION_READ = 1000;
@@ -96,6 +97,7 @@ export async function readRoomStates(input: { readonly kind: Kind; readonly sour
     held("hunt", async () => huntState((await readHunts()).hunts.filter((h) => h.kind === kind))),
     held("strengths", async () => strengthsState(providersAtFloor((await ledgerOf()).verdicts, kind, isVersionOnly, MIN_N))),
     held("lessons", async () => lessonsState((await ledgerOf()).lessons.filter((l) => l.kind === kind).length)),
+    held("batch", async () => batchState(await newestBatch(kind), kind, nowMs)),
     held("release", () => releases(source)),
   ]);
   const out: Partial<Record<Room, RoomState>> = {};

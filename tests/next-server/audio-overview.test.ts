@@ -123,9 +123,9 @@ describe("readRoomStates", () => {
       hunt: { kind: "count", value: 1, label: "open hunt" },
       strengths: { kind: "count", value: 1, label: "provider" },
       lessons: { kind: "count", value: 1, label: "signed" },
+      batch: { kind: "none", label: "no batch yet" },
       release: { kind: "none", label: "no release yet" },
     });
-    expect(states.batch).toBeUndefined();
   });
   it("a store that throws leaves only its own rooms without a state", async () => {
     gate.huntsFail = true;
@@ -133,7 +133,7 @@ describe("readRoomStates", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       const states = await readRoomStates({ kind: "music", source: "live", nowMs: NOW });
-      expect(Object.keys(states).sort()).toEqual(["compose", "cover", "release"]);
+      expect(Object.keys(states).sort()).toEqual(["batch", "compose", "cover", "release"]);
       expect(quiet.mock.calls.map((c) => String(c[0]))).toEqual(expect.arrayContaining([expect.stringContaining("the hunt state did not read: hunts.json"), expect.stringContaining("the strengths state did not read")]));
     } finally {
       gate.huntsFail = false;

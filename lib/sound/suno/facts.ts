@@ -17,8 +17,13 @@
 //
 // written under the sound store's own lock (withStore) with its tmp+rename, as ./store.ts does
 // suno.json and for its reason (one lock, not two). A corrupt file is refused, never emptied. A take
-// id is in the answer only when BOTH the take and its record are held: a take filed any other way
-// has no studio facts, and is absent rather than half-described.
+// id is in readTakeFacts' answer only when BOTH the take and its record are held: a take filed any
+// other way has no studio facts there, and is absent rather than half-described.
+//
+// ANY TAKE CAN BE LISTENED TO (spark audio-compose-unify WP-F2). A take the studio did not file (a lab
+// take, a hunt crown, a cover) is read from its own fields (factsOfTake), and a listen on it keeps a
+// LISTEN-ONLY record `{ listened }` under its id - never a studio record, so readTakeFacts (the
+// release's reader) still does not answer it. readSessionTakeFacts and factsOf answer both.
 //
 // THE TASTE FOLD reads the newest TASTE_READ_MAX `audio.taste` events (bounded-enumeration), oldest
 // first into foldTaste. An event its door refuses is skipped AND counted, so the port can say "N taste
@@ -66,6 +71,9 @@ const recordSchema = z.strictObject({
   suno: sunoReadSchema.optional(),
 });
 export type SunoFactRecord = z.output<typeof recordSchema>;
+
+/** A take the studio did not file, listened to: the listener's read is all its record holds. */
+const listenOnlySchema = z.strictObject({ listened: studioListenSchema });
 
 type FactsFile = { version: 1; facts: Record<string, unknown> };
 
@@ -198,21 +206,28 @@ export function factsOfTake(take: SoundTake): StudioTakeFacts {
  * the store does not hold is absent from the record - the page's "not on this server" line.
  */
 export async function readSessionTakeFacts(takeIds: readonly string[]): Promise<Result<Readonly<Record<string, StudioTakeFacts>>>> {
-  const filed = await readTakeFacts(takeIds);
-  if (!filed.ok) return filed;
-  const rest = [...new Set(takeIds)].filter((id) => ID_RE.test(id) && filed.value[id] === undefined);
-  if (rest.length === 0) return filed;
+  const want = [...new Set(takeIds)].filter((id) => ID_RE.test(id));
+  if (want.length === 0) return ok({});
   try {
-    const takes = await readTakes();
-    const out: Record<string, StudioTakeFacts> = { ...filed.value };
-    for (const id of rest) {
+    const [takes, held] = await Promise.all([readTakes(), readFactsFile()]);
+    const out: Record<string, StudioTakeFacts> = {};
+    for (const id of want) {
       const take = takes.takes.find((t) => t.id === id);
-      if (take !== undefined) out[id] = factsOfTake(take);
+      if (take !== undefined) out[id] = heldFacts(take, held.facts[id]);
     }
     return ok(out);
   } catch (e) {
     return soundFailure(e);
   }
+}
+
+/** A held take's facts: its studio record when it has one, else its own fields and any listen kept on it. */
+function heldFacts(take: SoundTake, raw: unknown): StudioTakeFacts {
+  const rec = recordSchema.safeParse(raw);
+  if (rec.success) return factsFrom(take, rec.data);
+  const only = listenOnlySchema.safeParse(raw);
+  const own = factsOfTake(take);
+  return only.success ? { ...own, listened: only.data.listened as StudioListen } : own;
 }
 
 /** Facts for every take id given that this server holds; an id it does not hold is absent from the record. */
@@ -221,16 +236,17 @@ export async function takeFactsOf(takeIds: readonly string[]): Promise<Readonly<
   return r.ok ? r.value : {};
 }
 
-/** One take's facts, or why there are none. */
+/** One take's facts - any take the sound store holds (WP-F2) - or why there are none. */
 export async function factsOf(takeId: string): Promise<Result<StudioTakeFacts>> {
   if (!ID_RE.test(takeId)) return err("invalid", `not a take id: ${JSON.stringify(takeId).slice(0, 90)}`);
-  const r = await readTakeFacts([takeId]);
+  const r = await readSessionTakeFacts([takeId]);
   if (!r.ok) return r;
   const hit = r.value[takeId];
   return hit === undefined ? err("not-found", `take ${takeId} has no studio facts: it was not uploaded to the studio, or is gone`) : ok(hit);
 }
 
-/** Keep a listener's read on the take (WP2's listen calls this after a successful, receipted read). */
+/** Keep a listener's read on the take (WP2's listen calls this after a successful, receipted read). A take the
+ *  studio did not file keeps it in a listen-only record (WP-F2); a record under its id that is neither is refused. */
 export async function saveListened(takeId: string, listen: StudioListen): Promise<Result<StudioTakeFacts>> {
   if (!ID_RE.test(takeId)) return err("invalid", `not a take id: ${JSON.stringify(takeId).slice(0, 90)}`);
   const read = parseStudioListen(listen);
@@ -238,13 +254,21 @@ export async function saveListened(takeId: string, listen: StudioListen): Promis
   try {
     return await withStore(async (tx) => {
       const held = await readFactsFile();
-      const rec = recordSchema.safeParse(held.facts[takeId]);
+      const raw = held.facts[takeId];
+      const rec = recordSchema.safeParse(raw);
       const take = (await tx.get("takes")).takes.find((t) => t.id === takeId);
-      if (take === undefined || !rec.success) return err<StudioTakeFacts>("not-found", `take ${takeId} has no studio facts to keep a listen on`);
-      const next: SunoFactRecord = { ...rec.data, listened: read.value as SunoFactRecord["listened"] };
-      held.facts[takeId] = next;
+      if (take === undefined) return err<StudioTakeFacts>("not-found", `take ${takeId} has no studio facts to keep a listen on`);
+      const listened = read.value as SunoFactRecord["listened"];
+      if (rec.success) {
+        const next: SunoFactRecord = { ...rec.data, listened };
+        held.facts[takeId] = next;
+        await writeJsonAtomic(sunoFactsPath(), held);
+        return ok(factsFrom(take, next));
+      }
+      if (raw !== undefined && !listenOnlySchema.safeParse(raw).success) return err<StudioTakeFacts>("invalid", `take ${takeId}'s record in ${SUNO_FACTS_FILE} does not hold; refusing to overwrite it`);
+      held.facts[takeId] = { listened };
       await writeJsonAtomic(sunoFactsPath(), held);
-      return ok(factsFrom(take, next));
+      return ok(heldFacts(take, held.facts[takeId]));
     });
   } catch (e) {
     return soundFailure(e);

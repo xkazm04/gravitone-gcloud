@@ -2451,6 +2451,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "Narration asks for a format reported as refused below the Pro tier: every line fails on the operator's plan.",
   },
   {
+    id: "batch-newest-is-oldest",
+    test: "tests/next-server/audio-batch-newest.test.ts",
+    file: "lib/sound/batchList.ts",
+    find: "if (best === null || (at ?? 0) > (best.at ?? 0)) best = { batch, words: b.words, units: b.units, at };",
+    replace: "if (best === null || (at ?? 0) < (best.at ?? 0)) best = { batch, words: b.words, units: b.units, at };",
+    why: "The Batch card names the oldest music batch as the newest.",
+  },
+  {
     id: "audio-overview-outcome-over-twelve",
     test: "tests/next-server/audio-overview.test.ts",
     file: "app/(studio)/audio/_overview/outcomes.ts",
@@ -5546,6 +5554,14 @@ export const MUTANTS: UnitMutant[] = [
     find: `    for (const t of h.takes) if (!isArchived(t)) {`,
     replace: `    for (const t of h.takes) {`,
     why: "The Edit modal offers a deleted track's house genre: Delete did not hide it everywhere.",
+  },
+  {
+    id: "any-take-listen-not-read-back",
+    test: "tests/next-server/studio-any-take-listen.test.ts",
+    file: "lib/sound/suno/facts.ts",
+    find: "return only.success ? { ...own, listened: only.data.listened as StudioListen } : own;",
+    replace: "return own;",
+    why: "A priced listen on a lab, hunt or cover take is paid for and kept, but never shown again: the studio and the agent read the take without it.",
   },
   {
     id: "studio-session-take-lab-unread",

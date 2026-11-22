@@ -80,6 +80,15 @@ export function lessonsState(signed: number): RoomState {
   return signed > 0 ? count(signed, "signed") : none("lessons");
 }
 
+/** Batch: the newest batch by its brief's first words, how many it asked for and its age. A music batch is N Suno
+ *  drafts (a draft is not a take: Suno answers it with its own clips), an sfx batch N clips: the unit is said. */
+export function batchState(newest: { readonly words: string; readonly units: number; readonly at: number | null } | null, kind: "music" | "sfx", nowMs: number): RoomState {
+  if (newest === null) return none("batch");
+  const when = newest.at === null ? "" : age(new Date(newest.at).toISOString(), nowMs);
+  const units = kind === "music" ? plural(newest.units, "draft", "drafts") : plural(newest.units, "clip", "clips");
+  return { kind: "latest", title: newest.words === "" ? "untitled" : newest.words, meta: [units, when].filter((x) => x !== "").join(" · ") };
+}
+
 /** Releases: the newest release by its title, then single/EP/album and its status. */
 export function releaseState(newest: Pick<Release, "title" | "tracks" | "status"> | null): RoomState {
   if (newest === null) return none("release");

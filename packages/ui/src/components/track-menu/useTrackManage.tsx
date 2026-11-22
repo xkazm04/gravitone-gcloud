@@ -11,15 +11,19 @@
 //
 // A refusal is the surface's to draw (`onRefusal`, verbatim), beside its own: Arrange and Rubric keep a refusal line
 // over the list, the canvas its error line.
-import { useCallback, useState, type ReactNode } from "react";
+//
+// The editor is loaded on the first Edit, not with the list (spark audio-compose-unify WP-F2): /scout/canvas carried
+// it, and @gt/domain/track's patch door with it, in its first load. Until it arrives the layer draws nothing.
+import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 
 import type { Genre } from "@gt/domain/release";
 import type { TrackFacts, TrackFactsPatch, TrackRef } from "@gt/domain/track";
 
-import { TrackEditor } from "../track-editor/TrackEditor.tsx";
 import { trackItems, type TrackMenuItem } from "./menu.ts";
 import { TrackUndo } from "./TrackUndo.tsx";
 import { showUndo } from "./undo.ts";
+
+const TrackEditor = lazy(() => import("../track-editor/TrackEditor.tsx").then((m) => ({ default: m.TrackEditor })));
 
 /** A Server Action's answer (app/_server/actionCore.ts ActionResult), structurally: the kit does not import app/. */
 export type TrackAnswer<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: { readonly error: string } };
@@ -101,22 +105,24 @@ export function useTrackManage({ acts, releaseGenres, onChanged, onRefusal, onRe
   const layer = (
     <>
       {editing !== null && (
-        <TrackEditor
-          key={`${editing.track.ref.store}:${editing.track.ref.id}`}
-          facts={editing.facts}
-          houseGenres={editing.houseGenres}
-          releaseGenres={releaseGenres}
-          onSave={(patch) => save(editing, patch)}
-          onClose={() => setEditing(null)}
-          {...(onRemake === undefined
-            ? {}
-            : {
-                onRemake: async () => {
-                  onRemake(editing.track.ref);
-                  return null;
-                },
-              })}
-        />
+        <Suspense fallback={null}>
+          <TrackEditor
+            key={`${editing.track.ref.store}:${editing.track.ref.id}`}
+            facts={editing.facts}
+            houseGenres={editing.houseGenres}
+            releaseGenres={releaseGenres}
+            onSave={(patch) => save(editing, patch)}
+            onClose={() => setEditing(null)}
+            {...(onRemake === undefined
+              ? {}
+              : {
+                  onRemake: async () => {
+                    onRemake(editing.track.ref);
+                    return null;
+                  },
+                })}
+          />
+        </Suspense>
       )}
       <TrackUndo />
     </>
