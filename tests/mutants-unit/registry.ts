@@ -2459,6 +2459,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "The Batch card names the oldest music batch as the newest.",
   },
   {
+    id: "conversation-waiting-mark-on-one-line",
+    test: "packages/ui/test/components/conversation.test.ts",
+    file: "packages/ui/src/components/conversation/Transcript.tsx",
+    find: "{waiting === t.id && <span className={s.pending}",
+    replace: "{waiting !== null && <span className={s.pending}",
+    why: "Every line of the person's would show the waiting mark while any one waits.",
+  },
+  {
+    id: "studio-picker-lists-newest-once",
+    test: "tests/next-server/studio-live.test.ts",
+    file: "app/(studio)/audio/studio/_host/live.ts",
+    find: "const listed = shown === undefined || shown.id === \"\" || sessions.some((x) => x.id === shown.id);",
+    replace: "const listed = shown === undefined || shown.id === \"\";",
+    why: "The newest conversation is drawn twice in the picker (React's duplicate-key warning).",
+  },
+  {
     id: "audio-overview-outcome-over-twelve",
     test: "tests/next-server/audio-overview.test.ts",
     file: "app/(studio)/audio/_overview/outcomes.ts",

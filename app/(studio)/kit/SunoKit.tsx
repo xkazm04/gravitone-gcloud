@@ -126,7 +126,7 @@ function PromptSpecimen() {
 
 function VerdictSpecimen() {
   return (
-    <Spec names={["VerdictBar"]} source="suno/VerdictBar.tsx · dock/Dock.tsx" wide>
+    <Spec names={["VerdictBar"]} source="suno/VerdictBar.tsx · conversation/ChatBar.tsx" wide>
       <At label="fresh">
         <VerdictBar promptId="p1" text="" onSend={went} />
       </At>

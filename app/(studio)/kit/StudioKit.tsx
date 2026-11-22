@@ -1,51 +1,90 @@
 "use client";
 
-// THE AUDIO STUDIO'S HOST PARTS (spark audio-agent-studio, WP1): the bottom dock in its three
-// states (one with a dropped-piece disclosure), the transport row idle, playing and failed, and the
-// fader as a level and as a pan. Literal data; nothing here sends, fetches or plays.
+// THE AUDIO STUDIO'S HOST PARTS (spark audio-agent-studio, WP1; the dock retired into the conversation shell, spark
+// audio-compose-unify S3): the conversation shell - a transcript with a waiting line, the chat bar listening, nobody
+// listening and sending, with a tray row, a proposal waiting, answered and failed, the drawer closed and open - then
+// the transport row idle, playing and failed, and the fader as a level and as a pan. Literal data; nothing here
+// sends, fetches or plays.
 import { useState } from "react";
 
-import type { StudioDropped } from "@gt/domain/audio.studio";
 import { TransportRow } from "@gt/ui/components/audio/TransportRow.tsx";
-import { Dock } from "@gt/ui/components/dock/Dock.tsx";
+import { Button } from "@gt/ui/components/button/Button.tsx";
+import { ChatBar } from "@gt/ui/components/conversation/ChatBar.tsx";
+import { ChatDrawer } from "@gt/ui/components/conversation/ChatDrawer.tsx";
+import { ProposalFrame } from "@gt/ui/components/conversation/ProposalFrame.tsx";
+import { Transcript, type TranscriptTurn } from "@gt/ui/components/conversation/Transcript.tsx";
 import { Fader } from "@gt/ui/components/fader/Fader.tsx";
 
 import { inert } from "./ContractHooks.tsx";
 import { Row, Section, Spec } from "./Spec.tsx";
 import k from "./kit.module.css";
 
-const DROPPED: readonly StudioDropped[] = [
-  { at: "show[4]", kind: "waterfall3d", reason: 'unknown kind "waterfall3d"' },
-  { at: "actions[4]", kind: "pick", reason: 'names piece "no-such-duel", which is not on screen' },
+const REPLY = "Here is a head-nod beat at 84 bpm in A minor with lo-fi keys. You asked for piano, so I can swap the keys for a felt piano.";
+const TURNS: readonly TranscriptTurn[] = [
+  { id: "u1", from: "user", text: "a head-nod beat with lo-fi keys" },
+  { id: "a1", from: "agent", text: REPLY },
+  { id: "u2", from: "user", text: "use the felt piano" },
 ];
-const SUNO_REPLY = "Here is a Suno prompt for a late-night drive, and a free local sketch of the same idea. Paste it into Suno and tell me which take works.";
-const REPLY = "Here is a head-nod beat at 84 bpm in A minor with lo-fi keys. You asked for piano, so I can swap the keys for a felt piano. Have a listen.";
+const agent = (t: TranscriptTurn) => <p>{t.text}</p>;
 
-function DockSpecimen() {
-  const [draft, setDraft] = useState("use the felt piano");
+function ConversationSpecimen() {
+  const [said, setSaid] = useState("use the felt piano");
+  const [open, setOpen] = useState(false);
+  const last = TURNS.slice(-1);
   return (
-    <Spec names={["Dock"]} source="dock/Dock.tsx · dock.ts" wide>
-      <Row label="listening">
-        <div className={k.grow}>
-          <Dock state="listening" reply={REPLY} draft={draft} onDraft={setDraft} onSend={inert} dropped={DROPPED} />
-        </div>
-      </Row>
-      <Row label="thinking">
-        <div className={k.grow}>
-          <Dock state="thinking" reply={REPLY} notice="This scripted session has no answer to that yet (stage S1)." draft="" onDraft={inert} onSend={inert} dropped={[]} />
-        </div>
-      </Row>
-      <Row label="offline">
-        <div className={k.grow}>
-          <Dock state="offline" reply={null} draft="" onDraft={inert} onSend={inert} dropped={[]} />
-        </div>
-      </Row>
-      <Row label="verdict row">
-        <div className={k.grow}>
-          <Dock state="listening" reply={SUNO_REPLY} draft="" onDraft={inert} onSend={inert} dropped={[]} verdict={{ promptId: "p1", onSend: async () => null }} />
-        </div>
-      </Row>
-    </Spec>
+    <>
+      <Spec names={["Transcript", "Presence", "ChatBar"]} source="conversation/Transcript.tsx · ChatBar.tsx · Presence.tsx" wide>
+        <Row label="waiting">
+          <div className={k.grow}>
+            <Transcript turns={TURNS} waiting="u2" agent={agent} />
+          </div>
+        </Row>
+        <Row label="listening">
+          <div className={k.grow}>
+            <ChatBar label="message to the agent" value={said} onChange={setSaid} onSend={() => setSaid("")} placeholder="make the bass softer" presence="listening" />
+          </div>
+        </Row>
+        <Row label="nobody listening">
+          <div className={k.grow}>
+            <ChatBar label="message to the agent, nobody listening" value="" onChange={inert} onSend={inert} placeholder="make the bass softer" presence="nobody" listener="/studio-agent" />
+          </div>
+        </Row>
+        <Row label="sending, tray">
+          <div className={k.grow}>
+            <ChatBar label="message to the agent, sending" value="keep take a" onChange={inert} onSend={inert} sending presence="listening" tray={<Button label="send verdict" size="sm" onPress={inert} />} />
+          </div>
+        </Row>
+      </Spec>
+      <Spec names={["ProposalFrame"]} source="conversation/ProposalFrame.tsx" wide>
+        <Row label="waiting">
+          <ProposalFrame verb="draft" title="Ships · who builds the most" why="the lead changes four times" answered={null} onAccept={inert} onDismiss={inert} />
+        </Row>
+        <Row label="spends">
+          <ProposalFrame verb="moodboard" title="3 concept images · ink wash" spends="ChatGPT seat · 3 image turns" answered={null} onAccept={inert} onDismiss={inert} />
+        </Row>
+        <Row label="accepted">
+          <ProposalFrame verb="draft" title="Ships · who builds the most" answered={{ outcome: "accepted" }} onDismiss={inert} />
+        </Row>
+        <Row label="failed">
+          <ProposalFrame verb="create" title="/reels/ships" answered={{ outcome: "failed", error: "parseIdea: the hook is empty" }} onDismiss={inert} />
+        </Row>
+      </Spec>
+      <Spec names={["ChatDrawer"]} source="conversation/ChatDrawer.tsx" wide>
+        <Row label={open ? "open" : "closed"}>
+          <div className={k.grow}>
+            <ChatDrawer
+              open={open}
+              onOpen={setOpen}
+              count={TURNS.length}
+              last={<Transcript turns={last} waiting="u2" agent={agent} />}
+              bar={<ChatBar label="message to the song lab agent" value="" onChange={inert} onSend={inert} placeholder="seed a bracket of eight" presence="listening" />}
+            >
+              <Transcript turns={TURNS} waiting="u2" agent={agent} />
+            </ChatDrawer>
+          </div>
+        </Row>
+      </Spec>
+    </>
   );
 }
 
@@ -77,7 +116,7 @@ function TransportSpecimen() {
 export function StudioSection() {
   return (
     <Section id="studio">
-      <DockSpecimen />
+      <ConversationSpecimen />
       <TransportSpecimen />
     </Section>
   );

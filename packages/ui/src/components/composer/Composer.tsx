@@ -1,8 +1,7 @@
 // THE COMPOSER - one message to an agent, in a line that grows (spark canvas-agent). A textarea and Send: Enter
 // sends, Shift+Enter is a newline, an IME's Enter composes and never sends, and while a send is in flight the line is
-// read-only and Send is off. The composer sends nothing itself: `onSend` is the page's. It is the generic sibling
-// of dock/Dock.tsx, which carries the audio studio's reply line, dropped-turn disclosure and verdict tray; a page
-// that needs only the line in uses this one.
+// read-only and Send is off. The composer sends nothing itself: `onSend` is the page's. The conversation shell's
+// ChatBar (../conversation/ChatBar.tsx) puts a presence chip before it and a surface's control row over it.
 //
 // The textarea is an editable target, so the page's keymap never fires a map key while the person types in it
 // (keymap/target.ts EDITABLE); Esc leaving the field is the page's `leave-field` row.

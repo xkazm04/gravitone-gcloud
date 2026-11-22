@@ -1,4 +1,5 @@
-// The dock's words, pure (dock/Dock.tsx draws them): its states, and what the door dropped from a
+// The studio line's words, pure (app/(studio)/audio/studio/_host/ComposeBar.tsx draws them; the Dock component
+// that first did retired into the conversation shell, spark audio-compose-unify S3): its states, and what the door dropped from a
 // turn said for a non-musician - "1 piece could not be shown", then one line per item naming
 // where it was, what it claimed to be and the door's reason.
 import type { StudioDropped } from "@gt/domain/audio.studio";

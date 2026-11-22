@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { STUDIO_ACTION_GOES } from "@gt/domain/audio.studio.kinds";
-import { Dock } from "@gt/ui/components/dock/Dock.tsx";
 import { useMix } from "@gt/ui/components/audio/useMix.ts";
 
 import { answers, NO_ANSWER, OFFLINE_LINE, openingCursor, replyCursor, THINK_MS, visibleTurn } from "./conversation.ts";
@@ -24,8 +23,8 @@ import { newestVersion, sunoVersions } from "./suno.ts";
 import { askOf, keptMix, mixChanges, mixText, newestStems, newTurnId, userTurn, type UserAsk } from "./turns.ts";
 import type { StudioTakeFacts, StudioTasteLine, SunoDownloadQuote, TasteLean } from "@gt/domain/audio.suno";
 import type { SongPage, SunoConnection } from "@gt/ui/components/suno/SunoPicker.tsx";
-import type { VerdictSend } from "@gt/ui/components/suno/VerdictBar.tsx";
 
+import { ComposeBar } from "./ComposeBar.tsx";
 import type { Dispatch, ParsedTurn, RefusedTurn, StudioSource, SunoHost, VariantProps } from "./types.ts";
 import { uploadTake } from "./upload.ts";
 import { STUDIO_VIEW } from "./variants.ts";
@@ -53,9 +52,6 @@ export type StudioActs = {
   readonly readSunoTake: (input: { readonly takeId: string }) => Promise<Answered<StudioTakeFacts>>;
   readonly sunoLibrary: (input: { readonly query?: string; readonly cursor?: string }) => Promise<Answered<SongPage>>;
 };
-
-/** Where Suno's sign-in starts (app/api/suno/connect/route.ts): a navigation, so the not-connected chip is a link. */
-export const SUNO_CONNECT_HREF = "/api/suno/connect";
 
 /** What a room hands the stage for Suno: facts and taste from the read, and the presses that are not a message. */
 type SunoOps = Omit<SunoHost, "sendVerdict" | "connection"> & { readonly upload: (file: File, promptId?: string, clip?: "a" | "b") => Promise<{ readonly takeId: string } | string> };
@@ -87,6 +83,8 @@ type RoomProps = {
   readonly cover?: ReactNode;
   /** Called once a message the dock sent has gone (the overview moves into compose with it). */
   readonly afterSend?: () => void;
+  /** The answer cards are not drawn here, or fold away: the bar carries the agent's last words (./ComposeBar.tsx). */
+  readonly echo?: boolean;
 };
 
 const words = (r: { readonly ok: true } | { readonly ok: false; readonly error: { readonly error: string } }): string | null => (r.ok ? null : r.error.error);
@@ -262,8 +260,7 @@ function answersVerdict(turns: readonly ParsedTurn[], cursor: number, promptId: 
   return next !== undefined && next.from === "user" && next.verdict?.promptId === promptId;
 }
 
-function Stage({ session, offline, presence, renders, source, talk, suno, connection, cover, afterSend }: RoomProps & { readonly source: StudioSource; readonly talk: Talk; readonly suno: SunoOps }) {
-  const [draft, setDraft] = useState("");
+function Stage({ session, offline, presence, renders, source, talk, suno, connection, cover, afterSend, echo = false }: RoomProps & { readonly source: StudioSource; readonly talk: Talk; readonly suno: SunoOps }) {
   const transport = useMix();
   const { turns, send, setNotice, bring } = talk;
   const visible = visibleTurn(turns, turns.length);
@@ -356,36 +353,7 @@ function Stage({ session, offline, presence, renders, source, talk, suno, connec
   return (
     <>
       <div className={s.frame}>{cover ?? <View {...props} />}</div>
-      <Dock
-        state={state}
-        reply={props.dock.reply}
-        notice={notice}
-        draft={draft}
-        onDraft={setDraft}
-        onSend={() => {
-          void send({ text: draft }).then((went) => {
-            if (went) {
-              setDraft("");
-              afterSend?.();
-            }
-          });
-        }}
-        dropped={props.dropped}
-        {...(prompt !== null
-          ? {
-              verdict: {
-                promptId: prompt,
-                suno: { connection, connectHref: SUNO_CONNECT_HREF, library: sunoHost.library, pull: (clipId: string, clip?: "a" | "b", confirm?: boolean) => sunoHost.pull(clipId, prompt, clip, confirm) },
-                // Every refusal is already the dock's notice: the upload's (above) and the room's send's own.
-                onSend: async (v: VerdictSend) => {
-                  const refused = await sunoHost.sendVerdict(v);
-                  if (refused === null) setDraft("");
-                  return refused;
-                },
-              },
-            }
-          : {})}
-      />
+      <ComposeBar state={state} presence={props.dock.presence} reply={echo ? props.dock.reply : null} notice={notice} dropped={props.dropped} send={send} {...(afterSend === undefined ? {} : { afterSend })} prompt={prompt} suno={sunoHost} />
     </>
   );
 }

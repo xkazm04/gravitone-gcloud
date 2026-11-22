@@ -22,3 +22,20 @@ export function refusedLines(refused: readonly RefusedTurn[]): string | null {
   const rows = refused.map((r) => `${r.from === "agent" ? "an answer from the agent" : "a message from you"} (ledger event ${r.seq}): ${r.reason}`);
   return `${head}: ${rows.join("; ")}`;
 }
+
+/** The conversation the studio shows: the named one, else the newest. Live, a named one the ledger has not heard of
+ *  yet is a new song (its first message files it), and with no conversation at all the line starts one (`id` ""). */
+export function shownSession<T extends { readonly id: string; readonly title: string; readonly turns: readonly unknown[] }>(sessions: readonly T[], named: string | null, live: boolean, fresh: string): T | { readonly id: string; readonly title: string; readonly turns: readonly [] } | undefined {
+  const found = sessions.find((x) => x.id === named);
+  if (found !== undefined) return found;
+  if (live && named !== null) return { id: named, title: fresh, turns: [] };
+  return sessions[0] ?? (live ? { id: "", title: fresh, turns: [] } : undefined);
+}
+
+/** The picker's options: each listed conversation once, and the shown one when the list does not hold it (a new song
+ *  named in the URL). Shown by default - the newest - it is already listed: adding it again drew it twice (React's
+ *  duplicate-key warning on every render of a plain /audio?s=compose, 2026-11-22). */
+export function conversationOptions(sessions: readonly { readonly id: string; readonly title: string }[], shown: { readonly id: string; readonly title: string } | undefined): { readonly value: string; readonly label: string }[] {
+  const listed = shown === undefined || shown.id === "" || sessions.some((x) => x.id === shown.id);
+  return [...sessions.map((x) => ({ value: x.id, label: x.title })), ...(listed ? [] : [{ value: shown.id, label: shown.title }])];
+}

@@ -27,7 +27,7 @@ import type { SunoConnection } from "@gt/ui/components/suno/SunoPicker.tsx";
 import { BACKSTOP_MS, COALESCE_MS, openFeed } from "../../../_shell/liveFeed.ts";
 import { studioHref, type StudioUrl } from "../url.ts";
 import { FixtureRoom, LiveRoom, type HostSessionData, type StudioActs } from "./rooms.tsx";
-import { refusedLines } from "./live.ts";
+import { conversationOptions, refusedLines, shownSession } from "./live.ts";
 import { RemakeSeed, type RemakeArrival } from "./RemakeSeed.tsx";
 import s from "./studio.module.css";
 
@@ -64,18 +64,14 @@ export function StudioHost({ url, sessions, renders, note, head, presence, acts,
   const [made, setMade] = useState<string | null>(null);
   const go = (u: StudioUrl): void => router.replace(studioHref(u), { scroll: false });
 
-  // Live: the named conversation, else the newest; a named one the ledger has not heard of yet is a
-  // new song (its first message files it). With no conversation at all, the dock starts one.
-  const named = sessions.find((x) => x.id === url.session);
-  const session: HostSessionData | undefined =
-    named ?? (live && url.session !== null ? { id: url.session, title: NEW_TITLE, turns: [] } : (sessions[0] ?? (live ? { id: "", title: NEW_TITLE, turns: [] } : undefined)));
+  const session: HostSessionData | undefined = shownSession(sessions, url.session, live, NEW_TITLE);
   const waiting = live && session?.lastFrom === "user";
 
   const firstHead = useRef(head);
   useEffect(() => (live ? openFeed({ head: firstHead.current, refresh: () => router.refresh(), fail: () => undefined }) : undefined), [live, router]);
   usePollBackstop(() => router.refresh(), waiting ? COALESCE_MS : BACKSTOP_MS, live);
 
-  const options = [...sessions.map((x) => ({ value: x.id, label: x.title })), ...(session !== undefined && session.id !== "" && named === undefined ? [{ value: session.id, label: session.title }] : [])];
+  const options = conversationOptions(sessions, session);
   const newSong = async (): Promise<void> => {
     const r = await acts.newSession();
     if (r.ok) go({ ...url, session: r.value.session });
@@ -83,6 +79,9 @@ export function StudioHost({ url, sessions, renders, note, head, presence, acts,
   };
   const refused = refusedLines(session?.refused ?? []);
   const toCompose = cover !== undefined && session !== undefined && session.id !== "" ? { cover, afterSend: () => go({ ...url, session: session.id }) } : cover !== undefined ? { cover } : {};
+  // Where the answer cards are not drawn (a cover in their place) or fold away (package, release), the bar carries the
+  // agent's last words; in compose the newest card says them.
+  const echo = cover !== undefined || (url.stage !== undefined && url.stage !== "make");
   return (
     <div className={s.studio}>
       <div className={s.bar}>
@@ -104,9 +103,9 @@ export function StudioHost({ url, sessions, renders, note, head, presence, acts,
       {session === undefined ? (
         (cover ?? <Empty label="no scripted session" />)
       ) : live ? (
-        <LiveRoom key={`${session.id}|${url.offline}`} session={session} offline={url.offline} presence={presence} renders={renders} takes={takes} taste={taste} connection={connection} acts={acts} onSession={(id) => go({ ...url, session: id })} {...toCompose} />
+        <LiveRoom key={`${session.id}|${url.offline}`} session={session} offline={url.offline} presence={presence} renders={renders} takes={takes} taste={taste} connection={connection} acts={acts} onSession={(id) => go({ ...url, session: id })} echo={echo} {...toCompose} />
       ) : (
-        <FixtureRoom key={`${session.id}|${url.offline}`} session={session} offline={url.offline} presence="listening" renders={renders} takes={takes} taste={taste} connection={connection} {...toCompose} />
+        <FixtureRoom key={`${session.id}|${url.offline}`} session={session} offline={url.offline} presence="listening" renders={renders} takes={takes} taste={taste} connection={connection} echo={echo} {...toCompose} />
       )}
     </div>
   );

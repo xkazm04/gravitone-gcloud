@@ -1,0 +1,33 @@
+/* THE CONVERSATION SHELL (spark audio-compose-unify S3): the scout canvas column's vocabulary
+   (app/(studio)/scout/canvas/_canvas/ui/chat/chat.module.css) and its /reels/new copy, once. Where a column sits and
+   how wide it is stays the surface's; this draws the turns, the bar, a proposal and the drawer. Tokens only; motion
+   is entrance-only and off under reduced motion. */
+
+.presence { display: inline-flex; align-items: center; gap: var(--sp-2); }
+
+.turns { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-loose); }
+
+.user { align-self: flex-end; max-width: 85%; margin: 0; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r); background: var(--ink-4); color: var(--ink-bright); font: 400 var(--fs-ui)/1.45 var(--sans); overflow-wrap: anywhere; animation: rise var(--dur) var(--ease); }
+.said { min-width: 0; }
+.pending { flex: none; width: var(--sp-3); height: var(--sp-3); border-radius: 50%; background: var(--cyan); }
+
+.agent { display: flex; flex-direction: column; gap: var(--sp-4); max-width: 92%; padding: var(--sp-4) var(--sp-5); border: 1px solid var(--hair-2); border-radius: var(--r); background: var(--ink-2); animation: rise var(--dur) var(--ease); }
+
+.bar { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.tray { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); min-width: 0; padding: 0 var(--sp-2); }
+
+.proposal { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); border-radius: var(--r-sm); background: var(--ink-1); }
+.change { margin: 0; font: 600 var(--fs-ui)/1.4 var(--sans); color: var(--ink-bright); overflow-wrap: anywhere; }
+.why { margin: 0; font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--muted); }
+.cost { margin: 0; display: flex; align-items: center; gap: var(--sp-3); font: var(--fs-micro) var(--mono); color: var(--amber); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+
+.drawer { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; padding: var(--sp-3); border: 1px solid var(--hair-2); border-radius: var(--r); background: color-mix(in srgb, var(--ink-1) 94%, transparent); backdrop-filter: blur(0.375rem); }
+.drawerHead { flex: none; display: flex; align-items: center; gap: var(--sp-3); }
+.drawerOpen { min-height: 0; max-height: min(50vh, 30rem); display: flex; flex-direction: column; border-top: 1px solid var(--hair); animation: rise var(--dur) var(--ease); }
+.drawerLast { min-width: 0; display: flex; flex-direction: column; }
+.drawerLast:empty { display: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(var(--sp-3)); } }
+
+@media (prefers-reduced-motion: reduce) { .user, .agent, .drawerOpen { animation: none !important; } }

@@ -1,4 +1,4 @@
-/* The composer: the line in as a capsule with Send lit inside it (dock/Dock.module.css .send, without the reply
+/* The composer: the line in as a capsule with Send lit inside it (the retired studio dock's .send, without the reply
    above it). The line grows with what is written, up to three lines, then scrolls. Tokens only. */
 .composer{display:flex;gap:var(--sp-3);align-items:center;min-width:0;min-height:calc(var(--h-touch) + var(--sp-2));padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-5);border:1px solid var(--rim);border-radius:var(--r-pill);background:var(--ink-3);box-shadow:var(--shine);transition:border-color var(--dur-fast)}
 .composer:focus-within{border-color:var(--focus-line)}
