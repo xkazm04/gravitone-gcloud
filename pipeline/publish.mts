@@ -200,7 +200,7 @@ async function main() {
         console.log(`\n  ${pad(c.name, 10)} ${c.status}${c.note ? `  — ${c.note}` : ""}`);
         for (const e of c.env) console.log(`    env ${pad(e.name, 24)} ${e.present ? "set" : "unset"}`);
         const st = c.standing;
-        if (st && st.attempts > 0) console.log(`    last ok ${dash(st.lastSuccessAt)} · ${st.failuresSinceSuccess} failure(s) since${st.lastError ? `  ! ${st.lastError}` : ""}`);
+        if (st && st.attempts > 0) console.log(`    last ok ${st.truncated ? "not in the last " + st.attempts : dash(st.lastSuccessAt)} · ${st.truncated ? "≥" : ""}${st.failuresSinceSuccess} failure(s) since${st.lastError ? `  ! ${st.lastError}` : ""}`);
       }
       const cli = r.channels[0]?.cli ?? [];
       console.log(`\n  cli ${cli.map((c) => `${c.name}:${c.present ? "on PATH" : c.forbidden ? "forbidden here" : "missing"}`).join("  ")}`);

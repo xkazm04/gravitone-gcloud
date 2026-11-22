@@ -343,7 +343,7 @@ describe("the channel's standing, from the ledger the publish writes", () => {
     const dry = await publishTick({ ...failing.deps, mode: DRY }, new Date(NOW));
     expect(dry.ok && dry.value.outcomes.map((o) => o.kind)).toEqual(["published"]);
     const s = failing.k.store.read((rd) => standingIn(rd, "youtube"));
-    expect(s.ok && s.value).toEqual({ channel: "youtube", attempts: 1, lastAttemptAt: at(0), lastSuccessAt: null, lastError: "token request failed: invalid_grant", failuresSinceSuccess: 1 });
+    expect(s.ok && s.value).toEqual({ channel: "youtube", attempts: 1, lastAttemptAt: at(0), lastSuccessAt: null, lastError: "token request failed: invalid_grant", failuresSinceSuccess: 1, truncated: false });
     // A live upload that lands is the channel working again.
     slot(failing.k, { item: "video:export:live-again" });
     await publishTick({ ...failing.deps, adapters: new Map<Channel, ChannelAdapter>([["youtube", stub()]]) }, new Date(NOW));
@@ -357,7 +357,7 @@ describe("the channel's standing, from the ledger the publish writes", () => {
     slot(k);
     await publishTick(deps, new Date(NOW));
     const s = k.store.read((rd) => standingIn(rd, "youtube"));
-    expect(s.ok && s.value).toEqual({ channel: "youtube", attempts: 0, lastAttemptAt: null, lastSuccessAt: null, lastError: null, failuresSinceSuccess: 0 });
+    expect(s.ok && s.value).toEqual({ channel: "youtube", attempts: 0, lastAttemptAt: null, lastSuccessAt: null, lastError: null, failuresSinceSuccess: 0, truncated: false });
     k.close();
   });
 });

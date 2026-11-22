@@ -190,9 +190,11 @@ describe("readiness", () => {
   });
 
   it("draws a failure only while it stands: a channel that went out since wears no red", () => {
-    const base = { channel: "youtube" as const, attempts: 3, lastAttemptAt: "2026-10-17T10:00:00.000Z", lastSuccessAt: "2026-10-17T10:00:00.000Z", lastError: "auth: invalid_grant" };
+    const base = { channel: "youtube" as const, attempts: 3, lastAttemptAt: "2026-10-17T10:00:00.000Z", lastSuccessAt: "2026-10-17T10:00:00.000Z", lastError: "auth: invalid_grant", truncated: false };
     expect(standingWords({ ...base, failuresSinceSuccess: 0 })).toEqual({ lastOut: "2026-10-17T10:00:00.000Z" });
     expect(standingWords({ ...base, lastSuccessAt: null, failuresSinceSuccess: 3 }).lastFailure).toEqual({ at: "2026-10-17T10:00:00.000Z", error: "auth: invalid_grant", inARow: 3 });
+    // A window that filled before a success: the count is a floor, and the row says so.
+    expect(standingWords({ ...base, lastSuccessAt: null, failuresSinceSuccess: 200, truncated: true }).lastFailure).toEqual({ at: "2026-10-17T10:00:00.000Z", error: "auth: invalid_grant", inARow: 200, atLeast: true });
   });
 
   it("says the publish timer is not running when no worker holds it, rather than inventing a tick", async () => {

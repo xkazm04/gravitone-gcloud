@@ -44,6 +44,14 @@ export type UnitMutant = {
 export const UNGUARDED_TEST_BUDGET = 0;
 
 export const MUTANTS: UnitMutant[] = [
+  {
+    id: "standing-window-filled-by-rehearsals",
+    test: "packages/producers/test/publish-standing-window.test.ts",
+    file: "packages/producers/src/publish/standing.ts",
+    find: " AND NOT (type = 'publish' AND coalesce(json_extract(data, '$.dry'), 0) = 1)",
+    replace: "",
+    why: "Two hundred dry rehearsals push every real publish out of the window, and the Floor's readiness says a channel that went out last week has never worked.",
+  },
   // ---- @gt/ui: a production's review round as a Board packet (spark character-cores WP3)
   {
     id: "production-round-out-of-clock-order",

@@ -71,7 +71,7 @@ export function standingWords(s: Standing | undefined): Pick<ChannelReady, "last
   const failing = s.failuresSinceSuccess > 0 && s.lastError !== null && s.lastAttemptAt !== null;
   return {
     ...(s.lastSuccessAt === null ? {} : { lastOut: s.lastSuccessAt }),
-    ...(failing ? { lastFailure: { at: s.lastAttemptAt ?? "", error: s.lastError ?? "", inARow: s.failuresSinceSuccess } } : {}),
+    ...(failing ? { lastFailure: { at: s.lastAttemptAt ?? "", error: s.lastError ?? "", inARow: s.failuresSinceSuccess, ...(s.truncated ? { atLeast: true } : {}) } } : {}),
   };
 }
 

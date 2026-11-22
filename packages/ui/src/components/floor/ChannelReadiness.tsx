@@ -79,7 +79,7 @@ export function ChannelReadiness({ channels, nowMs }: { readonly channels: reado
           {c.note !== undefined && <span className={s.note}>{c.note}</span>}
           <div className={s.standing}>
             {c.lastOut !== undefined && <Chip label={`out · ${whenUtc(c.lastOut)}`} casing="lower" />}
-            {c.lastFailure !== undefined && <Chip label={`failed${c.lastFailure.inARow > 1 ? ` ×${c.lastFailure.inARow}` : ""} · ${whenUtc(c.lastFailure.at)}`} tone="rose" casing="lower" />}
+            {c.lastFailure !== undefined && <Chip label={`failed${c.lastFailure.inARow > 1 ? ` ×${c.lastFailure.atLeast ? "≥" : ""}${c.lastFailure.inARow}` : ""} · ${whenUtc(c.lastFailure.at)}`} tone="rose" casing="lower" />}
           </div>
           {c.lastFailure !== undefined && <ErrorLine message={c.lastFailure.error} />}
           {c.accounts !== undefined && c.accounts.length > 0 && <Accounts channel={c.channel} accounts={c.accounts} nowMs={nowMs} />}
