@@ -1,0 +1,137 @@
+{
+  "thesis": "Make the part editor the one studio where you can see exactly what the machine changed and what the film rests on: the op log and the claim links the parts already store become a visible, revertible trail, and the research's standing now becomes what every downstream gate reads.",
+  "judge": "claude:claude-opus-5-5 (caller)",
+  "kept": [
+    "P06",
+    "P16",
+    "P02",
+    "P20",
+    "P07",
+    "P03",
+    "P17",
+    "P12",
+    "P18",
+    "P01",
+    "P13",
+    "P09",
+    "P21",
+    "P08",
+    "P19",
+    "P10",
+    "P14",
+    "P04",
+    "P11",
+    "P15"
+  ],
+  "approved": [
+    "P06",
+    "P16",
+    "P02",
+    "P20",
+    "P07",
+    "P03",
+    "P17",
+    "P12",
+    "P18",
+    "P01",
+    "P13",
+    "P09",
+    "P21",
+    "P08",
+    "P19",
+    "P10",
+    "P14",
+    "P04",
+    "P11",
+    "P15"
+  ],
+  "dropped": [
+    "P05"
+  ],
+  "items": {
+    "C1": [
+      "P06",
+      "P16",
+      "P02"
+    ],
+    "C2": [
+      "P07",
+      "P03",
+      "P17"
+    ],
+    "C3a": [
+      "P12",
+      "P18",
+      "P01"
+    ],
+    "C3b": [
+      "P13",
+      "P18"
+    ],
+    "S1": [
+      "P09",
+      "P21",
+      "P17"
+    ],
+    "S2": [
+      "P08"
+    ],
+    "S3": [
+      "P19",
+      "P10",
+      "P14",
+      "P04"
+    ],
+    "L1": [
+      "P11",
+      "P15"
+    ],
+    "L2": [
+      "P20"
+    ]
+  },
+  "approved_items": [
+    "C1",
+    "C2",
+    "C3a",
+    "C3b",
+    "S1",
+    "S2",
+    "S3",
+    "L1",
+    "L2"
+  ],
+  "landed": [
+    "P06",
+    "P16",
+    "P02",
+    "P20",
+    "P07",
+    "P03",
+    "P17",
+    "P12",
+    "P18",
+    "P01",
+    "P13",
+    "P09",
+    "P21",
+    "P08",
+    "P19",
+    "P10",
+    "P14",
+    "P04",
+    "P11",
+    "P15"
+  ],
+  "landed_items": [
+    "C1",
+    "C2",
+    "C3a",
+    "C3b",
+    "S1",
+    "S2",
+    "S3",
+    "L1",
+    "L2"
+  ]
+}
