@@ -1,0 +1,194 @@
+import type { Drift } from "./productionGraph.ts";
+
+// A DECISION-STORY GAME (spark games, 2026-11-22). A game is a directed graph of SCREENS: each screen is one
+// picture (drawn three times, one picked), what happens on it, the lines its roles speak, and the choices that
+// lead on. Branches may merge (a DAG, not a tree), and choices may read and write DECLARED flags - the registry's
+// branching-narrative-graph-validation: a variable is a graph-wide contract, so every flag is named once with its
+// type, domain and initial value, and ./gameValidate.ts checks the graph on every save.
+//
+// The zod door is ./game.schema.ts. Absent values are OMITTED keys, never null and never 0. The stage is derived
+// (gameStageOf), never stored: a stored stage is a second authority over what the screens already say.
+
+export const GAME_STAGES = ["concepts", "outline", "screens", "art", "cast", "lines", "playable"] as const;
+export type GameStage = (typeof GAME_STAGES)[number];
+
+export const FLAG_TYPES = ["bool", "int", "enum"] as const;
+export type FlagType = (typeof FLAG_TYPES)[number];
+export const COND_OPS = ["eq", "ne", "gt", "lt"] as const;
+export type CondOp = (typeof COND_OPS)[number];
+export const ASSIGN_OPS = ["set", "add"] as const;
+export type AssignOp = (typeof ASSIGN_OPS)[number];
+export const ENDING_KINDS = ["good", "bad", "neutral"] as const;
+export type EndingKind = (typeof ENDING_KINDS)[number];
+
+/** The speaker id of a line no role speaks. */
+export const NARRATOR = "narrator";
+
+/** Text budgets (registry node-text-budget-and-localization-surface): inputs to authoring, held by the door. */
+export const GAME_MAX = {
+  title: 60,
+  premise: 400,
+  look: 400,
+  card: 600,
+  happens: 600,
+  choice: 80,
+  line: 240,
+  direction: 80,
+  linesPerScreen: 12,
+  choicesPerScreen: 6,
+  variants: 3,
+  screens: 2000,
+  flags: 64,
+} as const;
+
+export type FlagValue = boolean | number | string;
+
+export type Flag = {
+  readonly name: string;
+  readonly type: FlagType;
+  /** The value set of an `enum` flag; absent for bool and int. */
+  readonly values?: readonly string[];
+  readonly initial: FlagValue;
+};
+
+export type Cond = { readonly flag: string; readonly op: CondOp; readonly value: FlagValue };
+export type Assign = { readonly flag: string; readonly op: AssignOp; readonly value: FlagValue };
+
+export type Choice = {
+  readonly id: string;
+  readonly label: string;
+  readonly to: string;
+  /** Offered only when this holds. */
+  readonly when?: Cond;
+  readonly sets?: readonly Assign[];
+};
+
+/** One recorded take of a line, in the speaking role's cast voice. */
+export type Take = {
+  readonly id: string;
+  readonly blobSha: string;
+  readonly voiceId: string;
+  /** Characters billed for it. */
+  readonly chars: number;
+  readonly at: string;
+};
+
+export type Line = {
+  readonly id: string;
+  /** A role id, or NARRATOR. */
+  readonly roleId: string;
+  readonly text: string;
+  /** An eleven_v3 direction tag, e.g. "whispering". */
+  readonly direction?: string;
+  readonly takes: readonly Take[];
+  /** The take id played; absent = the newest. */
+  readonly active?: string;
+};
+
+export type ImageVariant = {
+  readonly id: string;
+  readonly blobSha: string;
+  readonly prompt: string;
+  /** What it was drawn against: `plate:<locationId>`, `sheet:<roleId>`. */
+  readonly refs: readonly string[];
+  readonly drift?: Drift;
+  readonly at: string;
+};
+
+export type ScreenImage = {
+  readonly variants: readonly ImageVariant[];
+  /** The picked variant's id. */
+  readonly picked?: string;
+};
+
+export type Ending = { readonly kind: EndingKind; readonly name: string };
+
+export type Screen = {
+  /** `s-<n>`. */
+  readonly id: string;
+  readonly title: string;
+  /** What happens on the screen: the picture's content and the moment. */
+  readonly happens: string;
+  readonly locationId: string;
+  /** Roles on screen; the first two are the foreground, the ones whose sheets the draw carries. */
+  readonly roleIds: readonly string[];
+  readonly lines: readonly Line[];
+  readonly choices: readonly Choice[];
+  /** Present on an authored ending; a terminal without it is a defect. */
+  readonly ending?: Ending;
+  readonly image?: ScreenImage;
+};
+
+export type ConceptRole = { readonly name: string; readonly card: string };
+
+export type GameConcept = {
+  readonly id: string;
+  readonly title: string;
+  readonly premise: string;
+  /** The look in words: medium, palette, era, lens. */
+  readonly look: string;
+  readonly roles: readonly ConceptRole[];
+  readonly picked?: true;
+};
+
+export type Role = {
+  readonly id: string;
+  readonly name: string;
+  /** The identity block, restated in full on every draw (registry identity-split-from-state). */
+  readonly card: string;
+  /** The kernel character record, `chr:<key>`, once cast. */
+  readonly characterId?: string;
+  /** The ElevenLabs voice, once cast. */
+  readonly voiceId?: string;
+  /** The invariant sheet, once drawn (background). */
+  readonly sheetSha?: string;
+};
+
+export type Location = {
+  readonly id: string;
+  readonly name: string;
+  readonly card: string;
+  /** The empty plate, once drawn (background). */
+  readonly plateSha?: string;
+};
+
+/** Three alternative continuations the agent proposed from one screen; the owner keeps one or more. */
+export type BranchProposal = {
+  readonly id: string;
+  readonly from: string;
+  readonly options: readonly (readonly Screen[])[];
+  readonly kept?: readonly number[];
+};
+
+export type Game = {
+  readonly slug: string;
+  readonly title: string;
+  readonly concepts: readonly GameConcept[];
+  /** The entry screen; absent until the outline exists. */
+  readonly start?: string;
+  readonly flags: readonly Flag[];
+  readonly roles: readonly Role[];
+  readonly locations: readonly Location[];
+  readonly screens: readonly Screen[];
+  readonly proposals?: readonly BranchProposal[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+const pickedVariant = (s: Screen): boolean => s.image?.picked !== undefined;
+const voiced = (g: Game, s: Screen): boolean =>
+  s.lines.every((l) => l.takes.length > 0 || (l.roleId !== NARRATOR && !g.roles.some((r) => r.id === l.roleId)));
+
+/**
+ * The stage a game is at, read off what it holds: the first gap names it. `playable` = every screen has a picked
+ * picture and every line a take.
+ */
+export function gameStageOf(g: Game): GameStage {
+  if (!g.concepts.some((c) => c.picked === true)) return "concepts";
+  if (g.start === undefined || g.screens.length === 0) return "outline";
+  if (g.screens.some((s) => s.happens.length === 0)) return "screens";
+  if (!g.screens.every(pickedVariant)) return "art";
+  if (g.roles.some((r) => r.voiceId === undefined)) return "cast";
+  if (!g.screens.every((s) => voiced(g, s))) return "lines";
+  return "playable";
+}
