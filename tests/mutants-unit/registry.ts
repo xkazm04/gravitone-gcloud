@@ -71,6 +71,38 @@ export const MUTANTS: UnitMutant[] = [
     why: "A hero take could go straight to casting, so the operator would spend ElevenLabs credits and character work on a concept no take has proven - the one rule the stages exist to hold."
   },
   {
+    id: "game-validate-ending-walk-runs-forward",
+    test: "packages/domain/test/gameValidate.test.ts",
+    file: "packages/domain/src/gameValidate.ts",
+    find: "walk(n, endings, graph.pred)",
+    replace: "walk(n, endings, graph.succ)",
+    why: "The co-reachability walk follows choices forward from each ending instead of backward, so every reachable screen of a clean game reads as leading nowhere and the real dead loops drown in noise.",
+  },
+  {
+    id: "game-validate-read-ignores-reaching-write",
+    test: "packages/domain/test/gameValidate.test.ts",
+    file: "packages/domain/src/gameValidate.flags.ts",
+    find: "written[u.screen] === 1 || ",
+    replace: "",
+    why: "A guard read after a write on some path is reported as read-before-write anyway, so the merge every branching story uses (one branch sets the flag, the join reads it) fails validation on every save.",
+  },
+  {
+    id: "game-validate-singleton-counts-two",
+    test: "packages/domain/test/gameValidate.test.ts",
+    file: "packages/domain/src/gameValidate.flags.ts",
+    find: "list.length === 1 ? list[0] : undefined",
+    replace: "list.length === 2 ? list[0] : undefined",
+    why: "A flag name used once - the misspelling of a name used forty times - goes unreported, the highest-yield check of the flag contract.",
+  },
+  {
+    id: "game-validate-false-choice-reads-list-order",
+    test: "packages/domain/test/gameValidate.test.ts",
+    file: "packages/domain/src/gameValidate.ts",
+    find: ".sort()",
+    replace: "",
+    why: "Two choices to the same screen with the same writes in a different order read as different, so a decorative branch the agent wrote passes as a real choice.",
+  },
+  {
     id: "door-keeps-explicit-undefined",
     test: "packages/domain/test/door.test.ts",
     file: "packages/domain/src/door.ts",

@@ -1,8 +1,22 @@
-import type { Game } from "./game.ts";
+import type { Assign, Game, Screen } from "./game.ts";
+import { flagFindings } from "./gameValidate.flags.ts";
+import { gameGraph, walk } from "./gameValidate.graph.ts";
+import { textFindings } from "./gameValidate.text.ts";
 
 // THE GRAPH'S PLAYABILITY, STRUCTURALLY (registry branching-narrative-graph-validation). Cheap, total, run on every
 // save; it never entitles anyone to say the graph is playable - state findings (a guard no reachable state can
 // satisfy) are a second altitude this file does not claim. Pure: no I/O.
+//
+// Edges are choices with guards IGNORED: an edge is a possible transition. Forward from `start` finds what a
+// player can reach; backward from every declared ending finds what can still finish. A game with no `start`
+// (an outline not yet entered) gets no reachability findings at all, and a `start` naming no screen is one
+// `missing-target`. An unreached ending screen is reported once, as `ending-unreachable` (not also `orphan`), and
+// a dead end is not also `leads-nowhere` - one defect, one finding; the screens that lead INTO it are.
+//
+// The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. Budgets and references:
+// ./gameValidate.text.ts. Order is deterministic: graph-wide findings first, then by screen order, then by
+// FINDING_KINDS order, then in the order the screen holds the choice, line or flag. Linear in screens + choices,
+// plus one walk per flag a reachable guard reads (GAME_MAX.flags bounds it).
 
 export const FINDING_KINDS = [
   "orphan", // not reachable forward from `start`
@@ -31,7 +45,62 @@ export type Finding = {
   readonly message: string;
 };
 
-/** WP0 stub: WP1 fills it. The signature is the contract. */
-export function validateGame(_g: Game): readonly Finding[] {
-  return [];
+const KIND_RANK = new Map<FindingKind, number>(FINDING_KINDS.map((k, i) => [k, i]));
+
+const writes = (sets: readonly Assign[] | undefined): string =>
+  (sets ?? [])
+    .map((a) => JSON.stringify([a.flag, a.op, a.value]))
+    .sort()
+    .join("|");
+
+function falseChoices(s: Screen, emit: (f: Finding) => void): void {
+  const seen = new Map<string, string>();
+  for (const c of s.choices) {
+    const key = `${c.to}#${writes(c.sets)}`;
+    const first = seen.get(key);
+    if (first === undefined) seen.set(key, c.id);
+    else emit({ kind: "false-choice", screenId: s.id, at: c.id, message: `Choices \`${first}\` and \`${c.id}\` on ${s.id} both go to ${c.to} and change the same.` });
+  }
+}
+
+/** Every structural defect of the game's graph, its flags, its budgets and its references; [] when clean. */
+export function validateGame(g: Game): readonly Finding[] {
+  const out: { readonly screen: number; readonly seq: number; readonly f: Finding }[] = [];
+  const emit = (screen: number, f: Finding): void => {
+    out.push({ screen, seq: out.length, f });
+  };
+  const graph = gameGraph(g);
+  const n = g.screens.length;
+
+  if (g.start !== undefined && graph.start < 0)
+    emit(-1, { kind: "missing-target", at: "start", message: `The game starts at ${g.start}, which does not exist.` });
+  const reach = graph.start < 0 ? undefined : walk(n, [graph.start], graph.succ);
+  const endings: number[] = [];
+  g.screens.forEach((s, i) => {
+    if (s.ending !== undefined) endings.push(i);
+  });
+  const finishes = reach === undefined ? undefined : walk(n, endings, graph.pred);
+
+  g.screens.forEach((s, i) => {
+    const at = (f: Finding): void => emit(i, f);
+    if (graph.index.get(s.id) !== i) return;
+    if (reach !== undefined && finishes !== undefined) {
+      if (reach[i] !== 1 && s.ending !== undefined)
+        at({ kind: "ending-unreachable", screenId: s.id, message: `The ending "${s.ending.name}" on ${s.id} is reached by no path from ${g.start ?? "the start"}.` });
+      else if (reach[i] !== 1) at({ kind: "orphan", screenId: s.id, message: `${s.id} is reached by no path from ${g.start ?? "the start"}.` });
+      else if (finishes[i] !== 1 && s.choices.length > 0) at({ kind: "leads-nowhere", screenId: s.id, message: `No ending can be reached from ${s.id}.` });
+    }
+    if (s.choices.length === 0 && s.ending === undefined)
+      at({ kind: "dead-end", screenId: s.id, message: `${s.id} has no choices and is not an ending.` });
+    for (const c of s.choices)
+      if (!graph.index.has(c.to))
+        at({ kind: "missing-target", screenId: s.id, at: c.id, message: `Choice \`${c.id}\` on ${s.id} goes to ${c.to}, which does not exist.` });
+    falseChoices(s, at);
+  });
+  flagFindings(g, graph, reach, emit);
+  textFindings(g, emit);
+
+  return out
+    .sort((a, b) => a.screen - b.screen || (KIND_RANK.get(a.f.kind) ?? 0) - (KIND_RANK.get(b.f.kind) ?? 0) || a.seq - b.seq)
+    .map((x) => x.f);
 }
