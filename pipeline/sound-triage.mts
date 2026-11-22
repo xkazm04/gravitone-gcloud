@@ -25,6 +25,7 @@ import { processKernel } from "@gt/kernel/process";
 import type { Triage } from "@gt/domain/audio.triage";
 
 import { sidecarDoctor, triageFile } from "../lib/audio/sidecar.ts";
+import { isArchived } from "../lib/sound/archive.ts";
 import { filePathAbs, readTakes, storeRoot } from "../lib/sound/store.ts";
 import { triageContextOf } from "../lib/sound/triageContext.ts";
 
@@ -58,7 +59,7 @@ async function main(): Promise<number> {
     console.error(doctor.error.message);
     return 1;
   }
-  const takes = (await readTakes()).takes.filter((t) => t.file !== null && t.origin !== "fixture" && (ALL || t.verdict === "unjudged"));
+  const takes = (await readTakes()).takes.filter((t) => t.file !== null && t.origin !== "fixture" && !isArchived(t) && (ALL || t.verdict === "unjudged"));
   const file = path.join(storeRoot(), TRIAGE_FILE);
   let held: Record<string, TriageRecord> = {};
   try {

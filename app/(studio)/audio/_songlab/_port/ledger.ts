@@ -18,6 +18,7 @@ import type { DrawTabView, FieldTakeView, JobRowView } from "@gt/ui/components/s
 
 import { kernel } from "../../../../../lib/kernelStore.ts";
 import { abWindowPath } from "../../../../../lib/producers/yue2Acts.ts";
+import { isArchived } from "../../../../../lib/sound/archive.ts";
 import { readTakes } from "../../../../../lib/sound/store.ts";
 import { DEFECTS } from "../../../../../lib/sound/types.ts";
 import { judgedPairs } from "../../../../../lib/yue2/ab.ts";
@@ -52,7 +53,7 @@ function jobsOf(store: Store, gaps: Unavailable[]): JobRowView[] {
 
 async function referencesOf(gaps: Unavailable[]): Promise<string[]> {
   try {
-    return (await readTakes()).takes.filter((t) => t.use === REFERENCE_USE).map((t) => t.title);
+    return (await readTakes()).takes.filter((t) => t.use === REFERENCE_USE && !isArchived(t)).map((t) => t.title);
   } catch (e) {
     gaps.push({ part: "references", message: e instanceof Error ? e.message : String(e) });
     return [];

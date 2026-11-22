@@ -11,6 +11,8 @@
 // Absent-value convention: `null` = unknown / not measured / not set. Never 0,
 // never an omitted key.
 
+import type { Genre } from "@gt/domain/release";
+
 import type { CueBrief } from "@/lib/music/types";
 
 export type SoundKind = "music" | "sfx";
@@ -182,7 +184,27 @@ export interface SoundTake {
   createdAt: string;
   judgedAt: string | null;
   finalizedAt: string | null;
+  /* ── a track's recorded facts (spark audio-compose-unify WP3a, @gt/domain/track) - absent is omitted ── */
+  /** The section structure, as Suno's lyrics box takes it ("[Intro] ... [Drop]"). */
+  structure?: string;
+  /** The release genre a distributor takes; the house genre is `terms.genre[0]`. */
+  releaseGenre?: Genre;
+  /** When a person archived it (ISO): hidden from every desk and list, files kept (lib/sound/archive.ts). */
+  archivedAt?: string;
 }
+
+/** A track-facts write on a take (lib/sound/trackFacts.ts) and the patch route's new keys: `terms` carries only
+ *  `genre`; a null `structure` / `releaseGenre` / `archivedAt` deletes the key. */
+export type TakeFactsPatch = {
+  prompt?: string;
+  terms?: Pick<SoundTerms, "genre">;
+  structure?: string | null;
+  releaseGenre?: Genre | null;
+  archivedAt?: string | null;
+};
+
+/** Everything a take's patch may carry: the judgement and Library keys, and the track facts. */
+export type TakeWrite = TakePatch & TakeFactsPatch;
 
 export type TakePatch = Partial<
   Pick<

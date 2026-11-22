@@ -31,6 +31,7 @@ import { z } from "zod";
 import { GENRES } from "@gt/domain/release";
 import type { SongAwaitingMaster, SongsAwaitingMaster, SunoClip } from "@/lib/suno/types";
 
+import { isArchived } from "../archive";
 import { readTakes } from "../store";
 import { pulledTakesBySunoClip } from "./facts";
 import { mintSunoId, readSuno, withSuno, type SunoFile } from "./store";
@@ -186,7 +187,7 @@ export async function songsAwaitingMaster(): Promise<SongsAwaitingMaster> {
   const mastered = new Set(takes.takes.filter((t) => t.stage === "remaster" && t.parentId !== null).map((t) => t.parentId!));
   const byGenre = new Map<string, SongAwaitingMaster[]>();
   const ungenred: SongAwaitingMaster[] = [];
-  const kept = f.clips.filter((c) => c.verdict === "keep").sort((a, b) => b.createdAt - a.createdAt);
+  const kept = f.clips.filter((c) => c.verdict === "keep" && !isArchived(c)).sort((a, b) => b.createdAt - a.createdAt);
   for (const c of kept) {
     const takeId = pulled.get(c.songId) ?? null;
     if (takeId !== null && mastered.has(takeId)) continue;

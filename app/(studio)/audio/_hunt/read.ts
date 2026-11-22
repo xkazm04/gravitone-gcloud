@@ -5,6 +5,7 @@ import { buildTree, countsOf, reconcile, type HuntCardView, type HuntLeafView, t
 import { measuresByItem, type AudioMeasureRow } from "@gt/kernel/library/measures";
 
 import { kernel } from "../../../../lib/kernelStore.ts";
+import { isArchived } from "../../../../lib/sound/archive.ts";
 import { liveBlock, renderInFlight } from "../../../../lib/sound/huntRender.ts";
 import { listLessons } from "../../../../lib/sound/lessons.ts";
 import { readHunts, readTakes } from "../../../../lib/sound/store.ts";
@@ -110,7 +111,8 @@ export async function readHunt(kind: Kind, h: string | null): Promise<HuntDeskVi
   const one = squared.find((s) => s.hunt.id === h);
   if (one === undefined) return { ...base, hunts: { ok: true, value: cards }, open: { ok: false, error: `no ${kind} hunt ${h}` } };
   const ids = new Set(one.nodes.flatMap((n) => n.takeIds));
-  const mine = takes.filter((t) => ids.has(t.id));
+  // An archived take is not auditioned; its leaf still reads rendered, so nothing asks to render it again.
+  const mine = takes.filter((t) => ids.has(t.id) && !isArchived(t));
   const m = k.ok ? measuresByItem(k.value.store, mine.map((t) => `audio:${t.id}`)) : k;
   const by = m.ok ? m.value : new Map<string, AudioMeasureRow>();
   const lessons = await listLessons(kind);

@@ -120,6 +120,12 @@ export type SunoClip = SunoClipRef & {
   /** Spark suno-backfill: sub-genre tags under the clip's genre lane
    *  ("big beat", "breakbeat hardcore"). Omitted when none were given. */
   tags?: string[];
+  /** Spark audio-compose-unify WP3a: the section structure a person recorded for it
+   *  (@gt/domain/track TrackFacts.structure). Omitted when none. */
+  structure?: string;
+  /** When a person archived it (ISO): hidden from every desk and list, the record kept
+   *  (lib/sound/archive.ts). Omitted while live. */
+  archivedAt?: string;
 };
 
 /** A kept Suno song no take has been mastered from yet: the "Take picked,

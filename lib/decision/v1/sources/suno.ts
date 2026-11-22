@@ -8,6 +8,7 @@ import type { ApplyClaim } from "@gt/kernel/decision/apply";
 import type { ItemWords, RowWords } from "@gt/ui/board/port";
 
 import { packetIdOf } from "../../../ledger/v1/packet.ts";
+import { isArchived } from "../../../sound/archive.ts";
 import { patchClip, readSuno } from "../../../sound/suno/store.ts";
 import { SoundError } from "../../../sound/store.ts";
 import { sunoModelLabel, type SunoClip, type SunoVerdict } from "../../../suno/types.ts";
@@ -66,7 +67,8 @@ export type SunoV1 = {
 };
 
 // A scout take is judged on its night's packet (pkt:scout:<night>), never here.
-const pending = (c: SunoClip): boolean => c.verdict === null && !isScoutSunoJob(c.jobId);
+/** Waiting for a verdict: none given, not a scout night's (its own packet), not archived. */
+const pending = (c: SunoClip): boolean => c.verdict === null && !isScoutSunoJob(c.jobId) && !isArchived(c);
 
 function pileOf(v1: Pick<SunoV1, "clips" | "cutoff">): SunoClip[] {
   return v1.clips.filter((c) => pending(c) && c.createdAt <= v1.cutoff).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));

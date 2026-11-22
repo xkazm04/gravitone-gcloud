@@ -15,6 +15,7 @@ import type { ItemWords, RowWords } from "@gt/ui/board/port";
 
 import { kernel } from "../../../kernelStore.ts";
 import { packetIdOf } from "../../../ledger/v1/packet.ts";
+import { isArchived } from "../../../sound/archive.ts";
 import { verdictRow } from "../../../sound/ledger.ts";
 import { filePathAbs, ledgerPath, readTakes, SoundError, withStore } from "../../../sound/store.ts";
 import { patchTakeTx } from "../../../sound/takes.ts";
@@ -132,7 +133,8 @@ export type AudioV1 = {
 };
 
 const createdMs = (t: Pick<SoundTake, "createdAt">): number => Date.parse(t.createdAt);
-const pending = (t: SoundTake): boolean => t.verdict === "unjudged" && t.origin !== "fixture";
+/** Waiting for a verdict: unjudged, not a fixture, and not archived (an archived take leaves the pile). */
+const pending = (t: SoundTake): boolean => t.verdict === "unjudged" && t.origin !== "fixture" && !isArchived(t);
 
 /** The pile at a cutoff: v1's judging queue (lib/sound/triageOrder.ts - agents first, then oldest),
  *  bounded by the generation. */

@@ -14,8 +14,12 @@
 
 import path from "node:path";
 
+import { GENRES } from "@gt/domain/release";
+
+import { isArchived } from "./archive";
 import { syncVerdict, verdictRow } from "./ledger";
 import { mintId, readTakes, removeFile, safeId, SoundError, withStore, writeBytesAtomic, ID_RE, type StoreTx } from "./store";
+import { STRUCTURE_MAX } from "./suno/atlas";
 import {
   DEFECTS,
   STAGES,
@@ -27,8 +31,9 @@ import {
   type SoundTake,
   type SoundTerms,
   type Stage,
+  type TakeFactsPatch,
   type TakeOrigin,
-  type TakePatch,
+  type TakeWrite,
   type Verdict,
 } from "./types";
 
@@ -45,7 +50,12 @@ export interface TakeFilter {
   /** A Score cue's takes: the project and the cue (spot id) they were rendered for. */
   projectId?: string | null;
   cueId?: string | null;
+  /** An archived take (./archive.ts) is hidden unless asked for: `with` lists it too, `only` lists nothing else. */
+  archived?: ArchivedView;
 }
+
+export const ARCHIVED_VIEWS = ["hide", "with", "only"] as const;
+export type ArchivedView = (typeof ARCHIVED_VIEWS)[number];
 
 const KINDS: readonly SoundKind[] = ["music", "sfx"];
 const PROVIDERS: readonly ProviderId[] = ["elevenlabs", "suno", "local"];
@@ -77,8 +87,11 @@ export function parseTakeFilter(sp: URLSearchParams): TakeFilter {
     label: sp.get("label") || null,
     projectId: sp.get("projectId") || null,
     cueId: sp.get("cueId") || null,
+    archived: one("archived", ARCHIVED_VIEWS) ?? "hide",
   };
 }
+
+const archivedPasses = (t: SoundTake, view: ArchivedView = "hide"): boolean => view === "with" || (view === "only") === isArchived(t);
 
 export function filterTakes(takes: readonly SoundTake[], f: TakeFilter = {}): SoundTake[] {
   const out = takes.filter(
@@ -91,7 +104,8 @@ export function filterTakes(takes: readonly SoundTake[], f: TakeFilter = {}): So
       (!f.group || t.group === f.group) &&
       (!f.label || (t.label ?? "").toLowerCase().includes(f.label.toLowerCase())) &&
       (!f.projectId || t.projectId === f.projectId) &&
-      (!f.cueId || t.cueId === f.cueId),
+      (!f.cueId || t.cueId === f.cueId) &&
+      archivedPasses(t, f.archived),
   );
   // Newest first; the id breaks a tie so two takes filed in one millisecond
   // keep one order across reads.
@@ -394,16 +408,72 @@ const PATCHABLE = new Set([
   "variation",
   "editModes",
   "fileName",
+  // a track's recorded facts (spark audio-compose-unify WP3a; lib/sound/trackFacts.ts writes them)
+  "prompt",
+  "terms",
+  "structure",
+  "releaseGenre",
+  "archivedAt",
 ]);
+
+/** The new keys, held to the contract: refused by name, never cut short or guessed. */
+function factsPatchOf(b: Record<string, unknown>): TakeFactsPatch {
+  const p: TakeFactsPatch = {};
+  if ("prompt" in b) {
+    if (b.prompt !== null && typeof b.prompt !== "string") throw new SoundError("prompt must be a string, or null to clear it", 400);
+    const t = typeof b.prompt === "string" ? b.prompt.trim() : "";
+    if (t.length > 8000) throw new SoundError(`prompt is ${t.length} characters; a take holds 8000`, 400);
+    p.prompt = t;
+  }
+  if ("terms" in b) {
+    const t = b.terms;
+    if (!t || typeof t !== "object" || Array.isArray(t)) throw new SoundError("terms must be an object carrying genre", 400);
+    const extra = Object.keys(t).filter((k) => k !== "genre");
+    if (extra.length) throw new SoundError(`not patchable: ${extra.map((k) => `terms.${k}`).join(", ")}`, 400);
+    if (!Array.isArray((t as { genre?: unknown }).genre)) throw new SoundError("terms.genre must be an array of genre words", 400);
+    p.terms = { genre: strs((t as { genre: unknown }).genre) };
+  }
+  if ("structure" in b) {
+    if (b.structure !== null && typeof b.structure !== "string") throw new SoundError("structure must be a string, or null to clear it", 400);
+    const s = typeof b.structure === "string" ? b.structure.trim() : "";
+    if (s.length > STRUCTURE_MAX) throw new SoundError(`structure is ${s.length} characters; a take holds ${STRUCTURE_MAX}`, 400);
+    p.structure = s === "" ? null : s;
+  }
+  if ("releaseGenre" in b) {
+    const g = b.releaseGenre;
+    if (g === null || g === "") p.releaseGenre = null;
+    else {
+      const hit = GENRES.find((x) => x === g);
+      if (!hit) throw new SoundError(`unknown release genre ${JSON.stringify(g)} (one of ${GENRES.join(", ")})`, 400);
+      p.releaseGenre = hit;
+    }
+  }
+  if ("archivedAt" in b) {
+    if (b.archivedAt === null) p.archivedAt = null;
+    else {
+      const at = iso(b.archivedAt);
+      if (!at) throw new SoundError(`archivedAt must be an ISO time, or null to restore; got ${JSON.stringify(b.archivedAt)}`, 400);
+      p.archivedAt = at;
+    }
+  }
+  return p;
+}
+
+/** Set, keep or delete one optional key: undefined leaves it, null deletes it. */
+function setOrDrop<K extends "structure" | "releaseGenre" | "archivedAt">(t: SoundTake, k: K, v: SoundTake[K] | null | undefined): void {
+  if (v === undefined) return;
+  if (v === null) delete t[k];
+  else t[k] = v;
+}
 
 /** Hold a PATCH body to TakePatch. Unknown keys are refused by name: a client
  *  that thinks it can set `origin` or `file` should hear that it cannot. */
-export function parseTakePatch(body: unknown): TakePatch {
+export function parseTakePatch(body: unknown): TakeWrite {
   if (!body || typeof body !== "object" || Array.isArray(body)) throw new SoundError("a patch must be a JSON object", 400);
   const b = body as Record<string, unknown>;
   const extra = Object.keys(b).filter((k) => !PATCHABLE.has(k));
   if (extra.length) throw new SoundError(`not patchable: ${extra.join(", ")}`, 400);
-  const p: TakePatch = {};
+  const p: TakeWrite = factsPatchOf(b);
   if ("title" in b) {
     const t = str(b.title, 200);
     if (!t) throw new SoundError("a title cannot be empty", 400);
@@ -435,15 +505,18 @@ export function parseTakePatch(body: unknown): TakePatch {
 
 /** Apply a patch inside a transaction (the hunt route's winner marking reuses
  *  this so a winner is judged by the same rules as a keep in Triage). */
-export async function patchTakeTx(tx: StoreTx, id: string, patch: TakePatch, now = new Date()): Promise<SoundTake> {
+export async function patchTakeTx(tx: StoreTx, id: string, patch: TakeWrite, now = new Date()): Promise<SoundTake> {
   safeId(id);
   const store = await tx.get("takes");
   const i = store.takes.findIndex((t) => t.id === id);
   if (i === -1) throw new SoundError(`no take ${id}`, 404);
   const prev = store.takes[i];
+  const { terms, structure, releaseGenre, archivedAt, ...plain } = patch;
   const next: SoundTake = {
     ...prev,
-    ...patch,
+    ...plain,
+    // `terms` carries only the genre list; mood, instrument and category stay the take's.
+    terms: terms ? { ...prev.terms, genre: [...terms.genre] } : prev.terms,
     // Ratings MERGE: the rubric is scored one dimension per keypress, and a
     // replace would let two fast keys race each other out of the bag (the
     // Library measured exactly that, 344cdbc — app/library/audio/
@@ -452,6 +525,9 @@ export async function patchTakeTx(tx: StoreTx, id: string, patch: TakePatch, now
     // dimension.
     ratings: patch.ratings ? { ...prev.ratings, ...patch.ratings } : prev.ratings,
   };
+  setOrDrop(next, "structure", structure);
+  setOrDrop(next, "releaseGenre", releaseGenre);
+  setOrDrop(next, "archivedAt", archivedAt);
   // Rejection reasons belong to a rejection; keeping a take drops them.
   if (patch.verdict === "kept" && !("reasons" in patch)) next.reasons = [];
   applyRules(next, prev, now.toISOString());
@@ -461,7 +537,7 @@ export async function patchTakeTx(tx: StoreTx, id: string, patch: TakePatch, now
   return next;
 }
 
-export function patchTake(id: string, patch: TakePatch, now = new Date()): Promise<SoundTake> {
+export function patchTake(id: string, patch: TakeWrite, now = new Date()): Promise<SoundTake> {
   return withStore((tx) => patchTakeTx(tx, id, patch, now));
 }
 

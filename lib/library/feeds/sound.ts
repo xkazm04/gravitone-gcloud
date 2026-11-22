@@ -11,6 +11,7 @@ import type { LibraryState } from "@gt/domain/library";
 
 import { resolveRegistryDir } from "../../articles/registryRead.ts";
 import { mvFileOf, readMv } from "../../sound/mv/store.ts";
+import { isArchived } from "../../sound/archive.ts";
 import { readSuno } from "../../sound/suno/store.ts";
 import { sunoModelLabel } from "../../suno/types.ts";
 import { filePathAbs } from "../../sound/store.ts";
@@ -103,12 +104,14 @@ export const sunoFeed: Feed = {
   id: "suno",
   async read(ctx): Promise<FeedRead> {
     const suno = await readSuno();
-    const returned = new Set((await listTakes({ fixtures: true })).flatMap((t) => (t.songId === null ? [] : [t.songId])));
+    // An archived take still answers its clip: the clip must not come back as "not returned".
+    const returned = new Set((await listTakes({ fixtures: true, archived: "with" })).flatMap((t) => (t.songId === null ? [] : [t.songId])));
     const laneOf = new Map(suno.jobs.map((j) => [j.id, j.lane] as const));
     const items: FeedItem[] = [];
     const skipped: { id: string; reason: string }[] = [];
     for (const c of suno.clips) {
       if (returned.has(c.songId)) continue;
+      if (isArchived(c)) continue;
       if (c.durationS === null || c.durationS <= 0) {
         skipped.push({ id: c.id, reason: "Suno has not reported its length yet" });
         continue;

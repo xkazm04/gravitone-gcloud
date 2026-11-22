@@ -2451,6 +2451,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "Narration asks for a format reported as refused below the Pro tier: every line fails on the operator's plan.",
   },
   {
+    id: "audio-overview-outcome-over-twelve",
+    test: "tests/next-server/audio-overview.test.ts",
+    file: "app/(studio)/audio/_overview/outcomes.ts",
+    find: `  batch: "One brief rendered N times shows how far a provider spreads.",`,
+    replace: `  batch: "One brief rendered N times shows how far and how wide a provider spreads out.",`,
+    why: "An outcome line past twelve words is the room narrating itself on the overview card; the gate's counter must catch it.",
+  },
+  {
     id: "audio-accept-key-dotted",
     test: "tests/next-server/producer-step-voice.test.ts",
     file: "lib/audio/acceptLedger.ts",
@@ -5522,6 +5530,14 @@ export const MUTANTS: UnitMutant[] = [
     find: "const OPEN = [\"planned\", \"queued\", \"running\", \"paused\", \"failed\", \"interrupted\"] as const;",
     replace: "const OPEN = [\"planned\", \"running\", \"paused\", \"failed\", \"interrupted\"] as const;",
     why: "an open job means no second enqueue",
+  },
+  {
+    id: "track-archived-take-still-listed",
+    test: "tests/next-server/track-facts.test.ts",
+    file: "lib/sound/takes.ts",
+    find: "      archivedPasses(t, f.archived),",
+    replace: "      true,",
+    why: "An archived take comes back on Arrange, Rubric, the shelves and the Library: Delete does not hide it.",
   },
   {
     id: "library-suno-returned",
