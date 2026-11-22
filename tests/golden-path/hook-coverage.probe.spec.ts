@@ -40,6 +40,7 @@ export const EXEMPT: Record<string, string> = {
   // rules (waiting, merge, answers) and the relay are tests/next-server/chat-relay.test.ts; the reel's door and card are
   // tests/next-server/reel-chat.test.ts.
   "app/(studio)/_chat/useChatThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
+  "app/(studio)/audio/_songlab/useLabThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
   "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,
   "app/(studio)/audio/_audio/useTransport.ts": NEEDS_DOM,

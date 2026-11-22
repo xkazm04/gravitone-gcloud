@@ -2459,6 +2459,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "The Batch card names the oldest music batch as the newest.",
   },
   {
+    id: "songlab-thread-turn-keeps-own-ran",
+    test: "tests/next-server/songlab-thread.test.ts",
+    file: "app/(studio)/audio/_songlab/_port/director.ts",
+    find: "ran: t.ran.map(item),",
+    replace: "ran: (input.turns.at(-1)?.ran ?? []).map(item),",
+    why: "Every turn in the lab transcript shows the newest turn's RAN list, as the retired band did, so an earlier turn's acts are lost.",
+  },
+  {
     id: "reel-proposal-open-without-accept",
     test: "tests/next-server/chat-shell-surfaces.test.ts",
     file: "app/(studio)/reels/new/_chat/ProposalCard.tsx",

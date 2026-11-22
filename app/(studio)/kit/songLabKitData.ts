@@ -5,7 +5,6 @@
 import type {
   BlindMatchView,
   BracketView,
-  DirectorView,
   EntrantView,
   FieldTakeView,
   JobRowView,
@@ -110,26 +109,6 @@ export const KIT_NEITHER: RevealView = {
   line: "QF · both out · vocal-garble",
   verdicts: { lyrics: { agree: "neither", detail: "" }, vocal: { agree: "neither", detail: "" }, release: { agree: "neither", detail: "" } },
 };
-
-export const KIT_DIRECTOR: DirectorView = {
-  presence: "listening",
-  line: { at: "15:53", text: "While you were away I seeded 16 of the 18 takes that pass the lyric gate and booked 15 matches; the first waits for your ear." },
-  proposals: [
-    { turnId: "t1", id: "p1", kind: "rule", label: "one render, one entry", why: "s1_cotfull and full 1.0 s1 match on all 16 scores", state: "open" },
-    { turnId: "t1", id: "p2", kind: "launch", label: "wildcard · 8 seeds of cot off · cfg 1.5", why: "5 of 8 passed the gate there; ≥ 1 keeper ≈ 99%", state: "kept" },
-    { turnId: "t1", id: "p3", kind: "post", label: "soft debuzz + master on the finalists", why: "heavy debuzz took s3_cotfull buzz 2.6 → 18.5 dB; soft → −2.4", state: "open" },
-  ],
-  ran: [
-    { k: "takes", line: "18 of 23 renders pass the lyric gate (wer ≤ 0.10)" },
-    { k: "queue_pairs", line: "booked 8 main-draw matches and 6 post-draw matches" },
-  ],
-  learned: [{ k: "meters", line: "cot off · cfg 1.5 passes the gate 5 of 8" }],
-  ranSum: "35 takes · 18 past gate · 16 seeded · 2 cut",
-  learnedSum: "upsets 1 of 3",
-  inbox: 0,
-};
-
-export const KIT_AWAY: DirectorView = { ...KIT_DIRECTOR, presence: "nobody", waiting: "less chorus looping", proposals: [], inbox: 2, learnedSum: "ear: no votes yet" };
 
 export const KIT_NEXT: readonly NextRowView[] = [
   { matchId: "R16-2", drawId: "000000000001", round: "R16", label: "8 full 2.0 s1 × 9 off 1.5 s7", field: "main" },

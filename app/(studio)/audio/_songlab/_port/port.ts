@@ -16,12 +16,13 @@
 import type {
   BlindMatchView,
   BracketView,
-  DirectorView,
+  DetailItem,
   DrawHeadView,
   DrawTabView,
   FieldTakeView,
   JobRowView,
   NextRowView,
+  ProposalView,
   RevealView,
 } from "@gt/ui/components/songlab/songlab.ts";
 
@@ -40,10 +41,40 @@ export type SongLabUrl = {
 /** A part of the read a lib module could not answer, in its own words. */
 export type Unavailable = { readonly part: string; readonly message: string };
 
+/** The owner's direction, as the transcript draws it. */
+export type LabSayView = { readonly id: string; readonly from: "user"; readonly text: string; readonly at: string };
+
+/** One agent turn: its line, its own RAN and LEARNED, and its proposals with their decision. */
+export type LabAnswerView = {
+  readonly id: string;
+  readonly from: "agent";
+  readonly at: string;
+  readonly text: string;
+  readonly ran: readonly DetailItem[];
+  readonly learned: readonly DetailItem[];
+  readonly proposals: readonly ProposalView[];
+};
+
+export type LabTurnView = LabSayView | LabAnswerView;
+
+/** The newest lab session, every say and turn oldest first (./director.ts). */
+export type LabThreadView = {
+  readonly presence: "listening" | "nobody";
+  /** The session a new direction continues; absent before the first. */
+  readonly session?: string;
+  readonly turns: readonly LabTurnView[];
+  /** The newest direction no turn answers yet. */
+  readonly waiting: string | null;
+  /** Directions sent while nobody listened. */
+  readonly inbox: number;
+};
+
 export type SongLabRead = {
   readonly source: SongLabSource;
   readonly unavailable: readonly Unavailable[];
-  readonly director: DirectorView;
+  readonly thread: LabThreadView;
+  /** The ledger's seq this read is at (the live side): where the lab's feed continues from. */
+  readonly seq?: number;
   /** Every draw, newest first; empty = no draw yet. */
   readonly draws: readonly DrawTabView[];
   /** The draw open on the desk. */

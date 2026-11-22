@@ -1,8 +1,9 @@
 "use client";
 
-// THE SONG LAB'S ISLAND (spark yue2-song-lab S2, the contest winner "Knockout"): the director's band
-// over the desk; the draw tabs and the bracket on the left, the match booth and the queue under it on
-// the right; the field sheet over all of it when the URL says so. The server's read is the whole
+// THE SONG LAB'S ISLAND (spark yue2-song-lab S2, the contest winner "Knockout"): the draw tabs and the
+// bracket on the left, the match booth and the queue under it on the right, the conversation with the
+// agent in a drawer on the bottom edge (./Conversation.tsx, spark audio-compose-unify S3 - it was the
+// director's band over the desk); the field sheet over all of it when the URL says so. The server's read is the whole
 // state of the work - after any press the island refreshes it - and the island holds only what is
 // the operator's own: which detail is open, the answers being chosen, the press in flight.
 //
@@ -18,14 +19,13 @@ import { Empty } from "@gt/ui/components/empty/Empty.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { BlindMatch, type VoteInput } from "@gt/ui/components/songlab/BlindMatch.tsx";
 import { Bracket } from "@gt/ui/components/songlab/Bracket.tsx";
-import { DirectorBand } from "@gt/ui/components/songlab/DirectorBand.tsx";
 import { DrawTabs } from "@gt/ui/components/songlab/DrawTabs.tsx";
 import { FieldSheet } from "@gt/ui/components/songlab/FieldSheet.tsx";
 import { Queue } from "@gt/ui/components/songlab/Queue.tsx";
-import type { ProposalView } from "@gt/ui/components/songlab/songlab.ts";
 
 import type { ActionResult } from "../../../_server/actionCore.ts";
-import type { SongLabRead, SongLabUrl } from "./_port/port.ts";
+import type { LabThreadView, SongLabRead, SongLabUrl } from "./_port/port.ts";
+import { Conversation, type ConversationActs } from "./Conversation.tsx";
 import { songLabHref } from "./url.ts";
 import s from "./SongLab.module.css";
 
@@ -37,9 +37,10 @@ type Decision = { readonly turnId: string; readonly proposalId: string };
 export type LiveActs = {
   readonly kind: "live";
   readonly vote: Act<Vote>;
-  readonly say: Act<{ readonly text: string }>;
+  readonly say: Act<{ readonly text: string; readonly session?: string }>;
   readonly keep: Act<Decision>;
   readonly drop: Act<Decision>;
+  readonly thread: () => Promise<ActionResult<LabThreadView>>;
   readonly draw: () => Promise<ActionResult<unknown>>;
   readonly book: Act<{ readonly drawId: string }>;
 };
@@ -51,11 +52,11 @@ export type FixtureActs = {
   readonly say: Act<{ readonly text: string; readonly listening: boolean }>;
   readonly keep: Act<Decision>;
   readonly drop: Act<Decision>;
+  readonly thread: (input: { readonly listening: boolean }) => Promise<ActionResult<LabThreadView>>;
 };
 
 export type SongLabProps = { readonly read: SongLabRead; readonly url: SongLabUrl; readonly acts: LiveActs | FixtureActs };
 
-const DIRECTIONS = ["less chorus looping", "clearer lyrics", "darker beat", "master it like my reference", "shorter takes"];
 const refusal = (r: ActionResult<unknown>): string | null => (r.ok ? null : r.error.error);
 
 async function uploadReference(file: File): Promise<string | null> {
@@ -107,14 +108,15 @@ export function SongLab({ read, url, acts }: SongLabProps) {
     else refresh();
     return null;
   };
-  const say = (text: string) => after(acts.kind === "fixture" ? acts.say({ text, listening: read.director.presence === "listening" }) : acts.say({ text }));
-  const keep = (p: ProposalView) => after(acts.keep({ turnId: p.turnId, proposalId: p.id }));
-  const drop = (p: ProposalView) => after(acts.drop({ turnId: p.turnId, proposalId: p.id }));
-  const scripted = read.source === "fixture";
+  const listening = read.thread.presence === "listening";
+  // The drawer reads its own thread; the fixture's presses carry whether the script answers.
+  const talk: ConversationActs =
+    acts.kind === "fixture"
+      ? { say: ({ text }) => acts.say({ text, listening }), keep: acts.keep, drop: acts.drop, thread: () => acts.thread({ listening }) }
+      : { say: acts.say, keep: acts.keep, drop: acts.drop, thread: acts.thread };
 
   return (
     <div className={s.lab} data-role="sl-lab">
-      <DirectorBand view={read.director} scripted={scripted} directions={DIRECTIONS} onSay={say} onKeep={keep} onDrop={drop} />
       {read.unavailable.length > 0 && (
         <div className={s.gaps}>
           {read.unavailable.map((g) => (
@@ -170,6 +172,7 @@ export function SongLab({ read, url, acts }: SongLabProps) {
           <Queue next={read.next} jobs={read.jobs} onOpen={(n) => go({ draw: n.drawId, match: n.matchId })} />
         </aside>
       </main>
+      <Conversation thread={read.thread} seq={read.seq} scripted={read.source === "fixture"} acts={talk} onDecided={refresh} />
       {url.field && read.field !== undefined && (
         <FieldSheet takes={read.field.takes} references={read.field.references} onClose={() => go({ field: false })} onUpload={read.source === "fixture" ? async () => "fixture: no store to file a reference into" : async (f) => {
           const why = await uploadReference(f);

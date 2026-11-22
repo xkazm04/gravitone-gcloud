@@ -2,21 +2,19 @@
 
 // THE SONG LAB'S PIECES (spark yue2-song-lab S2, the contest winner "Knockout"): the bracket (with a hold,
 // an upset, a neither, a bye, the glowing match; and with its champion), the blind match (blind, its
-// window still cutting, revealed with its upset named, revealed as neither), the director's band
-// (listening with proposals and its RAN detail open; nobody listening with directions waiting), the
+// window still cutting, revealed with its upset named, revealed as neither), the
 // draw tabs with the cut open, the queue under the booth (a batch rendering; nothing booked), and the
 // field sheet (rows; an empty lab). Literal data (./songLabKitData.ts); every press resolves at once.
 import type { ReactNode } from "react";
 
 import { BlindMatch } from "@gt/ui/components/songlab/BlindMatch.tsx";
 import { Bracket } from "@gt/ui/components/songlab/Bracket.tsx";
-import { DirectorBand } from "@gt/ui/components/songlab/DirectorBand.tsx";
 import { DrawTabs } from "@gt/ui/components/songlab/DrawTabs.tsx";
 import { FieldSheet } from "@gt/ui/components/songlab/FieldSheet.tsx";
 import { Queue } from "@gt/ui/components/songlab/Queue.tsx";
 
 import { Section, Spec } from "./Spec.tsx";
-import { KIT_AWAY, KIT_BRACKET, KIT_CHAMPION, KIT_CUTTING, KIT_DIRECTOR, KIT_FIELD, KIT_JOBS, KIT_MATCH, KIT_NEITHER, KIT_NEXT, KIT_REVEAL } from "./songLabKitData.ts";
+import { KIT_BRACKET, KIT_CHAMPION, KIT_CUTTING, KIT_FIELD, KIT_JOBS, KIT_MATCH, KIT_NEITHER, KIT_NEXT, KIT_REVEAL } from "./songLabKitData.ts";
 import k from "./kit.module.css";
 
 const went = async (): Promise<string | null> => null;
@@ -54,14 +52,6 @@ export function SongLabSection() {
         </At>
         <At label="revealed · neither">
           <BlindMatch reveal={KIT_NEITHER} defects={DEFECTS} onVote={went} />
-        </At>
-      </Spec>
-      <Spec names={["DirectorBand"]} source="songlab/DirectorBand.tsx" wide>
-        <At label="nobody listening yet">
-          <DirectorBand view={KIT_AWAY} onSay={went} onKeep={went} onDrop={went} />
-        </At>
-        <At label="listening · ran open">
-          <DirectorBand view={KIT_DIRECTOR} scripted onSay={went} onKeep={went} onDrop={went} seedPop="ran" seedPress={{ p3: { kind: "refused", reason: "yue2: no take fx-raw-s3 in the sound store" } }} />
         </At>
       </Spec>
       <Spec names={["DrawTabs", "Queue"]} source="songlab/DrawTabs.tsx · Queue.tsx" wide>

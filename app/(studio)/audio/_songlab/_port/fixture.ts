@@ -14,12 +14,12 @@ import type { JobRowView } from "@gt/ui/components/songlab/songlab.ts";
 
 import { DEFECTS } from "../../../../../lib/sound/types.ts";
 import { deskOf, type Judged } from "./build.ts";
-import { directorOf } from "./director.ts";
+import { threadOf } from "./director.ts";
 import { MAIN_CUT, MAIN_SEEDS, fixtureTakes } from "./fixtureData.ts";
 import { armOf, fixtureDrawId, fixturePair, foldFixture } from "./fixtureFold.ts";
-import type { SongLabPort, SongLabRead } from "./port.ts";
+import type { LabThreadView, SongLabPort, SongLabRead } from "./port.ts";
 import { drawNameOf, fieldRows, headOf } from "./shape.ts";
-import { gateOf, songEvalOf, num, type LabEntry } from "./words.ts";
+import { songEvalOf, num, type LabEntry } from "./words.ts";
 
 const TAKES = fixtureTakes();
 const BY_ID = new Map<string, LabEntry>(TAKES.map((t) => [t.takeId, t]));
@@ -164,6 +164,11 @@ export function fixtureDrop(turnId: string, proposalId: string): Result<{ readon
   return ok({ proposalId });
 }
 
+/** The scripted thread as the drawer draws it (the desk's read, and the fixture's thread act). */
+export function fixtureThread(presence: "listening" | "nobody"): LabThreadView {
+  return threadOf({ presence, session: SESSION, says: S.says, turns: S.turns, decisions: S.decisions });
+}
+
 export const fixturePort: SongLabPort = {
   read: async (url): Promise<SongLabRead> => {
     const all = draws();
@@ -178,18 +183,11 @@ export const fixturePort: SongLabPort = {
     const deskFor = (d: Draw, selected?: string) => deskOf({ bracket: foldFixture(d, S.votes), drawName: drawNameOf(d, BY_ID), takes: BY_ID, judged, windowCut: () => true, ...(selected === undefined ? {} : { selected }) });
     const desk = deskFor(open, url.match);
     const others = all.filter((d) => d !== open).flatMap((d) => deskFor(d).next.concat(deskFor(d).glow === undefined ? [] : []));
-    const seeds = TAKES.filter((t) => t.facts.lineage.sourceTakeId === undefined);
     const presence = url.away === true ? "nobody" : "listening";
     return {
       source: "fixture",
       unavailable: [],
-      director: directorOf({
-        presence,
-        says: S.says,
-        turns: S.turns,
-        decisions: S.decisions,
-        figures: { takes: TAKES.length, pass: seeds.filter((t) => gateOf(t.scores) === "pass").length, seeded: S.main.entrants.length, cut: S.main.cut?.length ?? 0, decided: desk.bracket.decided, upsets: desk.bracket.upsets },
-      }),
+      thread: fixtureThread(presence),
       draws: all.map((d) => {
         const v = deskFor(d).bracket;
         return { drawId: d.drawId, name: drawNameOf(d, BY_ID), open: v.open, decided: v.decided, total: v.total };

@@ -12,6 +12,7 @@ import "server-only";
 // it would have filled stays absent (no draw tabs, no line), never a made-up quiet lab.
 import { existsSync } from "node:fs";
 
+import { ok, type Result } from "@gt/domain/errors";
 import { list as listJobs } from "@gt/kernel/job";
 import type { Store } from "@gt/kernel/store";
 import type { DrawTabView, FieldTakeView, JobRowView } from "@gt/ui/components/songlab/songlab.ts";
@@ -28,15 +29,21 @@ import { labThread } from "../../../../../lib/yue2/labRelay.ts";
 import { decisions as readDecisions } from "../../../../../lib/yue2/proposals.ts";
 import { readPresence } from "../../studio/_live/presence.ts";
 import { deskOf, type Judged } from "./build.ts";
-import { directorOf } from "./director.ts";
-import type { SongLabPort, SongLabRead, SongLabUrl, Unavailable } from "./port.ts";
+import { threadOf } from "./director.ts";
+import type { LabThreadView, SongLabPort, SongLabRead, SongLabUrl, Unavailable } from "./port.ts";
 import { fieldRows, headOf, drawNameOf } from "./shape.ts";
-import { gateOf, type LabEntry } from "./words.ts";
+import type { LabEntry } from "./words.ts";
 
 /** The most lab takes one read lists (bounded-enumeration; the lab holds tens to hundreds). */
 export const LAB_READ_MAX = 1000;
 const ACTIVE = new Set(["queued", "running", "paused"]);
 const PRODUCER_WORD: Readonly<Record<string, string>> = { "yue2-render": "render", "yue2-score": "score", "yue2-post": "post" };
+
+/** The ledger's newest seq (lib/library/head.ts ledgerHead's statement, over this store). */
+function headOfStore(store: Store): Result<number> {
+  const r = store.read((x) => x.get("SELECT coalesce(max(seq), 0) AS head FROM events")?.["head"]);
+  return r.ok ? ok(typeof r.value === "number" ? r.value : 0) : r;
+}
 
 const cut = (pairId: string): boolean => existsSync(abWindowPath(pairId, "a")) && existsSync(abWindowPath(pairId, "b"));
 
@@ -58,6 +65,22 @@ async function referencesOf(gaps: Unavailable[]): Promise<string[]> {
     gaps.push({ part: "references", message: e instanceof Error ? e.message : String(e) });
     return [];
   }
+}
+
+/** The newest lab session as the drawer draws it (the desk's read, and the thread action's alone). */
+export function readThread(store: Store, presence: "listening" | "nobody", gaps: Unavailable[]): LabThreadView {
+  const thread = labThread(store);
+  // No lab session yet is the quiet room (no direction given), not a refusal.
+  if (!thread.ok && thread.error.code !== "not-found") gaps.push({ part: "relay", message: thread.error.message });
+  const dec = readDecisions(store);
+  if (!dec.ok) gaps.push({ part: "proposals", message: dec.error.message });
+  return threadOf({
+    presence,
+    ...(thread.ok ? { session: thread.value.session } : {}),
+    says: thread.ok ? thread.value.says : [],
+    turns: thread.ok ? thread.value.turns : [],
+    decisions: dec.ok ? dec.value : {},
+  });
 }
 
 /** The live read over one kernel store (the seam the tests drive with a temp store). */
@@ -89,33 +112,16 @@ export async function readLedger(store: Store, url: SongLabUrl, presence: "liste
     return { drawId: b.draw.drawId, name: drawNameOf(b.draw, takes), open: v.open, decided: v.decided, total: v.total };
   });
 
-  const thread = labThread(store);
-  // No lab session yet is the quiet room (no direction given), not a refusal.
-  if (!thread.ok && thread.error.code !== "not-found") gaps.push({ part: "relay", message: thread.error.message });
-  const dec = readDecisions(store);
-  if (!dec.ok) gaps.push({ part: "proposals", message: dec.error.message });
-  const seeds = [...takes.values()].filter((t) => t.facts.lineage.sourceTakeId === undefined);
-  const director = directorOf({
-    presence,
-    says: thread.ok ? thread.value.says : [],
-    turns: thread.ok ? thread.value.turns : [],
-    decisions: dec.ok ? dec.value : {},
-    figures: {
-      takes: takes.size,
-      pass: seeds.filter((t) => gateOf(t.scores) === "pass").length,
-      seeded: open?.draw.entrants.length ?? 0,
-      cut: open?.draw.cut?.length ?? 0,
-      decided: desk?.bracket.decided ?? 0,
-      upsets: desk?.bracket.upsets ?? 0,
-    },
-  });
+  const thread = readThread(store, presence, gaps);
+  const at = headOfStore(store);
   let field: { takes: FieldTakeView[]; references: string[] } | undefined;
   if (url.field) field = { takes: fieldRows([...takes.values()], open?.draw), references: await referencesOf(gaps) };
 
   return {
     source: "live",
     unavailable: gaps,
-    director,
+    thread,
+    ...(at.ok ? { seq: at.value } : {}),
     draws: tabs,
     ...(open === undefined ? {} : { drawId: open.draw.drawId, head: headOf(open.draw, takes) }),
     ...(desk === undefined ? {} : { bracket: desk.bracket }),
@@ -135,7 +141,7 @@ export const ledgerPort: SongLabPort = {
   read: async (url) => {
     const k = kernel();
     if (!k.ok) {
-      return { source: "live", unavailable: [{ part: "store", message: k.error.message }], director: directorOf({ presence: "nobody", says: [], turns: [], decisions: {}, figures: { takes: 0, pass: 0, seeded: 0, cut: 0, decided: 0, upsets: 0 } }), draws: [], next: [], jobs: [], defects: DEFECTS, open: 0 };
+      return { source: "live", unavailable: [{ part: "store", message: k.error.message }], thread: threadOf({ presence: "nobody", says: [], turns: [], decisions: {} }), draws: [], next: [], jobs: [], defects: DEFECTS, open: 0 };
     }
     return readLedger(k.value.store, url, readPresence());
   },

@@ -35,6 +35,9 @@ import { bookAfterVote } from "../../../../lib/yue2/draw.ts";
 import { queueBlindPairs, type QueuedBlind } from "../../../../lib/yue2/lab.ts";
 import { appendLabSay } from "../../../../lib/yue2/labRelay.ts";
 import { dropProposal, keepProposal } from "../../../../lib/yue2/proposals.ts";
+import { readPresence } from "../studio/_live/presence.ts";
+import { readThread } from "./_port/ledger.ts";
+import type { LabThreadView, Unavailable } from "./_port/port.ts";
 
 export type Launched = { readonly jobId: string; readonly receipt: Receipt };
 
@@ -133,4 +136,20 @@ const dropAction = action("song lab drop", decisionInput, async (i, who): Promis
 /** Remove one of the agent's proposals; a kept one cannot be removed. */
 export async function dropLabProposal(input: z.input<typeof decisionInput>): Promise<ActionResult<LabDecision>> {
   return dropAction(input);
+}
+
+/* ── the thread (spark audio-compose-unify S3): the drawer's live read, without re-reading the desk ── */
+
+const threadAction = action("song lab thread", z.strictObject({}), async (): Promise<Result<LabThreadView>> => {
+  const k = kernel();
+  if (!k.ok) return k;
+  const gaps: Unavailable[] = [];
+  const view = readThread(k.value.store, readPresence(), gaps);
+  const gap = gaps[0];
+  return gap === undefined ? ok(view) : err("unavailable", `${gap.part} · ${gap.message}`);
+});
+
+/** The newest lab session's says and turns, with their decisions and who listens. */
+export async function labThreadRead(): Promise<ActionResult<LabThreadView>> {
+  return threadAction({});
 }
