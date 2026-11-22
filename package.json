@@ -62,6 +62,7 @@
     "check:audio-triage": "npx tsx pipeline/audio-triage-eval.mts --gate",
     "check:style-refs": "npx tsx pipeline/style-ref-stability.mts",
     "check:narration": "node pipeline/check-narration.mjs",
+    "check:errors": "node pipeline/check-errors.mts",
     "know:export": "tsx pipeline/knowhow.mts export",
     "know:import": "tsx pipeline/knowhow.mts import",
     "know:redraw": "tsx pipeline/knowhow.mts redraw",

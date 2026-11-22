@@ -98,6 +98,13 @@ export const GATES: readonly Gate[] = [
     rationale: "Committed source only: the long-title ratchet and the <Hint> word cap (CLAUDE.md, 'The app does not explain itself').",
   },
   {
+    id: "errors",
+    npmScript: "check:errors",
+    class: "blocking",
+    outcomes: "012",
+    rationale: "Source under app/, lib/, packages/, workers/ and pipeline/ only: instanceof AppError, a Result error rethrown as a bare Error and a bare Error in the core packages held at zero; swallowed catches a shrink-only count per file (pipeline/errors-baseline.json). Exits 2 when it walked no source or the baseline does not parse.",
+  },
+  {
     id: "clips",
     npmScript: "check:clips",
     class: "blocking",

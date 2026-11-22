@@ -314,6 +314,12 @@ jobs:
       - name: narration
         run: npm run check:narration
 
+      # BLOCKING (2026-11-22): the failure taxonomy survives the trip and a caught
+      # failure reaches a door. Reads committed source only; three shapes held at
+      # zero and the swallowed-catch count per file may only shrink.
+      - name: errors
+        run: npm run check:errors
+
       # check:clips decodes every committed clip (check 4: the record matches the
       # file) and exits 2, could-not-run, without ffprobe - never a silent pass.
       - name: ffprobe for the clip gate
