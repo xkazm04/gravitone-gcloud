@@ -49,6 +49,11 @@ export async function revertPart(input: In<"revertPart">): Out<"revertPart"> {
   return revertAction(input);
 }
 
+const restoreAction = action("part restore", at.extend({ baseRev: rev, n: rev, groups: z.array(z.string().min(1).max(300)).min(1).max(400) }), (i, who) => serverPart().restorePart(i, as(who)));
+export async function restorePart(input: In<"restorePart">): Out<"restorePart"> {
+  return restoreAction(input);
+}
+
 const receiptAction = action("part act receipt", at.extend({ act: partActSchema, target: z.string().min(1).max(200).optional() }), (i, who) => serverPart().actReceipt(i, as(who)));
 export async function actReceipt(input: In<"actReceipt">): Out<"actReceipt"> {
   return receiptAction(input);

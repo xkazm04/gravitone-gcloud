@@ -22,7 +22,7 @@ import type { ServerPart } from "./port.ts";
 import { actModeOf } from "./actMode.ts";
 import { isLaterKind, later } from "./kinds.ts";
 import { actorOfWho, opPlan, sceneOf, unwrap, viewOf, type OpPlan, type Scene } from "./realScene.ts";
-import { diffIn } from "./realTrail.ts";
+import { diffIn, restoreIn } from "./realTrail.ts";
 
 // THE REAL PART SIDE (L36) - the PartPort over the kernel's `parts` module: the part's records
 // are rows under their v1 keys, every edit is a row in an append-only op log, undo appends the
@@ -151,6 +151,7 @@ export function makeRealPart(deps: RealDeps): ServerPart {
     undoPart: ({ projectId, key, baseRev }, who) => back(projectId, key, (store, partId) => undoPart(store, { projectId, partId, baseRev, by: actorOfWho(who) })),
     diffPart: ({ projectId, key, n, against }) => withStore((store) => unwrap(store.read((r) => diffIn(r, projectId, key, deps.now(), n, against)))),
     revertPart: ({ projectId, key, baseRev, n }, who) => back(projectId, key, (store, partId) => revertPart(store, { projectId, partId, baseRev, n, by: actorOfWho(who) })),
+    restorePart: ({ projectId, key, baseRev, n, groups }, who) => back(projectId, key, (store) => unwrap(store.tx((t) => restoreIn(t, projectId, key, deps.now(), { baseRev, n, groups, by: actorOfWho(who) })))),
     actReceipt: ({ projectId, key, act, target }) => receiptFor(deps, projectId, key, act, target),
     act: async ({ projectId, key, act, token, target }, who) => {
       const store = deps.store();

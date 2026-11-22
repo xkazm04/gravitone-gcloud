@@ -385,7 +385,7 @@ export function nextJobId(b: ActBasis, act: PartActKind): string {
 
 /** One part's record, its kind and its view - now, or over a past state of its record - for the
  *  trail's verbs (./fixtureTrail.ts), which write through the same log as every op. */
-export function partRec(projectId: string, key: string, now: number): Result<{ rec: Rec<object>; view: () => Result<PartView>; dataAt: (data: object) => unknown }> {
+export function partRec(projectId: string, key: string, now: number): Result<{ rec: Rec<object>; view: () => Result<PartView>; dataAt: (data: object) => unknown; kind: EditorKind; ctx: KCtx }> {
   const k = kindOf(projectId, key, now);
   if (!k.ok) return k;
   const c = contextOf(projectId, now);
@@ -393,5 +393,5 @@ export function partRec(projectId: string, key: string, now: number): Result<{ r
   const [ctx, kind, kc] = [c.value, k.value, kctxOf(c.value)];
   const dataAt = (data: object): unknown =>
     isLaterKind(kind) ? later(kind).data({ ...kc, rec: <K extends EditorKind>(x: K) => (x === kind ? data : kc.rec(x)) as RecOf<K> }) : kind === "research" ? RESEARCH.data(ctx, data as ResearchRec) : SCRIPT.data(ctx, data as ScriptRec);
-  return ok({ rec: (isLaterKind(kind) ? laterRec(ctx, kind) : recOf(ctx, kind)) as Rec<object>, view: () => viewOf(ctx, kind), dataAt });
+  return ok({ rec: (isLaterKind(kind) ? laterRec(ctx, kind) : recOf(ctx, kind)) as Rec<object>, view: () => viewOf(ctx, kind), dataAt, kind, ctx: kc });
 }

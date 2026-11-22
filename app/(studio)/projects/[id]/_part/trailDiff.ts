@@ -16,7 +16,11 @@ const SHOWN_CHARS = 80;
 
 type Obj = Readonly<Record<string, unknown>>;
 const plain = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
-const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** A value's JSON with every object's keys sorted: a record read back through its door may hold
+ *  the same fields in another order, and that is not a change. */
+const sorted = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (plain(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x)) ?? "undefined";
+/** Equal as data, whatever the key order. */
+export const same = (a: unknown, b: unknown): boolean => a === b || sorted(a) === sorted(b);
 
 /** A value as a change line draws it: absent is null, text as itself, the rest as cut JSON. */
 function shown(v: unknown): string | null {

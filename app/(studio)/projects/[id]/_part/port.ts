@@ -7,7 +7,7 @@ import type { PartPort } from "./contract.ts";
 import { loadPart, opPart, undoPart } from "./fixture.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
-import { diffPart, revertPart } from "./fixtureTrail.ts";
+import { diffPart, restorePart, revertPart } from "./fixtureTrail.ts";
 
 // THE SEAM: which part side the editors answer from. ONE switch, `SIDE`, the produce port's shape
 // (../../_port/port.ts). Wave C builds every editor against the fixture (./fixture.ts and its
@@ -42,6 +42,7 @@ const fixture: ServerPart = {
   undoPart: ({ projectId, key, baseRev }, who) => undoPart(projectId, key, baseRev, now(), as(who)),
   diffPart: ({ projectId, key, n, against }) => diffPart(projectId, key, n, now(), against),
   revertPart: ({ projectId, key, baseRev, n }, who) => revertPart(projectId, key, baseRev, n, now(), as(who)),
+  restorePart: ({ projectId, key, baseRev, n, groups }, who) => restorePart(projectId, key, baseRev, n, groups, now(), as(who)),
   actReceipt: ({ projectId, key, act, target }) => actReceipt(projectId, key, act, now(), target),
   act: ({ projectId, key, act, token, target }) => confirmAct(projectId, key, act, token, now(), target),
 };

@@ -12,6 +12,8 @@
 //                A read: it writes nothing.
 //   revertPart   put back what a job's landing overwrote, as an operator's op at a rev (⌫ re-applies
 //                it); refused, writer named, when a record it wrote has moved since, and for a gate's cull.
+//   restorePart  a Frames landing's named plate / layer groups put back to their before, the rest
+//                kept as they are now: one op at a rev (tiger L2); a moved group refuses the ask.
 //   act          the receipt's confirm with its token: launched (the job id and the view once
 //                the job landed, or with it `running` when it outlasts the confirm's wait), or
 //                stale with the fresh receipt and nothing launched.
@@ -31,6 +33,7 @@ export type PartPort = {
   readonly undoPart: (i: PartAddress & { readonly baseRev: number }) => R<PartOpResult>;
   readonly diffPart: (i: PartAddress & { readonly n: number; readonly against?: number }) => R<PartDiff>;
   readonly revertPart: (i: PartAddress & { readonly baseRev: number; readonly n: number }) => R<PartOpResult>;
+  readonly restorePart: (i: PartAddress & { readonly baseRev: number; readonly n: number; readonly groups: readonly string[] }) => R<PartOpResult>;
   readonly actReceipt: (i: PartAddress & PartAct) => R<PartReceipt>;
   readonly act: (i: PartAddress & PartAct & { readonly token: string }) => R<PartActResult>;
 };

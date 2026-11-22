@@ -119,11 +119,17 @@ export function PartEditor({ first, port, nowMs }: { readonly first: PartView; r
     setOpened(null);
     void write(() => port.revertPart({ ...at, baseRev: view.rev, n }));
   };
+  // A Frames landing's plate or layer, put back on its own (tiger L2); the row re-reads its groups.
+  const restore = (n: number, group: string): void => {
+    void write(() => port.restorePart({ ...at, baseRev: view.rev, n, groups: [group] })).then((applied) => {
+      if (applied) openRow(n);
+    });
+  };
   const history = {
     count: view.history.length,
     open: trailOn,
     onToggle: setTrailOn,
-    children: <Trail label="part trail" lines={view.history} open={opened} onOpen={openRow} onClose={() => setOpened(null)} onRevert={revert} busy={busy} when={(t) => when(t, nowMs)} />,
+    children: <Trail label="part trail" lines={view.history} open={opened} onOpen={openRow} onClose={() => setOpened(null)} onRevert={revert} onRestore={restore} busy={busy} when={(t) => when(t, nowMs)} />,
   };
 
   const undo = (): void | false => {
