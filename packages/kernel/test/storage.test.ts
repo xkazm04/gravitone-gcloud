@@ -56,11 +56,23 @@ describe("storageReport", () => {
     }
   });
 
-  it("is read-only: the engine refuses a write on the handle", () => {
+  it("is read-only: the engine refuses a write through the door's own handle", () => {
     const file = seeded("b.sqlite", { "job.done": 1 });
-    const db = new DatabaseSync(file, { readOnly: true });
-    expect(() => db.exec("CREATE TABLE x (a)")).toThrow();
-    db.close();
+    const ro = must(openReadOnly(file));
+    try {
+      expect(() => ro.reader.all("CREATE TABLE x (a)")).toThrow();
+    } finally {
+      ro.close();
+    }
+    // The write did not land by another route either.
+    const check = new DatabaseSync(file, { readOnly: true });
+    expect(check.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name = 'x'").get()?.["n"]).toBe(0);
+    check.close();
+  });
+
+  it("a missing file is refused, never created", () => {
+    const r = openReadOnly(path.join(tmp.dir, "absent.sqlite"));
+    expect(r.ok).toBe(false);
   });
 });
 

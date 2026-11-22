@@ -44,6 +44,55 @@ export type UnitMutant = {
 export const UNGUARDED_TEST_BUDGET = 0;
 
 export const MUTANTS: UnitMutant[] = [
+  // ---- /perfect wave 3 (2026-11-22): kernel endings, storage, receipts, blob
+  {
+    id: "python-settler-forgets-money-stop",
+    test: "packages/kernel/test/job.endings.test.ts",
+    file: "packages/kernel/py/job_settle.py",
+    find: '"job.stopped", ',
+    replace: "",
+    why: "A job Node money-stopped is never owed a settle by the Python worker: the forge run or dojo cycle it drove reads `generating` for good.",
+  },
+  {
+    id: "storage-report-opens-writable",
+    test: "packages/kernel/test/storage.test.ts",
+    file: "packages/kernel/src/storage.ts",
+    find: "{ readOnly: true }",
+    replace: "{}",
+    why: "The storage report and verify open the operator's store writable: a report that was promised to only read can change the file it measures.",
+  },
+  {
+    id: "stale-receipt-sweep-takes-the-live-ones",
+    test: "packages/kernel/test/receipts.stuck.test.ts",
+    file: "packages/kernel/src/pricing/receipts.ts",
+    find: "AND claimed_at < ? AND scope = ?",
+    replace: "AND claimed_at > ? AND scope = ?",
+    why: "The stale sweep names a listen still in flight interrupted and leaves a dead one pending, so the take is refused while its call is running and stays blocked after it died.",
+  },
+  {
+    id: "receipt-released-while-pending",
+    test: "packages/kernel/test/receipts.stuck.test.ts",
+    file: "packages/kernel/src/pricing/receipts.ts",
+    find: 'if (only?.["state"] !== "interrupted") throw',
+    replace: "if (false) throw",
+    why: "An operator's release frees a claim whose call may still be running, and a second paid listen of the same take starts beside it.",
+  },
+  {
+    id: "blob-exhaustion-rethrown-bare",
+    test: "packages/kernel/test/blob.exhaustion.test.ts",
+    file: "packages/kernel/src/blob.ts",
+    find: "if (attempt >= tries) throw new RenameExhausted(file, attempt, Date.now() - started, e);",
+    replace: "if (attempt >= tries) throw e;",
+    why: "A destination held past every retry fails as `blob: cannot write <sha>` over a bare EPERM: no file, no try count, no time, and nothing to tell a held path from a broken disk.",
+  },
+  {
+    id: "blob-race-winner-read-as-failure",
+    test: "packages/kernel/test/blob.exhaustion.test.ts",
+    file: "packages/kernel/src/blob.ts",
+    find: "if ((await sizeOf(file).catch(() => undefined)) === ref.bytes) return ok(ref);",
+    replace: "",
+    why: "Two writers of the same bytes race to one address and the loser reports a failure for content that landed: a retry loop re-renders work that exists.",
+  },
   {
     id: "standing-window-filled-by-rehearsals",
     test: "packages/producers/test/publish-standing-window.test.ts",
@@ -3554,7 +3603,7 @@ export const MUTANTS: UnitMutant[] = [
     id: "job-run-settle-told-yield",
     test: "packages/kernel/test/job.settle.test.ts",
     file: "packages/kernel/src/job-settle.ts",
-    find: "if (job === undefined || !(o === \"done\" || o === \"failed\" || o === \"stopped\")) return undefined;",
+    find: "if (job === undefined || !TOLD.has(o)) return undefined;",
     replace: "if (job === undefined) return undefined;",
     why: "A producer is told its job ended when it only yielded back to the queue, and writes an ending onto a run that is still at work.",
   },
@@ -4710,7 +4759,7 @@ export const MUTANTS: UnitMutant[] = [
     id: "py-settle-failure-recorded",
     test: "packages/kernel/test/job.python.test.ts",
     file: "packages/kernel/py/job_settle.py",
-    find: "        typ, data = \"job.settle-failed\", {\"ending\": job[\"state\"], \"message\": str(e) or type(e).__name__}",
+    find: "        typ, data = \"job.settle-failed\", {\"ending\": ending, \"message\": str(e) or type(e).__name__}",
     replace: "        raise",
     why: "A settle that cannot write its file crashes the worker after the job ended, and the failure is nowhere on the job's record.",
   },
