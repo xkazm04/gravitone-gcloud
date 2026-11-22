@@ -144,7 +144,7 @@ export function actReceiptIn(r: Reader, ref: PartActRef, units: UnitsFn, o: Rece
   const rc = receiptFor({ subject: { kind: "project", id: ref.projectId, rev: s?.rev ?? 1 }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now: o.now, mode: o.mode, ...(o.ceilingUsd === undefined ? {} : { ceilingUsd: o.ceilingUsd }) });
   const subject = { kind: "part" as const, projectId: ref.projectId, partId: ref.partId, rev: s?.rev ?? 1, act: ref.act, ...(ref.target === undefined ? {} : { target: ref.target }) };
   // The act and its unit are in the token: a receipt for one plate cannot confirm another.
-  return ok({ ...rc, subject, token: shortDigest({ t: rc.token, act: ref.act, target: ref.target ?? null, units: plan.value.units.map((u) => u.name), ...(plan.value.about === undefined ? {} : { about: plan.value.about }) }) });
+  return ok({ ...rc, subject, token: shortDigest({ t: rc.token, act: ref.act, target: ref.target ?? null, units: plan.value.units.map((u) => u.name), ...(plan.value.about === undefined ? {} : { about: plan.value.about }), ...(plan.value.basis === undefined ? {} : { basis: plan.value.basis }) }) });
 }
 
 export function partActReceipt(store: Store, ref: PartActRef, units: UnitsFn, o: ReceiptOptions): Result<StepReceipt> {

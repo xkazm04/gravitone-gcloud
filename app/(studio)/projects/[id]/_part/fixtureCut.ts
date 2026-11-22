@@ -9,6 +9,9 @@ import { compileCut, cutDocumentHash } from "@/lib/cut/cutDocument";
 import { deriveTimeline, turnOf, type CutClip, type DerivedCut, type OwnerStep } from "@/lib/cut/deriveTimeline";
 import { finishLine } from "@/lib/cut/finishLine";
 import { finishRule } from "@/lib/parts/verdict";
+import { descopedInCut, heldBy } from "@/lib/parts/claimTrace";
+import { usesIn } from "./claimUses.ts";
+import { standingIn } from "./fixtureResearch.ts";
 import { drawnStart, nudgeOffsets, offsetFrom, shownStatus, type Offsets } from "@/lib/cut/offsets";
 import { AD_RUNTIME_RANGE, type AdsFinishData, type AdsShotsData } from "@/lib/ads/types";
 import { editPoints, musicGaps } from "@/lib/cut/edits";
@@ -288,7 +291,11 @@ function land(ctx: KCtx, c: CutRec, act: PartActKind, at: number, jobId: string,
 function verdict(ctx: KCtx, c: CutRec): PartVerdict {
   if (face(ctx) === "finish") return verdictFor(ctx, "cut", heldTakes(ctx.rec("score")));
   const plansVoice = recipeById(ctx.project.recipe)?.parts.some((p) => p.kind === "voice") === true;
-  return finishRule(derivedOf(ctx), c.offsets, { plansVoice, explainer: face(ctx) === "explainer", holdsFirst: true, emptyAnyFace: true });
+  const cut = derivedOf(ctx);
+  const v = finishRule(cut, c.offsets, { plansVoice, explainer: face(ctx) === "explainer", holdsFirst: true, emptyAnyFace: true });
+  // A cut resting on a card Research no longer stands behind is held, the seconds named (S1): the
+  // gate's rule (lib/parts/verdict cutVerdict) over the same trace the Notebook draws.
+  return face(ctx) === "explainer" ? v : heldBy(v, descopedInCut(usesIn(ctx), cut.scenes, standingIn(ctx.rec("research"))));
 }
 
 function toRecords(c: CutRec): Record<string, Obj> {

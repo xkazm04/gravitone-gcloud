@@ -121,6 +121,10 @@ export interface SceneSpecReport {
  *  is supplied the grade caps what the plate may assert. */
 export type FactGrades = ReadonlyMap<string, Confidence>;
 
+/** THE LOW-FIGURE RULE, once: an exact figure may not draw a fact graded low. The direction pass
+ *  (below) and the operator's bind (the frames part's `bind-fact`) both ask this. */
+export const outdrawsGrade = (role: string, grade: Confidence | undefined): boolean => role === "figure" && grade === "low";
+
 /** One scene, validated. Throws `SceneSpecError` describing the FIRST thing
  *  wrong with THIS beat — the caller catches it and moves to the next one.
  *
@@ -196,7 +200,7 @@ function parseScene(
     // a medium-confidence figure is a real question this cannot answer, and
     // guessing at it would reject good direction with total confidence — the
     // reason there is no verb whitelist twenty lines up.
-    if (role === "figure" && factId && grades?.get(factId) === "low")
+    if (factId && outdrawsGrade(role, grades?.get(factId)))
       throw new SceneSpecError(
         `It draws an exact figure from "${factId}", which the notebook grades low confidence. Draw the shape, the band or the disagreement — not the value. If the figure is right, re-grade the fact; do not out-draw the grade here.`,
       );

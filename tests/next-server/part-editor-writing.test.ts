@@ -175,7 +175,7 @@ describe("a follow-up typed while a write is in flight", () => {
 // Every editor's keys already decline while `busy` (the island answers one write at a time); a
 // Button that still looks pressable sends an op the island drops without a word.
 
-const LOCAL = new Set(["Inspector", "FollowUps", "Usage"]);
+const LOCAL = new Set(["Inspector", "FollowUps", "Usage", "StagedRevision"]);
 /** The Buttons an editor draws, its own sub-components rendered (the kit's are not). */
 async function buttons(run: () => ReactElement): Promise<{ label: string; disabled: boolean }[]> {
   const out: ReactElement[] = [];
@@ -231,7 +231,7 @@ const EDITORS: readonly [string, (busy: boolean) => ReactElement][] = [
   [
     "the beat document",
     (busy) => {
-      const d: ScriptData = { face: "document", targetS: 60, writtenAgainst: { claims: 0, loadBearing: 0, mechanisms: 0, reversals: 0, kept: 0 }, candidates: [candidate("k1")], adopted: null, rollup: { enforced: 100, blocking: [] }, versions: [version("v1"), version("v2")], staged: { ...version("v3"), gate: { blocked: false, blocking: [] }, refusals: [] }, notes: [{ id: "n1", cardId: "c1", cardTitle: "c1", kind: "more-focus", label: "more focus" }], noteKinds: [], conflicts: [] };
+      const d: ScriptData = { face: "document", targetS: 60, writtenAgainst: { claims: 0, loadBearing: 0, mechanisms: 0, reversals: 0, kept: 0 }, candidates: [candidate("k1")], adopted: null, rollup: { enforced: 100, blocking: [] }, versions: [version("v1"), version("v2")], staged: { ...version("v3"), gate: { blocked: false, blocking: [] }, refusals: [], findings: [], compare: null }, notes: [{ id: "n1", cardId: "c1", cardTitle: "c1", kind: "more-focus", label: "more focus" }], noteKinds: [], conflicts: [] };
       const p = script(d, busy);
       return DocumentEditor({ ...p, data: d as never }) as ReactElement;
     },

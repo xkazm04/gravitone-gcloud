@@ -84,22 +84,28 @@ export type KindModule<K extends LaterKind> = {
   readonly fromRecords: (recs: Recs, ctx: Ctx) => RecOf[K];
   /** Real side: the working record -> the step records it is stored as, by key. */
   readonly toRecords: (rec: RecOf[K]) => Record<string, Obj>;
+  /** The upstream fingerprint an act is priced against (frames: the chain Script speaks now); it
+   *  rides in the receipt token, as the producer's ActPlan `basis` does on the real side. */
+  readonly basis?: (ctx: KCtx) => string | undefined;
 };
 
 /** The registry: one line per kind. */
 export type Registry = { readonly [K in LaterKind]: KindModule<K> };
+// Getters, read at use: the kind modules import one another (research's claim trace reads frames
+// and cut), so a module may still be initialising when this one is; a live binding read at call
+// time is never the `undefined` a value captured at load would be.
 export const LATER: Registry = {
   /* L39 */
-  frames: FRAMES_KIND,
-  motion: MOTION_KIND,
+  get frames() { return FRAMES_KIND; },
+  get motion() { return MOTION_KIND; },
   /* L40 */
-  score: SCORE_KIND,
-  cut: CUT_KIND,
-  words: WORDS_KIND,
-  render: RENDER_KIND,
-  article: ARTICLE_KIND,
-  strips: STRIPS_KIND,
-  voice: VOICE_KIND,
+  get score() { return SCORE_KIND; },
+  get cut() { return CUT_KIND; },
+  get words() { return WORDS_KIND; },
+  get render() { return RENDER_KIND; },
+  get article() { return ARTICLE_KIND; },
+  get strips() { return STRIPS_KIND; },
+  get voice() { return VOICE_KIND; },
 };
 
 /** The frame a view shares with every kind (L38's ViewBase), built by the side. */
@@ -124,6 +130,7 @@ export type Erased = {
   readonly writes: (ctx: KCtx, next: unknown) => Record<string, Obj>;
   /** The kind's working record as step records (fixture `records()`). */
   readonly records: (ctx: KCtx) => Record<string, Obj>;
+  readonly basis: (ctx: KCtx) => string | undefined;
 };
 
 function erase<K extends LaterKind>(kind: K, m: KindModule<K>): Erased {
@@ -152,6 +159,7 @@ function erase<K extends LaterKind>(kind: K, m: KindModule<K>): Erased {
     actLabel: (act) => m.actLabel(act),
     writes: (ctx, next) => changed(m.toRecords(own(ctx)), m.toRecords(back(next))),
     records: (ctx) => m.toRecords(own(ctx)),
+    basis: (ctx) => m.basis?.(ctx),
   };
 }
 

@@ -87,6 +87,10 @@ export interface Plate {
    *  by a render; a later edit to `subject` leaves it alone, which is how a
    *  plate knows it is stale. Absent on plates rendered before it existed. */
   renderedSubject?: string;
+  /** The spoken line the pixels were drawn for. Written by a render, and by a rederive that
+   *  carries the plate onto a beat whose line was rewritten (the old line), which is how a plate
+   *  knows Script moved the words under it. Absent: not recorded, so not stale on that count. */
+  renderedLine?: string;
   note?: string;
   /** The idempotency key of the render in flight, held ONLY while `state` is
    *  "generating". It is saved with the cut, so a reload that finds a plate
@@ -96,12 +100,17 @@ export interface Plate {
   receipt?: string;
 }
 
-/** A ready plate whose subject has moved on since it was rendered. Plates with
- *  no `renderedSubject` (rendered before it was recorded) are unknown, not stale. */
-export const isStalePlate = (f: Frame): boolean => {
-  const { state, subject, renderedSubject } = f.plate;
-  return state === "ready" && renderedSubject !== undefined && subject !== undefined && subject.trim() !== renderedSubject.trim();
+/** A ready plate whose subject has moved on since it was rendered, or whose spoken line Script
+ *  rewrote under it. Plates with no `renderedSubject` / `renderedLine` (rendered before either
+ *  was recorded) are unknown on that count, not stale. THE ONE RULE: the verdict and the frames
+ *  producer call it too. */
+export const plateBehind = (plate: Plate, line: string): boolean => {
+  const { state, subject, renderedSubject, renderedLine } = plate;
+  if (state !== "ready") return false;
+  if (renderedSubject !== undefined && subject !== undefined && subject.trim() !== renderedSubject.trim()) return true;
+  return renderedLine !== undefined && renderedLine.trim() !== line.trim();
 };
+export const isStalePlate = (f: Frame): boolean => plateBehind(f.plate, f.line);
 
 /** The key to re-issue a plate's render under, or `undefined` for a fresh one. */
 export const pendingReceipt = (plate: Plate): string | undefined =>

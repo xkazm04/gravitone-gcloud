@@ -9,8 +9,9 @@
 
 import { useState } from "react";
 
-import type { PartDiff, PartLogLine, PartTab, PartVerdict } from "@gt/domain/partView";
+import type { BeatCompareRow, PartDiff, PartLogLine, PartTab, PartVerdict } from "@gt/domain/partView";
 import { Button } from "@gt/ui/components/button/Button.tsx";
+import { BeatCompare } from "@gt/ui/components/beatcompare/BeatCompare.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { FrameCanvas, layerKey, type CanvasLayer } from "@gt/ui/components/part/FrameCanvas.tsx";
 import { PartTabs } from "@gt/ui/components/part/PartTabs.tsx";
@@ -83,6 +84,34 @@ function TrailSpecimen() {
   return (
     <Spec names={["Trail"]} source="trail/Trail.tsx · new: tiger C1 (P06, P16, P20)" wide>
       <Trail label="kit trail" lines={LINES} open={open} onOpen={(n, against) => setOpen({ n, ...(against === undefined ? {} : { against }), diff: { ...DIFF, n, against: against ?? null } })} onClose={() => setOpen(null)} onRevert={inert} onRestore={inert} />
+    </Spec>
+  );
+}
+
+// A model revision of the quiet tariff's chain: one line rewritten, one beat moved, one cut, one
+// card re-attributed, one added; and the weights a simulated revision moved.
+const COMPARE: readonly BeatCompareRow[] = [
+  { key: "hook", change: "kept", before: { at: "0:00", text: "In 2025 a twelve-dollar parcel from overseas started costing more." }, after: { at: "0:00", text: "In 2025 a twelve-dollar parcel from overseas started costing more." }, cardsBefore: [], cardsAfter: [] },
+  { key: "answer", change: "rewritten", before: { at: "0:14", text: "An exemption ended. That door closed." }, after: { at: "0:14", text: "An exemption ended: under $800 a parcel skipped the duty, and in August that stopped." }, cardsBefore: ["f-threshold"], cardsAfter: ["f-threshold", "f-global-end"] },
+  { key: "door", change: "retimed", before: { at: "0:26", text: "More than a billion parcels a year came through it." }, after: { at: "0:30", text: "More than a billion parcels a year came through it." }, cardsBefore: ["f-volume"], cardsAfter: ["f-volume"] },
+  { key: "steelman", change: "kept", before: { at: "0:58", text: "Customs could not see inside a billion parcels." }, after: { at: "0:58", text: "Customs could not see inside a billion parcels." }, cardsBefore: ["steel-man"], cardsAfter: ["f-volume"] },
+  { key: "turn-2", change: "cut", before: { at: "1:12", text: "It reached every sender: postal services stopped sending most parcels." }, cardsBefore: ["f-postal"], cardsAfter: [] },
+  { key: "close", change: "added", after: { at: "1:32", text: "How much of it you pay is still being counted." }, cardsBefore: [], cardsAfter: ["u-who-pays"] },
+];
+const WEIGHTS = [
+  { cardId: "f-volume", before: 14, after: 22 },
+  { cardId: "f-share", before: 6, after: 0 },
+];
+
+function CompareSpecimen() {
+  return (
+    <Spec names={["BeatCompare"]} source="beatcompare/BeatCompare.tsx · lib/script/compare.ts">
+      <Row label="model">
+        <BeatCompare label="Version 2 against Version 1" rows={COMPARE} />
+      </Row>
+      <Row label="simulated">
+        <BeatCompare label="Version 3 weights" weights={WEIGHTS} />
+      </Row>
     </Spec>
   );
 }
@@ -166,6 +195,7 @@ export function PartSection() {
       </Spec>
       <CanvasSpecimen />
       <TrailSpecimen />
+      <CompareSpecimen />
       <Spec names={["VerdictChip"]} source="part/VerdictChip.tsx · part.ts VERDICT_LOOK">
         <div className={k.col}>
           {VERDICTS.map((v) => (

@@ -256,7 +256,7 @@ function viewOf(ctx: Ctx, kind: EditorKind): Result<PartView> {
   const r = recOf(ctx, "research").data;
   const view: PartView =
     kind === "research"
-      ? { ...base, kind: "research" as const, verdict: RESEARCH.verdict(ctx, r), acts: RESEARCH.acts(ctx, r), data: RESEARCH.data(ctx, r) }
+      ? { ...base, kind: "research" as const, verdict: RESEARCH.verdict(ctx, r), acts: RESEARCH.acts(ctx, r), data: RESEARCH.data(kctxOf(ctx), r) }
       : (() => {
           const s = recOf(ctx, "script").data;
           return { ...base, kind: "script" as const, verdict: SCRIPT.verdict(ctx, s), acts: SCRIPT.acts(ctx, s), data: SCRIPT.data(ctx, s) };

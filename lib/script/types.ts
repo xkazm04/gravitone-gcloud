@@ -19,6 +19,11 @@ export type BeatKind =
   | "close";
 
 export interface Beat {
+  /** A stable identity for the beat, minted when the chain is composed (validate.ts parseDraft)
+   *  and carried by every edit (editPlan.ts applyEdits), so a beat that only moves in time keeps
+   *  its picture unit (lib/frames/picture/unit.ts `unitId` prefers it over `at`). Absent on a
+   *  chain written before it existed: such a beat is known by its timecode. */
+  beatId?: string;
   at: string;
   kind: BeatKind;
   /** The connector to the PREVIOUS beat. "AND THEN" is a defect, drawn as one. */

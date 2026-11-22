@@ -182,6 +182,13 @@ export function applyEdits(
   });
 
   const at = (mark?: string) => rows.findIndex((r) => r.beat.at === mark);
+  const taken = new Set(render.beats.flatMap((b) => (b.beatId === undefined ? [] : [b.beatId])));
+  const freshId = (): string => {
+    let k = render.beats.length + 1;
+    while (taken.has(`b${k}`)) k++;
+    taken.add(`b${k}`);
+    return `b${k}`;
+  };
 
   for (const e of mine) {
     if (e.op === "cut") {
@@ -207,6 +214,8 @@ export function applyEdits(
       const i = at(e.afterBeatAt);
       rows.splice(i < 0 ? rows.length : i + 1, 0, {
         beat: {
+          // A new beat gets a new identity; every survivor keeps the one it came with.
+          beatId: freshId(),
           at: "pending",
           kind: "movement",
           label: e.label ?? "inserted",

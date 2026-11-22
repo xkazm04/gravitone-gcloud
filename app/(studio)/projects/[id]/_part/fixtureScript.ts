@@ -5,12 +5,13 @@ import { optInIds } from "@/lib/research/scope";
 import { gateChains } from "@/lib/script/gate";
 import { RENDERS } from "@/lib/script/renders";
 import type { ScriptRender } from "@/lib/script/types";
-import { BASELINE, overrideFrom, type Note, type Version } from "@/lib/script/versions";
+import { BASELINE, overrideFrom, readWaivers, type Note, type Version } from "@/lib/script/versions";
 import { composeCut } from "@/lib/script/trailer/cut";
 import { derive, editBeat, newLog, rebase, resetBeat, type CutLog } from "@/lib/script/trailer/ops";
 import { GLASS_HARBOR_BUDGET, GLASS_HARBOR_CUE } from "@/lib/studio/trailerFixtures";
 import { recalibrate } from "@/lib/script/recalibrate";
 import { acceptInto, restoreAs } from "@/lib/script/history";
+import { withBeatIds } from "@/lib/script/effective";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { scriptFaceOf, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ScriptData, type ScriptOp } from "@gt/domain/partView";
 
@@ -51,7 +52,8 @@ export type ScriptRec = {
   readonly decided?: Decided;
 };
 
-const COMPOSED: Readonly<Record<string, readonly ScriptRender[]>> = { "why-bitcoin": RENDERS, "the-quiet-tariff": TARIFF_RENDERS };
+/** A dry compose turn's stand-ins, with the beat ids a parsed draft carries (validate.ts mints them). */
+const COMPOSED: Readonly<Record<string, readonly ScriptRender[]>> = { "why-bitcoin": RENDERS.map(withBeatIds), "the-quiet-tariff": TARIFF_RENDERS.map(withBeatIds) };
 
 /** A script whose Plan job is done adopted its first candidate (the fixture world: what a Plan row
  *  claims, its editor shows); one still composing, or never launched, has adopted nothing. */
@@ -194,7 +196,10 @@ function apply(ctx: Ctx, s: ScriptRec, op: ScriptOp, at: number): Result<ScriptR
       const gate = rollupOf(ctx, s, s.staged);
       if (op.op === "accept" && gate.blocked) return no(`the gate blocks on ${gate.blocking.join(", ")}`);
       if (op.op === "accept-over-gate" && !gate.blocked) return no("the gate is clean");
-      const v: Version = op.op === "accept" ? s.staged : { ...s.staged, override: overrideFrom(gate, at) };
+      // Over the gate, each blocking finding is waived by name, frozen on the version at the click.
+      const named = op.op === "accept-over-gate" ? readWaivers(gate, op.waived) : null;
+      if (named !== null && !named.ok) return no(named.why);
+      const v: Version = named === null ? s.staged : { ...s.staged, override: overrideFrom(gate, at, named.waived) };
       return ok({ ...s, accepted: acceptInto(s.accepted, v), staged: null, notes: [] });
     }
     case "discard-staged":

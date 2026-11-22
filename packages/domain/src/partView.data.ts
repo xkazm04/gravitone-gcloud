@@ -49,6 +49,15 @@ export type ResearchCard = {
   readonly wound?: { readonly severity: "broken" | "weakened"; readonly missing: readonly string[] };
   /** Kept-or-cut differs from the confirmed scope (`scopeDiffs`). */
   readonly moved: boolean;
+  /** Where the production uses the card (lib/parts/claimTrace): the beats that speak it (script
+   *  use), the layers that cite it and the cut seconds resting on them (picture use). */
+  readonly uses?: ClaimUseView;
+};
+
+export type ClaimUseView = {
+  readonly beats: readonly string[];
+  readonly figures: readonly { readonly unitId: string; readonly layerId: string }[];
+  readonly seconds: number;
 };
 
 export type ResearchDimension = { readonly id: string; readonly label: string; readonly kept: number; readonly total: number };
@@ -164,6 +173,24 @@ export type Connector = "BUT" | "THEREFORE" | "AND THEN" | null;
 export type Verdict = "pass" | "violation" | "not-engaged" | "unmeasured";
 export type Finding = { readonly rule: string; readonly subject: string; readonly verdict: Verdict; readonly detail: string; readonly at?: string; readonly quote?: string };
 
+/** One blocking finding waived by name: its rule, its subject, where it sits and on which candidate. */
+export type Waiver = { readonly rule: string; readonly subject: string; readonly at?: string; readonly renderId?: string };
+
+/** A staged revision against the accepted one, beat by beat (lib/script/compare.ts). */
+export type BeatChange = "kept" | "rewritten" | "retimed" | "cut" | "added";
+export type BeatCompareRow = {
+  readonly key: string;
+  readonly change: BeatChange;
+  readonly before?: { readonly at: string; readonly text: string };
+  readonly after?: { readonly at: string; readonly text: string };
+  readonly cardsBefore: readonly string[];
+  readonly cardsAfter: readonly string[];
+};
+export type RevisionCompare =
+  | { readonly engine: "model"; readonly renderId: string; readonly rows: readonly BeatCompareRow[]; readonly chainBreaks: readonly { readonly at: string; readonly why: string }[]; readonly modelRefusals: readonly { readonly note: string; readonly why: string }[]; readonly receipt: string | null }
+  /** A simulated version re-weights cards and writes no beat: seconds per card, never prose. */
+  | { readonly engine: "simulated"; readonly renderId: string; readonly weights: readonly { readonly cardId: string; readonly before: number; readonly after: number }[] };
+
 /** `runGate` over one chain: the honesty rule - nothing unchecked reads as pass. */
 export type GateView = {
   readonly blocked: boolean;
@@ -225,6 +252,8 @@ export type VersionView = {
   readonly notes: number;
   /** The recorded override when it was accepted over a blocking gate. */
   readonly override?: string;
+  /** How many findings that override waived by name (absent on an override from before waivers). */
+  readonly waived?: number;
   readonly engine?: EngineView;
 };
 
@@ -244,7 +273,14 @@ export type ScriptDocument = {
   readonly rollup: { readonly enforced: number; readonly blocking: readonly string[] };
   readonly versions: readonly VersionView[];
   /** A recalibrated version waiting for accept, with its gate over the new chains. */
-  readonly staged?: VersionView & { readonly gate: { readonly blocked: boolean; readonly blocking: readonly string[] }; readonly refusals: readonly string[] };
+  readonly staged?: VersionView & {
+    readonly gate: { readonly blocked: boolean; readonly blocking: readonly string[] };
+    readonly refusals: readonly string[];
+    /** The staged gate's blocking findings, each a waiver's target (`renderId` names the candidate). */
+    readonly findings: readonly (Finding & { readonly renderId: string })[];
+    /** What the revision does to the adopted (else the first) candidate; null with no candidate. */
+    readonly compare: RevisionCompare | null;
+  };
   readonly notes: readonly NoteView[];
   readonly noteKinds: readonly { readonly kind: NoteKind; readonly label: string }[];
   readonly conflicts: readonly ScopeConflict[];

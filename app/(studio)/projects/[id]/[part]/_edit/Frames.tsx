@@ -24,6 +24,7 @@ import { cx } from "@gt/ui/components/cx.ts";
 
 import { FramesInspector, type InspectorView } from "./FramesInspector.tsx";
 import type { EditorProps } from "./PartEditor.tsx";
+import { useUnitFocus } from "./doors.tsx";
 import { AdsTakesEditor } from "./Takes.tsx";
 import s from "./Frames.module.css";
 
@@ -82,7 +83,9 @@ const NUDGE = { "←": [-1, 0], "→": [1, 0], "↑": [0, -1], "↓": [0, 1] } a
 
 function FramesBoardEditor({ view, frame, send, busy, error, act, data: d }: EditorProps<V> & { readonly data: FramesBoard }) {
   const [chosen, setChosen] = useState<string | null | undefined>(undefined);
-  const sel = chosen === undefined ? (d.units[0]?.id ?? null) : chosen;
+  // A `?unit=` door (a card's picture use in Research) opens on its unit.
+  const focus = useUnitFocus();
+  const sel = chosen === undefined ? (focus !== null && d.units.some((u) => u.id === focus) ? focus : (d.units[0]?.id ?? null)) : chosen;
   const unit = d.units.find((u) => u.id === sel);
   const [layerSel, setLayer] = useState<string | null>(null);
   const layer: LayerView | undefined = unit?.layers.find((l) => layerKey(l) === layerSel);
