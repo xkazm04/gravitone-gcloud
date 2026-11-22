@@ -17,7 +17,10 @@ export const ORIGIN_RANK: { readonly [O in TakeOrigin]: number } = {
   hunt: 2,
   score: 2,
   "suno-return": 3,
+  cover: 3,
   import: 4,
+  // A mastered version is the same song judged once already; it queues behind every first take.
+  master: 5,
   fixture: 9,
 };
 

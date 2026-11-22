@@ -22,7 +22,9 @@ export type ProviderId = "elevenlabs" | "suno" | "local";
  *  excluded from the ledger, the insights and the agents' default listing.
  *  `score` is a production cue rendered from the studio's Score step — a real
  *  take, judged and ledgered like any other (MUSIC-B, 2026-10-05). */
-export type TakeOrigin = "agent" | "lab" | "hunt" | "import" | "suno-return" | "fixture" | "score" | "library";
+/** Spark audio-compose-unify S2: `cover` - a cover desk's picked render or filed remix, continued in Compose;
+ *  `master` - a mastered version of a take (parentId = the source), written by the audio-master job. */
+export type TakeOrigin = "agent" | "lab" | "hunt" | "import" | "suno-return" | "fixture" | "score" | "library" | "cover" | "master";
 
 /** `proven` is never stored — it is read off a kept take's mean score (≥ 7). */
 export type Verdict = "unjudged" | "kept" | "rejected";
@@ -157,6 +159,8 @@ export interface SoundTake {
   huntId: string | null;
   nodeId: string | null;
   songId: string | null;
+  /** Spark audio-compose-unify S2: the cover (lib/sound/cover, `cover-...`) this take was filed from. Absent: none. */
+  coverId?: string;
   /** The provider's composition plan, verbatim (lib/music WirePlan), when it gave one. */
   plan: unknown | null;
   /* ── the Library's facts (closeout r4, additive) — once kept per browser in

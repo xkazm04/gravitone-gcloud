@@ -13,7 +13,8 @@ import { sunoApiStatus } from "../../../../lib/suno/api/client.ts";
 import { readPresence } from "./_live/presence.ts";
 import { StudioHost } from "./_host/StudioHost.tsx";
 import type { RemakeArrival } from "./_host/RemakeSeed.tsx";
-import { remakeSeed } from "./_host/remakeText.ts";
+import { continueSeed, remakeSeed } from "./_host/remakeText.ts";
+import { MasterStage } from "./_master/MasterStage.tsx";
 import { readTrackFacts, trackTakeId } from "../../../../lib/sound/trackFacts.ts";
 import type { StudioUrl } from "./url.ts";
 import { readRelease } from "../_release/read.ts";
@@ -24,7 +25,15 @@ import { LazyPackaging } from "./_package/LazyPackaging.tsx";
 
 /** Spark audio-compose-unify WP3b: the track a `remake` arrival names, read now, as the words of its first turn. */
 async function remakeArrival(url: StudioUrl): Promise<RemakeArrival | undefined> {
-  if (url.remake === undefined || url.source !== "live" || url.offline) return undefined;
+  if (url.source !== "live" || url.offline) return undefined;
+  // Spark audio-compose-unify S2: a take continued from a cover, a hunt or suno.com - the same one-turn arrival.
+  if (url.continueWith !== undefined) {
+    const { takeId, from } = url.continueWith;
+    const facts = await readTrackFacts({ store: "take", id: takeId });
+    if (!facts.ok) return { refused: `The take was not continued: ${facts.error.message}` };
+    return { seed: continueSeed(facts.value.title, takeId, from) };
+  }
+  if (url.remake === undefined) return undefined;
   const [facts, take] = await Promise.all([readTrackFacts(url.remake), trackTakeId(url.remake)]);
   if (!facts.ok) return { refused: `The remake was not started: ${facts.error.message}` };
   return { seed: remakeSeed(facts.value, take.ok ? take.value : null) };
@@ -56,6 +65,8 @@ export async function StudioSection({ url, port, cover }: { readonly url: Studio
   );
   // Spark studio-to-release: in package and release the conversation stays, beside the release's steps.
   if (url.stage === undefined || url.stage === "make") return host;
+  // Spark audio-compose-unify S2: the master stage - one take mastered into a version, judged by ear (./_master/).
+  if (url.stage === "master") return <MasterStage url={url} />;
   const release = await readRelease({ source: url.source === "fixture" ? "fixture" : "real", release: url.release ?? null });
   const acts = url.source === "fixture" ? null : { releaseThis: releaseThisAct, create: createReleaseAct, apply: applyReleaseAct };
   return <LazyPackaging url={url} read={release} thread={host} acts={acts} />;

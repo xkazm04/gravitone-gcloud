@@ -14,6 +14,14 @@ export const CUT_MARK = " [cut]";
 
 export type RemakeSeed = { readonly text: string; readonly takeId?: string };
 
+const FROM_WORDS = { cover: "a cover", hunt: "a hunt", suno: "suno.com" } as const;
+
+/** Spark audio-compose-unify S2: the first turn of a thread that continues a take made outside it. */
+export function continueSeed(title: string, takeId: string, from: keyof typeof FROM_WORDS): RemakeSeed {
+  const t = title.trim().slice(0, 200) || takeId;
+  return { text: `Continue with ${t} (from ${FROM_WORDS[from]})`, takeId };
+}
+
 function line(f: TrackFacts, style: string | undefined, structure: string | undefined): string {
   const parts: string[] = [];
   if (style !== undefined) parts.push(`style ${style}`);

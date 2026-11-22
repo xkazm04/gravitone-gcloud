@@ -59,7 +59,7 @@ export type ArchivedView = (typeof ARCHIVED_VIEWS)[number];
 
 const KINDS: readonly SoundKind[] = ["music", "sfx"];
 const PROVIDERS: readonly ProviderId[] = ["elevenlabs", "suno", "local"];
-const ORIGINS: readonly TakeOrigin[] = ["agent", "lab", "hunt", "import", "suno-return", "fixture", "score", "library"];
+const ORIGINS: readonly TakeOrigin[] = ["agent", "lab", "hunt", "import", "suno-return", "fixture", "score", "library", "cover", "master"];
 const VERDICTS: readonly Verdict[] = ["unjudged", "kept", "rejected"];
 const OPS: readonly SoundOp[] = ["compose", "plan", "section-edit", "sfx", "manual", "cue"];
 
@@ -373,6 +373,7 @@ export async function createTakeTx(
     createdAt: iso(meta.createdAt) ?? nowIso,
     judgedAt: null,
     finalizedAt: null,
+    ...(typeof meta.coverId === "string" && /^cover-[A-Za-z0-9_-]{1,80}$/.test(meta.coverId) ? { coverId: meta.coverId } : {}),
   };
   // A return inherits its parent's row on the board (the brief: "inherits
   // group"), unless the caller placed it explicitly.
