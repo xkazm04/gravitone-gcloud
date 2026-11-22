@@ -18,7 +18,7 @@ import type { StudioTakeFacts } from "@gt/domain/audio.suno";
 import { studioTasteRowSchema } from "@gt/domain/audio.studio";
 import { studioSessionSchema } from "@gt/domain/audio.studio.events";
 import { parseAt } from "@gt/domain/door";
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 
 import { route } from "../../../../_server/route.ts";
 import { SoundError, soundFailure } from "../../../../../lib/sound/store.ts";
@@ -42,7 +42,7 @@ async function cappedForm(req: Request): Promise<Result<FormData>> {
   try {
     return ok(await req.formData());
   } catch (e) {
-    return e instanceof AppError && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with file and session: ${errorMessage(e)}`);
+    return isAppError(e) && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with file and session: ${errorMessage(e)}`);
   }
 }
 

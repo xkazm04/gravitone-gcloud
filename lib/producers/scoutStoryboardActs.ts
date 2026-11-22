@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import type { StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -244,7 +244,7 @@ async function ended(req: StoryboardRequest, job: Job, ending: string): Promise<
 }
 
 /** A thrown act: a night write that lost its slot, a disk that refused the file - the job's, never a panel's or a clip's. */
-const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) });
+const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(x) ? x.code : "internal", message: errorMessage(x) });
 
 export function storyboardActs(e: StoryboardActEngines): Pick<StoryboardPorts, "panel" | "clip" | "ended"> {
   return {

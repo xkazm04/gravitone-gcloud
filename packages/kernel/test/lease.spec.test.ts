@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parseJsonAt } from "@gt/domain/door";
-import { AppError } from "@gt/domain/errors";
+import { type AppError, isAppError } from "@gt/domain/errors";
 import { holderSchema, type Holder } from "@gt/domain/job";
 import { eventsMigrations } from "../src/events.ts";
 import { assertFence, claimIn, heartbeatIn, leaseMigrations, leaveIn, releaseIn, statusIn } from "../src/lease.ts";
@@ -65,7 +65,7 @@ function lostOrOk(fn: () => void, lost: (e: AppError) => unknown): unknown {
     fn();
     return "ok";
   } catch (e) {
-    if (e instanceof AppError && e.code === "conflict") return lost(e);
+    if (isAppError(e) && e.code === "conflict") return lost(e);
     throw e;
   }
 }

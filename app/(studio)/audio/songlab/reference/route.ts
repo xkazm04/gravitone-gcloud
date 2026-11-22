@@ -13,7 +13,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 
 import { route } from "../../../../_server/route.ts";
 import { analyzeFile } from "../../../../../lib/audio/sidecar.ts";
@@ -30,7 +30,7 @@ async function cappedForm(req: Request): Promise<Result<FormData>> {
   try {
     return ok(await req.formData());
   } catch (e) {
-    return e instanceof AppError && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with a file: ${errorMessage(e)}`);
+    return isAppError(e) && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with a file: ${errorMessage(e)}`);
   }
 }
 

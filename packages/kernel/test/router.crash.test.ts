@@ -1,6 +1,6 @@
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { AppError } from "@gt/domain/errors";
+import { isAppError } from "@gt/domain/errors";
 import { blobStore } from "../src/blob.ts";
 import { enumerateCrashes, type CrashSpec } from "../src/crash.ts";
 import { armLive, type RunMode } from "../src/dryrun.ts";
@@ -65,7 +65,7 @@ function spec(split: boolean): CrashSpec<World> {
       try {
         await run(fx, w);
       } catch (e) {
-        if (!(e instanceof AppError && e.code === "refused" && /interrupted/.test(e.message))) throw e;
+        if (!(isAppError(e) && e.code === "refused" && /interrupted/.test(e.message))) throw e;
       }
     },
     invariant: (w, phase) => {

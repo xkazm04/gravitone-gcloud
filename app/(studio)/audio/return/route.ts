@@ -14,7 +14,7 @@
 import { z } from "zod";
 
 import { parseAt } from "@gt/domain/door";
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import { STAGES } from "@gt/ui/components/audio/arrange.ts";
 
 import { route } from "../../../_server/route.ts";
@@ -42,7 +42,7 @@ async function cappedForm(req: Request): Promise<Result<FormData>> {
   try {
     return ok(await req.formData());
   } catch (e) {
-    return e instanceof AppError && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with file, head, stage and op: ${errorMessage(e)}`);
+    return isAppError(e) && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with file, head, stage and op: ${errorMessage(e)}`);
   }
 }
 

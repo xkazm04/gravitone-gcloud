@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { AppError, errorMessage } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import type { StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -159,7 +159,7 @@ export function sheetActs(e: SheetActEngines): Pick<SheetPorts, "draw" | "ended"
       try {
         return await drawAct(e, req, ctx);
       } catch (x) {
-        return { kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) };
+        return { kind: "fatal", code: isAppError(x) ? x.code : "internal", message: errorMessage(x) };
       }
     },
     ended,

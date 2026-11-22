@@ -5,7 +5,7 @@ import path from "node:path";
 
 import type { BlobRef } from "@gt/domain/blob";
 import { parseAt } from "@gt/domain/door";
-import { AppError, err, ok, type Result } from "@gt/domain/errors";
+import { type AppError, err, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Actor, EventData } from "@gt/domain/event";
 import { jobIdSchema } from "@gt/domain/ids";
 import type { Job } from "@gt/domain/job";
@@ -91,7 +91,7 @@ const processStore = (): Result<Store> => {
 /** A failure the vendor's answer may change feeds the breaker; anything else is the job's sentence. A fence lost, or a crash, stays the kernel's. */
 function stepFailure(e: unknown): StepOutcome {
   if (!(e instanceof Error)) throw e;
-  if (e instanceof AppError && e.code === "unavailable") return { kind: "vendor-failure", message: e.message };
+  if (isAppError(e) && e.code === "unavailable") return { kind: "vendor-failure", message: e.message };
   return failureOf(e, (x) => (x instanceof MusicError ? "fatal" : undefined));
 }
 
