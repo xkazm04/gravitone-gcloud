@@ -122,5 +122,16 @@ describe("suno backfill", () => {
     const after = await songsAwaitingMaster();
     expect(after.total).toBe(1);
     expect(after.groups.map((g) => g.genre)).toEqual(["Cinematic Score"]);
+
+    // Spark audio-compose-unify S2: the audio-master job's version (origin "master") counts at ANY stage - a release's
+    // keepTake moves it to "finalized" - and so does one the person archived by keeping the original.
+    const master = (stage: string, archivedAt?: string) => ({ ...take("t-master", "t-pulled", stage), origin: "master", ...(archivedAt === undefined ? {} : { archivedAt }) });
+    for (const m of [master("finalized"), master("remaster", "2026-11-22T00:00:00.000Z")]) {
+      await writeFile(path.join(ROOT, "takes.json"), JSON.stringify({ version: 1, takes: [take("t-pulled", null, "pending"), m] }));
+      expect((await songsAwaitingMaster()).total).toBe(1);
+    }
+    // A finalized child that is not a master is not a master.
+    await writeFile(path.join(ROOT, "takes.json"), JSON.stringify({ version: 1, takes: [take("t-pulled", null, "pending"), take("t-edit", "t-pulled", "finalized")] }));
+    expect((await songsAwaitingMaster()).total).toBe(2);
   });
 });

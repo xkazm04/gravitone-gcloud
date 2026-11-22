@@ -15,12 +15,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { GENRES } from "@gt/domain/release";
-import type { TrackMenuItem } from "@gt/ui/components/track-menu/menu.ts";
+import { withMaster, type TrackMenuItem } from "@gt/ui/components/track-menu/menu.ts";
 import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
 
 import * as acts from "../acts.ts";
 import type { CanvasCaps, CanvasSong } from "../../_port/contract.ts";
-import { remakeHref } from "../../../../audio/studio/url.ts";
+import { masterHref, remakeHref } from "../../../../audio/studio/url.ts";
 import { SongDetail } from "../lanes/SongDetail.tsx";
 import { rereads, songActs, songRef, withFacts } from "../lanes/songTracks.ts";
 import { locate } from "../render/camera.ts";
@@ -114,7 +114,11 @@ export function Menu() {
       if (rereads(c)) router.refresh();
     },
   });
-  const songItems = (s: CanvasSong): readonly TrackMenuItem[] => manage.items({ ref: songRef(s), title: s.title });
+  // Master (spark audio-compose-unify S2) only navigates: a song pulled to a take opens the master stage on that take.
+  const songItems = (s: CanvasSong): readonly TrackMenuItem[] => {
+    const take = s.takeId;
+    return withMaster(manage.items({ ref: songRef(s), title: s.title }), take === null ? undefined : () => router.push(masterHref({ take })));
+  };
   return (
     <>
       {menu !== null && menu.anchor !== null && <MenuCard key={`${menu.anchor.kind}:${menu.anchor.key}:${menu.x}:${menu.y}`} st={st} anchor={menu.anchor} target={targetOf(menu.target)} x={menu.x} y={menu.y} onSong={setSong} songItems={songItems} />}

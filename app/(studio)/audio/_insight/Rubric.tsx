@@ -23,6 +23,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { GENRES } from "@gt/domain/release";
 import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
+import { withMaster } from "@gt/ui/components/track-menu/menu.ts";
 import { useTrackMenu } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
 import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
@@ -35,7 +36,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { useShell } from "../../_shell/Providers.tsx";
 import { manageActs, type TrackDeskActs } from "../_audio/trackClient.ts";
 import { useTransport } from "../_audio/useTransport.ts";
-import { remakeHref } from "../studio/url.ts";
+import { masterHref, remakeHref } from "../studio/url.ts";
 import { settled } from "../_hunt/settled.ts";
 import type { scoreTake } from "./acts.ts";
 import type { RubricTake, RubricView } from "./read.ts";
@@ -188,7 +189,9 @@ export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly
                 if (t.src !== null) transport.toggle(t.id, t.src);
               }}
               onScore={(d, v) => score(t, d, v)}
-              menu={trackMenu.bind(t.title, () => manage.items({ ref: { store: "take", id: t.id }, title: t.title }))}
+              menu={trackMenu.bind(t.title, () =>
+                withMaster(manage.items({ ref: { store: "take", id: t.id }, title: t.title }), t.kind === "music" && t.verdict === "kept" && t.src !== null ? () => router.push(masterHref({ take: t.id })) : undefined),
+              )}
             />
           ))}
         </div>

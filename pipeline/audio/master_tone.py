@@ -54,6 +54,39 @@ def third_octave_shape(x, rate):
     return out - out[(CENTRES >= 200) & (CENTRES <= 5000)].mean()
 
 
+def reference_shape(paths, read_audio, cache=None):
+    """The mean 1/3-octave shape of `paths` (spark audio-compose-unify S2: a house genre's kept songs), each file's
+    shape measured as `third_octave_shape` measures the song being mastered - the same math as the album curve
+    pipeline/audio/exp/run.py `album_curve` measured misu-vol2 with, reimplemented here (exp/ is another run's).
+
+    `cache`: a json path; when it holds a curve measured on exactly these files (absolute paths, sorted) and these
+    band centres, that curve is answered without reading a file. Returns (mean shape, whether the cache answered)."""
+    files = sorted(os.path.abspath(p) for p in paths)
+    if len(files) == 0:
+        raise ValueError("a reference curve needs at least one file")
+    if cache is not None and os.path.isfile(cache):
+        try:
+            with open(cache, encoding="utf-8") as f:
+                doc = json.load(f)
+            c = np.array(doc["centresHz"], dtype=np.float64)
+            if doc.get("files") == files and c.shape == CENTRES.shape and np.allclose(c, CENTRES, rtol=1e-3):
+                return np.array(doc["meanDb"], dtype=np.float64), True
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # an unreadable cache is measured again and rewritten
+    curves = []
+    for p in files:
+        data, rate = read_audio(p)
+        curves.append(third_octave_shape(data.astype(np.float64), rate))
+    mean = np.mean(np.stack(curves), axis=0)
+    if cache is not None:
+        os.makedirs(os.path.dirname(os.path.abspath(cache)), exist_ok=True)
+        part = f"{cache}.{os.getpid()}.part"
+        with open(part, "w", encoding="utf-8") as f:
+            json.dump({"files": files, "centresHz": [round(float(v), 2) for v in CENTRES], "meanDb": [round(float(v), 4) for v in mean]}, f)
+        os.replace(part, cache)
+    return mean, False
+
+
 def correction_db(shape, target, row):
     """Per band: `strength` of the way to the target, clamped, floored, tapered (nothing above `ceilHz`)."""
     corr = np.clip(-row["strength"] * (shape - target), -row["maxCutDb"], row["maxBoostDb"])
@@ -75,12 +108,13 @@ def design_fir(corr, rate, taps):
     return firwin2(taps, freq, gain, window="hann")
 
 
-def apply(x, rate, row):
-    """Steps 1-4. x (frames, channels); returns (float64 master, correction dB per band, static gain dB, ceiling-stopped)."""
+def apply(x, rate, row, target=None):
+    """Steps 1-4. x (frames, channels); returns (float64 master, correction dB per band, static gain dB, ceiling-stopped).
+    `target`: a shape to aim at instead of the row's own (`reference_shape`); absent, the row's target file."""
     from scipy.signal import fftconvolve
 
     x = x.astype(np.float64)
-    corr = correction_db(third_octave_shape(x, rate), target_shape(row["target"]), row)
+    corr = correction_db(third_octave_shape(x, rate), target_shape(row["target"]) if target is None else target, row)
     h = design_fir(corr, rate, row["taps"])
     y = np.stack([fftconvolve(x[:, c], h, mode="same") for c in range(x.shape[1])], axis=1)
     start = loudness.integrated_lufs(y, rate)

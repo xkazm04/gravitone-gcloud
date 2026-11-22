@@ -184,7 +184,10 @@ const rowOf = (c: SunoClip, takeId: string | null): SongAwaitingMaster => ({
 /** Every kept Suno song not yet mastered, grouped by its genre lane, newest first in each group. */
 export async function songsAwaitingMaster(): Promise<SongsAwaitingMaster> {
   const [f, pulled, takes] = await Promise.all([readSuno(), pulledTakesBySunoClip(), readTakes()]);
-  const mastered = new Set(takes.takes.filter((t) => t.stage === "remaster" && t.parentId !== null).map((t) => t.parentId!));
+  // Mastered: a child the audio-master job filed (origin "master", whatever stage it holds now - a release's keepTake
+  // moves it to "finalized"), or a version filed by hand at the remaster stage (lib/audio/masterTrial.ts adoptMaster).
+  // An archived master counts too: the person heard it and kept the original, so the song is decided, not waiting.
+  const mastered = new Set(takes.takes.filter((t) => t.parentId !== null && (t.origin === "master" || t.stage === "remaster")).map((t) => t.parentId!));
   const byGenre = new Map<string, SongAwaitingMaster[]>();
   const ungenred: SongAwaitingMaster[] = [];
   const kept = f.clips.filter((c) => c.verdict === "keep" && !isArchived(c)).sort((a, b) => b.createdAt - a.createdAt);

@@ -34,13 +34,14 @@ import { Empty } from "@gt/ui/components/empty/Empty.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
+import { withMaster } from "@gt/ui/components/track-menu/menu.ts";
 import { useTrackMenu } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { useShell } from "../../_shell/Providers.tsx";
 import { copyText } from "../../_shell/clipboard.ts";
 import { can, engineById } from "../../../../lib/sound/engines.ts";
-import { remakeHref } from "../studio/url.ts";
+import { masterHref, remakeHref } from "../studio/url.ts";
 import { Archived } from "./Archived.tsx";
 import type { editRows, moveCard } from "./arrangeActs.ts";
 import type { ArrangeView } from "./arrangeRead.ts";
@@ -309,7 +310,9 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
           if (t.src !== null) transport.toggle(t.id, t.src);
         }}
         onVersions={() => setOpen((o) => (o.has(h.id) ? new Set([...o].filter((x) => x !== h.id)) : new Set(o).add(h.id)))}
-        menu={trackMenu.bind(h.title, () => manage.items({ ref: { store: "take", id: h.id }, title: h.title, refs: stack.versions.map((v) => ({ store: "take" as const, id: v.id })) }))}
+        menu={trackMenu.bind(h.title, () =>
+          withMaster(manage.items({ ref: { store: "take", id: h.id }, title: h.title, refs: stack.versions.map((v) => ({ store: "take" as const, id: v.id })) }), h.src === null || h.kind !== "music" ? undefined : () => router.push(masterHref({ take: h.id }))),
+        )}
       >
         {asking !== null && (
           <LabelPrompt

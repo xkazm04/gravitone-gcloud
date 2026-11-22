@@ -316,6 +316,11 @@ const audio: Binding[] = [
   { mode: "audio.duel", keys: ["1"], verb: "pick-a", does: "pick A" },
   { mode: "audio.duel", keys: ["2"], verb: "pick-b", does: "pick B" },
   { mode: "audio.duel", keys: ["0"], verb: "same", does: "no difference" },
+  // spark audio-compose-unify S2 - the master stage's A/B (@gt/ui ab/useAB.ts): A the take, B its master, Space plays
+  // both in lock-step from where they are; the switch moves a gain, never the position.
+  { mode: "audio.master", keys: ["A"], verb: "before", does: "hear before" },
+  { mode: "audio.master", keys: ["B"], verb: "after", does: "hear after" },
+  { mode: "audio.master", keys: ["Space"], verb: "play", does: "play / stop" },
 ];
 
 // spark yue2-song-lab S2 - the knockout booth (the contest winner's keys; components/songlab/keys.ts reads them).

@@ -1,5 +1,5 @@
 // THE TRACK MENU'S RULES (spark audio-compose-unify WP3b), pure: which key opens it on a focused track, where an
-// arrow takes the active item, and the two items every track list offers. The component (./TrackMenu.tsx) and the
+// arrow takes the active item, and the items every track list offers. The component (./TrackMenu.tsx) and the
 // seam a surface spreads on its track (./useTrackMenu.tsx) read these; so does a surface that draws its own menu
 // (the scout canvas, whose songs are painted, not elements), so Edit and Delete are one list everywhere.
 
@@ -35,10 +35,24 @@ export function placeMenu(at: { readonly x: number; readonly y: number }, size: 
   return { left, top };
 }
 
-/** Edit and Delete, in that order, on every track list. */
-export function trackItems(acts: { readonly onEdit: () => void; readonly onDelete: () => void }): readonly TrackMenuItem[] {
-  return [
-    { id: "edit", label: "Edit", onSelect: acts.onEdit },
-    { id: "delete", label: "Delete", tone: "rose", onSelect: acts.onDelete },
-  ];
+/** Master (spark audio-compose-unify S2): the master stage on the track's take, where a track has one. */
+export const masterItem = (onMaster: () => void): TrackMenuItem => ({ id: "master", label: "Master", tone: "cyan", onSelect: onMaster });
+
+/** The list a surface built, with Master before Delete (the destructive item stays last); appended when there is no
+ *  Delete. A track with no take to master keeps its list. */
+export function withMaster(items: readonly TrackMenuItem[], onMaster: (() => void) | undefined): readonly TrackMenuItem[] {
+  if (onMaster === undefined || items.some((i) => i.id === "master")) return items;
+  const at = items.findIndex((i) => i.id === "delete");
+  return at < 0 ? [...items, masterItem(onMaster)] : [...items.slice(0, at), masterItem(onMaster), ...items.slice(at)];
+}
+
+/** Edit, then Master when the track has a take to master, then Delete last, on every track list. */
+export function trackItems(acts: { readonly onEdit: () => void; readonly onDelete: () => void; readonly onMaster?: () => void }): readonly TrackMenuItem[] {
+  return withMaster(
+    [
+      { id: "edit", label: "Edit", onSelect: acts.onEdit },
+      { id: "delete", label: "Delete", tone: "rose", onSelect: acts.onDelete },
+    ],
+    acts.onMaster,
+  );
 }

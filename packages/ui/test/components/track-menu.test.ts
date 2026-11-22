@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACK_LIMITS, type TrackFacts } from "@gt/domain/track";
 
 import { draftOf, draftProblem, houseOptions, isEmptyPatch, NEW_GENRE, NO_GENRE, patchOf } from "../../src/components/track-editor/draft.ts";
-import { opensMenu, placeMenu, stepItem, trackItems } from "../../src/components/track-menu/menu.ts";
+import { opensMenu, placeMenu, stepItem, trackItems, withMaster } from "../../src/components/track-menu/menu.ts";
 import { pressUndo, showUndo, UNDO_MS, undoNote } from "../../src/components/track-menu/undo.ts";
 
 const FACTS: TrackFacts = { title: "Night Drive", style: "warm tape synths", houseGenre: "synthwave", releaseGenre: "Electronic" };
@@ -45,6 +45,16 @@ describe("the menu's keys and place", () => {
     expect(items.map((i) => [i.id, i.label, i.tone ?? "neutral"])).toEqual([["edit", "Edit", "neutral"], ["delete", "Delete", "rose"]]);
     for (const i of items) i.onSelect();
     expect(seen).toEqual(["edit", "delete"]);
+  });
+
+  it("offers Master before Delete when the track has a take to master, and only once", () => {
+    const seen: string[] = [];
+    const items = trackItems({ onEdit: () => seen.push("edit"), onDelete: () => seen.push("delete"), onMaster: () => seen.push("master") });
+    expect(items.map((i) => [i.id, i.label, i.tone ?? "neutral"])).toEqual([["edit", "Edit", "neutral"], ["master", "Master", "cyan"], ["delete", "Delete", "rose"]]);
+    for (const i of items) i.onSelect();
+    expect(seen).toEqual(["edit", "master", "delete"]);
+    expect(withMaster(items, () => seen.push("again")).map((i) => i.id)).toEqual(["edit", "master", "delete"]);
+    expect(withMaster([items[0]!, items[2]!], undefined).map((i) => i.id)).toEqual(["edit", "delete"]);
   });
 });
 

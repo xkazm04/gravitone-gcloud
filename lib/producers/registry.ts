@@ -50,6 +50,7 @@ import { productionCastProducer } from "./productionCast.ts";
 import { productionLessonsProducer } from "./productionLessons.ts";
 import { releaseSleeveProducer, SLEEVE_LANES } from "./releaseSleeve.ts";
 import { yue2PostProducer, yue2RenderProducer, yue2ScoreProducer } from "./yue2.ts";
+import { audioMasterProducer } from "./audioMaster.ts";
 import { sunoDriver } from "../sound/suno/drivers.ts";
 import { sfxProducer } from "../sound/sfxJob.ts";
 import { huntProducer } from "../sound/huntRender.ts";
@@ -201,6 +202,8 @@ export const BOUND: readonly Bound[] = [
   ...REEL_JOB_KINDS.map((kind): Bound => ({ name: kind, producer: reelJobProducer(kind) })),
   // A new reel's moodboard (WP-C): three Codex concept images on the ChatGPT seat, filed into the /reels/new thread.
   { name: "reel-moodboard", producer: moodboardProducer() },
+  // A take mastered into a version (spark audio-compose-unify S2): tone-1 by the local audio sidecar on box.render, $0.
+  { name: "audio-master", producer: audioMasterProducer() },
   ...stepsBound(),
 ];
 

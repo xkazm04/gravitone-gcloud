@@ -22,7 +22,7 @@ THE CHAIN, in signal order (uni-1's numbers are in its row):
      integrated loudness is within `tolLu` of the target AND the true peak is at or under
      `ceilingDbtp`, or `maxPasses` is spent (then the file is still written and the answer says
      what it measured: unmeasured is not pass, and neither is a quiet retry loop).
-  5. 24-bit PCM WAV at 48 kHz, channels preserved. `after` is measured on the file as written.
+  5. 24-bit PCM at 48 kHz, channels preserved: WAV, or FLAC when --out names a .flac. `after` is measured on the file as written.
 
 THE LIMITER is here, not pedalboard's: JUCE's dsp::Limiter (pedalboard.Limiter) runs a fixed 4:1
 first stage from -10 dBFS and has no lookahead, so it colours every peak of a -14 LUFS master and
@@ -252,32 +252,54 @@ def loudness_and_limit(x, rate, row):
     return y, gain_db, deepest, passes
 
 
-def master_file(inp, out, rid, read_audio):
-    """The verb's whole answer (minus `ok`). `read_audio` is the sidecar's decoder (soundfile, then ffmpeg)."""
+def out_format(out):
+    """(soundfile format, part suffix) for `out`: FLAC when it is named .flac (24-bit, lossless; spark audio-compose-unify
+    S2 - a five-minute 24-bit WAV passes the sound store's 60 MB take cap), else WAV as before."""
+    return ("FLAC", ".part.flac") if out.lower().endswith(".flac") else ("WAV", ".part.wav")
+
+
+def master_file(inp, out, rid, read_audio, reference_files=None, reference_cache=None):
+    """The verb's whole answer (minus `ok`). `read_audio` is the sidecar's decoder (soundfile, then ffmpeg).
+    `reference_files`: the tone chain aims at their mean 1/3-octave shape instead of the row's target file
+    (master_tone.reference_shape, cached at `reference_cache`); a chain with no target curve refuses them."""
     import soundfile as sf
 
     t0 = time.perf_counter()
     row = recipe(rid)
     if os.path.abspath(inp) == os.path.abspath(out):
         raise RecipeRefused("the master would overwrite its source; name another --out")
+    refs = list(reference_files or [])
+    if refs and row.get("chain") != "tone":
+        raise RecipeRefused(f"recipe {rid!r} has no target curve; reference files apply to a tone chain only")
+    if any(os.path.abspath(r) == os.path.abspath(inp) for r in refs):
+        raise RecipeRefused("the source is one of its own reference files")
+    for r in refs:
+        if not os.path.isfile(r):
+            raise RecipeRefused(f"no such reference file: {r}")
     data, rate = read_audio(inp)
     before = _measure3(data, rate)
     if before["lufs"] is None or before["lra"] is None:
         raise RecipeRefused(f"{inp} has no integrated loudness or loudness range (silent, or under 3 s); nothing to master")
     x = to_rate(data, rate)
     del data
+    target = {"kind": "recipe", "name": row["target"]} if row.get("chain") == "tone" else None
     if row.get("chain") == "tone":
         import master_tone
 
-        y, _corr, _gain, _stopped = master_tone.apply(x, OUT_RATE, row)
+        shape = None
+        if refs:
+            shape, cached = master_tone.reference_shape(refs, read_audio, reference_cache)
+            target = {"kind": "files", "n": len(refs), "cached": cached}
+        y, _corr, _gain, _stopped = master_tone.apply(x, OUT_RATE, row, shape)
         deepest, passes = 0.0, 1  # no limiter in this chain
     else:
         x = pre_chain(x, OUT_RATE, row)
         y, _gain, deepest, passes = loudness_and_limit(x, OUT_RATE, row)
     del x
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    part = f"{out}.{os.getpid()}.part.wav"
-    sf.write(part, y, OUT_RATE, subtype="PCM_24", format="WAV")
+    fmt, suffix = out_format(out)
+    part = f"{out}.{os.getpid()}{suffix}"
+    sf.write(part, y, OUT_RATE, subtype="PCM_24", format=fmt)
     os.replace(part, out)
     del y
     written, wrate = sf.read(out, dtype="float32", always_2d=True)
@@ -292,12 +314,14 @@ def master_file(inp, out, rid, read_audio):
         # The limiter's deepest gain reduction (0 when no frame reached the ceiling) and the passes it took.
         "limitDb": round(deepest, 2),
         "passes": passes,
+        # What the EQ aimed at: the recipe's own curve file, or the mean of N reference files (absent: no curve).
+        **({} if target is None else {"target": target}),
     }
 
 
 def cmd_master(a, emit, failure, read_audio):
     try:
-        doc = master_file(a.input, a.out, a.recipe, read_audio)
+        doc = master_file(a.input, a.out, a.recipe, read_audio, getattr(a, "reference_files", None), getattr(a, "reference_cache", None))
     except RecipeRefused as e:
         raise failure(str(e), "refused") from None
     emit({"ok": True, **doc})

@@ -21,7 +21,9 @@ function to(stage: "package", release: string): string {
   return `${u.pathname}?${u.searchParams.toString()}`;
 }
 
-export function ReleaseThis({ takeId }: { readonly takeId: string }) {
+/** `size` matches the row it sits in (a card's chips: sm; the master stage's decision: lg); `label` names the act where
+ *  the take is not the one just made (the master stage's Skip releases the original). */
+export function ReleaseThis({ takeId, size = "sm", label = "Release this" }: { readonly takeId: string; readonly size?: "sm" | "md" | "lg"; readonly label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export function ReleaseThis({ takeId }: { readonly takeId: string }) {
   };
   return (
     <>
-      <Button label="Release this" size="sm" tone="violet" pending={busy} onPress={() => void press()} />
+      <Button label={label} size={size} tone="violet" pending={busy} onPress={() => void press()} />
       {error !== null && <ErrorLine message={error} />}
     </>
   );

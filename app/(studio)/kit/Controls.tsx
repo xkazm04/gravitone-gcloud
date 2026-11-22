@@ -152,7 +152,7 @@ export function ControlSections() {
           </div>
         </Spec>
         <Spec names={["TrackMenu"]} source="track-menu/TrackMenu.tsx · right press, ContextMenu, ⇧F10">
-          <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={trackItems({ onEdit: () => undefined, onDelete: () => undefined })} onClose={() => undefined} />
+          <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={trackItems({ onEdit: () => undefined, onDelete: () => undefined, onMaster: () => undefined })} onClose={() => undefined} />
         </Spec>
         <Spec names={["TrackEditor"]} source="track-editor/TrackEditor.tsx" wide>
           <TrackEditor
