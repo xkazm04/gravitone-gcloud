@@ -49,7 +49,11 @@ const SLOTS: readonly RailSlot[] = [
 ];
 
 const CHANNELS: readonly ChannelReady[] = [
-  { channel: "youtube", state: "dry", env: [{ name: "YT_CLIENT", present: true }, { name: "YT_REFRESH", present: false }], note: "dry: publishing writes a request plan, no upload", command: "npx tsx pipeline/publish.mts channels --json", lastOut: "2026-10-10T15:00:04.000Z", lastFailure: { at: "2026-10-13T18:00:05.000Z", error: "upload: 403 quotaExceeded - the channel's daily upload quota is spent", inARow: 2 } },
+  { channel: "youtube", state: "dry", env: [{ name: "YT_CLIENT", present: true }, { name: "YT_REFRESH", present: false }], note: "dry: publishing writes a request plan, no upload", command: "npx tsx pipeline/publish.mts channels --json", lastOut: "2026-10-10T15:00:04.000Z", lastFailure: { at: "2026-10-13T18:00:05.000Z", error: "upload: 403 quotaExceeded - the channel's daily upload quota is spent", inARow: 2 }, accounts: [
+    { id: "yt:edu-radar", handle: "EduRadar", title: "Edu Radar", standing: "connected", subscribers: 12_480, views: 1_093_221, videos: 64, statsAt: "2026-10-12T06:00:00.000Z" },
+    { id: "yt:night-stories", handle: "NightStories", standing: "card", subscribers: null, views: null, videos: null },
+    { id: "yt:old-cuts", handle: "OldCuts", title: "Old Cuts", standing: "revoked", subscribers: null, views: 40_112, videos: 18, statsAt: "2026-09-30T06:00:00.000Z" },
+  ] },
   { channel: "instagram", state: "not_wired", env: [{ name: "IG_TOKEN", present: false }], note: "Graph API adapter not built", command: "npx tsx pipeline/publish.mts channels --json" },
   { channel: "blog", state: "act", env: [], command: "node pipeline/article.mts status" },
 ];
@@ -209,7 +213,7 @@ export function FloorSection() {
       </Spec>
 
       <Spec names={["ChannelReadiness"]} source="floor/ChannelReadiness.tsx · v1 app/calendar/ChannelsTab.tsx">
-        <ChannelReadiness channels={CHANNELS} />
+        <ChannelReadiness channels={CHANNELS} nowMs={NOW} />
       </Spec>
 
       <Spec names={["MonthCalendar"]} source="floor/MonthCalendar.tsx · index.html renderMonth" wide>

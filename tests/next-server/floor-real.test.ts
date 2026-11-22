@@ -14,6 +14,8 @@ const W = await vi.hoisted(async () => {
   const dir = mkdtempSync(join(tmpdir(), "floor-real-"));
   process.env["GRAVITONE_STORE_PATH"] = join(dir, "store.sqlite");
   process.env["PUBLISH_STORE_DIR"] = join(dir, "publish");
+  // Nor the operator's channel accounts (the month's youtube row reads them): a dir never written.
+  process.env["YOUTUBE_ACCOUNTS_DIR"] = join(dir, "youtube");
   for (const v of ["PUBLISH_MODE", "PUBLISH_MISSED_MIN", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "TIKTOK_ACCESS_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "INSTAGRAM_USER_ID", "GRAVITONE_DRY_ONLY", "GRAVITONE_PRODUCE_SIDE"]) delete process.env[v];
   // Nor the machine's PATH: the readiness probes ffmpeg and ffprobe through a shell (`where`, lib/
   // publish/channels.ts onPath) unless the posture forbids spawning. No case here reads that row,

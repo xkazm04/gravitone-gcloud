@@ -37,16 +37,17 @@ import type { SlotRow } from "@gt/kernel/slots/schema";
 import { cancelSlot, createSlot, moveSlot, publishNow, type Readiness as Ready } from "@gt/kernel/slots/write";
 import type { Store } from "@gt/kernel/store";
 import type { RailSlot } from "@gt/ui/components/floor/calendar.ts";
-import type { ScheduleItem } from "@gt/ui/components/floor/schedule.ts";
+import type { AccountReady, ScheduleItem } from "@gt/ui/components/floor/schedule.ts";
 import { canPublishNow } from "@gt/ui/components/floor/slot.ts";
 import type { SlotMetrics, SlotView } from "@gt/ui/components/floor/SlotDetail.tsx";
 
 import { outPath } from "../../../../lib/fixtures/roots.ts";
 import { kernel } from "../../../../lib/kernelStore.ts";
+import { listAccounts, type AccountsEnv } from "../../../../lib/publish/accounts.ts";
 import { blobRoute } from "../../../../lib/library/media.ts";
 import { ledgerFor } from "../../_shell/links.ts";
 import type { CalendarFacts, Problem, ScheduleInput } from "./contract.ts";
-import { readinessOf, storeFactsIn, type Readiness } from "./readiness.ts";
+import { accountFactsOf, readinessOf, storeFactsIn, type Readiness } from "./readiness.ts";
 
 const POSTER_TYPE = "image/jpeg";
 /** How many Library exports the schedule form offers (bounded-enumeration). */
@@ -75,7 +76,16 @@ export function railOfSlot(row: Pick<SlotRow, "slot" | "dry">): RailSlot {
     ...(s.drift === undefined ? {} : { drift: s.drift }),
     ...(s.missedAt === undefined ? {} : { missedAt: s.missedAt }),
     ...(row.dry === true ? { dry: true } : {}),
+    ...(s.account === undefined ? {} : { account: s.account }),
+    ...(s.youtubeKind === undefined ? {} : { youtubeKind: s.youtubeKind }),
   };
+}
+
+/** The handle the registry holds for `account` now (a renamed channel keeps its id); a registry
+ *  that cannot be read, or no longer has the row, leaves the id's own handle - true, lower-cased. */
+export function handleOf(account: string, env: AccountsEnv = process.env): string {
+  const all = listAccounts(env);
+  return (all.ok ? all.value.find((a) => a.id === account)?.handle : undefined) ?? account.replace(/^yt:/, "");
 }
 
 /** The v1 publish root (lib/publish/store.ts storeRoot's rule, read here without the v1 store). */
@@ -93,8 +103,9 @@ export function unimported(root: string): Problem | null {
 
 export async function realSlots(): Promise<{ readonly slots: readonly RailSlot[]; readonly problems: readonly Problem[]; readonly facts?: CalendarFacts }> {
   const pending = unimported(v1Root());
-  const c = ctx(true);
-  const problems = pending === null ? [] : [pending];
+  const acc = await accountFactsOf();
+  const c = ctx(true, acc.accounts);
+  const problems = [...(pending === null ? [] : [pending]), ...(acc.problem === undefined ? [] : [acc.problem])];
   if (!c.ok) return { slots: [], problems: [...problems, { source: "calendar", error: c.error.message }] };
   const { channels, mode, lastChannel, tick } = c.value.ready;
   return { slots: c.value.rows.map(railOfSlot), problems, facts: { channels, mode, lastChannel, ...(tick === undefined ? {} : { tick }) } };
@@ -158,6 +169,7 @@ export function viewOfRow(store: Store, row: SlotRow, mode: "dry" | "live"): Res
     ...(metrics.value === undefined ? {} : { metrics: metrics.value }),
     ...(project.value === undefined ? {} : { project: project.value }),
     ledger: ledgerFor(s.id),
+    ...(s.account === undefined ? {} : { accountHandle: handleOf(s.account) }),
     source: "real",
     mode,
   });
@@ -192,14 +204,14 @@ type Ctx = { readonly store: Store; readonly rows: readonly SlotRow[]; readonly 
  * (3000 slots: 25 ms a record before this, measured). Without the rows, `lastChannel` - the
  * schedule form's default, which no verb reads - is null.
  */
-function ctx(withRows = false): Result<Ctx> {
+function ctx(withRows = false, accounts: readonly AccountReady[] = []): Result<Ctx> {
   const s = store();
   if (!s.ok) return s;
   const rows = withRows ? listSlots(s.value) : ok<SlotRow[]>([]);
   if (!rows.ok) return rows;
   const facts = s.value.read(storeFactsIn);
   if (!facts.ok) return facts;
-  const ready = readinessOf(rows.value, facts.value);
+  const ready = readinessOf(rows.value, facts.value, process.env, accounts);
   return ready.ok ? ok({ store: s.value, rows: rows.value, ready: ready.value }) : ready;
 }
 

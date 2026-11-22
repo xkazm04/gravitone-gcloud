@@ -280,6 +280,22 @@ describe("the fixture calendar's engine refusals", () => {
     expect(f.channels.flatMap((c) => c.env.map((e) => e.present))).not.toContain(true);
     expect(f.channels.find((c) => c.channel === "youtube")?.lastFailure?.error).toBe("upload: 403 quotaExceeded - The request cannot be completed because you have exceeded your quota.");
   });
+
+  it("youtube carries three accounts - connected and read, a card never read, revoked - and no other channel any", () => {
+    const f = must(fixtureFacts(NOW));
+    const yt = f.channels.find((c) => c.channel === "youtube");
+    expect(yt?.accounts?.map((a) => [a.handle, a.standing, a.subscribers, a.statsAt === undefined])).toEqual([["CameFromNowhere", "connected", 4210, false], ["SmallNightStories", "card", null, true], ["WhileItWorks", "revoked", null, false]]);
+    expect(f.channels.filter((c) => c.accounts !== undefined).map((c) => c.channel)).toEqual(["youtube"]);
+    const seed = (id: string) => {
+      const s = SLOTS.find((x) => x.id === id);
+      if (s === undefined) throw new Error(`no fixture slot ${id}`);
+      return must(seedRow(s, ANCHOR));
+    };
+    const v = viewOf(seed("sl-bitcoin-yt"));
+    expect([v.slot.account, v.slot.youtubeKind, v.accountHandle]).toEqual(["yt:camefromnowhere", "short", "CameFromNowhere"]);
+    const legacy = viewOf(seed("sl-chokepoint-quota"));
+    expect(["account" in legacy.slot, "accountHandle" in legacy]).toEqual([false, false]);
+  });
 });
 
 describe("a kept take's waveform", () => {

@@ -145,6 +145,18 @@ describe("the slot's record", () => {
     expect(html).toContain("Publish now");
   });
 
+  test("a slot on an account names its handle and its kind; a legacy slot names neither", () => {
+    const html = detail(view({ accountHandle: "CameFromNowhere" }, { account: "yt:camefromnowhere", youtubeKind: "short" }));
+    expect(html).toContain("@CameFromNowhere");
+    expect(html).toContain('aria-label="account @CameFromNowhere"');
+    expect(html).toContain(">Short<");
+    expect(detail(view({}, { youtubeKind: "video" }))).toContain(">Video<");
+    const legacy = detail(view());
+    expect(legacy).not.toContain("@");
+    expect(legacy).not.toContain(">Short<");
+    expect(legacy).not.toContain(">Video<");
+  });
+
   test("a blog slot draws its post as the ai-registry pull request, with no player and no publish-now", () => {
     const html = detail(view({ media: { kind: "post", pr: "https://github.com/xkazm04/ai-registry/pull/41" }, slot: slot("sl-b", "2026-10-16T09:00:00.000Z", "scheduled", { channel: "blog" }) }));
     expect(html).toContain("post · ai-registry PR");

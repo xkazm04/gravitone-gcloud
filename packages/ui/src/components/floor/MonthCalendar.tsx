@@ -221,7 +221,7 @@ export function MonthCalendar(p: MonthCalendarProps) {
                     channels <Tally value={channels.filter((c) => c.state === "not_wired").length} label="not wired" />
                   </div>
                   {tick?.failing !== undefined && <ErrorLine message={tick.failing.error} />}
-                  <ChannelReadiness channels={channels} />
+                  <ChannelReadiness channels={channels} nowMs={nowMs} />
                 </>
               )}
             </>
