@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { eventsMigrations } from "../src/events.ts";
-import { claimReceipt, interruptPending, receiptsMigrations, releaseInterrupted, stuckReceipts, type ReceiptKey } from "../src/pricing/receipts.ts";
+import { claimReceipt, interruptPending, interruptStale, RECEIPT_STALE_PENDING_MS, receiptsMigrations, releaseInterrupted, stuckReceipts, type ReceiptKey } from "../src/pricing/receipts.ts";
 import { migrate } from "../src/migrate.ts";
 import { openStore, type Store } from "../src/store.ts";
 import { must, scratch } from "./helpers.ts";
@@ -86,5 +86,33 @@ describe("a crashed claim", () => {
     const r = run("receipts", "list");
     expect(r.status).toBe(2);
     expect(r.stderr).toContain("never-opened.sqlite");
+  });
+});
+
+describe("the stale sweep", () => {
+  const clock = { ms: Date.parse("2026-11-22T10:00:00.000Z") };
+  const at = (): Store => must(openStore(path.join(tmp.dir, `stale-${++n}.sqlite`), { clock: () => new Date(clock.ms) }));
+  const events = (s: Store) => must(s.read((r) => r.all("SELECT type FROM events WHERE type = 'receipt.interrupted'"))).length;
+
+  it("leaves a claim under the bound in flight, and names one past it interrupted durably", () => {
+    const s = at();
+    must(migrate(s, [eventsMigrations, receiptsMigrations], { snapshotDir: tmp.dir }));
+    must(s.tx((t) => claimReceipt(t, K, "h", V, ACTOR)));
+
+    clock.ms += RECEIPT_STALE_PENDING_MS - 1;
+    expect(must(s.tx((t) => interruptStale(t, ACTOR, K.scope)))).toEqual([]);
+    const flight = s.tx((t) => claimReceipt(t, K, "h", V, ACTOR));
+    expect(!flight.ok && flight.error.message).toMatch(/in flight since/);
+
+    clock.ms += 2;
+    expect(must(s.tx((t) => interruptStale(t, ACTOR, K.scope)))).toEqual([K]);
+    const refused = s.tx((t) => claimReceipt(t, K, "h", V, ACTOR));
+    expect(!refused.ok && refused.error).toMatchObject({ code: "refused", message: expect.stringMatching(/interrupted mid-call.*claimed 30 min ago/) });
+    // The refusal threw, and the naming it follows still stands in a second read.
+    expect(must(s.read((r) => stuckReceipts(r))).map((x) => x.state)).toEqual(["interrupted"]);
+    expect(events(s)).toBe(1);
+    must(s.tx((t) => interruptStale(t, ACTOR, K.scope)));
+    expect(events(s)).toBe(1);
+    s.close();
   });
 });

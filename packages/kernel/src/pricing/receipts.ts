@@ -37,6 +37,13 @@ import type { Quote } from "./quote.ts";
 export type ReceiptMode = "dry" | "live";
 export const RECEIPT_TTL_MS = 15 * 60_000;
 export const RECEIPT_VALUE_CAP = 256 * 1024;
+/**
+ * How long a claim may stay pending before it is taken for a death's leftover. It must exceed the
+ * longest legitimate call a receipt wraps: the Suno pull's download wait (lib/sound/suno/pull.ts
+ * DOWNLOAD_WAIT_MS, a poll of a minute or two) and a listen's one text-model call, both far under
+ * it. No row records its holder, so age is the only evidence a server-side door has.
+ */
+export const RECEIPT_STALE_PENDING_MS = 30 * 60_000;
 
 export const receiptsMigrations: ModuleMigrations = {
   module: "receipts",
@@ -102,7 +109,8 @@ export function claimReceipt<S extends z.ZodType>(
     if (prior.body_hash !== bodyHash) throw new AppError("conflict", `receipt ${label(k)} was already used for a different request`);
     if (prior.state === "pending") throw new AppError("conflict", `receipt ${label(k)} is in flight since ${prior.claimed_at}`);
     if (prior.state === "interrupted") {
-      throw new AppError("refused", `receipt ${label(k)} was interrupted mid-call at ${prior.claimed_at}; the vendor may have billed it, so an operator releases it before it spends again`);
+      const ago = Math.max(0, Math.round((Date.parse(t.at) - Date.parse(prior.claimed_at)) / 60_000));
+      throw new AppError("refused", `receipt ${label(k)} was interrupted mid-call at ${prior.claimed_at} (claimed ${ago} min ago); the vendor may have billed it, so an operator releases it before it spends again`);
     }
     const settledAt = prior.settled_at ?? prior.claimed_at;
     if (Date.parse(t.at) - Date.parse(settledAt) < ttlMs && prior.value !== null) {
@@ -193,4 +201,25 @@ export function releaseInterrupted(t: Tx, scope: string, key: string, actor: Act
   if (only?.["state"] !== "interrupted") throw new AppError("refused", `receipt ${label(k)} is ${String(only?.["state"])}, not interrupted; only an interrupted claim is released`);
   releaseReceipt(t, k, actor, "an operator released an interrupted claim");
   return k;
+}
+
+/**
+ * The stale sweep: pending claims older than RECEIPT_STALE_PENDING_MS become `interrupted`, with
+ * their event. It is its OWN transaction's work, run just ahead of a claim and never inside it:
+ * claimReceipt throws on an interrupted row, and a throw rolls the transition back with it, so the
+ * claim would stay pending for good. Returns the keys it named.
+ */
+export function interruptStale(t: Tx, actor: Actor, scope?: string, boundMs: number = RECEIPT_STALE_PENDING_MS): ReceiptKey[] {
+  const cutoff = new Date(Date.parse(t.at) - boundMs).toISOString();
+  const rows = scope === undefined ? t.all("SELECT scope, key, mode, claimed_at FROM receipts WHERE state = 'pending' AND claimed_at < ?", cutoff) : t.all("SELECT scope, key, mode, claimed_at FROM receipts WHERE state = 'pending' AND claimed_at < ? AND scope = ?", cutoff, scope);
+  const keys: ReceiptKey[] = [];
+  for (const row of rows) {
+    const p = parseAt("stale receipt", z.object({ scope: z.string(), key: z.string(), mode: z.enum(["dry", "live"]), claimed_at: z.string() }), row);
+    if (!p.ok) throw p.error;
+    const k: ReceiptKey = { scope: p.value.scope, key: p.value.key, mode: p.value.mode };
+    t.run(`UPDATE receipts SET state = 'interrupted' WHERE ${WHERE} AND state = 'pending'`, k.scope, k.key, k.mode);
+    append(t, { actor, type: "receipt.interrupted", subject: subjectOf(k), data: { stale: true, pendingMs: Date.parse(t.at) - Date.parse(p.value.claimed_at) } });
+    keys.push(k);
+  }
+  return keys;
 }
