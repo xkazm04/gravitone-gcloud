@@ -39,7 +39,8 @@ export type BlobStore = {
 
 const SHA_RE = /^[0-9a-f]{64}$/;
 const RENAME_RETRY = new Set(["EPERM", "EBUSY", "EACCES"]);
-const RENAME_ATTEMPTS = 10;
+/** Tries in all, the first included: a rename held past the last one is an exhaustion, named as one. */
+const RENAME_TRIES = 11;
 
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 const codeOf = (e: unknown): string => (e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : "");
@@ -53,20 +54,40 @@ async function sizeOf(file: string): Promise<number | undefined> {
   }
 }
 
-async function renameInto(tmp: string, file: string): Promise<void> {
-  for (let attempt = 0; ; attempt++) {
+type Rename = (from: string, to: string) => Promise<void>;
+
+/** The destination stayed held through every try. Distinct from a write that failed outright: the
+ *  bytes were written and fsynced beside it, and something (an indexer, a reader, an antivirus
+ *  scan) kept the address from taking them - the sentence says where, how often and for how long. */
+class RenameExhausted extends Error {
+  readonly file: string;
+  constructor(file: string, tries: number, elapsedMs: number, last: unknown) {
+    super(`${file} stayed held through ${tries} renames over ${elapsedMs} ms (last: ${codeOf(last) || String(last)})`, { cause: last });
+    this.file = file;
+  }
+}
+
+async function renameInto(tmp: string, file: string, mv: Rename, tries: number): Promise<void> {
+  const started = Date.now();
+  for (let attempt = 1; ; attempt++) {
     try {
-      await rename(tmp, file);
+      await mv(tmp, file);
       return;
     } catch (e) {
-      if (!RENAME_RETRY.has(codeOf(e)) || attempt >= RENAME_ATTEMPTS) throw e;
+      if (!RENAME_RETRY.has(codeOf(e))) throw e;
+      if (attempt >= tries) throw new RenameExhausted(file, attempt, Date.now() - started, e);
       // Jittered, so a reader polling on a fixed beat does not meet every retry.
-      await sleep(Math.min(400, 10 * 2 ** attempt) * (0.5 + Math.random()));
+      await sleep(Math.min(400, 10 * 2 ** (attempt - 1)) * (0.5 + Math.random()));
     }
   }
 }
 
-export function blobStore(root: string): BlobStore {
+/** The rename and its try count are seams for a test that must hold a destination on any platform. */
+export type BlobStoreOptions = { readonly rename?: Rename; readonly renameTries?: number };
+
+export function blobStore(root: string, o: BlobStoreOptions = {}): BlobStore {
+  const mv = o.rename ?? rename;
+  const tries = o.renameTries ?? RENAME_TRIES;
   const pathOf = (ref: BlobRef): Result<string> =>
     SHA_RE.test(ref.sha256)
       ? ok(path.join(root, ref.sha256.slice(0, 2), ref.sha256.slice(2)))
@@ -96,11 +117,17 @@ export function blobStore(root: string): BlobStore {
         } finally {
           await fh.close();
         }
-        await renameInto(tmp, file);
+        await renameInto(tmp, file, mv, tries);
         return ok(ref);
       } catch (e) {
         // The write error is the one to report; a failed cleanup (EPERM on a held temp) must not replace it.
         await rm(tmp, { force: true }).catch(() => undefined);
+        if (e instanceof RenameExhausted) {
+          // A racing writer of the same bytes may be what held the address: if it now holds the
+          // right size, it holds this content (the invariant above), and the put succeeded.
+          if ((await sizeOf(file).catch(() => undefined)) === ref.bytes) return ok(ref);
+          return err("unavailable", `blob: cannot write ${ref.sha256}: ${e.message}`, { cause: e });
+        }
         return err("unavailable", `blob: cannot write ${ref.sha256}`, { cause: e });
       }
     },
