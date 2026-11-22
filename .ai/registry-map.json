@@ -24108,7 +24108,11 @@
           "revision": 8,
           "changedAt": "2026-10-27",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:10 These are presentational React primitives that take plain string props and render them as text nodes; nothing in them builds a prompt, calls a model or parses model output into operations, and a case-insensitive grep of all ten component directories for prompt, llm, untrusted, sanitiz and canary found no hit, so the subject's trust-boundary precondition does not hold here.",
+          "evaluatedAt": "2026-11-22",
+          "evaluatedAgainst": "sha256-b2:33b072141695f2eb",
+          "evaluatedRevision": 8
         },
         {
           "subject": "async-ui-states",
