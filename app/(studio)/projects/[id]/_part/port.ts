@@ -7,6 +7,7 @@ import type { PartPort } from "./contract.ts";
 import { loadPart, opPart, undoPart } from "./fixture.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
+import { diffPart, revertPart } from "./fixtureTrail.ts";
 
 // THE SEAM: which part side the editors answer from. ONE switch, `SIDE`, the produce port's shape
 // (../../_port/port.ts). Wave C builds every editor against the fixture (./fixture.ts and its
@@ -32,10 +33,15 @@ const now = (): number => Date.now();
 /** The clock a page reads once, outside render, for the times it draws. */
 export const partNow = now;
 
+/** Who acts on the fixture's log, as the real side names them (./realScene.ts `actorOfWho`). */
+const as = (w: Who | undefined) => ({ kind: w?.kind ?? "operator", id: w?.who ?? "operator" });
+
 const fixture: ServerPart = {
   loadPart: ({ projectId, key }) => loadPart(projectId, key, now()),
-  opPart: ({ projectId, key, baseRev, op }) => opPart(projectId, key, baseRev, op, now()),
-  undoPart: ({ projectId, key, baseRev }) => undoPart(projectId, key, baseRev, now()),
+  opPart: ({ projectId, key, baseRev, op }, who) => opPart(projectId, key, baseRev, op, now(), as(who)),
+  undoPart: ({ projectId, key, baseRev }, who) => undoPart(projectId, key, baseRev, now(), as(who)),
+  diffPart: ({ projectId, key, n, against }) => diffPart(projectId, key, n, now(), against),
+  revertPart: ({ projectId, key, baseRev, n }, who) => revertPart(projectId, key, baseRev, n, now(), as(who)),
   actReceipt: ({ projectId, key, act, target }) => actReceipt(projectId, key, act, now(), target),
   act: ({ projectId, key, act, token, target }) => confirmAct(projectId, key, act, token, now(), target),
 };

@@ -64,6 +64,34 @@ export function effective(rows: readonly OpRow[]): OpRow[] {
 
 export type UndoPlan = { readonly target: OpRow; readonly writes: readonly Write[]; readonly restore: ReadonlyMap<string, Readonly<Record<string, unknown>> | null> };
 
+/** The later writer of `key` after `target`, named as the trail names it: a landing by its job and
+ *  label, an op or an undo by who made it and its label. */
+function writerOf(target: OpRow, projectRows: readonly OpRow[], key: string): string {
+  const later = [...projectRows].reverse().find((r) => r.seq > target.seq && r.writes.some((x) => x.key === key));
+  return later === undefined ? "a later write" : later.act === "land" ? `${later.by} (${later.label})` : `${later.by}: ${later.label}`;
+}
+
+/** Every record `target` wrote still holds exactly what it left, or the conflict naming who moved
+ *  it since - the check an undo and a revert both make before restoring a prior value. */
+export function unmoved(target: OpRow, projectRows: readonly OpRow[], current: Current): Result<null> {
+  for (const w of target.writes) {
+    const now = current.get(w.key) ?? null;
+    if ((now === null ? null : digestOf(now)) !== w.after) return err("conflict", `${target.label}: ${w.key} was rewritten by ${writerOf(target, projectRows, w.key)} since`);
+  }
+  return ok(null);
+}
+
+/** Restore what `target` overwrote, once `unmoved` holds: the writes to log and the values to put. */
+function restoring(target: OpRow, current: Current): Omit<UndoPlan, "target"> {
+  const writes: Write[] = [];
+  const restore = new Map<string, Readonly<Record<string, unknown>> | null>();
+  for (const w of target.writes) {
+    writes.push({ key: w.key, before: current.get(w.key) ?? null, after: w.before === null ? null : digestOf(w.before) });
+    restore.set(w.key, w.before);
+  }
+  return { writes, restore };
+}
+
 /**
  * Undo the newest op of THIS part still in effect. `partRows` are the part's own rows in order;
  * `projectRows` every row of the project in seq order (to name a later writer of a record).
@@ -71,18 +99,49 @@ export type UndoPlan = { readonly target: OpRow; readonly writes: readonly Write
 export function planUndo(partRows: readonly OpRow[], projectRows: readonly OpRow[], current: Current): Result<UndoPlan> {
   const target = effective(partRows)[0];
   if (target === undefined) return err("refused", "nothing on this part is left to undo");
-  const writes: Write[] = [];
-  const restore = new Map<string, Readonly<Record<string, unknown>> | null>();
-  for (const w of target.writes) {
-    const now = current.get(w.key) ?? null;
-    const nowDigest = now === null ? null : digestOf(now);
-    if (nowDigest !== w.after) {
-      const later = [...projectRows].reverse().find((r) => r.seq > target.seq && r.writes.some((x) => x.key === w.key));
-      const who = later === undefined ? "a later write" : later.act === "land" ? `${later.by} (${later.label})` : `${later.by}: ${later.label}`;
-      return err("conflict", `${target.label}: ${w.key} was rewritten by ${who} since`);
+  const still = unmoved(target, projectRows, current);
+  return still.ok ? ok({ target, ...restoring(target, current) }) : still;
+}
+
+/* ── the trail (tiger C1) ─────────────────────────────────────────────────── */
+
+/** A Board gate's cull, landed on the part it judged (lib/parts/gates.ts `landCull`: op {gate}). */
+export const isGateLanding = (row: OpRow): boolean => row.act === "land" && typeof row.op === "object" && row.op !== null && "gate" in row.op;
+
+/** Every row of a part's log, newest first, each op marked when an undo reversed it. */
+export function history(rows: readonly OpRow[]): (OpRow & { readonly undone: boolean })[] {
+  const undone = new Set<number>();
+  for (const r of rows) if (r.undoes !== null) undone.add(r.undoes);
+  return rows.map((r) => ({ ...r, undone: undone.has(r.n) })).reverse();
+}
+
+/**
+ * The project's records as they stood just after row `seq`: every later row's writes put back to
+ * their BEFORE, newest first. This is "the records as they were, read now" - a view over them
+ * still reads today's plan, look and clock, so it is not a time machine of the whole studio.
+ */
+export function recordsAt(projectRows: readonly OpRow[], current: Current, seq: number): Map<string, Readonly<Record<string, unknown>>> {
+  const out = new Map(current);
+  for (let i = projectRows.length - 1; i >= 0; i--) {
+    const r = projectRows[i];
+    if (r === undefined || r.seq <= seq) continue;
+    for (const w of r.writes) {
+      if (w.before === null) out.delete(w.key);
+      else out.set(w.key, w.before);
     }
-    writes.push({ key: w.key, before: now, after: w.before === null ? null : digestOf(w.before) });
-    restore.set(w.key, w.before);
   }
-  return ok({ target, writes, restore });
+  return out;
+}
+
+/**
+ * Revert a job's landing as an OPERATOR'S op: restore what it overwrote. Refused for anything but
+ * a landing (an op has ⌫), for a gate's cull (the Board's decision stays the Board's: undo-scope,
+ * no undo of another actor's decision), and - with the writer named - when any record it wrote has
+ * moved since (undoing a machine's work must not erase a person's later edit).
+ */
+export function planRevert(target: OpRow, projectRows: readonly OpRow[], current: Current): Result<Omit<UndoPlan, "target">> {
+  if (target.act !== "land") return err("refused", `${target.label} is not a landing`);
+  if (isGateLanding(target)) return err("refused", `${target.label} is the Board's cull; it is reversed on the Board`);
+  const still = unmoved(target, projectRows, current);
+  return still.ok ? ok(restoring(target, current)) : still;
 }

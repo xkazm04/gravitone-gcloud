@@ -26,12 +26,14 @@ import type { Receipt } from "./produce.ts";
 import type { AdBriefField, Connector, NoteKind, ResearchData, ScriptData } from "./partView.data.ts";
 import { FRAMES_ACTS, MOTION_ACTS, type FramesData, type FramesOp, type MotionData, type MotionOp } from "./partView.frames.ts";
 import { CUT_ACTS, SCORE_ACTS, type CutData, type CutOp, type ScoreData, type ScoreOp } from "./partView.finish.ts";
+import type { PartLogLine } from "./partView.history.ts";
 import { ARTICLE_ACTS, RENDER_ACTS, STRIPS_ACTS, VOICE_ACTS, WORDS_ACTS, type AlbumOp, type ArticleData, type ExplainerOp, type RenderData, type StripsData, type VoiceData, type WordsData } from "./partView.album.ts";
 
 export type * from "./partView.data.ts";
 export * from "./partView.frames.ts";
 export * from "./partView.finish.ts";
 export * from "./partView.album.ts";
+export * from "./partView.history.ts";
 
 /* ── kinds ────────────────────────────────────────────────────────────────── */
 
@@ -135,6 +137,8 @@ type ViewBase<K extends EditorKind> = {
    *  APPENDING its inverse to the log (registry undo-history/execution-emitted-inverse: a server log
    *  is data and never shrinks), so an undone op leaves this list and the log keeps both lines. */
   readonly ops: readonly PartOpLine[];
+  /** Every row of the part's log - ops, landings, undos - newest first, at most HISTORY_SHOWN. */
+  readonly history: readonly PartLogLine[];
   readonly acts: readonly PartActView[];
   readonly running: readonly PartRunning[];
   /** Absent (key omitted) unless the part's newest job failed or was interrupted. */

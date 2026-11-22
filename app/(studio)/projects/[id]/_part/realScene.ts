@@ -1,7 +1,8 @@
 import "server-only";
 
 import { keyOf, projectRead, type ProjectRead } from "@/lib/parts/context";
-import { partTrail, readPartIn, type PartSnapshot } from "@gt/kernel/parts/driver";
+import { partHistory, partTrail, readPartIn, type PartSnapshot } from "@gt/kernel/parts/driver";
+import type { Current } from "@gt/kernel/parts/core";
 import type { StepKind } from "@gt/domain/steps/registry";
 import type { Reader } from "@gt/kernel/store";
 import { projectLookIn } from "@gt/producers/frames/look";
@@ -11,7 +12,7 @@ import type { Actor } from "@gt/domain/event";
 import type { WorkPlanPart } from "@gt/domain/produce";
 import { parseJsonAt } from "@gt/domain/door";
 import { jobSchema } from "@gt/domain/job";
-import { OPS_SHOWN, actBelongs, isEditorKind, opLabel, type EditorKind, type PartFailed, type PartOp, type PartProject, type PartRef, type PartRunning, type PartView, type ResearchOp, type ScriptOp } from "@gt/domain/partView";
+import { HISTORY_SHOWN, OPS_SHOWN, actBelongs, isEditorKind, opLabel, type EditorKind, type PartFailed, type PartOp, type PartProject, type PartRef, type PartRunning, type PartView, type ResearchOp, type ScriptOp } from "@gt/domain/partView";
 
 import type { Who } from "../../_port/port.ts";
 import { keptTakes } from "../../_port/realChoices.ts";
@@ -39,14 +40,17 @@ export function unwrap<T>(r: Result<Result<T>>): Result<T> {
   return r.ok ? r.value : r;
 }
 
-export function sceneOf(r: Reader, projectId: string, key: string, now: number): Result<Scene> {
+/** `records`, when given, stands in for the store's (the trail reads a part over a past state of
+ *  them, ./realTrail.ts); everything else - plan, look, clock - is read now. */
+export function sceneOf(r: Reader, projectId: string, key: string, now: number, records?: Current): Result<Scene> {
   const read = projectRead(r, projectId, now);
   const part = read.plan.parts.find((p) => keyOf(projectId, p.id) === key);
   if (part === undefined || !isEditorKind(part.kind) || !("options" in part)) return err("not-found", `no editor for ${key} in ${read.plan.project.title}`);
   // EVERY EDITOR KIND HOLDS STEP RECORDS (L43 declared the album's and the explainer's): this
   // assignment is the forcing function - an editor kind with no record door does not compile.
   const kind: EditorKind & StepKind = part.kind;
-  const snap = readPartIn(r, { projectId, partId: part.id });
+  const read0 = readPartIn(r, { projectId, partId: part.id });
+  const snap = records === undefined ? read0 : { ...read0, records };
   const p = read.plan.project;
   const project: PartProject = { id: p.id, title: p.title, recipe: p.recipe, recipeLabel: p.recipeLabel, discipline: read.discipline, targetS: read.targetS };
   // The Library's takes, read once per scene and only by a part that asks (an album's track).
@@ -120,6 +124,7 @@ export function viewOf(r: Reader, s: Scene): PartView {
       ...("slotId" in p && p.slotId !== undefined ? { slotId: p.slotId } : {}),
     })),
     ops: partTrail(r, { projectId: id, partId: s.part.id }, OPS_SHOWN).map((o) => ({ n: o.n, label: o.label, by: o.by, at: o.at })),
+    history: partHistory(r, { projectId: id, partId: s.part.id }, HISTORY_SHOWN),
     running: runningOf(r, s.part.id, s.kind),
     ...withFailed(failedOf(r, s.part.id)),
   };
@@ -130,6 +135,12 @@ export function viewOf(r: Reader, s: Scene): PartView {
   }
   const rec = scriptOf(s.snap.records);
   return { ...base, kind: "script", verdict: SCRIPT.verdict(s.ctx, rec), acts: SCRIPT.acts(s.ctx, rec), data: SCRIPT.data(s.ctx, rec) };
+}
+
+/** The part's view data alone, over the scene's records (the trail's differ, ./trailDiff.ts). */
+export function dataOf(s: Scene): unknown {
+  if (isLaterKind(s.kind)) return later(s.kind).data(s.ctx);
+  return s.kind === "research" ? RESEARCH.data(s.ctx, s.ctx.research()) : SCRIPT.data(s.ctx, scriptOf(s.snap.records));
 }
 
 /* ── what an op writes ────────────────────────────────────────────────────── */

@@ -39,6 +39,16 @@ export async function undoPart(input: In<"undoPart">): Out<"undoPart"> {
   return undoAction(input);
 }
 
+// The trail (tiger C1): a diff is a read; a revert is a write, the op's rule.
+export async function diffPart(input: In<"diffPart">): Out<"diffPart"> {
+  return runAction("part diff", () => principal("read"), at.extend({ n: rev, against: rev.optional() }), (i) => serverPart().diffPart(i), input);
+}
+
+const revertAction = action("part revert", at.extend({ baseRev: rev, n: rev }), (i, who) => serverPart().revertPart(i, as(who)));
+export async function revertPart(input: In<"revertPart">): Out<"revertPart"> {
+  return revertAction(input);
+}
+
 const receiptAction = action("part act receipt", at.extend({ act: partActSchema, target: z.string().min(1).max(200).optional() }), (i, who) => serverPart().actReceipt(i, as(who)));
 export async function actReceipt(input: In<"actReceipt">): Out<"actReceipt"> {
   return receiptAction(input);

@@ -3,6 +3,7 @@ import "server-only";
 import { disciplineOf, templateOf, type Discipline } from "@gt/catalog/projects";
 import { recipeById } from "@gt/catalog/recipes";
 import { err, ok, type Result } from "@gt/domain/errors";
+import type { Actor } from "@gt/domain/event";
 import type { PlanView, WorkPlanPart } from "@gt/domain/produce";
 import { lookOf, type ProjectLook } from "@gt/producers/frames/look";
 import {
@@ -26,7 +27,9 @@ import { RESEARCH, type ResearchRec } from "./fixtureResearch.ts";
 import { SCRIPT, type ScriptRec } from "./fixtureScript.ts";
 import { encodeRecord } from "@gt/domain/steps/registry";
 import { effective, opWrite, undoIn, write, type Rec } from "./fixtureLog.ts";
-import { FIRST_ACT, LANDING_ORDER, failedLandingOf, landingOf } from "./fixtureWorld/land.ts";
+import { historyOf, jobOf } from "./fixtureHistory.ts";
+import { LANDING_ORDER, failedLandingOf, landingOf } from "./fixtureWorld/land.ts";
+import { failedOf, runningOf } from "./fixtureJobs.ts";
 import { isLaterKind, later, type KCtx, type LaterKind, type RecOf as KindRecOf } from "./kinds.ts";
 
 // THE FIXTURE PART UNIVERSE - per project, one revisioned record per editor part and its op
@@ -132,9 +135,10 @@ function landWorld(ctx: Ctx): void {
     const at = Date.parse(part.schedule?.end ?? "") || ctx.now;
     // A failed job lands what it made before it failed: a frames job's culled plates (its gate's packet).
     const gate = ctx.plan.parts.find((p) => p.kind === "gate" && p.judges === part.id);
-    const l = part.state === "ratified" ? landingOf(k, kind, rec.data, at, part.jobId, part.units) : failedLandingOf(k, kind, rec.data, at, part.jobId, `pkt:step:${gate?.id ?? part.id}`);
+    const packet = `pkt:step:${gate?.id ?? part.id}`;
+    const l = part.state === "ratified" ? landingOf(k, kind, rec.data, at, part.jobId, part.units) : failedLandingOf(k, kind, rec.data, at, part.jobId, packet);
     // A refusal leaves the record as seeded: the consistency law names the row that claims more.
-    if (l !== null && l.ok) write(rec, asRec(l.value.next), { label: l.value.label, by: part.jobId, kind: "job", at });
+    if (l !== null && l.ok) write(rec, asRec(l.value.next), { label: l.value.label, by: part.jobId, kind: "job", at, ...(part.state === "ratified" ? {} : { gate: packet }) });
   }
 }
 
@@ -238,6 +242,7 @@ function viewOf(ctx: Ctx, kind: EditorKind): Result<PartView> {
     project: ctx.project,
     upstream: { missing: upstreamOf(ctx, part) },
     tabs: tabsOf(ctx),
+    history: historyOf(rec),
     ops: effective(rec)
       .slice(0, OPS_SHOWN)
       .map((e) => ({ n: e.n, label: e.label, by: e.by, at: new Date(e.at).toISOString() })),
@@ -254,22 +259,6 @@ function viewOf(ctx: Ctx, kind: EditorKind): Result<PartView> {
           return { ...base, kind: "script" as const, verdict: SCRIPT.verdict(ctx, s), acts: SCRIPT.acts(ctx, s), data: SCRIPT.data(ctx, s) };
         })();
   return ok(view);
-}
-
-/** The part's Plan job while it runs (the real side reads its events, ./realScene.ts runningOf). The
- *  act is the kind's generating act; a kind with none has no act to name and shows nothing. */
-function runningOf(part: WorkPlanPart): PartView["running"] {
-  if (part.jobState !== "running" || part.jobId === undefined || !isEditorKind(part.kind)) return [];
-  const act = FIRST_ACT[part.kind];
-  const job = fixtureProduce().listJobs();
-  const stage = job.ok ? job.value.find((j) => j.id === part.jobId)?.stage : undefined;
-  return act === undefined ? [] : [{ jobId: part.jobId, act, since: part.schedule?.start ?? new Date(0).toISOString(), ...(stage === undefined ? {} : { stage }) }];
-}
-
-/** The part's newest job when it failed, in the job record's own words (the Plan's `error`). */
-function failedOf(part: WorkPlanPart): { failed?: NonNullable<PartView["failed"]> } {
-  if (part.jobId === undefined || (part.jobState !== "failed" && part.jobState !== "interrupted")) return {};
-  return { failed: { jobId: part.jobId, state: part.jobState, ...(part.error === undefined ? {} : { error: part.error }) } };
 }
 
 /** The editor kind a route key names in this project, or not-found (no such part, no editor). */
@@ -299,7 +288,7 @@ function withPart(projectId: string, key: string, now: number, run: (ctx: Ctx, k
   return r.ok ? ok({ ctx: c.value, kind: k.value }) : r;
 }
 
-export function opPart(projectId: string, key: string, baseRev: number, op: PartOp, now: number): Result<PartOpResult> {
+export function opPart(projectId: string, key: string, baseRev: number, op: PartOp, now: number, by?: Actor): Result<PartOpResult> {
   let stale = false;
   const done = withPart(projectId, key, now, (ctx, kind) => {
     if (isLaterKind(kind)) {
@@ -307,18 +296,18 @@ export function opPart(projectId: string, key: string, baseRev: number, op: Part
       if (rec.rev !== baseRev) return ((stale = true), ok(null));
       const next = later(kind).apply(kctxOf(ctx), op);
       if (!next.ok) return next;
-      return opWrite(rec, asRec(next.value.next), next.value.label, now);
+      return opWrite(rec, asRec(next.value.next), next.value.label, now, by);
     }
     if (kind === "research") {
       const rec = recOf(ctx, "research");
       if (rec.rev !== baseRev) return ((stale = true), ok(null));
       const next = RESEARCH.apply(ctx, rec.data, op as PartOp<"research">);
-      return next.ok ? opWrite(rec, next.value, opLabel(op), now) : next;
+      return next.ok ? opWrite(rec, next.value, opLabel(op), now, by) : next;
     }
     const rec = recOf(ctx, "script");
     if (rec.rev !== baseRev) return ((stale = true), ok(null));
     const next = SCRIPT.apply(ctx, rec.data, op as PartOp<"script">);
-    return next.ok ? opWrite(rec, next.value, opLabel(op), now) : next;
+    return next.ok ? opWrite(rec, next.value, opLabel(op), now, by) : next;
   });
   if (!done.ok) return done;
   const view = viewOf(done.value.ctx, done.value.kind);
@@ -326,16 +315,16 @@ export function opPart(projectId: string, key: string, baseRev: number, op: Part
   return ok(stale ? { kind: "conflict", current: view.value } : { kind: "applied", view: view.value });
 }
 
-export function undoPart(projectId: string, key: string, baseRev: number, now: number): Result<PartOpResult> {
+export function undoPart(projectId: string, key: string, baseRev: number, now: number, by?: Actor): Result<PartOpResult> {
   let stale = false;
   const done = withPart(projectId, key, now, (ctx, kind) => {
     if (isLaterKind(kind)) {
       const rec = laterRec(ctx, kind);
-      return rec.rev !== baseRev ? ((stale = true), ok(null)) : undoIn(rec, now);
+      return rec.rev !== baseRev ? ((stale = true), ok(null)) : undoIn(rec, now, by);
     }
     const rec = kind === "research" ? recOf(ctx, "research") : recOf(ctx, "script");
     if (rec.rev !== baseRev) return ((stale = true), ok(null));
-    return kind === "research" ? undoIn(recOf(ctx, "research"), now) : undoIn(recOf(ctx, "script"), now);
+    return kind === "research" ? undoIn(recOf(ctx, "research"), now, by) : undoIn(recOf(ctx, "script"), now, by);
   });
   if (!done.ok) return done;
   const view = viewOf(done.value.ctx, done.value.kind);
@@ -373,23 +362,36 @@ export function landAct(b: ActBasis, act: PartActKind, jobId: string): Result<Pa
     const rec = laterRec(b.ctx, b.kind);
     const next = later(b.kind).land(kctxOf(b.ctx), act, at, jobId, b.target);
     if (!next.ok) return next;
-    write(rec, asRec(next.value), { label: b.target === undefined ? act : `${act} ${b.target}`, by: jobId, kind: "job", at });
+    write(rec, asRec(next.value), { label: b.target === undefined ? act : `${act} ${b.target}`, by: jobId, kind: "job", at, job: jobOf(b.part) });
     return viewOf(b.ctx, b.kind);
   }
   if (b.kind === "research") {
     const rec = recOf(b.ctx, "research");
     const next = RESEARCH.land(b.ctx, rec.data, act, at);
     if (!next.ok) return next;
-    write(rec, next.value, { label: act, by: jobId, kind: "job", at });
+    write(rec, next.value, { label: act, by: jobId, kind: "job", at, job: jobOf(b.part) });
   } else {
     const rec = recOf(b.ctx, "script");
     const next = SCRIPT.land(b.ctx, rec.data, act, at);
     if (!next.ok) return next;
-    write(rec, next.value, { label: act, by: jobId, kind: "job", at });
+    write(rec, next.value, { label: act, by: jobId, kind: "job", at, job: jobOf(b.part) });
   }
   return viewOf(b.ctx, b.kind);
 }
 
 export function nextJobId(b: ActBasis, act: PartActKind): string {
   return `job:part:${b.part.id}:${act}${b.target === undefined ? "" : `:${b.target}`}:${++records().seq}`;
+}
+
+/** One part's record, its kind and its view - now, or over a past state of its record - for the
+ *  trail's verbs (./fixtureTrail.ts), which write through the same log as every op. */
+export function partRec(projectId: string, key: string, now: number): Result<{ rec: Rec<object>; view: () => Result<PartView>; dataAt: (data: object) => unknown }> {
+  const k = kindOf(projectId, key, now);
+  if (!k.ok) return k;
+  const c = contextOf(projectId, now);
+  if (!c.ok) return c;
+  const [ctx, kind, kc] = [c.value, k.value, kctxOf(c.value)];
+  const dataAt = (data: object): unknown =>
+    isLaterKind(kind) ? later(kind).data({ ...kc, rec: <K extends EditorKind>(x: K) => (x === kind ? data : kc.rec(x)) as RecOf<K> }) : kind === "research" ? RESEARCH.data(ctx, data as ResearchRec) : SCRIPT.data(ctx, data as ScriptRec);
+  return ok({ rec: (isLaterKind(kind) ? laterRec(ctx, kind) : recOf(ctx, kind)) as Rec<object>, view: () => viewOf(ctx, kind), dataAt });
 }

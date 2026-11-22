@@ -380,7 +380,7 @@ vi.mock("../../app/(studio)/_shell/Providers.tsx", () => ({ useShell: () => ({ t
 
 describe("an op whose round trip fails", () => {
   it("is named on the error line, not left an unhandled rejection", async () => {
-    const first = { projectId: "p1", partId: "p1/words", key: "words", kind: "words", rev: 1, project: { title: "Salt" }, verdict: { state: "empty", codes: [] }, upstream: { missing: [] }, tabs: [], ops: [], acts: [], running: [], data: words() } as unknown as PartView;
+    const first = { projectId: "p1", partId: "p1/words", key: "words", kind: "words", rev: 1, project: { title: "Salt" }, verdict: { state: "empty", codes: [] }, upstream: { missing: [] }, tabs: [], ops: [], history: [], acts: [], running: [], data: words() } as unknown as PartView;
     const port = { opPart: () => Promise.reject(new TypeError("Failed to fetch")) } as unknown as PartPort;
     const h = harness(() => PartEditor({ first, port, nowMs: 0 }), { settleWhen: "stable" });
     const pick = async (): Promise<{ send: (op: PartOp) => void; error: string | null }> => {
