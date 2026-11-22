@@ -29,7 +29,7 @@ import { Steps } from "./_steps/Steps.tsx";
 
 export const metadata: Metadata = { title: "Gravitone · Reel" };
 
-const LIGHT: Readonly<Record<FilmStage, RoomKind>> = { idea: "neutral", data: "agent", authoring: "agent", rendering: "clear", review: "warn", redo: "block", sound: "warn", release: "warn", released: "ready", dropped: "neutral" };
+const LIGHT: Readonly<Record<FilmStage, RoomKind>> = { idea: "neutral", data: "agent", authoring: "agent", rendering: "clear", review: "warn", redo: "block", sound: "warn", release: "warn", released: "ready", dropped: "neutral", cut: "neutral" };
 
 export default async function ReelPage({ params }: { readonly params: Promise<{ readonly slug: string }> }) {
   await connection();

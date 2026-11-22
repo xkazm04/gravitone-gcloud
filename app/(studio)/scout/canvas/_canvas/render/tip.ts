@@ -3,6 +3,7 @@
 
 import { FAMILIES } from "../pipelines.ts";
 import { basinFacts } from "../production/model.ts";
+import { REEL_RIVER, reelLook, reelTally } from "../scene/reels.ts";
 import { blocksUnder, briefLine, scopeName } from "../scene/scopes.ts";
 import type { CanvasStore } from "../store.ts";
 import { BLOCK, CHAIN, STATE, isItemState } from "../tables.ts";
@@ -31,19 +32,22 @@ export function tipOf(st: CanvasStore, h: MapHit): Tip | null {
     case "item": {
       const r = h.ref;
       l = r.label;
-      m = [stageName(r.si), stW(r.state), r.at, r.river.name].filter((x) => x !== "").join(" · ") + (r.block === "audio" ? " · no audio stream" : "");
+      m = [stageName(r.si), reelLook(r)?.word ?? stW(r.state), r.at, r.river.name].filter((x) => x !== "").join(" · ") + (r.block === "audio" ? " · no audio stream" : "");
       break;
     }
     case "town": {
       const r = h.ref;
       l = `${r.river.chan !== null ? r.river.chan.id : r.river.name} · ${stageName(r.si)}`;
-      m = Object.entries(r.c).map(([x, n]) => `${n} ${stW(x)}`).join(" · ");
+      // The reels river's towns count by /reels' stage labels, not by item states.
+      const words = r.river.key === REEL_RIVER ? r.items.flatMap((it) => { const w = reelLook(it)?.word; return w === undefined ? [] : [w]; }) : null;
+      m = words !== null ? [...new Set(words)].map((w) => `${words.filter((x) => x === w).length} ${w}`).join(" · ") : Object.entries(r.c).map(([x, n]) => `${n} ${stW(x)}`).join(" · ");
       break;
     }
     case "river": {
       const r = h.ref;
       l = r.name + (r.paused ? " · paused" : "");
-      m = r.prod !== null ? basinFacts(r.prod).join(" · ") : r.synthetic ? FAMILIES.song.volume : `${r.kept}/${r.decided} decided kept · ${r.open} undecided · reach ${r.reach >= 0 ? stageName(r.reach) : "none"}`;
+      const rt = r.key === REEL_RIVER ? reelTally(r) : null;
+      m = rt !== null ? `${rt.yours} yours · ${rt.released}/${rt.total} released` : r.prod !== null ? basinFacts(r.prod).join(" · ") : r.synthetic ? FAMILIES.song.volume : `${r.kept}/${r.decided} decided kept · ${r.open} undecided · reach ${r.reach >= 0 ? stageName(r.reach) : "none"}`;
       break;
     }
     case "bundle":

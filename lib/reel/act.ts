@@ -52,6 +52,8 @@ export function nextActOf(slug: string, stage: FilmStage): string {
       return `npx tsx pipeline/publish.mts draft --reel ${slug} --kind short|video --account <id>`;
     case "dropped":
       return "nothing: the film was dropped";
+    case "cut":
+      return `nothing: ${slug} is a cut of the older pipeline/reel.mts path, with no film`;
     default:
       return `the /reels/${slug} steps (${stage} is not driven from this CLI)`;
   }

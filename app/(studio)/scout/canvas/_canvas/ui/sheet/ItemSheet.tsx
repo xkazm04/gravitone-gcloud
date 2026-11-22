@@ -6,6 +6,7 @@
 
 import { isArchiveNode } from "@gt/domain/scoutGraph";
 
+import { reelLook } from "../../scene/reels.ts";
 import type { Item } from "../../scene/types.ts";
 import { CHAIN_DONE } from "../../tables.ts";
 import { useCanvas } from "../../useCanvas.ts";
@@ -42,17 +43,18 @@ export function ItemSheet({ it }: { readonly it: Item }) {
   }
   const sib = n === null ? [] : it.town.items.filter((x) => x !== it && x.at === it.at);
   const facets = n === null ? "" : [n.audience, n.genre].filter((x) => x !== undefined).join(" · ");
+  const rl = reelLook(it);
 
   return (
     <>
       <Head
         sel={sel}
         crumbs={crumbsFor(st, sel)}
-        title={n !== null ? n.kind.charAt(0).toUpperCase() + n.kind.slice(1) : "Episode outline"}
+        title={n !== null ? n.kind.charAt(0).toUpperCase() + n.kind.slice(1) : rl !== null ? "Data reel" : "Episode outline"}
         small
         chips={
           <>
-            <StateChip state={it.state} />
+            {rl !== null ? <Chip tone={rl.tone}>{rl.word}</Chip> : <StateChip state={it.state} />}
             <Chip>{stageName(it.si)}</Chip>
             {n?.audience !== undefined && <Chip>{facets}</Chip>}
             {n?.subgenre !== undefined && <Chip>{n.subgenre}</Chip>}

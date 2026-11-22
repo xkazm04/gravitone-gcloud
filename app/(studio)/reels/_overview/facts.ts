@@ -1,28 +1,8 @@
-// How a reel's stage, verdict and figures are spelled on the /reels screens. One table, so the three overview
-// variants and the review cannot disagree about which hue a stage wears: amber is the operator's turn (a film or a
-// release waiting on a verdict, a bed to upload), cyan a machine working (author, render), violet a seat's research,
-// emerald on the Calendar, rose sent back.
+// How a reel's verdict and figures are spelled on the /reels screens. The stage's label, hue and walk are
+// lib/reel/stageLook.ts's, shared with /scout/canvas so the two surfaces cannot spell or count a reel two ways.
 import type { Tone } from "@gt/ui/components/chip/tone.ts";
 
-import type { FilmStage } from "@/lib/reel/film";
-
 import type { ReelLastVerdict, ReelRow } from "../_port/types.ts";
-
-export const STAGE_LOOK: Readonly<Record<FilmStage, { readonly label: string; readonly tone: Tone; readonly yours: boolean }>> = {
-  idea: { label: "idea", tone: "neutral", yours: false },
-  data: { label: "data", tone: "violet", yours: true },
-  authoring: { label: "authoring", tone: "cyan", yours: false },
-  rendering: { label: "rendering", tone: "cyan", yours: false },
-  review: { label: "review", tone: "amber", yours: true },
-  redo: { label: "redo", tone: "rose", yours: false },
-  sound: { label: "sound", tone: "amber", yours: true },
-  release: { label: "release", tone: "amber", yours: true },
-  released: { label: "released", tone: "emerald", yours: false },
-  dropped: { label: "dropped", tone: "neutral", yours: false },
-};
-
-/** The board's columns and the rail's walk: a redo walks back to authoring, a drop leaves the walk. */
-export const WALK: readonly FilmStage[] = ["idea", "data", "authoring", "rendering", "review", "sound", "release", "released"];
 
 const VERDICT_WORD: Readonly<Record<string, Readonly<Record<ReelLastVerdict["verdict"], string>>>> = {
   film: { keep: "taken", reject: "redo", drop: "dropped" },

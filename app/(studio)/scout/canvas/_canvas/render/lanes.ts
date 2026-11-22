@@ -14,6 +14,7 @@ import { ownerOf } from "../production/model.ts";
 import { markOf } from "../lanes/achieved.ts";
 import { clamp, cut, smooth } from "../scene/geo.ts";
 import { LANE_HEAD, ROW_H, rowY } from "../scene/lanes.ts";
+import { REEL_RIVER, reelHead, reelLook, reelTally } from "../scene/reels.ts";
 import type { Basin, River } from "../scene/types.ts";
 import { STATE } from "../tables.ts";
 import { toS, toW, vh, vw } from "./camera.ts";
@@ -41,9 +42,11 @@ function laneHeader(f: Frame, c: Cols, r: River, hot: boolean, band: boolean): v
   const reached = ln.segs[ln.reach];
   track(f, c, cy, reached === undefined ? null : lonU(r.basin, reached.station.x));
   road(f, c, ln.segs, cy, clamp(hPx * 0.55, 12, 24), true);
-  const word = ln.waiting > 0 ? `${ln.waiting} waiting` : `${ln.kept}/${ln.n} kept`;
+  // The device's reels are counted as /reels counts them (lib/reel/stageLook.ts tallyReels), not in item states.
+  const rt = r.key === REEL_RIVER ? reelTally(r) : null;
+  const word = rt !== null ? reelHead(rt) : ln.waiting > 0 ? `${ln.waiting} waiting` : `${ln.kept}/${ln.n} kept`;
   ctx.font = font(pal, 12, "mono");
-  ctx.fillStyle = ln.waiting > 0 ? pal.c.amber : pal.c.muted;
+  ctx.fillStyle = (rt !== null ? rt.yours : ln.waiting) > 0 ? pal.c.amber : pal.c.muted;
   ctx.fillText(word, c.x1 + 14, cy);
   // while its rows are closed the whole lane is its header's to click
   if (hot) f.hot.push({ x: 0, y: cy - hPx / 2, w: vw(st), h: band ? r.h * z : hPx, hit: { type: "river", ref: r } });
@@ -78,9 +81,10 @@ function pipeRow(f: Frame, c: Cols, p: Pipe, cy: number, k: number, hot: boolean
   }
   track(f, c, cy, null);
   road(f, c, p.segs, cy, clamp(hPx * 0.42, 6, 18), false);
-  const word = it !== null ? STATE[it.state].word : "timeline ›";
+  const rl = it !== null ? reelLook(it) : null;
+  const word = rl !== null ? rl.word : it !== null ? STATE[it.state].word : "timeline ›";
   ctx.font = font(pal, 12, "mono", "600");
-  ctx.fillStyle = it !== null ? pal.c[STATE[it.state].tone] : pal.c.cyan;
+  ctx.fillStyle = rl !== null ? pal.c[rl.tone] : it !== null ? pal.c[STATE[it.state].tone] : pal.c.cyan;
   ctx.fillText(word, c.x1 + 14, cy);
   if (hot) f.hot.push({ x: 0, y: cy - hPx / 2, w: vw(st), h: hPx, hit: it !== null ? { type: "item", ref: it } : { type: "river", ref: p.item?.river ?? (f.s.rivers.find((r) => r.prod?.id === p.production) as River) } });
   ctx.globalAlpha = 1;
@@ -97,7 +101,7 @@ function progress(f: Frame, c: Cols, r: River, k: number): void {
     const m = markOf(it);
     const x1 = c.ux(lonU(r.basin, m.x));
     ctx.globalAlpha = k * (m.kind === "failed" ? 0.75 : 0.6);
-    ctx.fillStyle = pal.c[STATE[it.state].tone];
+    ctx.fillStyle = pal.c[reelLook(it)?.tone ?? STATE[it.state].tone];
     ctx.fillRect(c.x0, y - t / 2, Math.max(2, x1 - c.x0), t);
     ctx.globalAlpha = k;
     ctx.beginPath();

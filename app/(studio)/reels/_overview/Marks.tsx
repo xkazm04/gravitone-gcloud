@@ -3,7 +3,9 @@
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 
 import type { ReelRow } from "../_port/types.ts";
-import { progressShare, STAGE_LOOK, verdictLook } from "./facts.ts";
+import { STAGE_LOOK } from "@/lib/reel/stageLook";
+
+import { progressShare, verdictLook } from "./facts.ts";
 import o from "./overview.module.css";
 
 export function StageChip({ stage }: { readonly stage: ReelRow["stage"] }) {

@@ -3,9 +3,10 @@
 // descent the audio studio's stages use (ContextColumn's Stages), one stage per step, the reel's own stage lit. A
 // redo is drawn at authoring (it walks back there), a drop at the stage it was dropped from: review.
 import type { FilmStage } from "@/lib/reel/film";
+import { STAGE_LOOK, WALK } from "@/lib/reel/stageLook";
 
 import type { NavItem, Rooms } from "../../_shell/navModel.ts";
-import { reelHref, STAGE_LOOK, WALK } from "./facts.ts";
+import { reelHref } from "./facts.ts";
 
 const AT: Partial<Record<FilmStage, FilmStage>> = { redo: "authoring", dropped: "review" };
 

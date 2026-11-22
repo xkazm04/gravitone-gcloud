@@ -18,8 +18,10 @@ import { sha256Text } from "./sha256.ts";
 import type { ReelVerdict, ReelVerdicts } from "./store.ts";
 import { ReelError, type BedRecord, type FilmCopy, type FilmFace, type FilmRecord, type FilmRender, type ReelState } from "./types.ts";
 
-export type FilmStage = "idea" | "data" | "authoring" | "rendering" | "review" | "redo" | "sound" | "release" | "released" | "dropped";
-export const FILM_STAGES: readonly FilmStage[] = ["idea", "data", "authoring", "rendering", "review", "redo", "sound", "release", "released", "dropped"];
+/** `cut`: a reel the older CLI cut path (pipeline/reel.mts plan -> brief -> proof -> cut) took to a cut record, with no
+ *  film. It is outside the film's walk and waits on nobody. */
+export type FilmStage = "idea" | "data" | "authoring" | "rendering" | "review" | "redo" | "sound" | "release" | "released" | "dropped" | "cut";
+export const FILM_STAGES: readonly FilmStage[] = ["idea", "data", "authoring", "rendering", "review", "redo", "sound", "release", "released", "dropped", "cut"];
 
 /** The sha a film or release verdict is OF: sha256 of the two faces' shas joined by "\n" (desktop first). Undefined until both faces exist. */
 export function filmSubjectSha(film: FilmRecord, stop: "film" | "release"): string | undefined {
@@ -41,6 +43,8 @@ export function filmStageOf(state: ReelState, verdicts: ReelVerdicts): FilmStage
   // A drop is final whichever round it was given in: an abandoned reel does not come back by being re-rendered.
   if (verdicts.stops.film?.verdict === "drop") return "dropped";
   if (film === undefined) {
+    // A cut record is the older pipeline's work on this table (any of briefed, proofed, cut): the reel is that cut.
+    if (Object.keys(state.cuts).length > 0) return "cut";
     if (state.stage === "idea" || state.tableSha === undefined) return "idea";
     // The table is accepted at the data stop; until then the reel is still at its data.
     return verdicts.stops.data?.verdict === "keep" ? "authoring" : "data";

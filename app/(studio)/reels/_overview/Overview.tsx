@@ -8,8 +8,9 @@ import { RoomLight } from "@gt/ui/components/roomlight/RoomLight.tsx";
 import { TabRail } from "@gt/ui/components/tabrail/TabRail.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 
+import { tallyReels } from "@/lib/reel/stageLook";
+
 import type { ReelRow } from "../_port/types.ts";
-import { STAGE_LOOK } from "./facts.ts";
 import { PosterGrid } from "./PosterGrid.tsx";
 import { StageBoard } from "./StageBoard.tsx";
 import { StripRows } from "./StripRows.tsx";
@@ -23,8 +24,7 @@ export const viewOf = (raw: string | string[] | undefined): OverviewView => VIEW
 const LABEL: Readonly<Record<OverviewView, string>> = { strips: "Strips", posters: "Posters", stages: "Stages" };
 
 export function Overview({ rows, view }: { readonly rows: readonly ReelRow[]; readonly view: OverviewView }) {
-  const yours = rows.filter((r) => STAGE_LOOK[r.stage].yours).length;
-  const released = rows.filter((r) => r.stage === "released").length;
+  const { yours, released, total } = tallyReels(rows);
   const sleeve = rows.find((r) => r.poster !== undefined && (r.stage === "released" || r.stage === "release"))?.poster ?? rows.find((r) => r.poster !== undefined)?.poster ?? null;
   return (
     <div className={o.page}>
@@ -33,7 +33,7 @@ export function Overview({ rows, view }: { readonly rows: readonly ReelRow[]; re
         <h1 className={o.title}>Reels</h1>
         <span className={o.tallies}>
           <Tally value={yours} label="yours" />
-          <Tally value={released} of={rows.length} label="released" />
+          <Tally value={released} of={total} label="released" />
         </span>
         <span className={o.headEnd}>
           <TabRail label="view" mode="reels" current={view} tabs={VIEWS.map((v) => ({ id: v, label: LABEL[v], href: v === "strips" ? "/reels" : `/reels?view=${v}` }))} />

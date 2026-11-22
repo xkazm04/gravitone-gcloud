@@ -8,6 +8,7 @@
 import Link from "next/link";
 
 import { FAMILIES } from "../pipelines.ts";
+import { reelLook } from "../scene/reels.ts";
 import type { Item } from "../scene/types.ts";
 import { STAGES, STAGE_NAME, STATE } from "../tables.ts";
 import { cx, StateChip } from "../ui/kit.tsx";
@@ -27,7 +28,7 @@ function ReelClock({ it }: { readonly it: Item }) {
   return (
     <div className={d.clock}>
       {r.strip.length === 0 ? (
-        <div className={d.noFilm}>{r.stage}</div>
+        <div className={d.noFilm}>{reelLook(it)?.word}</div>
       ) : (
         <ol className={d.frames} aria-label={`${r.title}: ${r.strip.length} frames`}>
           {r.strip.map((src, i) => (
