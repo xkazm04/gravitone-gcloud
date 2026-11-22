@@ -173,6 +173,13 @@ EXPORTS this file, plus the managed `<!-- personas:context-map -->` block in `CL
 
 ## Skill improvement log
 
+### 2026-11-22 - re-init (no vault on this checkout), 11 accepted, 10 shipped in 2 waves
+
+- **The registry-map's non-stale deviations were the best scout this repo has, and two were already fixed.** Director greps of the cited line verified every slate in minutes with no scout spend, and also showed that job-queue's periodic reaper and extract's has_text veto had shipped since the verdicts. "Non-stale" means the standard did not move, not that the code did not: grep the evidence line before scoring a context on it.
+- **New probe specs need mutant entries before the wave lands.** Four new `*.probe.spec.ts` pushed the unguarded budget from 152 to 156. Put tests/mutants/registry.ts in every brief that adds a probe. And prove each entry: the worktree runner reports a packages/* mutant "survived" because @gt resolves to the main checkout, so seed those in-tree. One mutant (Google host only) really was toothless against the probe's plants.
+- **Photograph every chip row a builder changed.** A one-cell Ghost, whose label is sr-only, passed narration, tokens and 681 tests, and drew a near-invisible sliver. A withheld value is work data, so show it as a Chip.
+- **A builder that adds a turn class cannot see every enumerator of the turn set** (ladder probe, .ai/use-cases.json, kernel TURN_CLASSES, ledger MEDIA). Grep the union's mirrors and put them in the write set up front.
+
 ### 2026-11-08 - shipping round 2
 
 - **Fetch origin before a wave, not only before a push.** Seven upstream commits had removed the engine three directions were built for; a fetch at Phase B would have dropped them before a builder ran.
