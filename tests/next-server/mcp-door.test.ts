@@ -34,9 +34,13 @@ import { queryEvents } from "@gt/kernel/events-query";
 import { enqueue } from "@gt/kernel/job";
 import type { Store } from "@gt/kernel/store";
 import { mintToken } from "@gt/kernel/token";
+import { writePart } from "@gt/kernel/parts/driver";
+import { compose } from "@gt/kernel/records/write";
+import { blobStore } from "@gt/kernel/blob";
 
 import { closeKernel, kernel } from "../../lib/kernelStore.ts";
 import { makeRealProduce } from "../../app/(studio)/projects/_port/real.ts";
+import { makeRealPart } from "../../app/(studio)/projects/[id]/_part/real.ts";
 import type { ServerProduce } from "../../app/(studio)/projects/_port/port.ts";
 import type { McpDeps } from "../../app/_server/mcp/op.ts";
 import { MCP_BODY_CAP, mcpHandler } from "../../app/_server/mcp/rpc.ts";
@@ -152,7 +156,7 @@ describe("the envelope", () => {
 
   it("lists exactly the five family tools", async () => {
     const r = (await (await door()(post({ jsonrpc: "2.0", id: 1, method: "tools/list" }))).json()) as { result: { tools: { name: string; description: string }[] } };
-    expect(r.result.tools.map((t) => t.name)).toEqual(["gt_read", "gt_launch", "gt_job", "gt_spend", "gt_songlab", "gt_release", "gt_canvas"]);
+    expect(r.result.tools.map((t) => t.name)).toEqual(["gt_read", "gt_launch", "gt_job", "gt_spend", "gt_songlab", "gt_release", "gt_canvas", "gt_edit"]);
     // The audio studio's ops (S2) join two families; they add no tool.
     expect(r.result.tools.find((t) => t.name === "gt_read")?.description).toContain("audio_inbox");
     expect(r.result.tools.find((t) => t.name === "gt_launch")?.description).toContain("audio_turn");
@@ -274,5 +278,47 @@ describe("the job acts", () => {
     const op = await tool(door(depsWith(), "operation"), "gt_read_jobs", { limit: 10 });
     expect(JSON.stringify(op.structuredContent)).toBe(JSON.stringify(fam.structuredContent));
     expect(op.content[0]?.text).toBe(fam.content[0]?.text);
+  });
+});
+
+describe("an agent edits a part through the same op log (tiger S2)", () => {
+  const part = () =>
+    makeRealPart({ store: () => ok(store), now: () => T0, gates: { store: () => ok(store), blobs: () => blobStore(`${ROOT}/blobs`), now: () => T0 } });
+  const editDoor = () => door({ ...depsWith(), part: () => Promise.resolve(part()) });
+  const at = { projectId: "mx", key: "frames" };
+  const unit = (id: string) => ({ id, sourceId: "r1", beatRef: { at: "0:00" }, ordinal: 1, ofBeat: 1, startS: 0, holdS: 5, kind: "beat", beatKind: "hook", title: id, line: "a line", plate: { subject: `a field, ${id}`, state: "empty" }, clip: { status: "not-started", motion: "" }, elements: [], texts: [] });
+  beforeAll(() => {
+    must(compose(store, { recipe: "film/short-educational-video" }, OPERATOR, { id: "mx" }));
+    must(writePart(store, { projectId: "mx", partId: "mx/frames", baseRev: "current", act: "land", op: { seed: true }, label: "seed", by: { kind: "machine", id: "seed" }, next: () => ok({ frames: { units: [unit("u1"), unit("u2")], renderId: "r1" } }) }));
+  });
+  const rev = async (): Promise<number> => ((await tool(editDoor(), "gt_edit", { op: "part", ...at })).structuredContent["part"] as { rev: number }).rev;
+
+  it("lands an op under the token's name, on the trail; a stale rev is a conflict; a person's op is not its to undo", async () => {
+    const r0 = await rev();
+    const out = await tool(editDoor(), "gt_edit", { op: "part_op", ...at, baseRev: r0, edit: { op: "set-subject", unitId: "u1", subject: "one tall bar" } });
+    expect(out.structuredContent).toMatchObject({ kind: "applied", view: "/projects/mx/frames" });
+    const row = store.read((t) => t.get("SELECT by, act FROM part_ops WHERE project_id = 'mx' ORDER BY seq DESC LIMIT 1"));
+    expect(row.ok ? row.value : null).toMatchObject({ by: "athena", act: "op" });
+    const seen = await must(await part().loadPart(at));
+    expect(seen.history[0]).toMatchObject({ by: "athena", actor: "agent", act: "op" });
+    expect(events("part.op").at(-1)?.actor).toEqual({ kind: "agent", id: "athena" });
+
+    const stale = await tool(editDoor(), "gt_edit", { op: "part_op", ...at, baseRev: r0, edit: { op: "set-subject", unitId: "u2", subject: "late" } });
+    expect(stale.structuredContent).toMatchObject({ kind: "conflict", rev: seen.rev });
+
+    const person = await must(await part().opPart({ ...at, baseRev: seen.rev, op: { op: "set-subject", unitId: "u2", subject: "two bars" } }));
+    if (person.kind !== "applied") throw new Error("operator op conflicted");
+    const refused = await tool(editDoor(), "gt_edit", { op: "part_undo", ...at, baseRev: person.view.rev });
+    expect(refused).toMatchObject({ isError: true, structuredContent: { code: "refused" } });
+    expect(String(refused.structuredContent["detail"])).toContain("athena undoes only its own op");
+
+    // The operator's ⌫ reverts their own op, then the agent's.
+    const back = await must(await part().undoPart({ ...at, baseRev: person.view.rev }));
+    if (back.kind !== "applied") throw new Error("undo conflicted");
+    const own = await tool(editDoor(), "gt_edit", { op: "part_undo", ...at, baseRev: back.view.rev });
+    expect(own.structuredContent).toMatchObject({ kind: "applied" });
+    const after = own.structuredContent["part"] as { ops: unknown[]; history: { by: string; act: string }[] };
+    expect(after.ops).toEqual([]);
+    expect(after.history[0]).toMatchObject({ by: "athena", act: "undo" });
   });
 });

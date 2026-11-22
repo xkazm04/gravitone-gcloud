@@ -6,6 +6,7 @@ import { AUDIO_STUDIO_LAUNCH_OPS, AUDIO_STUDIO_READ_OPS } from "./tools/audioStu
 import { CANVAS_LAUNCH_OPS, CANVAS_READ_OPS } from "./tools/canvas.ts";
 import { JOB_OPS } from "./tools/job.ts";
 import { LAUNCH_OPS } from "./tools/launch.ts";
+import { PART_OPS } from "./tools/parts.ts";
 import { READ_OPS } from "./tools/read.ts";
 import { RELEASE_OPS } from "./tools/release.ts";
 import { SONGLAB_OPS } from "./tools/songlab.ts";
@@ -35,6 +36,7 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...SONGLAB_OPS,
   ...CANVAS_READ_OPS,
   ...CANVAS_LAUNCH_OPS,
+  ...PART_OPS,
 ];
 
 /** A description is a tool's whole introduction to a model; past this it is a paragraph. */

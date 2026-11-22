@@ -241,3 +241,39 @@ describe("the keyed differ", () => {
     expect(diffData({ tally: { n: 1 } }, { tally: { n: 2 } }).changes).toEqual([{ path: ["tally", "n"], before: "1", after: "2" }]);
   });
 });
+
+describe("an agent on the log (tiger S2), both sides", () => {
+  const ATHENA = { kind: "agent", id: "athena" } as const;
+  type Edit = { op: (rev: number, op: PartOp, agent: boolean) => R<PartOpResult>; undo: (rev: number, agent: boolean) => R<PartOpResult>; load: () => R<PartView> };
+  const real = (): Edit => {
+    const side = realSide();
+    const port = makeRealPart({ store: () => ok(side.store), now: () => NOW, gates: { store: () => ok(side.store), blobs: () => blobStore(path.join(tmpdir(), "gt-trail-none")), now: () => NOW } });
+    const who = (agent: boolean) => (agent ? { who: ATHENA.id, kind: ATHENA.kind } : undefined);
+    return { op: (rev, op, agent) => port.opPart({ ...side.at, baseRev: rev, op }, who(agent)), undo: (rev, agent) => port.undoPart({ ...side.at, baseRev: rev }, who(agent)), load: () => port.loadPart(side.at) };
+  };
+  const fixture = (): Edit => {
+    const at = fixtureSide().at;
+    const by = (agent: boolean) => (agent ? ATHENA : undefined);
+    return { op: (rev, op, agent) => opPart(at.projectId, at.key, rev, op, NOW, by(agent)), undo: (rev, agent) => undoPart(at.projectId, at.key, rev, NOW, by(agent)), load: () => loadPart(at.projectId, at.key, NOW) };
+  };
+
+  it.each([
+    ["real", real],
+    ["fixture", fixture],
+  ] as const)("%s: an agent's op is on the trail by its name; it may not undo a person's op, only its own", async (_n, make) => {
+    const e = make();
+    const v0 = await must(e.load());
+    const [u1, u2] = board(v0).units.map((u) => u.id);
+    const a = await applied(e.op(v0.rev, { op: "set-subject", unitId: u1 ?? "", subject: "one tall bar" }, true));
+    expect(a.history[0]).toMatchObject({ act: "op", by: "athena", actor: "agent" });
+    expect(a.ops[0]?.by).toBe("athena");
+    const p = await applied(e.op(a.rev, { op: "set-subject", unitId: u2 ?? "", subject: "two bars" }, false));
+    const refused = await e.undo(p.rev, true);
+    expect(refused.ok ? "" : refused.error.code).toBe("refused");
+    expect(refused.ok ? "" : refused.error.message).toContain("athena undoes only its own op");
+    const mine = await applied(e.undo(p.rev, false));
+    const own = await applied(e.undo(mine.rev, true));
+    expect(own.ops).toEqual([]);
+    expect(own.history[0]).toMatchObject({ act: "undo", by: "athena", actor: "agent" });
+  });
+});

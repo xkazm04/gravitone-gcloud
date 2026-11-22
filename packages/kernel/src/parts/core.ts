@@ -1,4 +1,5 @@
 import { err, ok, type Result } from "@gt/domain/errors";
+import type { Actor } from "@gt/domain/event";
 import { encodeRecord, isStepKey, writableBy, type StepKind } from "@gt/domain/steps/registry";
 import { canonical, sha256Hex } from "../canonical.ts";
 import type { OpRow, Write } from "./schema.ts";
@@ -96,9 +97,11 @@ function restoring(target: OpRow, current: Current): Omit<UndoPlan, "target"> {
  * Undo the newest op of THIS part still in effect. `partRows` are the part's own rows in order;
  * `projectRows` every row of the project in seq order (to name a later writer of a record).
  */
-export function planUndo(partRows: readonly OpRow[], projectRows: readonly OpRow[], current: Current): Result<UndoPlan> {
+export function planUndo(partRows: readonly OpRow[], projectRows: readonly OpRow[], current: Current, by?: Actor): Result<UndoPlan> {
   const target = effective(partRows)[0];
   if (target === undefined) return err("refused", "nothing on this part is left to undo");
+  // An agent undoes its own op only, never a person's (undo-scope: no undo of another actor's change).
+  if (by?.kind === "agent" && target.by !== by.id) return err("refused", `${target.label} is ${target.by}'s; ${by.id} undoes only its own op`);
   const still = unmoved(target, projectRows, current);
   return still.ok ? ok({ target, ...restoring(target, current) }) : still;
 }

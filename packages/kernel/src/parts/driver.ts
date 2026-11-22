@@ -155,7 +155,7 @@ export function undoPart(store: Store, input: PartAt & { readonly baseRev: numbe
   const r = store.tx((t): Result<PartOutcome> => {
     const s = readPartIn(t, input);
     if (input.baseRev !== s.rev) return ok({ kind: "conflict", rev: s.rev });
-    const plan = planUndo(partRows(t, input), projectRows(t, input.projectId), s.records);
+    const plan = planUndo(partRows(t, input), projectRows(t, input.projectId), s.records, input.by);
     if (!plan.ok) return plan;
     for (const [key, value] of plan.value.restore) putRecord(t, s, key, value);
     const n = logRow(t, s, { act: "undo", op: { undo: plan.value.target.n }, label: `undo ${plan.value.target.label}`, undoes: plan.value.target.n, writes: plan.value.writes, by: input.by });

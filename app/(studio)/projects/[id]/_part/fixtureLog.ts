@@ -67,6 +67,7 @@ export function undoIn<R extends object>(rec: Rec<R>, now: number, by: Actor = O
   const last = effective(rec)[0];
   // The kernel's refusal, code and words (@gt/kernel/parts/core.ts planUndo).
   if (last === undefined) return err("refused", "nothing on this part is left to undo");
+  if (by.kind === "agent" && last.by !== by.id) return err("refused", `${last.label} is ${last.by}'s; ${by.id} undoes only its own op`);
   for (const k of Object.keys(last.wrote) as (keyof R)[]) {
     if (rec.data[k] !== last.wrote[k]) {
       // The writer as planUndo names a landing: its job and the act it landed.
