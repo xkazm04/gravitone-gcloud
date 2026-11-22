@@ -12,6 +12,9 @@ export type MasterTrack = {
   /** The take's audio, playable (`/api/sound/takes/<id>/file`). */
   readonly href: string;
   readonly loudness: Loudness | null;
+  /** The take's waveform, 0..1, read on the server (spark audio-compose-unify S3): the take's stored peaks, else its
+   *  ingest measure; a master's are taken from its FLAC at job time. Absent: the strip decodes the file to draw it. */
+  readonly peaks?: readonly number[];
 };
 
 /** What tone-1's EQ aimed at: the house genre's average of `n` kept local files, or the Misu Vol 2 album shape. */
@@ -23,9 +26,14 @@ export type MasterState =
   | { readonly kind: "none" }
   | { readonly kind: "running"; readonly runId: string; readonly startedAt: string }
   | { readonly kind: "failed"; readonly runId: string; readonly error: string }
-  | { readonly kind: "done"; readonly master: MasterTrack; readonly recipe: "tone-1" };
+  | { readonly kind: "done"; readonly master: MasterTrack; readonly recipe: MasterRecipeName };
+
+/** The recipe a master is made with; one today. */
+export type MasterRecipeName = "tone-1";
 
 export type MasterView = {
+  /** What a press of Master would run (spark audio-compose-unify S3), so the stage names it before there is a version. */
+  readonly recipe: MasterRecipeName;
   readonly source: MasterTrack;
   readonly reference: MasterReference;
   readonly state: MasterState;

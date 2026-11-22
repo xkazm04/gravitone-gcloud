@@ -4,6 +4,7 @@ import { AUDIO_MASTER_EVENTS, parseAudioMasterKept, parseAudioMasterMade, type A
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { Job } from "@gt/domain/job";
 import { queryEvents } from "@gt/kernel/events-query";
+import { measuresByItem } from "@gt/kernel/library/measures";
 import type { Store } from "@gt/kernel/store";
 
 import { houseReference } from "../../../../../lib/audio/houseCurve.ts";
@@ -27,13 +28,29 @@ import type { Loudness, MasterState, MasterTrack, MasterView } from "./view.ts";
 // an Arrange stack) reads the stage of the take it was made from, so every entry lands on the same A/B.
 
 const OPEN: readonly Job["state"][] = ["planned", "queued", "running", "paused", "interrupted"];
+const RECIPE = "tone-1" as const;
 const BASIS = "integrated, whole file" as const;
 
 const levelOf = (lufs: number | null | undefined, dbtp: number | null | undefined): Loudness | null =>
   typeof lufs === "number" && typeof dbtp === "number" ? { lufs, dbtp, basis: BASIS } : null;
 
-function trackOf(t: SoundTake, loudness: Loudness | null): MasterTrack {
-  return { takeId: t.id, title: t.label ?? t.title, durationS: t.measured?.durationS ?? t.durationS, href: takeFileHref(t.id), loudness };
+/** A take's waveform by id, as the server holds it: the take's own peaks, else its ingest measure (lib/sound/measureRun.ts). */
+type PeaksOf = (t: SoundTake) => readonly number[] | undefined;
+
+function trackOf(t: SoundTake, loudness: Loudness | null, peaksOf: PeaksOf): MasterTrack {
+  const peaks = peaksOf(t);
+  return { takeId: t.id, title: t.label ?? t.title, durationS: t.measured?.durationS ?? t.durationS, href: takeFileHref(t.id), loudness, ...(peaks === undefined ? {} : { peaks }) };
+}
+
+/** The stored peaks first (the master job writes them on the version), then the Library's measure of the take's bytes.
+ *  A measure that cannot be read leaves the strip to decode: a waveform is not worth refusing the stage over. */
+function peaksReader(store: Store, takes: readonly SoundTake[]): PeaksOf {
+  const m = measuresByItem(store, takes.map((t) => `audio:${t.id}`));
+  return (t) => {
+    if (t.peaks !== null && t.peaks.length > 0) return t.peaks;
+    const row = m.ok ? m.value.get(`audio:${t.id}`) : undefined;
+    return row !== undefined && row.error === null && row.peaks.length > 0 ? row.peaks : undefined;
+  };
 }
 
 function newest<T>(store: Store, type: string, takeId: string, parse: (raw: unknown) => Result<T>, limit = 20): Result<readonly T[]> {
@@ -46,8 +63,8 @@ function newest<T>(store: Store, type: string, takeId: string, parse: (raw: unkn
 }
 
 /** The view's state from the newest job, the versions held and what the job said it made. */
-function stateOf(job: { readonly job: Job; readonly at: string } | null, master: SoundTake | undefined, made: AudioMasterMade | undefined): MasterState {
-  const done = (m: SoundTake): MasterState => ({ kind: "done", master: trackOf(m, levelOf(made?.masterId === m.id ? made.after.lufs : m.measured?.lufs, made?.masterId === m.id ? made.after.dbtp : m.measured?.truePeakDb)), recipe: "tone-1" });
+function stateOf(job: { readonly job: Job; readonly at: string } | null, master: SoundTake | undefined, made: AudioMasterMade | undefined, peaksOf: PeaksOf): MasterState {
+  const done = (m: SoundTake): MasterState => ({ kind: "done", master: trackOf(m, levelOf(made?.masterId === m.id ? made.after.lufs : m.measured?.lufs, made?.masterId === m.id ? made.after.dbtp : m.measured?.truePeakDb), peaksOf), recipe: RECIPE });
   if (job !== null && OPEN.includes(job.job.state)) return { kind: "running", runId: job.job.id, startedAt: job.at };
   if (job !== null && job.job.state === "failed") return { kind: "failed", runId: job.job.id, error: job.job.error?.message ?? "the master job failed" };
   if (job !== null && job.job.state === "cancelled") return { kind: "failed", runId: job.job.id, error: "the master job was cancelled" };
@@ -76,7 +93,8 @@ export async function readMasterView(url: StudioUrl): Promise<Result<MasterView>
     const wanted = job.value?.job.state === "done" ? masterTakeId(job.value.job.id) : undefined;
     const master = versions.find((t) => t.id === wanted) ?? (named.origin === "master" ? named : undefined) ?? versions[0];
     const made = mades.value.find((m) => m.masterId === master?.id);
-    const state = stateOf(job.value, master, made);
+    const peaksOf = peaksReader(store, master === undefined ? [source] : [source, master]);
+    const state = stateOf(job.value, master, made, peaksOf);
     const kept = master === undefined ? undefined : keptOf(store, source.id, master);
     if (kept !== undefined && !kept.ok) return kept;
     // The sidecar's own before (one meter for both sides of the A/B), else what the take's ingest measured.
@@ -84,7 +102,8 @@ export async function readMasterView(url: StudioUrl): Promise<Result<MasterView>
     const masterLevel = state.kind === "done" ? state.master.loudness : null;
     const reference = made?.reference ?? (await houseReference(source)).reference;
     return ok({
-      source: trackOf(source, sourceLevel),
+      recipe: RECIPE,
+      source: trackOf(source, sourceLevel, peaksOf),
       reference,
       state,
       ...(kept?.value === undefined ? {} : { kept: kept.value }),

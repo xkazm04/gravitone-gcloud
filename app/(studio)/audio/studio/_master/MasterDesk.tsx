@@ -45,8 +45,10 @@ export function MasterDesk({ view, acts, wizardHref }: { readonly view: MasterVi
   const masterHref = state.kind === "done" ? state.master.href : null;
   const sourceDb = view.matched?.sourceDb ?? 0;
   const masterDb = view.matched?.masterDb ?? 0;
-  const before = useMemo(() => ({ href: source.href, gainDb: sourceDb }), [source.href, sourceDb]);
-  const after = useMemo(() => (masterHref === null ? null : { href: masterHref, gainDb: masterDb }), [masterHref, masterDb]);
+  // The server's peaks draw the strip (S3): when both sides carry them nothing is fetched before Play.
+  const masterPeaks = state.kind === "done" ? state.master.peaks : undefined;
+  const before = useMemo(() => ({ href: source.href, gainDb: sourceDb, peaks: source.peaks ?? null }), [source.href, sourceDb, source.peaks]);
+  const after = useMemo(() => (masterHref === null ? null : { href: masterHref, gainDb: masterDb, peaks: masterPeaks ?? null }), [masterHref, masterDb, masterPeaks]);
   const ab = useAB({ before, after, name: source.title, durationS: source.durationS });
   const ref = refWords(view.reference);
 
@@ -56,7 +58,7 @@ export function MasterDesk({ view, acts, wizardHref }: { readonly view: MasterVi
       <header className={s.top}>
         <h1 className={s.title}>{source.title}</h1>
         <span className={s.ref}>
-          {state.kind === "done" ? `${state.recipe} · ` : ""}
+          {`${view.recipe} · `}
           <b>{ref.name}</b> · {ref.basis}
         </span>
       </header>

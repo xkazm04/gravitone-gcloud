@@ -34,6 +34,7 @@ import type { Actor } from "@gt/domain/event";
 import { jobIdSchema } from "@gt/domain/ids";
 import { queryEvents } from "@gt/kernel/events-query";
 import { get } from "@gt/kernel/job";
+import { RESUMABLE_PRODUCERS } from "@gt/kernel/job-resume";
 
 import { chooseReference, HOUSE_MIN, houseReference } from "../../lib/audio/houseCurve.ts";
 import { SIDECAR_SCRIPT } from "../../lib/audio/sidecar.ts";
@@ -159,6 +160,7 @@ describe("the audio-master job, the sidecar faked", () => {
     fileTake: async (meta, file) => (await createTake(meta, file)).take,
   });
   const producer = audioMasterProducer({ engines, store: () => ok(store) });
+  const withPeaks = audioMasterProducer({ engines: async () => ({ ...(await engines()), peaks: async () => [0.25, 1, 0.5] }), store: () => ok(store) });
 
   it("is bound on box.render in the worker's producer list", () => {
     expect(must(producers()).has(`audio-master@${AUDIO_MASTER_LANE}` as never)).toBe(true);
@@ -211,6 +213,40 @@ describe("the audio-master job, the sidecar faked", () => {
     expect(must(await readMasterView(urlOf(src.id))).kept).toBe("master");
     const wrong = await keepBody({ sourceId: "t-other", masterId: m.id, choice: "master" }, OP);
     expect(wrong.ok).toBe(false);
+  });
+
+  it("a resumed step files no second take and says made once; the version carries peaks and the stage reads them", async () => {
+    const src = await seedTake("t-resume", null, null, { title: "Twice Over", peaks: [0.1, 0.9, 0.4] });
+    const run = must(await runBody({ takeId: src.id }, OP));
+    must(await driveMaster(store, run.runId, withPeaks));
+    const count = async () => (await readTakes()).takes.filter((t) => t.parentId === src.id && t.origin === "master").length;
+    expect(await count()).toBe(1);
+    // A worker that died after the take was filed, before the step was booked: the machine re-runs the same step
+    // (packages/kernel job-resume.ts RESUMABLE_PRODUCERS holds audio-master).
+    const again = await withPeaks.perform({ name: "master", estimate: { seconds: 40, usd: 0 } } as never, { job: jobOf(run.runId) } as never);
+    expect(again.kind).toBe("produced");
+    expect(await count()).toBe(1);
+    const made = must(queryEvents(store, { type: [AUDIO_MASTER_EVENTS.made], subject: { kind: "take", id: src.id }, limit: 10 })).events;
+    expect(made).toHaveLength(1);
+    expect(RESUMABLE_PRODUCERS.has("audio-master")).toBe(true);
+
+    const m = await getTake(masterTakeId(run.runId));
+    expect(m.peaks).toEqual([0.25, 1, 0.5]);
+    const v = must(await readMasterView(urlOf(src.id)));
+    expect(v.recipe).toBe("tone-1");
+    expect(v.source.peaks).toEqual([0.1, 0.9, 0.4]);
+    expect(v.state.kind === "done" && v.state.master.peaks).toEqual([0.25, 1, 0.5]);
+  });
+
+  it("a version whose peaks could not be read is filed without them, and the stage leaves the strip to decode", async () => {
+    const src = await seedTake("t-nopeaks", null, null);
+    const run = must(await runBody({ takeId: src.id }, OP));
+    must(await driveMaster(store, run.runId, audioMasterProducer({ engines: async () => ({ ...(await engines()), peaks: async () => { throw new Error("ffmpeg: not found"); } }), store: () => ok(store) })));
+    expect(jobOf(run.runId).state).toBe("done");
+    expect((await getTake(masterTakeId(run.runId))).peaks).toBeNull();
+    const v = must(await readMasterView(urlOf(src.id)));
+    expect(v.source.peaks).toBeUndefined();
+    expect(v.state.kind === "done" && "peaks" in v.state.master).toBe(false);
   });
 
   it("aims at the house genre when three kept local files share it, and swaps a release's track to the kept master", async () => {
@@ -280,6 +316,9 @@ describe.skipIf(NOT_READY !== null)("the audio-master job, the real sidecar", ()
     const g = v.matched!;
     expect(Math.abs(v.source.loudness!.lufs + g.sourceDb - (v.state.master.loudness!.lufs + g.masterDb))).toBeLessThanOrEqual(0.5);
     expect(m.note).toContain("the slowcore average of 3 kept songs");
+    // The version's waveform, read from its FLAC at job time (ffmpeg), so the strip draws it without a decode.
+    expect(m.peaks).toHaveLength(120);
+    expect(v.state.master.peaks).toHaveLength(120);
   });
 });
 

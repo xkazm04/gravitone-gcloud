@@ -19,7 +19,7 @@ export type DraftEvent =
   | { readonly type: "create"; readonly id: string; readonly artist: string; readonly takes: readonly ShelfTake[] }
   | { readonly type: "patch"; readonly id: string; readonly fields: ReleaseFields }
   | { readonly type: "patchTrack"; readonly id: string; readonly index: number; readonly fields: TrackFields }
-  | { readonly type: "addTrack"; readonly id: string; readonly take: ShelfTake }
+  | { readonly type: "addTrack"; readonly id: string; readonly take: ShelfTrackTake }
   | { readonly type: "removeTrack"; readonly id: string; readonly index: number }
   | { readonly type: "moveTrack"; readonly id: string; readonly from: number; readonly to: number }
   | { readonly type: "sleeve"; readonly id: string; readonly sleeve: Sleeve | null }
@@ -51,8 +51,12 @@ export function coverTrackRights(rights: RightsRecord, provider: string, cover: 
   return { ...rights, vendor: local ? "yue2" : rights.vendor, model: local ? "YuE2" : rights.model, reference, licence: "cc-by-nc" };
 }
 
+/** A shelf take as a track is made from it: the card, and its cover when it was filed from one. The page sends the card
+ *  alone; the store reads the take again and adds the cover (./store.ts). */
+export type ShelfTrackTake = ShelfTake & { readonly cover?: ShelfCover };
+
 /** A shelf take as a release track: nothing about it is known beyond what the take carries. */
-export function trackOf(take: ShelfTake & { readonly cover?: ShelfCover }): ReleaseTrack {
+export function trackOf(take: ShelfTrackTake): ReleaseTrack {
   const rights: RightsRecord = { vendor: take.provider === "local" ? null : take.provider, model: null, planTier: null, generatedAt: null, briefDigest: null, reference: null, licence: "unknown" };
   return {
     takeId: take.takeId,

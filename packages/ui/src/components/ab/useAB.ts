@@ -9,13 +9,23 @@
 //
 // The keys are the keymap's `audio.master` mode (A before, B after, Space play/stop), bound while `keys` is on. A stop
 // remembers where it was, so Space resumes from that second rather than the top.
+//
+// A side whose caller hands its `peaks` (read on the server: spark audio-compose-unify S3) draws from them and is not
+// fetched until the first press - the waveform stops depending on the decode; playback still decodes. A side without
+// them is decoded up front, so its waveform draws before the first press.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useKeys } from "../../keymap/dispatch.ts";
 import { useMix, type MixLayer } from "../audio/useMix.ts";
 
 export type Side = "before" | "after";
-export type ABSource = { readonly href: string; readonly gainDb: number };
+export type ABSource = { readonly href: string; readonly gainDb: number; readonly peaks?: readonly number[] | null };
+
+/** The side carries a waveform of its own, so it needs no decode to be drawn. */
+export const drawsItself = (x: ABSource | null): x is ABSource & { readonly peaks: readonly number[] } => x !== null && x.peaks !== undefined && x.peaks !== null && x.peaks.length > 0;
+
+/** The hrefs to decode before the first press: the sides that cannot draw themselves. */
+export const decodeFirst = (before: ABSource, after: ABSource | null): readonly string[] => [before, after].flatMap((x) => (x === null || drawsItself(x) ? [] : [x.href]));
 
 export type AB = {
   readonly side: Side;
@@ -54,9 +64,11 @@ export function useAB(q: { readonly before: ABSource; readonly after: ABSource |
     setMix("after", { muted: side !== "after" });
   }, [side, setMix]);
 
-  // Decoded up front, so the waveforms draw before the first press.
-  const hrefs = layers.map((l) => l.href).join("\n");
-  useEffect(() => decode(hrefs.split("\n")), [hrefs, decode]);
+  // A side without peaks is decoded up front, so its waveform draws before the first press; one with them waits for it.
+  const hrefs = decodeFirst(before, after).join("\n");
+  useEffect(() => {
+    if (hrefs !== "") decode(hrefs.split("\n"));
+  }, [hrefs, decode]);
 
   const paired = after !== null;
   const choose = useCallback((s: Side) => setSide(paired ? s : "before"), [paired]);
@@ -76,10 +88,11 @@ export function useAB(q: { readonly before: ABSource; readonly after: ABSource |
 
   const peaks = useCallback(
     (s: Side, n: number) => {
-      const href = s === "before" ? before.href : after?.href;
-      return href === undefined ? null : peaksOf(href, n);
+      const src = s === "before" ? before : after;
+      if (src === null) return null;
+      return drawsItself(src) ? src.peaks : peaksOf(src.href, n);
     },
-    [peaksOf, before.href, after],
+    [peaksOf, before, after],
   );
 
   return { side, choose, playing: state === "playing", loading: state === "loading", toggle, seek, clock, duration: duration ?? q.durationS ?? null, failed, peaks, paired };

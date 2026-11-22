@@ -67,8 +67,10 @@ function TrackRow({ t, i, n, props }: { readonly t: ReleaseTrack; readonly i: nu
           {take !== undefined && take.truePeakDb !== null && <span className={s.num}>{db(take.truePeakDb)} dBTP</span>}
           {t.rights.vendor !== null && <Chip label={t.rights.vendor} casing="lower" />}
           {t.audioHref === null && <Chip label="no audio" ghost />}
-          {/* Spark audio-compose-unify S2: the master stage on this track's take; keeping the master there swaps it in. */}
-          {t.audioHref !== null && <Button label="Master" size="sm" tone="cyan" href={masterHref({ take: t.takeId, release: release.id, session: session.open?.sessionId ?? null })} />}
+          {/* Spark audio-compose-unify S2: the master stage on this track's take; keeping the master there swaps it in.
+              S3: only where mastering makes something new - a master version, or a take that has one, offers none. */}
+          {take?.master === "is" && <Chip label="mastered" tone="emerald" casing="lower" />}
+          {t.audioHref !== null && take?.master === undefined && <Button label="Master" size="sm" tone="cyan" href={masterHref({ take: t.takeId, release: release.id, session: session.open?.sessionId ?? null })} />}
         </div>
         <Problems problems={problemsOnTrack(problems, "tracks", i)} label={`track ${i + 1} problems`} />
       </div>

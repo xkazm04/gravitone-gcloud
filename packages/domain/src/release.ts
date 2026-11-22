@@ -186,6 +186,9 @@ export interface ShelfTake {
   readonly label: string | null;
   readonly lufs: number | null;
   readonly truePeakDb: number | null;
+  /** Spark audio-compose-unify S3: "is" - the take is a master version (origin master); "has" - a non-archived master
+   *  version of it exists. Omitted: neither, so mastering it would make one. */
+  readonly master?: "is" | "has";
 }
 
 export type ReleaseKind = "single" | "ep" | "album";

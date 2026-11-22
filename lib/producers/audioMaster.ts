@@ -64,10 +64,16 @@ export type MasterEngines = {
   readonly reference: (t: SoundTake) => Promise<HouseReference>;
   readonly master: (input: string, output: string, recipe: MasterRecipe, o: MasterOptions) => Promise<Result<MasterResult>>;
   readonly fileTake: (meta: Partial<SoundTake>, file: IncomingFile) => Promise<SoundTake>;
+  /** The waveform of a written file (120 bars, 0..1), so the master stage draws it without decoding in the browser;
+   *  null when it cannot be read - the strip then decodes, as it did before (spark audio-compose-unify S3). */
+  readonly peaks?: (file: string) => Promise<readonly number[] | null>;
 };
 
 async function liveEngines(): Promise<MasterEngines> {
-  const [takes, store, house, sidecar] = await Promise.all([import("../sound/takes.ts"), import("../sound/store.ts"), import("../audio/houseCurve.ts"), import("../audio/sidecarMaster.ts")]);
+  const [takes, store, house, sidecar, run, measure] = await Promise.all([
+    import("../sound/takes.ts"), import("../sound/store.ts"), import("../audio/houseCurve.ts"), import("../audio/sidecarMaster.ts"), import("../sound/measureRun.ts"), import("../sound/measure.ts"),
+  ]);
+  const decode = run.ffmpegDecode();
   return {
     getTake: takes.getTake,
     takePath: (t) => {
@@ -77,6 +83,10 @@ async function liveEngines(): Promise<MasterEngines> {
     reference: house.houseReference,
     master: sidecar.masterFile,
     fileTake: async (meta, file) => (await takes.createTake(meta, file)).take,
+    peaks: async (file) => {
+      const pcm = await decode(file);
+      return pcm.ok ? measure.peaksOf(measure.samplesOf(pcm.value)) : null;
+    },
   };
 }
 
@@ -192,19 +202,26 @@ async function masterStep(req: AudioMasterRequest, ctx: StepContext, e: MasterEn
     // The version's own length, from its FLAC header - a source that was never measured must not make its master
     // unreleasable (release refuses a take with no measured length).
     const ownS = flacDurationS(bytes);
+    const peaks = e.peaks === undefined ? null : await e.peaks(out).catch(() => null /* drop: a waveform is a convenience; the strip decodes without it */);
     const take = await e.fileTake(
       {
         id, title: src.title, kind: src.kind, provider: src.provider, op: "manual", origin: "master", terms: src.terms, prompt: src.prompt,
         tempoBpm: src.tempoBpm, key: src.key, durationS: ownS ?? src.durationS, parentId: src.id, group: src.group, verdict: "kept", stage: "remaster",
-        note: masterNote(made), fileName: `${id}.flac`,
+        note: masterNote(made), fileName: `${id}.flac`, ...(peaks === null || peaks.length === 0 ? {} : { peaks: [...peaks] }),
         measured: { tempoBpm: src.measured?.tempoBpm ?? null, key: src.measured?.key ?? null, energy: null, durationS: ownS ?? src.measured?.durationS ?? null, lufs: after.lufs, truePeakDb: after.truePeakDb },
       },
       { bytes, mime: "audio/flac", name: `${id}.flac` },
     );
     const s = store();
     if (!s.ok) return fatal(s.error.code, s.error.message);
-    const w = s.value.tx((t) => append(t, { actor: { kind: "machine", id: AUDIO_MASTER }, type: AUDIO_MASTER_EVENTS.made, subject: { kind: "take", id: src.id }, data: { ...made } }));
-    if (!w.ok) return fatal(w.error.code, w.error.message);
+    // A resumed step (job-resume.ts: audio-master is resumable) files the same take id, which the sound store answers
+    // with the take it holds; the made event is written once per version too, so the ledger does not say it twice.
+    const said = queryEvents(s.value, { type: [AUDIO_MASTER_EVENTS.made], subject: { kind: "take", id: src.id }, order: "desc", limit: 50 });
+    if (!said.ok) return fatal(said.error.code, said.error.message);
+    if (!said.value.events.some((x) => (x.data as { readonly masterId?: unknown }).masterId === id)) {
+      const w = s.value.tx((t) => append(t, { actor: { kind: "machine", id: AUDIO_MASTER }, type: AUDIO_MASTER_EVENTS.made, subject: { kind: "take", id: src.id }, data: { ...made } }));
+      if (!w.ok) return fatal(w.error.code, w.error.message);
+    }
     return { kind: "produced", output: { takeId: take.id, sourceTakeId: src.id, reference: { ...ref.reference }, lufs: after.lufs, dbtp: after.truePeakDb }, costUsd: 0 };
   } catch (x) {
     return thrown(x);
