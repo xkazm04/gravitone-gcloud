@@ -22,7 +22,7 @@ describe("a follow-up answer through its door", () => {
         effects: [
           { kind: "downgrades", targetId: fact, note: "weaker" },
           { kind: "resolves-unknown", targetId: unknown, note: "found" },
-          { kind: "adds-fact", factId: "f-new", claim: "c", confidence: "low", source: "src" },
+          { kind: "adds-fact", factId: "f-new", claim: "c", confidence: "low", sources: [{ name: "src", evidenceClass: "secondary" }], asOf: "2026-11-01" },
         ],
         sources: [],
         verdict: "weakened",
@@ -33,7 +33,7 @@ describe("a follow-up answer through its door", () => {
   });
 
   it("refuses an effect on an id the notebook does not hold, and a fact added twice - naming them", () => {
-    const r = parseFollowUp({ summary: "s", effects: [{ kind: "kills", targetId: "f-ghost", note: "x" }, { kind: "adds-fact", factId: fact, claim: "c", confidence: "high", source: "s" }], sources: [], verdict: "weakened" }, nb);
+    const r = parseFollowUp({ summary: "s", effects: [{ kind: "kills", targetId: "f-ghost", note: "x" }, { kind: "adds-fact", factId: fact, claim: "c", confidence: "high", sources: [{ name: "s", evidenceClass: "secondary" }], asOf: "2026-11-01" }], sources: [], verdict: "weakened" }, nb);
     expect(r.ok ? "" : r.error.message).toBe(`The engine returned effects this notebook cannot hold (f-ghost is not in this notebook; ${fact} already exists). Nothing was changed.`);
     expect(parseFollowUp({ summary: "s", effects: [], sources: [], verdict: "maybe" }, nb).ok).toBe(false);
   });
@@ -43,8 +43,8 @@ describe("a follow-up answer through its door", () => {
       {
         summary: "s",
         effects: [
-          { kind: "adds-fact", factId: "f-new", claim: "the first claim", confidence: "low", source: "a" },
-          { kind: "adds-fact", factId: "f-new", claim: "a different claim", confidence: "high", source: "b" },
+          { kind: "adds-fact", factId: "f-new", claim: "the first claim", confidence: "low", sources: [{ name: "a", evidenceClass: "secondary" }], asOf: "2026-11-01" },
+          { kind: "adds-fact", factId: "f-new", claim: "a different claim", confidence: "high", sources: [{ name: "b", evidenceClass: "secondary" }], asOf: "2026-11-01" },
         ],
         sources: [],
         verdict: "strengthened",

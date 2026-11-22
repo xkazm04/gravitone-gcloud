@@ -11,7 +11,9 @@
 
 import { FACT_BY_ID, UNKNOWN_BY_ID } from "@/lib/notebook/notebook";
 import { fixtureSource, type NotebookSource } from "@/lib/notebook/source";
-import type { Confidence } from "@/lib/notebook/types";
+import type { Confidence, FactSource } from "@/lib/notebook/types";
+
+type EvidenceClass = FactSource["evidenceClass"];
 
 export type FollowUpKind = "deepen-card" | "question";
 
@@ -21,7 +23,7 @@ export type Effect =
   | { kind: "downgrades"; targetId: string; note: string }
   | { kind: "kills"; targetId: string; note: string }
   | { kind: "resolves-unknown"; targetId: string; note: string }
-  | { kind: "adds-fact"; factId: string; claim: string; confidence: "high" | "medium" | "low"; source: string; note?: string };
+  | { kind: "adds-fact"; factId: string; claim: string; confidence: "high" | "medium" | "low"; sources: { name: string; evidenceClass: EvidenceClass }[]; asOf: string; note?: string };
 
 export interface FollowUpRequest {
   id: string;
@@ -50,6 +52,11 @@ export interface FollowUpResult {
 
 /* ------------------------------------------------------------------ the two real results */
 
+/** The day the two transcripts below were run. They predate graded adds-fact effects, so each source is
+ *  graded `aggregator` - the class the applier used to assume for every follow-up source - and the
+ *  transcript's words are otherwise verbatim. */
+const TRANSCRIBED = "2026-08-11";
+
 export const CANNED: Record<string, FollowUpResult> = {
   /** Deepen on f-liquidity — load-bearing at LOW confidence, the notebook's own danger flag. */
   "f-liquidity": {
@@ -61,7 +68,7 @@ export const CANNED: Record<string, FollowUpResult> = {
         note: "Still single-sourced after a second search. It was already cut from both renders; this closes it rather than leaving it as a temptation." },
       { kind: "adds-fact", factId: "f-m2-divergence",
         claim: "Global M2 grew more than 12% over the last twelve months while Bitcoin fell roughly 12% — the liquidity relationship broke down through 2026",
-        confidence: "medium", source: "CF Benchmarks; Onramp research",
+        confidence: "medium", asOf: TRANSCRIBED, sources: [{ name: "CF Benchmarks", evidenceClass: "aggregator" }, { name: "Onramp research", evidenceClass: "aggregator" }],
         note: "STRONGER than the fact it replaces, and it argues the same thesis: an asset that stopped responding to liquidity is an asset being managed as a position." },
     ],
     sources: [
@@ -80,10 +87,10 @@ export const CANNED: Record<string, FollowUpResult> = {
         note: "The 380k accumulation and the 3.67m distribution are not in conflict: they describe different cohorts on different clocks. The notebook's instruction to present them as 'competing readings' can be replaced with the actual answer." },
       { kind: "adds-fact", factId: "f-whale-absorb",
         claim: "Wallets holding over 1,000 BTC accumulated roughly 270,000 BTC in the 30 days to 23 April 2026, and again over a fortnight in late June/early July while price fell below $58,000",
-        confidence: "medium", source: "CryptoQuant via aggregators" },
+        confidence: "medium", asOf: TRANSCRIBED, sources: [{ name: "CryptoQuant via aggregators", evidenceClass: "aggregator" }] },
       { kind: "adds-fact", factId: "f-midtier-distribute",
         claim: "Holders of 100-1,000 BTC distributed about 77,800 BTC over the same 60-day window — slightly more than the whale cohort absorbed",
-        confidence: "medium", source: "on-chain cohort analysis via aggregators",
+        confidence: "medium", asOf: TRANSCRIBED, sources: [{ name: "on-chain cohort analysis via aggregators", evidenceClass: "aggregator" }],
         note: "THE answer to the question. Whale accumulation is real AND cancelled out." },
       { kind: "confirms", targetId: "f-supply-2pct",
         note: "The accumulation in the steel-man is corroborated — but it is now clear it was one cohort, not the market." },
