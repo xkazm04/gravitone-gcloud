@@ -5,7 +5,8 @@
 // React's own current-dispatcher slot and calls the real hook module, so the
 // real effects run over the real `stepStore` on `fake-indexeddb`.
 //
-// Implemented: useState, useRef, useEffect, useMemo, useCallback, useReducer.
+// Implemented: useState, useRef, useEffect, useMemo, useCallback, useReducer, and useContext
+// (the default value: there is no provider tree).
 // Nothing else, on purpose: a hook the subject starts using is a TypeError
 // naming it rather than a silent stub. What is NOT covered is React's
 // scheduling (batching, transitions, StrictMode double invoke) - the
@@ -119,6 +120,10 @@ export function harness<T>(run: () => T, options: HarnessOptions = {}) {
     },
     useCallback(fn: unknown, deps?: readonly unknown[]) {
       return dispatcher.useMemo(() => fn, deps);
+    },
+    // No provider tree here: a context reads its default value (React keeps it on the context).
+    useContext(ctx: { _currentValue: unknown }) {
+      return ctx._currentValue;
     },
   };
 

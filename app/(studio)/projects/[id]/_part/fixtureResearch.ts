@@ -18,6 +18,8 @@ import { digest } from "./hash.ts";
 import { researchData as dataOf } from "./researchView.ts";
 import { BEAT_BOARDS } from "./fixtureWorld/trailer.ts";
 import { tariffSource } from "./fixtureWorld/tariff.ts";
+import { usesIn } from "./claimUses.ts";
+import type { KCtx } from "./kinds.ts";
 
 // RESEARCH, as the fixture side computes it - every number on the board is the v1 function's:
 // `scopeSummary` (cut vs not-taken, wounds, required), `woundsOf` through it, `scopeDiffs` for what
@@ -281,11 +283,14 @@ function setBrief(r: ResearchRec, field: AdBriefField, value: string | readonly 
   return value === r.brief[field] ? no(`${field} unchanged`) : ok({ ...r, brief: { ...r.brief, [field]: value } });
 }
 
-export const RESEARCH = { seed, apply, verdict, acts, units, land, data: (ctx: Ctx, r: ResearchRec): ResearchData => researchData(ctx, r) };
+export const RESEARCH = { seed, apply, verdict, acts, units, land, data: (ctx: KCtx, r: ResearchRec): ResearchData => researchData(ctx, r) };
 
-function researchData(ctx: Ctx, r: ResearchRec): ResearchData {
+function researchData(ctx: KCtx, r: ResearchRec): ResearchData {
   const orphan = orphanOf(r);
-  return dataOf(r, face(ctx, r), ctx.project.discipline === "free", summary(r), {
+  const f = face(ctx, r);
+  return dataOf(r, f, ctx.project.discipline === "free", summary(r), {
+    // Each card's footprint (S1): only the notebook face draws cards.
+    ...(f === "notebook" ? { uses: usesIn(ctx) } : {}),
     ...(orphan === undefined ? {} : { orphan }),
     missing: missingOf(r.brief),
     briefChanged: r.ideasDigest !== null && r.ideasDigest !== digest(r.brief),

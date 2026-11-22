@@ -25,6 +25,7 @@ import { FIELD_ATTR } from "@gt/ui/keymap/target";
 import { cx } from "@gt/ui/components/cx.ts";
 
 import type { EditorProps } from "./PartEditor.tsx";
+import { partHref, useCardFocus } from "./doors.tsx";
 import s from "./Editors.module.css";
 
 type Data = Extract<ResearchData, { face: "notebook" }>;
@@ -54,7 +55,7 @@ function CardRow({ c }: { readonly c: ResearchCard }) {
   );
 }
 
-function Inspector({ c, cards, send, busy, onSelect }: { readonly c: ResearchCard; readonly cards: ReadonlyMap<string, ResearchCard>; readonly send: EditorProps<unknown>["send"]; readonly busy: boolean; readonly onSelect: (id: string) => void }) {
+function Inspector({ c, cards, send, busy, onSelect, view }: { readonly c: ResearchCard; readonly cards: ReadonlyMap<string, ResearchCard>; readonly send: EditorProps<unknown>["send"]; readonly busy: boolean; readonly onSelect: (id: string) => void; readonly view: PartView<"research"> }) {
   const link = (ids: readonly string[], label: string) =>
     ids.length === 0 ? null : (
       <div className={s.sect}>
@@ -99,6 +100,7 @@ function Inspector({ c, cards, send, busy, onSelect }: { readonly c: ResearchCar
       {link(c.dependsOn, "depends on")}
       {link(c.contests, "contests")}
       {link(c.qualifies, "qualifies")}
+      <UsedBy c={c} view={view} />
       <div className={s.acts}>
         {c.required && c.scope === "in" ? <Chip label="required" tone="violet" casing="lower" /> : <Button label={c.scope === "in" ? "descope" : "restore"} size="sm" tone={c.scope === "in" ? "rose" : "emerald"} shortcut={{ mode: "part.research", verb: "descope" }} disabled={busy} onPress={() => send({ op: c.scope === "in" ? "descope" : "restore", cardId: c.id })} />}
         <Button label={c.liked ? "unlike" : "like"} size="sm" shortcut={{ mode: "part.research", verb: "like" }} disabled={busy} onPress={() => send({ op: "like", cardId: c.id, on: !c.liked })} />
@@ -106,6 +108,41 @@ function Inspector({ c, cards, send, busy, onSelect }: { readonly c: ResearchCar
         <Button label="follow up" size="sm" tone="cyan" disabled={busy} onPress={() => send({ op: "queue-follow-up", prompt: "", cardId: c.id })} />
       </div>
     </>
+  );
+}
+
+/** Where the production uses the card: script use (the beats that speak it) and picture use (the
+ *  layers that cite it, the cut seconds on them), counted apart; each use opens its part. */
+function UsedBy({ c, view }: { readonly c: ResearchCard; readonly view: PartView<"research"> }) {
+  const u = c.uses;
+  if (u === undefined) return null;
+  const script = partHref(view, "script");
+  const frames = (unitId: string) => partHref(view, "frames", { unit: unitId });
+  const units = [...new Set(u.figures.map((f) => f.unitId))];
+  return (
+    <div className={s.sect} role="region" aria-label="used by">
+      <h3 className={s.h}>used by</h3>
+      <div className={s.bar}>
+        <span className={s.tallyCell}>spoken <Tally value={u.beats.length} label="beats" /></span>
+        <span className={s.tallyCell}>shown <Tally value={u.figures.length} label="layers" /></span>
+        <span className={s.tallyCell}>cut <Tally value={`${u.seconds}s`} /></span>
+      </div>
+      {u.beats.length > 0 && (
+        <div className={s.chips}>
+          {u.beats.map((at) => (
+            <Chip key={`b:${at}`} label={at} casing="lower" name={`beat ${at}`} {...(script === null ? {} : { href: script })} />
+          ))}
+        </div>
+      )}
+      {units.length > 0 && (
+        <div className={s.chips}>
+          {units.map((id) => {
+            const href = frames(id);
+            return <Chip key={`u:${id}`} label={id.split(":").slice(1).join(":")} casing="lower" tone={c.scope === "in" ? "neutral" : "rose"} name={`unit ${id}`} {...(href === null ? {} : { href })} />;
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -168,7 +205,9 @@ export function NotebookEditor({ view, frame, send, busy, error, data: d }: Edit
   // Untouched (undefined) follows the data - the first item, or what is picked - so a list that
   // lands after mount (an act's output) has a selection; null is the operator's Esc.
   const [chosen, setSel] = useState<string | null | undefined>(undefined);
-  const sel = chosen === undefined ? d.cards[0]?.id ?? null : chosen;
+  // A `?card=` door (a beat chip, a figure's citation) opens on its card.
+  const focus = useCardFocus();
+  const sel = chosen === undefined ? (focus !== null && byId.has(focus) ? focus : (d.cards[0]?.id ?? null)) : chosen;
   const [colSel, setColSel] = useState<string | null>(columns[0]?.id ?? null);
   const card = sel === null ? undefined : byId.get(sel);
   const col = card?.dimension ?? colSel;
@@ -287,7 +326,7 @@ export function NotebookEditor({ view, frame, send, busy, error, data: d }: Edit
         label: "card",
         children: (
           <div tabIndex={-1} data-region="inspector">
-            {card === undefined ? <Empty label="no card selected" /> : <Inspector c={card} cards={byId} send={send} busy={busy} onSelect={select} />}
+            {card === undefined ? <Empty label="no card selected" /> : <Inspector c={card} cards={byId} send={send} busy={busy} onSelect={select} view={view} />}
           </div>
         ),
       }}

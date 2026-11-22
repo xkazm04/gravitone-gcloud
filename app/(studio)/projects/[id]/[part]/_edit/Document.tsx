@@ -30,6 +30,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { Findings } from "./Findings.tsx";
 import { StagedRevision } from "./Staged.tsx";
+import { cardHref } from "./doors.tsx";
 import type { EditorProps, Send } from "./PartEditor.tsx";
 import s from "./Editors.module.css";
 
@@ -90,7 +91,7 @@ function Usage({ c, d, view, send, busy }: { readonly c: Candidate; readonly d: 
   );
 }
 
-export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProps<PartView<"script">> & { readonly data: Data }) {
+export function DocumentEditor({ view, frame, send, busy, error, data: d }: EditorProps<PartView<"script">> & { readonly data: Data }) {
   // Untouched (undefined) follows the data - the first item, or what is picked - so a list that
   // lands after mount (an act's output) has a selection; null is the operator's Esc.
   const [chosen, setSel] = useState<string | null | undefined>(undefined);
@@ -211,9 +212,11 @@ export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProp
                       <p className={s.work}>{b.text}</p>
                       {b.cards.length > 0 && (
                         <div className={s.chips}>
-                          {b.cards.map((id) => (
-                            <Chip key={id} label={id} casing="lower" />
-                          ))}
+                          {b.cards.map((id) => {
+                            // A door to the card in Research (S1); without a research part, a plain chip.
+                            const href = cardHref(view, id);
+                            return <Chip key={id} label={id} casing="lower" {...(href === null ? {} : { href })} />;
+                          })}
                         </div>
                       )}
                     </div>

@@ -4899,6 +4899,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A plate drawn for the old line reads current after its beat was rewritten: the picture says what the script no longer does.",
   },
   {
+    id: "claim-trace-counts-every-scene",
+    test: "tests/next-server/parts-claim-trace.test.ts",
+    file: "lib/parts/claimTrace.ts",
+    find: "const scenes = i.scenes.filter((s) => on.has(s.id));",
+    replace: "const scenes = on.size === 0 ? [] : i.scenes;",
+    why: "A card's cut seconds count the whole picture, not the scenes that rest on it: the reach of a descope is overstated.",
+  },
+  {
+    id: "cut-rests-on-a-descoped-card-reads-ready",
+    test: "tests/next-server/parts-claim-trace.test.ts",
+    file: "lib/parts/claimTrace.ts",
+    find: 'const out = [...trace].filter(([card, u]) => u.scenes.length > 0 && citationOf(standing, card) === "out");',
+    replace: "const out = [...trace].filter(([, u]) => u.scenes.length < 0);",
+    why: "The cut keeps seconds resting on a claim Research cut and says nothing: the film ships an argument its research withdrew.",
+  },
+  {
     id: "frames-binds-a-descoped-card",
     test: "tests/next-server/parts-figure-standing.test.ts",
     file: "app/(studio)/projects/[id]/_part/fixtureFrames.ts",

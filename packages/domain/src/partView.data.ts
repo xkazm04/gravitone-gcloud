@@ -48,6 +48,15 @@ export type ResearchCard = {
   readonly wound?: { readonly severity: "broken" | "weakened"; readonly missing: readonly string[] };
   /** Kept-or-cut differs from the confirmed scope (`scopeDiffs`). */
   readonly moved: boolean;
+  /** Where the production uses the card (lib/parts/claimTrace): the beats that speak it (script
+   *  use), the layers that cite it and the cut seconds resting on them (picture use). */
+  readonly uses?: ClaimUseView;
+};
+
+export type ClaimUseView = {
+  readonly beats: readonly string[];
+  readonly figures: readonly { readonly unitId: string; readonly layerId: string }[];
+  readonly seconds: number;
 };
 
 export type ResearchDimension = { readonly id: string; readonly label: string; readonly kept: number; readonly total: number };

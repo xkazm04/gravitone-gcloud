@@ -12,6 +12,8 @@ import { deriveTimeline } from "@/lib/cut/deriveTimeline";
 import { EXPLAINER_SKIPS, explainerCut } from "@/lib/cut/explainer";
 import { finishLine } from "@/lib/cut/finishLine";
 import { citationOf, standingOf } from "@/lib/research/standing";
+import { effectiveChainOf } from "@/lib/script/effective";
+import { claimTrace, descopedInCut, heldBy } from "./claimTrace.ts";
 import { plateBehind } from "@/lib/frames/frames";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
 import type { ScoreSpot } from "@/lib/score/spots";
@@ -211,7 +213,9 @@ function cutVerdict(i: VerdictInput): PartVerdict {
     takes,
     storeTakeIds: null,
   });
-  return finishVerdict(i, cut, false);
+  // A cut resting on a card Research no longer stands behind is held, the seconds named (S1).
+  const trace = claimTrace({ chain: effectiveChainOf(i.records), units, scenes: cut.scenes });
+  return heldBy(finishVerdict(i, cut, false), descopedInCut(trace, cut.scenes, standingOf(i.records)));
 }
 
 /** What the two callers of the finish rule disagree on, named so neither is picked over the other.
