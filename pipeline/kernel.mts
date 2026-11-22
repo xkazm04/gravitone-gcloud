@@ -2,6 +2,12 @@
 //
 //   node pipeline/kernel.mts migrations status [--json]
 //   node pipeline/kernel.mts migrations clear <module> [--json]
+//   node pipeline/kernel.mts storage --store <path> [--json]
+//   node pipeline/kernel.mts verify --store <path> [--json]
+//
+// `storage` and `verify` open the store READ-ONLY (the engine refuses a write on that handle) and
+// change nothing. They name a store with --store; without one they refuse, naming the operator's
+// path, unless --yes-operator-store says it is that file that is meant.
 //
 // `status` lists the migration failure marks standing in the store, each with the step that failed
 // and its error, and the newest pre-migration snapshot beside the store. A standing mark refuses
@@ -15,11 +21,11 @@
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 
-const USAGE = "usage: node pipeline/kernel.mts migrations status [--json] | migrations clear <module> [--json]";
+const USAGE = "usage: node pipeline/kernel.mts migrations status [--json] | migrations clear <module> [--json] | storage|verify [--store <path> [--yes-operator-store]] [--json]";
 
 let parsed;
 try {
-  parsed = parseArgs({ args: process.argv.slice(2), options: { json: { type: "boolean" } }, allowPositionals: true, strict: true });
+  parsed = parseArgs({ args: process.argv.slice(2), options: { json: { type: "boolean" }, store: { type: "string" }, "yes-operator-store": { type: "boolean" } }, allowPositionals: true, strict: true });
 } catch (e) {
   console.error(`kernel: ${e instanceof Error ? e.message : String(e)}\n${USAGE}`);
   process.exit(2);
@@ -27,6 +33,14 @@ try {
 const json = parsed.values.json === true;
 const [area, verb, module, ...extra] = parsed.positionals;
 const out = (human: string, doc: unknown): void => console.log(json ? JSON.stringify(doc, null, 2) : human);
+
+if (area === "storage" || area === "verify") {
+  if (verb !== undefined || module !== undefined) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  process.exit(await readOnlyDoor(area, parsed.values.store, parsed.values["yes-operator-store"] === true));
+}
 
 if (area !== "migrations" || extra.length > 0 || !((verb === "status" && module === undefined) || (verb === "clear" && module !== undefined))) {
   console.error(USAGE);
@@ -73,3 +87,41 @@ try {
   store.close();
 }
 process.exitCode = code;
+
+/** `storage` and `verify`: a read-only open of --store (or the operator's, when told so), and one report. */
+async function readOnlyDoor(which: "storage" | "verify", given: string | undefined, yes: boolean): Promise<number> {
+  const { storeLocation: operatorStore } = await import("../lib/kernelProcess.ts");
+  const { openReadOnly, renderStorage, storageReport, verifyLedger } = await import("../packages/kernel/src/storage.ts");
+  const location = given ?? operatorStore();
+  if (given === undefined && !yes) {
+    console.error(`kernel: no --store given. The default is the operator's store, ${location}; pass --store <path>, or --yes-operator-store to read that one (read-only).`);
+    return 2;
+  }
+  if (location !== ":memory:" && !existsSync(location)) {
+    console.error(`kernel: no store at ${location}`);
+    return 2;
+  }
+  const opened = openReadOnly(location);
+  if (!opened.ok) {
+    console.error(`kernel: ${opened.error.message}`);
+    return 2;
+  }
+  try {
+    if (which === "storage") {
+      const r = storageReport(opened.value.reader);
+      if (!r.ok) throw r.error;
+      out(renderStorage(location, r.value), { location, ...r.value });
+      return 0;
+    }
+    const v = verifyLedger(opened.value.reader);
+    if (!v.ok) throw v.error;
+    const report = v.value;
+    out(report.state === "intact" ? `ok: ${report.count} events, chain intact` : `broken at seq ${report.seq}: ${report.reason}`, { location, ...report });
+    return report.state === "intact" ? 0 : 1;
+  } catch (e) {
+    console.error(`kernel: ${e instanceof Error ? e.message : String(e)}`);
+    return 2;
+  } finally {
+    opened.value.close();
+  }
+}
