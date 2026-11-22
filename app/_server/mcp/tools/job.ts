@@ -48,7 +48,7 @@ export const JOB_OPS: readonly McpToolSpec[] = [
     family: "job",
     op: "status",
     title: "Job status",
-    description: "One job as Runs shows it: lane, state, mode (dry|live), attempt, stage, progress, queue place, error and price.",
+    description: "One job as Runs shows it: lane, state, mode (dry|live), attempt, stage, progress, queue place, error with its taxonomy code (errorCode) and price.",
     input: job,
     annotations: READS,
     writes: false,

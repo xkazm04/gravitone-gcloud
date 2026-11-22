@@ -213,7 +213,7 @@ export function jobsView(r: Reader, now: number, cap = JOBS_CAP): ProduceJob[] {
         blocked: at.blocked,
         held: held.has(job.lane) && (job.state === "queued" || job.state === "planned"),
         attempt: job.attempt,
-        ...(job.error === undefined ? {} : { error: job.error.message }),
+        ...(job.error === undefined ? {} : { error: job.error.message, errorCode: job.error.code }),
         ...(stage === undefined ? {} : { stage }),
         model: priced.option?.label ?? job.producer,
         units: priced.units,

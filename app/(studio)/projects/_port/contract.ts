@@ -20,6 +20,7 @@
 // Every verb answers the action core's envelope (app/_server/actionCore.ts): `{ok, value}` or
 // `{ok, error}`, never a throw.
 
+import type { AppErrorCode } from "@gt/domain/errors";
 import type { MediaLane, ResourceLane } from "@gt/domain/lane";
 import type { JobState } from "@gt/domain/job.machine";
 import type { ComposeInput, ComposerInput, Confirmed, FigureSource, LaunchedProject, LaunchedRun, PartPatch, PlanView, ProjectList, Receipt, ReceiptMode, RerouteOption, StaleReceipt } from "@gt/domain/produce";
@@ -63,6 +64,9 @@ export type ProduceJob = {
   readonly held: boolean;
   readonly attempt: number;
   readonly error?: string;
+  /** The taxonomy code the job's row holds beside `error`: what a reader (an agent over `gt_job status`,
+   *  a retry affordance) branches on in place of the sentence. Absent with no error. */
+  readonly errorCode?: AppErrorCode;
   readonly stage?: string;
   readonly model: string;
   readonly units: number;
