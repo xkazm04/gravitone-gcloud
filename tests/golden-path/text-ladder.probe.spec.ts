@@ -65,10 +65,12 @@ test.beforeEach(() => {
 
 /* ── the plan table ───────────────────────────────────────────────────────── */
 
+const AUDIO_TURNS: readonly string[] = ["suno-listen", "lyric-times", "track-listen"];
+
 test("plan: local tries the seat first and the cloud behind it; cloud is Google alone", () => {
-  // `draft` is the one turn the local daemon leads (spark scout-vision S6), and `suno-listen` carries
-  // audio only google hears (spark suno-advisor) - each held by its own case below.
-  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && t !== "suno-listen")) {
+  // `draft` is the one turn the local daemon leads (spark scout-vision S6), and the listens (`suno-listen`,
+  // `lyric-times`, `track-listen`) carry audio only google hears - each held by its own case below.
+  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && !AUDIO_TURNS.includes(t))) {
     expect(planFor(turn, "local"), `${turn} in local posture`).toEqual(["claude-cli", "google"]);
     expect(planFor(turn, "cloud"), `${turn} in cloud posture`).toEqual(["google"]);
   }
@@ -80,9 +82,11 @@ test("plan: a draft is the local daemon's, the seat behind it, and never a meter
   expect(planFor("draft", "cloud")).toEqual(["ollama"]);
 });
 
-test("plan: a Suno listen is google's alone in both postures - no other engine here hears audio", () => {
-  expect(planFor("suno-listen", "local")).toEqual(["google"]);
-  expect(planFor("suno-listen", "cloud")).toEqual(["google"]);
+test("plan: every listen is google's alone in both postures - no other engine here hears audio", () => {
+  for (const turn of ["suno-listen", "lyric-times", "track-listen"] as const) {
+    expect(planFor(turn, "local"), `${turn} in local posture`).toEqual(["google"]);
+    expect(planFor(turn, "cloud"), `${turn} in cloud posture`).toEqual(["google"]);
+  }
 });
 
 test("plan: a probe turn is single-entry in BOTH postures", () => {
