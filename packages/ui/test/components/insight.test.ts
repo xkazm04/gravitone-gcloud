@@ -31,7 +31,7 @@ const ev = (id: string, p: Partial<EvidenceTake> = {}): EvidenceTake => ({
 describe("a lesson row states the sample its mean stands on", () => {
   const base = { id: "l", claim: "c, because z.", source: "triage" as const, provider: null, technique: [], n: 5, keepRate: 0.6, meanScore: 9, confirmedAt: "2026-10-17T10:00:00Z" };
   const render = (scored: number | null) => renderToStaticMarkup(h(LessonList, { lessons: [{ ...base, scored }], huntHref: (id: string) => id }));
-  test("one scored take of five is a named ghost, not a mean chip", () => {
+  test("one scored take of five names its sample, not a mean", () => {
     const thin = render(1);
     expect(thin).toContain(`1 of ${MIN_N} scored`);
     expect(thin).not.toContain("9.0");

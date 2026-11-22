@@ -15,7 +15,6 @@ import { FIELD_ATTR } from "../../keymap/target.ts";
 import { Button } from "../button/Button.tsx";
 import { Chip } from "../chip/Chip.tsx";
 import { ErrorLine } from "../errorline/ErrorLine.tsx";
-import { Ghost } from "../ghost/Ghost.tsx";
 import { Tally } from "../tally/Tally.tsx";
 import { CLAIM_MAX, claimProblem, evidenceWords, type LessonProposal } from "./lesson.ts";
 import { meanView, thinMeanLabel } from "./strengths.ts";
@@ -69,7 +68,7 @@ export function LessonForm({ proposal, axes = [], techniques = [], known, drafte
         {e.keepRate !== null && <Chip label={evidenceWords(proposal.source).rate} value={`${Math.round(e.keepRate * 100)}%`} tone="emerald" />}
         {mean.state === "measured" && <Chip label="mean" value={`${mean.mean} · ${mean.scored} scored`} />}
         {mean.state === "unknown" && <Chip label="mean" value={`${mean.mean} · scored ?`} />}
-        {mean.state === "thin" && <Ghost count={1} label={thinMeanLabel(mean.scored)} />}
+        {mean.state === "thin" && <Chip label="mean" value={thinMeanLabel(mean.scored)} />}
         {proposal.provider !== null && <Chip label={proposal.provider} casing="lower" />}
         {axes.map((a) => (
           <Chip key={a.axis} label={a.axis} {...(a.n > 1 ? { value: `×${a.n}` } : {})} tone="emerald" dot casing="lower" />

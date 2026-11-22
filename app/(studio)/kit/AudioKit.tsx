@@ -292,7 +292,7 @@ function HuntSpecimen() {
 
 const HUNT_EVIDENCE = evidenceOf(HUNT_NODES);
 const PROPOSAL = {
-  ...handLesson({ id: "hunt-a", kind: "music", nodes: HUNT_NODES }, 7.5),
+  ...handLesson({ id: "hunt-a", kind: "music", nodes: HUNT_NODES }, 7.5, 2),
   claim: "When an underscore sits under a narrator, brief the tempo at 90 bpm or below, because the 120 bpm take crowded the words.",
 };
 

@@ -3,7 +3,6 @@
 // a hunt's lesson - the hunt it answered, as a door back to that map. v1 had no such list on any
 // surface (`pipeline/sound.mts lessons` printed them); the next hunt's prompt quotes these.
 import { Chip } from "../chip/Chip.tsx";
-import { Ghost } from "../ghost/Ghost.tsx";
 import { Tally } from "../tally/Tally.tsx";
 import { evidenceWords } from "./lesson.ts";
 import { meanView, thinMeanLabel } from "./strengths.ts";
@@ -37,7 +36,7 @@ export function LessonList({ lessons, huntHref }: { readonly lessons: readonly L
             {l.keepRate !== null && <Chip label={evidenceWords(l.source).rate} value={`${Math.round(l.keepRate * 100)}%`} tone="emerald" />}
             {mean.state === "measured" && <Chip label="mean" value={`${mean.mean} · ${mean.scored} scored`} />}
             {mean.state === "unknown" && <Chip label="mean" value={`${mean.mean} · scored ?`} />}
-            {mean.state === "thin" && <Ghost count={1} label={thinMeanLabel(mean.scored)} />}
+            {mean.state === "thin" && <Chip label="mean" value={thinMeanLabel(mean.scored)} />}
             <Chip label={l.source} casing="lower" />
             {l.provider !== null && <Chip label={l.provider} casing="lower" />}
             {l.technique.map((t) => (
