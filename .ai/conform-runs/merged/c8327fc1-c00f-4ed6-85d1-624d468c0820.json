@@ -1,0 +1,17 @@
+{
+ "schema": "conform-run/1",
+ "worker": "c8327fc1-c00f-4ed6-85d1-624d468c0820",
+ "subject": "overlay-composition-and-safe-area",
+ "evaluatedAt": "2026-11-22T22:02:17.024292+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [],
+ "declined": [
+  {
+   "subject": "overlay-composition-and-safe-area",
+   "context": "ui-status-provenance",
+   "reason": "pair anchor refused: packages/ui/src/components/channel/ChannelBadge.tsx:49 does not contain the quoted text"
+  }
+ ],
+ "consults": []
+}
