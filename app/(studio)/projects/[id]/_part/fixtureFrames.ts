@@ -1,18 +1,17 @@
 import "server-only";
 
-import { recipeById } from "@gt/catalog/recipes";
 import type { BlobRef } from "@gt/domain/blob";
 import { err, ok, type Result } from "@gt/domain/errors";
-import { framesOpLabel, scriptFaceOf, type FramesOp, type PartActKind, type PartActView } from "@gt/domain/partView";
+import { framesOpLabel, type FramesOp, type PartActKind, type PartActView } from "@gt/domain/partView";
 import { needsPlate } from "@gt/producers/frames/define";
-import { explainerRender, isStalePlate, subjectFor, type Frame, type Plate } from "@/lib/frames/frames";
-import { frameOfUnit, framesFromUnits, trailerChain, unitsFromRender, type PictureUnit } from "@/lib/frames/picture/unit";
+import { isStalePlate, subjectFor, type Frame, type Plate } from "@/lib/frames/frames";
+import { frameOfUnit, framesFromUnits, type PictureUnit } from "@/lib/frames/picture/unit";
 import { actionOfUnit } from "@/lib/frames/shotPrompt";
 import { outdrawsGrade, reviewSceneSpecs } from "@/lib/frames/sceneSpec";
-import { derive } from "@/lib/script/trailer/ops";
 import { acceptProposal, planFromSpecs, revertPass, revertRow, type Checkpoint, type DirectionProposal } from "@/lib/frames/directionPlan";
 
 import { cardsOf, standingIn } from "./fixtureResearch.ts";
+import { chainOf, rederived, stampOf, unitsOf } from "./framesChain.ts";
 import { citationOf } from "@/lib/research/standing";
 import type { Ctx } from "./fixture.ts";
 import type { KCtx, KindModule, Obj, Recs } from "./kinds.ts";
@@ -45,6 +44,9 @@ export type FramesRec = {
   /** null: never stored - derived from the adopted chain on every read until an edit stores them. */
   readonly units: readonly UnitRec[] | null;
   readonly renderId: string | null;
+  /** The digest of the chain the units were derived from (lib/script/effective); null on a
+   *  record stored before it was kept - unknown, never equal. */
+  readonly sourceDigest: string | null;
   readonly direction: { readonly runs: number; readonly costUsd: number; readonly unpriced: number };
   readonly proposal: DirectionProposal | null;
   readonly checkpoint: Checkpoint | null;
@@ -53,7 +55,7 @@ export type FramesRec = {
   readonly adsShots: Readonly<Record<string, AdsShot>>;
 };
 
-const EMPTY: FramesRec = { units: null, renderId: null, direction: { runs: 0, costUsd: 0, unpriced: 0 }, proposal: null, checkpoint: null, alts: {}, adsScenario: null, adsShots: {} };
+const EMPTY: FramesRec = { units: null, renderId: null, sourceDigest: null, direction: { runs: 0, costUsd: 0, unpriced: 0 }, proposal: null, checkpoint: null, alts: {}, adsScenario: null, adsShots: {} };
 
 /** The style samples a dry plate, take or clip stands in with (public/clips/presets: each name
  *  ships as a .jpg still and a .webm clip). The one list: frames, its view and motion read it. */
@@ -62,32 +64,9 @@ export const dryPreset = (n: number, ext: "jpg" | "webm"): string => `/clips/pre
 const dryStill = (n: number): string => dryPreset(n, "jpg");
 const hashOf = (s: string): number => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 
-/* ── the chain and its units ──────────────────────────────────────────────── */
+/* ── the chain and its units (./framesChain.ts) ──────────────────────────── */
 
-export type Chain = { readonly id: string; readonly title: string; readonly units: readonly UnitRec[]; readonly lane: "explainer" | "trailer" };
-
-/** The chain Script adopted and its units (v1 useFrames' lane rule: a trailer, or a free project
- *  on beats, reads the composed spine; an explainer reads its ADOPTED render - no positional
- *  default). null when there is nothing adopted or composed yet. */
-export function chainOf(ctx: KCtx): Chain | null {
-  if (isAds(ctx)) return null;
-  const s = ctx.rec("script");
-  const face = scriptFaceOf(ctx.project.discipline, ctx.research().choice);
-  if (face === "trailer") {
-    if (s.cut === null) return null;
-    const cut = derive(s.cut).cut;
-    const template = recipeById(ctx.project.recipe)?.template ?? "trailer";
-    return { ...trailerChain(cut, { template, durationS: ctx.project.targetS ?? 120 }), lane: "trailer" };
-  }
-  const adopted = s.candidates.find((c) => c.id === s.adopted);
-  if (adopted === undefined) return null;
-  return { id: adopted.id, title: adopted.title, units: unitsFromRender(explainerRender(adopted), adopted), lane: "explainer" };
-}
-
-/** The units the editor works on: the stored ones, else the adopted chain's. */
-export function unitsOf(ctx: KCtx, r: FramesRec): readonly UnitRec[] {
-  return r.units ?? chainOf(ctx)?.units ?? [];
-}
+export { chainOf, unitsOf, type Chain } from "./framesChain.ts";
 
 /** The subject a plate is asked for: the stored one, else v1's beat-role seed (`subjectFor`). */
 export const subjectOf = (u: UnitRec): string => u.plate.subject ?? (u.kind === "beat" ? subjectFor(frameOfUnit(u)) : (actionOfUnit(u) ?? u.staging?.subject ?? u.line));
@@ -109,7 +88,7 @@ function withUnit(ctx: KCtx, r: FramesRec, unitId: string, f: (u: UnitRec) => Re
   if (u === undefined) return no(`no unit ${unitId}`);
   const next = f(u);
   if (!next.ok) return next;
-  return ok({ ...r, units: units.map((x) => (x.id === unitId ? next.value : x)), renderId: r.renderId ?? chainOf(ctx)?.id ?? null });
+  return ok({ ...r, units: units.map((x) => (x.id === unitId ? next.value : x)), ...stampOf(ctx, r) });
 }
 
 type Layered = Pick<UnitRec, "elements" | "texts">;
@@ -191,7 +170,7 @@ function apply(ctx: KCtx, r: FramesRec, op: FramesOp): Result<FramesRec> {
       const units = unitsOf(ctx, r);
       const pick = op.units === "all" ? "all" : new Set(units.filter((u) => op.units.includes(u.id)).map((u) => u.beatRef.at));
       const { frames, checkpoint } = acceptProposal(framesFromUnits(asUnits(units)), r.proposal, pick, op.overwrite ? "overwrite" : "keep", ctx.now);
-      return ok({ ...r, units: withFrames(units, frames), renderId: r.renderId ?? chainOf(ctx)?.id ?? null, proposal: null, checkpoint });
+      return ok({ ...r, units: withFrames(units, frames), ...stampOf(ctx, r), proposal: null, checkpoint });
     }
     case "discard-direction":
       return r.proposal === null ? no("no direction to discard") : ok({ ...r, proposal: null });
@@ -204,17 +183,8 @@ function apply(ctx: KCtx, r: FramesRec, op: FramesOp): Result<FramesRec> {
       const frames = at === undefined ? revertPass(current, r.checkpoint) : revertRow(current, r.checkpoint, at);
       return ok({ ...r, units: withFrames(units, frames), checkpoint: at === undefined ? null : r.checkpoint });
     }
-    case "rederive": {
-      const chain = chainOf(ctx);
-      if (chain === null) return no("nothing adopted to derive from");
-      const kept = new Map(unitsOf(ctx, r).map((u) => [u.id, u]));
-      // A unit that survives (same chain, same beat, same place) keeps its work; the rest are new.
-      const units = chain.units.map((u) => {
-        const k = kept.get(u.id);
-        return k === undefined ? u : { ...u, plate: k.plate, clip: k.clip, elements: k.elements, texts: k.texts, ...(k.rationale === undefined ? {} : { rationale: k.rationale }) };
-      });
-      return ok({ ...r, units, renderId: chain.id, proposal: null, checkpoint: null });
-    }
+    case "rederive":
+      return rederived(ctx, r);
     case "adopt-image": {
       const shot = r.adsShots[op.shotId];
       if (shot === undefined || !shot.imageTakes.includes(op.takeId)) return no(`no take ${op.takeId} for ${op.shotId}`);
@@ -276,11 +246,11 @@ function units(ctx: KCtx, r: FramesRec, act: PartActKind, target?: string): Resu
   }
 }
 
-const dryPlate = (u: UnitRec, n: number): PlateRec => ({ ...u.plate, state: "ready", src: dryStill(hashOf(u.id) + n), model: "dry stand-in", subject: subjectOf(u), renderedSubject: subjectOf(u) });
+const dryPlate = (u: UnitRec, n: number): PlateRec => ({ ...u.plate, state: "ready", src: dryStill(hashOf(u.id) + n), model: "dry stand-in", subject: subjectOf(u), renderedSubject: subjectOf(u), renderedLine: u.line });
 
 function land(ctx: KCtx, r: FramesRec, act: PartActKind, at: number, jobId: string, target?: string): Result<FramesRec> {
   const all = unitsOf(ctx, r);
-  const stamp = { renderId: r.renderId ?? chainOf(ctx)?.id ?? null };
+  const stamp = stampOf(ctx, r);
   if (act === "render-plates") return ok({ ...r, ...stamp, units: all.map((u) => (owes(u) ? cleanRejected({ ...u, plate: dryPlate(u, 0) }) : u)) });
   if (act === "render-plate") return ok({ ...r, ...stamp, units: all.map((u) => (u.id === target ? cleanRejected({ ...u, plate: dryPlate(u, 0) }) : u)) });
   if (act === "render-alternative") {
@@ -344,6 +314,7 @@ function fromRecords(recs: Recs, _ctx: Ctx): FramesRec {
   return {
     units: f === undefined ? null : written<UnitRec[]>(f["units"] ?? []),
     renderId: typeof f?.["renderId"] === "string" && f["renderId"] !== "" ? f["renderId"] : null,
+    sourceDigest: typeof f?.["sourceDigest"] === "string" && f["sourceDigest"] !== "" ? f["sourceDigest"] : null,
     direction: { runs: Number(dir?.["runs"] ?? 0), costUsd: Number(dir?.["costUsd"] ?? 0), unpriced: Number(dir?.["unpriced"] ?? 0) },
     proposal: written<DirectionProposal | null>(f?.["proposal"] ?? null),
     checkpoint: written<Checkpoint | null>(f?.["checkpoint"] ?? null),
@@ -356,7 +327,7 @@ function fromRecords(recs: Recs, _ctx: Ctx): FramesRec {
 function toRecords(r: FramesRec): Record<string, Obj> {
   const out: Record<string, Obj> = { "frames-alts": { byFrame: r.alts } };
   if (r.units !== null)
-    out["frames"] = { units: r.units, renderId: r.renderId ?? "", direction: r.direction, ...(r.proposal === null ? {} : { proposal: r.proposal }), ...(r.checkpoint === null ? {} : { checkpoint: r.checkpoint }) };
+    out["frames"] = { units: r.units, renderId: r.renderId ?? "", ...(r.sourceDigest === null ? {} : { sourceDigest: r.sourceDigest }), direction: r.direction, ...(r.proposal === null ? {} : { proposal: r.proposal }), ...(r.checkpoint === null ? {} : { checkpoint: r.checkpoint }) };
   if (r.adsScenario !== null || Object.keys(r.adsShots).length > 0) out["ads-shots"] = { scenarioId: r.adsScenario, shots: r.adsShots };
   return out;
 }
@@ -391,4 +362,8 @@ export const FRAMES_KIND: KindModule<"frames"> = {
   actLabel: (act) => LABELS[act] ?? act,
   fromRecords,
   toRecords,
+  basis: (ctx) => {
+    const c = chainOf(ctx);
+    return c?.lane === "explainer" ? c.digest : undefined;
+  },
 };

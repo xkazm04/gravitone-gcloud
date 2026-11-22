@@ -55,7 +55,7 @@ export type PlateView = {
   /** The pixels: /api/blob/<sha> for a kernel blob, a public path for a dry stand-in, else null. */
   readonly url: string | null;
   readonly subject: string;
-  /** Ready, but its subject moved since it was rendered (lib/frames/frames.ts isStalePlate). */
+  /** Ready, but its subject moved since it was rendered, or Script rewrote its line (lib/frames/frames.ts plateBehind). */
   readonly stale: boolean;
   readonly model?: string;
   readonly usd?: number;

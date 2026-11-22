@@ -12,6 +12,7 @@ import { deriveTimeline } from "@/lib/cut/deriveTimeline";
 import { EXPLAINER_SKIPS, explainerCut } from "@/lib/cut/explainer";
 import { finishLine } from "@/lib/cut/finishLine";
 import { citationOf, standingOf } from "@/lib/research/standing";
+import { plateBehind } from "@/lib/frames/frames";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
 import type { ScoreSpot } from "@/lib/score/spots";
 
@@ -95,9 +96,9 @@ function framesVerdict(i: VerdictInput): PartVerdict {
   const refused = units.filter((u) => u.plate.state === "refused");
   if (refused.length > 0) return v("blocked", c("plate-refused", `${plural(refused.length, "plate", "plates")} refused`));
   const composed = units.filter((u) => u.plate.state === "ready").length;
-  // A plate whose subject moved since it was rendered is stale (lib/frames/frames.ts isStalePlate);
-  // one rendered before `renderedSubject` existed is unknown, not stale.
-  const stale = units.filter((u) => u.plate.state === "ready" && u.plate.renderedSubject !== undefined && u.plate.subject !== undefined && u.plate.subject.trim() !== u.plate.renderedSubject.trim()).length;
+  // A plate whose subject moved since it was rendered, or whose line Script rewrote under it, is
+  // stale (lib/frames/frames.ts plateBehind); one rendered before either was recorded is unknown.
+  const stale = units.filter((u) => plateBehind(u.plate, typeof u.line === "string" ? u.line : "")).length;
   const unsourced = units.reduce((n, u) => n + u.texts.filter((t) => t.role === "figure" && t.factId === undefined).length, 0);
   // A figure's citation is read against its card's standing NOW (lib/research/standing): bound to
   // a card since descoped, broken or killed it is not sourced; bound to one graded low it out-draws

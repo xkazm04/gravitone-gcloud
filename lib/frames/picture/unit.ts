@@ -47,7 +47,7 @@ import { beatSeconds, shotsFromBeats, type Shot, type ShotSourceBeat } from "@/l
 export type UnitGrain = "beat" | "shot";
 
 /** The beat a unit belongs to. `beatId` where the beat layer declared one (a
- *  trailer beat always does; an explainer beat never has); `at` always, because
+ *  trailer beat always does; an explainer beat does from compose on); `at` always, because
  *  it is what the direction pass and a human both read a beat by. */
 export interface BeatRef {
   beatId?: string;
@@ -172,11 +172,17 @@ export function unitsFromFrames(
 export function unitsFromRender(source: FramesRender, fixture: ScriptRender): PictureUnit[] {
   if (source.origin === "explainer-fixture") {
     const seeds = framesFor(source, fixture);
-    const place = ordinals(seeds, (f) => f.at);
+    // One frame per beat, in order (framesFromRender): a beat's stable id, where the chain carries
+    // one, names its unit, so a beat that only moved in time keeps its unit and its work.
+    const refs: BeatRef[] = seeds.map((f, i) => {
+      const beatId = fixture.beats[i]?.beatId;
+      return beatId === undefined ? { at: f.at } : { beatId, at: f.at };
+    });
+    const place = ordinals(refs, (r) => r.beatId ?? r.at);
     return unitsFromFrames(
-      seeds.map((f, i) => ({ ...f, id: unitId(source.id, { at: f.at }, place[i].ordinal) })),
+      seeds.map((f, i) => ({ ...f, id: unitId(source.id, refs[i], place[i].ordinal) })),
       { sourceId: source.id, totalS: source.durationS },
-    );
+    ).map((u, i) => ({ ...u, beatRef: refs[i] }));
   }
   if (source.origin === "trailer-cut") return trailerUnits(source);
   return [];

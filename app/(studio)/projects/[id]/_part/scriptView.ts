@@ -9,6 +9,7 @@ import { ATTRIBUTION_OF } from "@/lib/script/impact";
 import type { Beat } from "@/lib/script/types";
 import { blockingFindings, KIND_LABEL, NOTE_KINDS, overrideLineOf, usageIn, type Version } from "@/lib/script/versions";
 import { revisionCompare } from "./scriptCompare.ts";
+import { chainsThrough } from "@/lib/script/effective";
 import { energyPoints } from "@/lib/script/trailer/cut";
 import { derive, edited } from "@/lib/script/trailer/ops";
 import { runStructureCheck, ADVISORY_RULES } from "@/lib/script/trailer/structure";
@@ -27,10 +28,9 @@ import { baselineOf, rollupOf, type ScriptRec } from "./fixtureScript.ts";
 // identifier such as `magnitudeOf`, a file path) is developer text and is dropped from its
 // detail - INVENTORY §2 "prose to delete", which named exactly those lines on screen in v1.
 
-/** The chains a version speaks: its own beats where the edit plan wrote some, else each candidate's. */
-export function chainsOf(s: ScriptRec, v: Version): Record<string, Beat[]> {
-  return Object.fromEntries(s.candidates.map((c) => [c.id, v.beats?.[c.id] ?? c.beats]));
-}
+/** The chains a version speaks: its own beats where the edit plan wrote some, else each
+ *  candidate's (lib/script/effective, the rule Frames and its producer read too). */
+export const chainsOf = (s: ScriptRec, v: Version): Record<string, Beat[]> => chainsThrough(s.candidates, v);
 
 const DEV = /`[^`]+`|\b[\w./-]+\.(?:md|ts|tsx|json|mts)\b|registry:/;
 /** Keep the work's sentences; drop the ones that address a developer. */

@@ -17,7 +17,8 @@ import { partVerdict } from "@/lib/parts/verdict";
 import { cardsOf, standingIn } from "./fixtureResearch.ts";
 import { researchRecords } from "./realResearch.ts";
 import { citationOf, type CardStanding } from "@/lib/research/standing";
-import { chainOf, dryPreset, subjectOf, unitsOf, type FramesRec, type UnitRec } from "./fixtureFrames.ts";
+import { dryPreset, subjectOf, type FramesRec, type UnitRec } from "./fixtureFrames.ts";
+import { chainOf, sourceMoved, stampOf, unitsOf } from "./framesChain.ts";
 import type { KCtx, Obj } from "./kinds.ts";
 
 // What the frames editor DRAWS, from the working record (./fixtureFrames.ts) and the v1 functions
@@ -69,7 +70,7 @@ export function stepRecords(ctx: KCtx, f: FramesRec, extra: Readonly<Record<stri
   const s = ctx.rec("script");
   const stamp = (key: keyof typeof STEP_RECORDS, data: Obj): [string, Obj] => [key, { ...data, v: STEP_RECORDS[key].version }];
   return new Map([
-    stamp("frames", { units: unitsOf(ctx, f), renderId: f.renderId ?? chainOf(ctx)?.id ?? "" }),
+    stamp("frames", { units: unitsOf(ctx, f), renderId: stampOf(ctx, f).renderId ?? "" }),
     stamp("ads-scenarios", { ideaId: s.scenariosIdea, options: s.scenarios, pickedId: s.picked }),
     stamp("ads-shots", { scenarioId: f.adsScenario, shots: f.adsShots }),
     // The research a figure's citation is read against (lib/research/standing), as the real side
@@ -224,7 +225,7 @@ export function framesData(ctx: KCtx, f: FramesRec): FramesData {
   return {
     face: trailer ? "shots" : "assembly",
     source: chain === null ? null : { id: chain.id, title: chain.title },
-    sourceMoved: chain !== null && f.renderId !== null && f.renderId !== chain.id,
+    sourceMoved: sourceMoved(chain, f),
     units,
     tally: {
       total: all.length,

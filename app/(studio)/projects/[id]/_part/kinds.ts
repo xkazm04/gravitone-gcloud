@@ -84,6 +84,9 @@ export type KindModule<K extends LaterKind> = {
   readonly fromRecords: (recs: Recs, ctx: Ctx) => RecOf[K];
   /** Real side: the working record -> the step records it is stored as, by key. */
   readonly toRecords: (rec: RecOf[K]) => Record<string, Obj>;
+  /** The upstream fingerprint an act is priced against (frames: the chain Script speaks now); it
+   *  rides in the receipt token, as the producer's ActPlan `basis` does on the real side. */
+  readonly basis?: (ctx: KCtx) => string | undefined;
 };
 
 /** The registry: one line per kind. */
@@ -122,6 +125,7 @@ export type Erased = {
   readonly writes: (ctx: KCtx, next: unknown) => Record<string, Obj>;
   /** The kind's working record as step records (fixture `records()`). */
   readonly records: (ctx: KCtx) => Record<string, Obj>;
+  readonly basis: (ctx: KCtx) => string | undefined;
 };
 
 function erase<K extends LaterKind>(kind: K, m: KindModule<K>): Erased {
@@ -149,6 +153,7 @@ function erase<K extends LaterKind>(kind: K, m: KindModule<K>): Erased {
     actLabel: (act) => m.actLabel(act),
     writes: (ctx, next) => changed(m.toRecords(own(ctx)), m.toRecords(back(next))),
     records: (ctx) => m.toRecords(own(ctx)),
+    basis: (ctx) => m.basis?.(ctx),
   };
 }
 

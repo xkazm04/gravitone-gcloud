@@ -84,6 +84,8 @@ export const FRAMES = defineStepRecord({
       units: z.array(unitSchema),
       /** The chain the units were derived from; another chain is another cut. */
       renderId: z.string(),
+      /** The digest of that chain as Script spoke it when the units were derived (lib/script/effective). */
+      sourceDigest: z.string().optional(),
       direction: z.looseObject({ runs: z.number().int().nonnegative() }).optional(),
       turn: z.string().optional(),
     })

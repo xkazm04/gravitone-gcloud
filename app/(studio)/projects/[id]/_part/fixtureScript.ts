@@ -11,6 +11,7 @@ import { derive, editBeat, newLog, rebase, resetBeat, type CutLog } from "@/lib/
 import { GLASS_HARBOR_BUDGET, GLASS_HARBOR_CUE } from "@/lib/studio/trailerFixtures";
 import { recalibrate } from "@/lib/script/recalibrate";
 import { acceptInto, restoreAs } from "@/lib/script/history";
+import { withBeatIds } from "@/lib/script/effective";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { scriptFaceOf, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ScriptData, type ScriptOp } from "@gt/domain/partView";
 
@@ -47,7 +48,8 @@ export type ScriptRec = {
   readonly adsEngine?: EngineView;
 };
 
-const COMPOSED: Readonly<Record<string, readonly ScriptRender[]>> = { "why-bitcoin": RENDERS, "the-quiet-tariff": TARIFF_RENDERS };
+/** A dry compose turn's stand-ins, with the beat ids a parsed draft carries (validate.ts mints them). */
+const COMPOSED: Readonly<Record<string, readonly ScriptRender[]>> = { "why-bitcoin": RENDERS.map(withBeatIds), "the-quiet-tariff": TARIFF_RENDERS.map(withBeatIds) };
 
 /** A script whose Plan job is done adopted its first candidate (the fixture world: what a Plan row
  *  claims, its editor shows); one still composing, or never launched, has adopted nothing. */
