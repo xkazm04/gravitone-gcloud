@@ -24,6 +24,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { FIELD_ATTR } from "@gt/ui/keymap/target";
 import { cx } from "@gt/ui/components/cx.ts";
 
+import { LineageChips } from "./Derive.tsx";
 import type { EditorProps } from "./PartEditor.tsx";
 import s from "./Editors.module.css";
 
@@ -259,6 +260,7 @@ export function NotebookEditor({ view, frame, send, busy, error, data: d }: Edit
               </div>
               {d.scope.moved > 0 && <Chip label="moved" value={d.scope.moved} tone="amber" />}
               {d.scope.orphan !== undefined && <Chip label="orphaned scope" value={d.scope.orphan.decisions} tone="amber" />}
+              {d.lineage !== undefined && <LineageChips lineage={d.lineage} />}
               {view.data.offers.length > 1 && <Button label="beats" size="sm" disabled={busy} onPress={() => send({ op: "set-face", face: "beats" })} />}
             </div>
             {d.source === null ? (

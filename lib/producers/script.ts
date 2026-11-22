@@ -17,6 +17,7 @@ import { buildCards, optInIds, type Scope } from "@/lib/research/scope";
 import { renderPayloadFor } from "@/lib/script/chainBase";
 import { admitCompose, composePrompt, type ComposeRun } from "@/lib/script/compose";
 import { draftOf } from "@/lib/script/draft";
+import { derivedStandIn } from "@/lib/script/derive";
 import { RENDERS } from "@/lib/script/renders";
 import { composeCut } from "@/lib/script/trailer/cut";
 import { derive, logFromRecord, newLog, rebase, type CutLog } from "@/lib/script/trailer/ops";
@@ -117,7 +118,9 @@ async function composeUnit(ctx: StepContext, unit: ActUnit, s: PartSnapshot, f: 
     return { value: { text: served.text, provenance: served.provenance }, provenance: served.provenance };
   });
   if (answer === null) {
-    const stand = DRY_COMPOSED[projectOf(ctx.job)] ?? [];
+    // A derived Short's child stands in with its parent's short-form renders (lib/script/derive.ts).
+    const parentId = text(recOf(s, "research-lineage")["parentId"]);
+    const stand = DRY_COMPOSED[projectOf(ctx.job)] ?? derivedStandIn(parentId === undefined ? undefined : { parentId }, DRY_COMPOSED);
     return madeFree(asData({ candidates: stand, engine: engineView(ctx.job, undefined, DRY) }));
   }
   const { run } = c;

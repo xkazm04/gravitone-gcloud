@@ -24,11 +24,13 @@ import type { Discipline } from "@gt/catalog/projects";
 
 import type { Receipt } from "./produce.ts";
 import type { AdBriefField, Connector, NoteKind, ResearchData, ScriptData } from "./partView.data.ts";
+import type { ContractDecision } from "./partView.derive.ts";
 import { FRAMES_ACTS, MOTION_ACTS, type FramesData, type FramesOp, type MotionData, type MotionOp } from "./partView.frames.ts";
 import { CUT_ACTS, SCORE_ACTS, type CutData, type CutOp, type ScoreData, type ScoreOp } from "./partView.finish.ts";
 import { ARTICLE_ACTS, RENDER_ACTS, STRIPS_ACTS, VOICE_ACTS, WORDS_ACTS, type AlbumOp, type ArticleData, type ExplainerOp, type RenderData, type StripsData, type VoiceData, type WordsData } from "./partView.album.ts";
 
 export type * from "./partView.data.ts";
+export { CONTRACT_RULES, type ContractDecision, type ContractRule, type ContractVerdict, type LineageView } from "./partView.derive.ts";
 export * from "./partView.frames.ts";
 export * from "./partView.finish.ts";
 export * from "./partView.album.ts";
@@ -178,7 +180,9 @@ export type ScriptOp =
   | { readonly op: "patch-beat"; readonly beatId: string; readonly label?: string; readonly text?: string }
   | { readonly op: "set-connector"; readonly beatId: string; readonly connector: Exclude<Connector, null> }
   | { readonly op: "reset-beat"; readonly beatId: string }
-  | { readonly op: "pick-scenario"; readonly scenarioId: string };
+  | { readonly op: "pick-scenario"; readonly scenarioId: string }
+  /** A person settles one derived-short contract rule on the adopted candidate (tiger S3). */
+  | ({ readonly op: "decide-check" } & ContractDecision);
 
 export type PartOps = { readonly research: ResearchOp; readonly script: ScriptOp } & L39Ops & L40Ops;
 /* L40 - the explainer's article and strips are their producers' runs: no edit lands on them here. */
@@ -270,6 +274,8 @@ export function opLabel(op: PartOp): string {
       return `${op.connector.toLowerCase()} ${op.beatId}`;
     case "pick-scenario":
       return `pick ${op.scenarioId}`;
+    case "decide-check":
+      return `${op.rule} ${op.verdict}`;
     case "confirm-scope":
     case "compose-spine":
       return op.op.replace("-", " ");
@@ -280,7 +286,7 @@ export function opLabel(op: PartOp): string {
 // error - a Set of names compiled with one missing and the trail showed the bare op name.
 const CORE_OP_NAMES: { readonly [K in (ResearchOp | ScriptOp)["op"]]: true } = {
   descope: true, restore: true, like: true, deepen: true, "confirm-scope": true, "queue-follow-up": true, "drop-follow-up": true, "decide-effect": true, "set-face": true, "pick-beat": true, "compose-spine": true, "set-brief": true, "pick-idea": true,
-  adopt: true, "note-add": true, "note-remove": true, accept: true, "accept-over-gate": true, "discard-staged": true, "restore-version": true, "patch-beat": true, "set-connector": true, "reset-beat": true, "pick-scenario": true,
+  adopt: true, "note-add": true, "note-remove": true, accept: true, "accept-over-gate": true, "discard-staged": true, "restore-version": true, "patch-beat": true, "set-connector": true, "reset-beat": true, "pick-scenario": true, "decide-check": true,
 };
 const CORE_OPS: ReadonlySet<string> = new Set(Object.keys(CORE_OP_NAMES));
 const isCoreOp = (op: PartOp): op is ResearchOp | ScriptOp => CORE_OPS.has(op.op);

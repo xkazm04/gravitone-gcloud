@@ -311,6 +311,20 @@ export type ComposeInput = {
   readonly topic?: string;
   /** Units by the recipe's unit names (plates, shots, prompts, cards, voice, stills). */
   readonly units?: Readonly<Record<string, number>>;
+  /** A Short derived from one claim of an accepted explainer script (tiger S3): the child is a
+   *  short-form-clip project whose research is the claim's closure, pinned to `versionId`. */
+  readonly from?: DeriveFrom;
+};
+
+/** What a derived Short is cut from: the parent, its accepted version, ONE focal claim (a card,
+ *  or a beat of the adopted candidate whose attributed cards are the focus), the clock and pace. */
+export type DeriveFrom = {
+  readonly projectId: string;
+  readonly versionId: string;
+  readonly cardId?: string;
+  readonly beatAt?: string;
+  readonly targetS: number;
+  readonly wpm: number;
 };
 
 /* ── a producer's own launch ─────────────────────────────────────────────── */

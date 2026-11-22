@@ -4,6 +4,7 @@
 // so the server side runs that function and the editor draws its answer.
 
 import type { ReceiptMode } from "./produce.ts";
+import type { ContractRule, LineageView } from "./partView.derive.ts";
 
 /** A model turn that already ran, as its receipt recorded it (v1 `Receipt` / `AdEngine`). */
 export type EngineView = {
@@ -93,6 +94,8 @@ export type NotebookBoard = {
   readonly scope: { readonly confirmed: boolean; readonly moved: number; readonly orphan?: { readonly decisions: number } };
   readonly followUps: readonly FollowUpView[];
   readonly engine?: EngineView;
+  /** A derived Short's research: the parent it was cut from (tiger S3). */
+  readonly lineage?: LineageView;
 };
 
 export type BeatVariantView = {
@@ -207,6 +210,11 @@ export type Candidate = {
   readonly gate: GateView;
   readonly ledger: readonly LedgerRow[];
   readonly usage: readonly CardUsage[];
+  /** The render this one was scoped out of, and the beat (the composed render's own claim). */
+  readonly derivedFrom?: { readonly id: string; readonly beat?: string };
+  /** A derived project's contract over this candidate: computed rules read pass or violation,
+   *  the four derived-short rules `unmeasured` until decided (`undecided` names them). */
+  readonly contract?: { readonly findings: readonly Finding[]; readonly undecided: readonly ContractRule[] };
 };
 
 export type VersionView = {
@@ -240,6 +248,7 @@ export type ScriptDocument = {
   readonly notes: readonly NoteView[];
   readonly noteKinds: readonly { readonly kind: NoteKind; readonly label: string }[];
   readonly conflicts: readonly ScopeConflict[];
+  readonly lineage?: LineageView;
 };
 
 export type TrailerBeatView = {

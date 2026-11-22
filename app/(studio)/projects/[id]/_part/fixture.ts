@@ -152,6 +152,9 @@ function recOf<K extends EditorKind>(ctx: Ctx, kind: K): Rec<RecOf<K>> {
   return rec;
 }
 
+/** A project's research and script records with their context: the derive door's and the lineage read's. */
+export const partRecs = (projectId: string, now: number): Result<{ ctx: Ctx; research: Rec<ResearchRec>; script: Rec<ScriptRec> }> => ((c) => (c.ok ? ok({ ctx: c.value, research: recOf(c.value, "research"), script: recOf(c.value, "script") }) : c))(contextOf(projectId, now));
+
 /* ── the later kinds (./kinds.ts): one store, one context, the same log rules ── */
 
 /** A later module's output as the record store holds it (records are plain objects). */

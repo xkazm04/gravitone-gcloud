@@ -27,6 +27,7 @@ import { composeChoices, composerChoices, keptTakes, registryTopics } from "./re
 import { LANE_DOORS, mintSuffix, type LaunchContext } from "./realLaunch.ts";
 import { floorRunsOpen, holdsView, jobsView } from "./realRead.ts";
 import { confirmReroute, rerouteReceipt } from "./realReroute.ts";
+import { deriveReal } from "./realDerive.ts";
 
 // THE REAL PRODUCE PORT - the ProducePort over L26's records module, L25's jobs and the
 // producers' own launch doors (Phase 4 wave B2, L35; the Board's ./board/_port/real.ts shape).
@@ -143,6 +144,8 @@ export function makeRealProduce(deps: RealDeps): ServerProduce {
 
     compose: (raw, who) =>
       withStore((s) => {
+        // A derived Short is its own door (./realDerive.ts): one transaction, research recorded, nothing enqueued.
+        if (raw.from !== undefined) return deriveReal(s, { ...raw, from: raw.from }, actorOf(who), mint);
         // Compose sends every pick it holds (a take is preselected whatever the recipe); a project
         // keeps only what its family is made from - a take for an album, a topic for an explainer
         // or an article, a style for the rest - as the fixture did (./fixtureActs.ts `compose`).

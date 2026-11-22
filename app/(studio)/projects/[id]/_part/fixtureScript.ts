@@ -20,6 +20,8 @@ import type { Ctx } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { cardsOf, dryEngine } from "./fixtureResearch.ts";
 import { chainsOf, scriptData } from "./scriptView.ts";
+import { contractVerdict, decideCheck } from "./deriveView.ts";
+import { derivedStandIn, type Decided } from "@/lib/script/derive";
 
 // SCRIPT, as the fixture side computes it. The intelligence is v1's, called: `gateChains` /
 // `runGate` (the honesty rule, the weakest chain), `recalibrate` with its four refusal guards
@@ -45,6 +47,8 @@ export type ScriptRec = {
   readonly scenariosIdea: string | null;
   readonly picked: string | null;
   readonly adsEngine?: EngineView;
+  /** A derived Short's contract decisions, per candidate (tiger S3). */
+  readonly decided?: Decided;
 };
 
 const COMPOSED: Readonly<Record<string, readonly ScriptRender[]>> = { "why-bitcoin": RENDERS, "the-quiet-tariff": TARIFF_RENDERS };
@@ -115,8 +119,12 @@ function verdict(ctx: Ctx, s: ScriptRec): PartVerdict {
   if (gate?.blocked === true && base.override === undefined)
     return { state: "blocked", codes: [{ code: "gate-violation", text: `${gate.violations} gate violation(s) in ${adopted.title}` }] };
   if (s.staged !== null) return { state: "working", codes: [{ code: "staged", text: `${s.staged.label} waits for accept` }] };
+  // A derived Short is held to its contract instead of the clock's tolerance (./deriveView.ts).
+  const lineage = ctx.research().lineage;
+  const held = lineage === undefined ? null : contractVerdict(lineage, s, adopted, base);
+  if (held !== null) return held;
   const target = ctx.project.targetS;
-  if (target !== null && adopted.durationS > target * 1.25)
+  if (lineage === undefined && target !== null && adopted.durationS > target * 1.25)
     return { state: "working", codes: [{ code: "over-clock", text: `${fmt(adopted.durationS)} against a ${fmt(target)} clock` }] };
   return { state: "ready", codes: [{ code: "candidate-adopted", text: `adopted: ${adopted.title}` }] };
 }
@@ -153,7 +161,7 @@ function land(ctx: Ctx, s: ScriptRec, act: PartActKind, at: number): Result<Scri
       if (next === null) return err("invalid", "no composed spine");
       return ok({ ...s, cut: s.cut === null ? next.log : rebase(s.cut, derive(next.log).cut).log, spineKey: next.key, engine: dryEngine(ctx, "script", 0) });
     }
-    const composed = COMPOSED[ctx.project.id] ?? [];
+    const composed = COMPOSED[ctx.project.id] ?? derivedStandIn(ctx.research().lineage, COMPOSED);
     return ok({ ...s, candidates: composed, adopted: composed.some((c) => c.id === s.adopted) ? s.adopted : null, engine: dryEngine(ctx, "script", 840) });
   }
   if (act !== "recalibrate") return err("invalid", `${act} is not a script act`);
@@ -210,6 +218,8 @@ function apply(ctx: Ctx, s: ScriptRec, op: ScriptOp, at: number): Result<ScriptR
     case "pick-scenario":
       if (!s.scenarios.some((x) => x.id === op.scenarioId)) return no(`no scenario ${op.scenarioId}`);
       return op.scenarioId === s.picked ? no("already picked") : ok({ ...s, picked: op.scenarioId });
+    case "decide-check":
+      return decideCheck(ctx.research().lineage, s, op, at);
     // Another kind's op reaches here at run time (the door admits every editor's op): the real
     // side's refusal (realScene.ts `nope`), not a fall-through.
     default:

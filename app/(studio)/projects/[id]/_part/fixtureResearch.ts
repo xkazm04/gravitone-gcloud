@@ -8,6 +8,7 @@ import { buildCards, optInIds, scopeDiffs, scopeSummary, stateOf, type Card, typ
 import { GLASS_HARBOR_CUE, GLASS_HARBOR_SLOTS } from "@/lib/studio/trailerFixtures";
 import { resultFor, suggestedReason, type FollowUpResult } from "@/lib/research/followup";
 import { decide, reviseNotebook, type NotebookRevision } from "@/lib/research/revisions";
+import type { Lineage } from "@/lib/script/derive";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { researchFaceOf, type AdBriefField, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ResearchData, type ResearchOp } from "@gt/domain/partView";
 
@@ -15,6 +16,7 @@ import { RAINSHELL, emptyBrief, ideasStandIn } from "./fixtureAds.ts";
 import type { Ctx } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { researchData as dataOf } from "./researchView.ts";
+import { lineageView } from "./deriveView.ts";
 import { BEAT_BOARDS } from "./fixtureWorld/trailer.ts";
 import { tariffSource } from "./fixtureWorld/tariff.ts";
 
@@ -48,6 +50,8 @@ export type ResearchRec = {
   readonly ideasDigest: string | null;
   readonly picked: string | null;
   readonly adsEngine?: EngineView;
+  /** A derived Short's parent, pinned at derivation (tiger S3, ./deriveView.ts). */
+  readonly lineage?: Lineage;
 };
 
 /** The notebooks a dry research run can stand in with: only a project's OWN transcribed run.
@@ -288,6 +292,11 @@ function setBrief(r: ResearchRec, field: AdBriefField, value: string | readonly 
 export const RESEARCH = { seed, apply, verdict, acts, units, land, data: (ctx: Ctx, r: ResearchRec): ResearchData => researchData(ctx, r) };
 
 function researchData(ctx: Ctx, r: ResearchRec): ResearchData {
+  const d = boardOf(ctx, r);
+  return d.face === "notebook" && r.lineage !== undefined ? { ...d, lineage: lineageView(r.lineage) } : d;
+}
+
+function boardOf(ctx: Ctx, r: ResearchRec): ResearchData {
   const orphan = orphanOf(r);
   return dataOf(r, face(ctx, r), ctx.project.discipline === "free", summary(r), {
     ...(orphan === undefined ? {} : { orphan }),

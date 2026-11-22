@@ -87,3 +87,15 @@ export const ADS_SCENARIOS = defineStepRecord({
     engine: engineField.default(null),
   }),
 });
+
+/** The derived-short contract's human decisions (tiger S3), per candidate: rule -> verdict and when.
+ *  Who decided is the op log's `by` on the row that wrote it. */
+export const SCRIPT_CONTRACT = defineStepRecord({
+  key: "script-contract",
+  owner: "script",
+  version: 1,
+  schema: z.looseObject({
+    ...versionField,
+    decided: z.record(z.string(), z.record(z.string(), z.looseObject({ verdict: z.enum(["pass", "fail"]), at: z.number() }))).default({}),
+  }),
+});
