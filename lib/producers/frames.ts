@@ -32,6 +32,7 @@ import { compilePrompt, NEGATIVE_PROMPT } from "@/lib/stylePrompt";
 import type { TextRequest } from "@/lib/text/types";
 import { FRAMES_SPEC, type FramesResult } from "@/lib/turns/kinds/frames";
 
+import { imagingVendorOf } from "./imageVendor.ts";
 import { activeSourceOf, adTemplateOf, asData, engineView, field, jobBlobRoot, meteredText, must, partFacts, priceOf, recOf, TEXT_SEAT, text, textFailure, written, enginesOf, type DriveHooks, type Engines, type PartFacts, type UnitsFn, withRecords, preflightFrom } from "./research.ts";
 
 // THE FRAMES PRODUCER, BOUND (Phase 4 wave C, L37) - packages/producers/src/frames's ports over
@@ -69,11 +70,13 @@ export const PIXEL: ImageRef = { base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
 
 /** One image call through the meter. Dry: the pixel stand-in, `provenance` undefined. `refs` are
  *  the references' blob refs, booked by digest (a would-call names what it would have sent). */
-export function meteredImages(ctx: StepContext, unit: ActUnit, req: GenerateRequest, eng: ImagingEngines, refs: readonly BlobRef[] = []): Promise<{ images: ImageRef[]; provenance?: GeneratedImages["provenance"] }> {
+export function meteredImages(ctx: StepContext, unit: ActUnit, asked: GenerateRequest, eng: ImagingEngines, refs: readonly BlobRef[] = []): Promise<{ images: ImageRef[]; provenance?: GeneratedImages["provenance"] }> {
+  // The part's option is the vendor its receipt priced: the call is pinned to it (imageVendor.ts).
+  const req: GenerateRequest = asked.pin !== undefined || asked.prefer !== undefined ? asked : { ...asked, pin: imagingVendorOf(must(partFacts(ctx)).option) };
   return meteredCall(ctx, {
     provider: "imaging-router",
     model: "generate",
-    payload: { prompt: req.prompt, negativePrompt: req.negativePrompt ?? null, aspect: req.aspect, count: req.count ?? 1, ...(refs.length === 0 ? {} : { references: refs.map((r) => r.sha256) }) },
+    payload: { prompt: req.prompt, negativePrompt: req.negativePrompt ?? null, aspect: req.aspect, count: req.count ?? 1, ...(req.pin === undefined ? {} : { pin: req.pin }), ...(refs.length === 0 ? {} : { references: refs.map((r) => r.sha256) }) },
     estimate: unit.estimate,
     stand: () => ({ images: Array.from({ length: req.count ?? 1 }, () => PIXEL) }),
     live: async () => {
