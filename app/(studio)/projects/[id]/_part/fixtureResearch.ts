@@ -8,7 +8,7 @@ import { optInIds, scopeDiffs, scopeSummary, stateOf, type Card, type Scope } fr
 import { activeSource as activeOf, dealtCards, standingFrom } from "@/lib/research/standing";
 import { GLASS_HARBOR_CUE, GLASS_HARBOR_SLOTS } from "@/lib/studio/trailerFixtures";
 import { resultFor, suggestedReason, type FollowUpResult } from "@/lib/research/followup";
-import { decide, reviseNotebook, type NotebookRevision } from "@/lib/research/revisions";
+import { decide, type NotebookRevision } from "@/lib/research/revisions";
 import type { Lineage } from "@/lib/script/derive";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { researchFaceOf, type AdBriefField, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ResearchData, type ResearchOp } from "@gt/domain/partView";
