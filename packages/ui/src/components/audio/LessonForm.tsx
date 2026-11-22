@@ -15,8 +15,10 @@ import { FIELD_ATTR } from "../../keymap/target.ts";
 import { Button } from "../button/Button.tsx";
 import { Chip } from "../chip/Chip.tsx";
 import { ErrorLine } from "../errorline/ErrorLine.tsx";
+import { Ghost } from "../ghost/Ghost.tsx";
 import { Tally } from "../tally/Tally.tsx";
 import { CLAIM_MAX, claimProblem, evidenceWords, type LessonProposal } from "./lesson.ts";
+import { meanView, thinMeanLabel } from "./strengths.ts";
 import s from "./Lesson.module.css";
 
 export const CLAIM_FIELD = "lesson-claim";
@@ -46,6 +48,7 @@ export function LessonForm({ proposal, axes = [], techniques = [], known, drafte
     field.current?.focus();
   }, []);
   const e = proposal.evidence;
+  const mean = meanView(e.meanScore, e.scored);
   return (
     <form
       className={s.sign}
@@ -64,7 +67,9 @@ export function LessonForm({ proposal, axes = [], techniques = [], known, drafte
       <div className={s.evidence}>
         <Tally value={e.n} label={evidenceWords(proposal.source).n} />
         {e.keepRate !== null && <Chip label={evidenceWords(proposal.source).rate} value={`${Math.round(e.keepRate * 100)}%`} tone="emerald" />}
-        {e.meanScore !== null && <Chip label="mean" value={e.meanScore} />}
+        {mean.state === "measured" && <Chip label="mean" value={`${mean.mean} · ${mean.scored} scored`} />}
+        {mean.state === "unknown" && <Chip label="mean" value={`${mean.mean} · scored ?`} />}
+        {mean.state === "thin" && <Ghost count={1} label={thinMeanLabel(mean.scored)} />}
         {proposal.provider !== null && <Chip label={proposal.provider} casing="lower" />}
         {axes.map((a) => (
           <Chip key={a.axis} label={a.axis} {...(a.n > 1 ? { value: `×${a.n}` } : {})} tone="emerald" dot casing="lower" />

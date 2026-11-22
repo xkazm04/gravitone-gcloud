@@ -69,7 +69,7 @@ async function counted(huntId: string): Promise<Result<Counted>> {
       return m === null ? [] : [m];
     });
     const meanScore = means.length === 0 ? null : Math.round((means.reduce((a, b) => a + b, 0) / means.length) * 100) / 100;
-    return ok({ hunt, takes, proposal: handLesson(hunt, meanScore) });
+    return ok({ hunt, takes, proposal: handLesson(hunt, meanScore, means.length) });
   });
 }
 
@@ -211,5 +211,6 @@ export async function confirmLesson(kernel: Store, input: ConfirmInput, actor: A
 
 /** The confirmed lessons of a kind, newest first. */
 export async function listLessons(kind: SoundKind): Promise<Result<readonly Lesson[]>> {
-  return inStore(async () => ok((await readLedger()).lessons.filter((l) => l.kind === kind).sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))));
+  // A lesson persisted before `scored` existed has none: unknown stays null, never 0.
+  return inStore(async () => ok((await readLedger()).lessons.filter((l) => l.kind === kind).map((l) => ({ ...l, evidence: { ...l.evidence, scored: l.evidence.scored ?? null } })).sort((a, b) => b.confirmedAt.localeCompare(a.confirmedAt))));
 }

@@ -30,7 +30,7 @@ const LESSON = {
   huntId: "hn-1",
   claim: "when a drone, brief no resolution, because the ear waits for one",
   technique: [],
-  evidence: { n: 3, keepRate: 0.67, meanScore: null, takeIds: [] },
+  evidence: { n: 3, keepRate: 0.67, meanScore: null, scored: null, takeIds: [] },
   confirmedAt: "2026-10-21T00:00:00.000Z",
 };
 

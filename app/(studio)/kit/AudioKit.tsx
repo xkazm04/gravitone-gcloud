@@ -297,7 +297,7 @@ const PROPOSAL = {
 };
 
 const LESSONS: readonly LessonRow[] = [
-  { id: "lesson-1", claim: "When the brief's genre is lo-fi, send it to Suno, because it kept 7 of 9 (mean 7.4).", source: "triage", provider: "suno", technique: ["tag-list"], n: 9, keepRate: 0.78, meanScore: 7.4, confirmedAt: "2026-10-15T11:20:00.000Z" },
+  { id: "lesson-1", claim: "When the brief's genre is lo-fi, send it to Suno, because it kept 7 of 9 (mean 7.4 over 6 scored).", source: "triage", provider: "suno", technique: ["tag-list"], n: 9, keepRate: 0.78, meanScore: 7.4, scored: 6, confirmedAt: "2026-10-15T11:20:00.000Z" },
   {
     id: "lesson-2",
     claim: "When a UI confirm must feel physical, brief the material before the event, because the glass tick won over the soft click.",
@@ -307,6 +307,7 @@ const LESSONS: readonly LessonRow[] = [
     n: 2,
     keepRate: 0.5,
     meanScore: null,
+    scored: null,
     confirmedAt: "2026-10-14T16:00:00.000Z",
     hunt: { id: "hunt-b", idea: "a satisfying UI confirm sound" },
   },

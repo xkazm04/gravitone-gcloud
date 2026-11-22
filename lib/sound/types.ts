@@ -258,8 +258,10 @@ export interface InsightCell {
   n: number;
   kept: number;
   rejected: number;
-  /** Mean of rubric means over judged takes; null when none scored. */
+  /** Mean of rubric means over the takes that carried a score; null when none did. */
   meanScore: number | null;
+  /** How many of the n takes carried a score: the sample the mean stands on. */
+  scored: number;
   topDefect: DefectCode | null;
 }
 
@@ -272,7 +274,8 @@ export interface Lesson {
   /** One sentence: "when X, brief Y, because Z". */
   claim: string;
   technique: string[];
-  evidence: { n: number; keepRate: number | null; meanScore: number | null; takeIds: string[] };
+  /** `scored`: the takes the mean stands on; null on a lesson persisted before it was counted. */
+  evidence: { n: number; keepRate: number | null; meanScore: number | null; scored: number | null; takeIds: string[] };
   /** Who confirmed it — a lesson is never written without a human. */
   confirmedAt: string;
 }

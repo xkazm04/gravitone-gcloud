@@ -21,6 +21,8 @@ const evidence = z
     n: z.number().int().nonnegative(),
     keepRate: z.number().min(0).max(1).nullable(),
     meanScore: z.number().min(0).max(10).nullable(),
+    // Null: the sample was not counted (an older caller). It parses, and stays unknown.
+    scored: z.number().int().nonnegative().nullable().default(null),
     takeIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,80}$/)).max(200),
   })
   .strict();

@@ -39,7 +39,7 @@ export type StrengthsView = {
   readonly lessons: Read<readonly LessonRow[]>;
 };
 
-export type LessonRow = { readonly id: string; readonly claim: string; readonly provider: string | null; readonly source: string; readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly technique: readonly string[]; readonly at: string };
+export type LessonRow = { readonly id: string; readonly claim: string; readonly provider: string | null; readonly source: string; readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly scored: number | null; readonly technique: readonly string[]; readonly at: string };
 
 export type RubricTake = {
   readonly id: string;
@@ -96,7 +96,7 @@ export async function readStrengths(kind: Kind): Promise<StrengthsView> {
           ok: true,
           value: ledger.value.lessons
             .filter((l) => l.kind === kind)
-            .map((l) => ({ id: l.id, claim: l.claim, provider: l.provider, source: l.source, n: l.evidence.n, keepRate: l.evidence.keepRate, meanScore: l.evidence.meanScore, technique: l.technique, at: l.confirmedAt }))
+            .map((l) => ({ id: l.id, claim: l.claim, provider: l.provider, source: l.source, n: l.evidence.n, keepRate: l.evidence.keepRate, meanScore: l.evidence.meanScore, scored: l.evidence.scored, technique: l.technique, at: l.confirmedAt }))
             .reverse(),
         }
       : ledger,

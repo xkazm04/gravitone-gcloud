@@ -172,6 +172,8 @@ export function parseLessonInput(body: unknown): Omit<Lesson, "id" | "confirmedA
       n: typeof ev.n === "number" && Number.isFinite(ev.n) && ev.n >= 0 ? Math.round(ev.n) : 0,
       keepRate: numOrNull(ev.keepRate),
       meanScore: numOrNull(ev.meanScore),
+      // Absent is unknown (a lesson signed before the count existed), never zero.
+      scored: typeof ev.scored === "number" && Number.isInteger(ev.scored) && ev.scored >= 0 ? ev.scored : null,
       takeIds: strs(ev.takeIds),
     },
   };

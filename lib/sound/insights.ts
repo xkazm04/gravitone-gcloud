@@ -76,7 +76,7 @@ export function computeInsights(rows: readonly LedgerVerdict[], kind?: SoundKind
         let a = acc.get(key);
         if (!a) {
           a = {
-            cell: { kind: r.kind, provider: r.provider as ProviderId, facet, value: raw.trim(), n: 0, kept: 0, rejected: 0, meanScore: null, topDefect: null },
+            cell: { kind: r.kind, provider: r.provider as ProviderId, facet, value: raw.trim(), n: 0, kept: 0, rejected: 0, meanScore: null, scored: 0, topDefect: null },
             scoreSum: 0,
             scored: 0,
             defects: new Map(),
@@ -99,7 +99,7 @@ export function computeInsights(rows: readonly LedgerVerdict[], kind?: SoundKind
   const cells = [...acc.values()].map(({ cell, scoreSum, scored, defects }) => {
     // Ties break by code order so the same ledger always names the same defect.
     const top = [...defects.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0];
-    return { ...cell, meanScore: scored ? round2(scoreSum / scored) : null, topDefect: top ? top[0] : null };
+    return { ...cell, meanScore: scored ? round2(scoreSum / scored) : null, scored, topDefect: top ? top[0] : null };
   });
   cells.sort(
     (a, b) =>

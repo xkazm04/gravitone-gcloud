@@ -682,6 +682,7 @@ function evidence(pred: (r: LedgerVerdict) => boolean, cap = 8): Lesson["evidenc
     n: hit.length,
     keepRate: hit.length ? Math.round((kept / hit.length) * 100) / 100 : null,
     meanScore: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) / 100 : null,
+    scored: scores.length,
     takeIds: hit.slice(0, cap).map((r) => r.takeId),
   };
 }

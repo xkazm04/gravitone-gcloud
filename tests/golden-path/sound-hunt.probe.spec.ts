@@ -227,7 +227,7 @@ test("brief and lesson: the request a leaf makes, sfx anatomy, loop, reconcile, 
   expect(ev.takeIds).toEqual(["t-w"]);
   const hand = handLesson(judged);
   expect(hand).toMatchObject({ source: "hunt", huntId: "h1", claim: "", provider: "elevenlabs", technique: ["section-plan-as-the-brief"] });
-  expect(hand.evidence).toEqual({ n: 2, keepRate: 0.5, meanScore: null, takeIds: ["t-w"] });
+  expect(hand.evidence).toEqual({ n: 2, keepRate: 0.5, meanScore: null, scored: null, takeIds: ["t-w"] });
   expect(countsOf(judged.nodes)).toEqual({ leaves: 3, rendered: 2, awaiting: 0, failed: 0, winners: 1 });
 });
 

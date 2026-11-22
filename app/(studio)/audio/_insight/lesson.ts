@@ -16,7 +16,7 @@ export type CellLessonInput = {
   readonly huntId: null;
   readonly claim: string;
   readonly technique: string[];
-  readonly evidence: { readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly takeIds: string[] };
+  readonly evidence: { readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly scored: number | null; readonly takeIds: string[] };
   readonly opId: string;
 };
 

@@ -211,7 +211,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
       <section className={s.huntPart} aria-label="lesson">
         <CapsHeading text="lesson" level={3} />
         {hunt.lesson !== null ? (
-          <LessonList lessons={[{ id: hunt.lesson.id, claim: hunt.lesson.claim, source: "hunt", provider: null, technique: hunt.lesson.technique, n: hunt.lesson.n, keepRate: hunt.lesson.keepRate, meanScore: null, confirmedAt: hunt.lesson.confirmedAt }]} huntHref={(id) => huntHref(view.kind, id)} />
+          <LessonList lessons={[{ id: hunt.lesson.id, claim: hunt.lesson.claim, source: "hunt", provider: null, technique: hunt.lesson.technique, n: hunt.lesson.n, keepRate: hunt.lesson.keepRate, meanScore: null, scored: null, confirmedAt: hunt.lesson.confirmedAt }]} huntHref={(id) => huntHref(view.kind, id)} />
         ) : view.lessonError !== null ? (
           <ErrorLine message={view.lessonError} />
         ) : draft !== null ? (
