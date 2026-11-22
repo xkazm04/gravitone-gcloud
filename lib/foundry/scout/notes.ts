@@ -59,7 +59,7 @@ export async function readNotes(): Promise<NotesFile> {
     throw e;
   }
   const r = parseJsonAt(`scout notes ${notesFile()}`, fileSchema, text);
-  if (!r.ok) throw new Error(r.error.message);
+  if (!r.ok) throw r.error;
   return r.value;
 }
 

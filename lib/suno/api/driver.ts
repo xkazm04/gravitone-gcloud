@@ -17,6 +17,7 @@
 //
 // Nothing here logs: a token, a URL with a signature, a body - none of it is ours to print.
 
+import { AppError } from "@gt/domain/errors";
 import { createHash } from "node:crypto";
 
 import type { SunoCreateOptions, SunoDriver } from "../../sound/suno/drivers.ts";
@@ -174,9 +175,9 @@ export function apiSunoDriver(deps: ApiSunoDeps = {}): SunoDriver {
     if (!(await status()).connected) throw new Error("not connected to suno");
     const client = api();
     const usage = await client.usage();
-    if (!usage.ok) throw new Error(usage.error.message);
+    if (!usage.ok) throw usage.error;
     const left = usage.value.suno_account?.credits_remaining;
-    if (typeof left === "number" && left <= 0) throw new Error("suno: out of credits");
+    if (typeof left === "number" && left <= 0) throw new AppError("budget", "suno: out of credits");
 
     onPhase("composing");
     const body = createBody(fields, model, idempotencyKey(fields, model, opts.key, now()));
@@ -184,8 +185,8 @@ export function apiSunoDriver(deps: ApiSunoDeps = {}): SunoDriver {
     onPhase("creating");
     const made = await client.create(body);
     if (!made.ok) {
-      if (made.error.code === "budget" || looksLikeCredits(made.error.message)) throw new Error("suno: out of credits");
-      throw new Error(`suno refused the create: ${made.error.message}`);
+      if (made.error.code === "budget" || looksLikeCredits(made.error.message)) throw new AppError("budget", "suno: out of credits", { cause: made.error });
+      throw new AppError(made.error.code, `suno refused the create: ${made.error.message}`, { cause: made.error });
     }
     const ids = [...made.value.clipIds];
     if (!ids.length) throw new Error("suno refused the create: no clips in the answer");
@@ -225,7 +226,7 @@ export function apiSunoDriver(deps: ApiSunoDeps = {}): SunoDriver {
     let cursor: string | undefined;
     for (let pageNo = 0; pageNo < MAX_PAGES; pageNo++) {
       const r = await client.listLibrary({ ...(cursor === undefined ? {} : { cursor }), limit: LIBRARY_LIMIT_MAX });
-      if (!r.ok) throw new Error(r.error.message);
+      if (!r.ok) throw r.error;
       read += r.value.items.length;
       for (const c of r.value.items) if (c.status === "complete" && !done.has(c.id)) done.set(c.id, c);
       onPage?.(read, null);

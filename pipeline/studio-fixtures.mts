@@ -8,6 +8,7 @@
 // $0: local renders only (Vital + the sample packs). It REFUSES without all three store variables, so
 // it can never write into the operator's store. The index lands at <SOUND_STORE_DIR>/studio-fixtures.json.
 import fs from "node:fs";
+import { AppError } from "@gt/domain/errors";
 import path from "node:path";
 
 import { swapRoleInstrument, type ScoreRole, type ScoreSpec } from "@gt/domain/audio.score";
@@ -23,7 +24,7 @@ const AUDITIONS = ["sample-mamas-bass", "vital-sub-bass", "sample-felt-piano", "
 
 const swapped = (spec: ScoreSpec, role: ScoreRole, instrument: string, title: string): ScoreSpec => {
   const r = swapRoleInstrument(spec, role, instrument);
-  if (!r.ok) throw new Error(`fixture ${title}: ${r.error.message}`);
+  if (!r.ok) throw new AppError(r.error.code, `fixture ${title}: ${r.error.message}`, { cause: r.error });
   return { ...r.value, title };
 };
 

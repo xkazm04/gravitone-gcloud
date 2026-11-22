@@ -1,4 +1,4 @@
-import { errorMessage } from "@gt/domain/errors";
+import { AppError } from "@gt/domain/errors";
 import { startedEpisodes } from "@gt/kernel/productions/store";
 
 import { kernel } from "../../kernelProcess.ts";
@@ -17,9 +17,9 @@ function fromKernel(): ReadonlySet<string> {
   const moved = (process.env["SCOUT_CHANNELS_DIR"]?.trim() ?? "") !== "" || (process.env["SCOUT_STORE_DIR"]?.trim() ?? "") !== "";
   if (moved && (process.env["GRAVITONE_STORE_PATH"]?.trim() ?? "") === "") return NONE;
   const k = kernel();
-  if (!k.ok) throw new Error(`the kernel store did not read: ${k.error.message}`);
+  if (!k.ok) throw new AppError(k.error.code, `the kernel store did not read: ${k.error.message}`, { cause: k.error });
   const r = k.value.store.read((x) => startedEpisodes(x));
-  if (!r.ok) throw new Error(`the kernel store did not read: ${errorMessage(r.error)}`);
+  if (!r.ok) throw new AppError(r.error.code, `the kernel store did not read: ${r.error.message}`, { cause: r.error });
   return r.value;
 }
 

@@ -25,7 +25,7 @@ const exists = (abs: string): Promise<boolean> => stat(abs).then((s) => s.isFile
 
 async function stateOf(slug: string): Promise<ReelState> {
   const r = await readReelState(slug);
-  if (!r.ok) throw new Error(r.error.message);
+  if (!r.ok) throw r.error;
   return r.value;
 }
 
@@ -147,7 +147,7 @@ export const realReels: ReelsPort = {
     const releaseSha = film === undefined ? undefined : filmSubjectSha(film, "release");
     const subjectSha = nonEmpty({ ...(filmSha === undefined ? {} : { film: filmSha }), ...(releaseSha === undefined ? {} : { release: releaseSha }) });
     const [table, m, publish] = await Promise.all([tableOf(slug), mediaOf(slug, film), readPublish(slug)]);
-    if (!publish.ok) throw new Error(publish.error.message);
+    if (!publish.ok) throw publish.error;
     const prompt = film?.bed?.prompt;
     return {
       ...row,

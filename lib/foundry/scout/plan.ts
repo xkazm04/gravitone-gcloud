@@ -1,3 +1,4 @@
+import { AppError } from "@gt/domain/errors";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -104,7 +105,7 @@ async function readPlanFile(id: NightId): Promise<PlanItem[]> {
     throw new Error(`the plan of night ${id} is unreadable - inspect ${planFile(id)}`);
   }
   const p = parseAt(`plan of night ${id}`, fileSchema, raw);
-  if (!p.ok) throw new Error(`${p.error.message} - inspect ${planFile(id)}`);
+  if (!p.ok) throw new AppError(p.error.code, `${p.error.message} - inspect ${planFile(id)}`, { cause: p.error });
   return p.value.items.map((x) => ({ ...x }) as PlanItem);
 }
 
