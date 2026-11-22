@@ -23552,30 +23552,40 @@
       "subject": "platform-format-adaptation",
       "bundle": "media-generation",
       "state": "unknown",
-      "evaluatedAt": "2026-11-11",
-      "evaluatedTs": "2026-11-11T23:24:34.663Z",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:09:50.514Z",
       "techniques": [
+        {
+          "technique": "derived-short-contract",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/boards.ts:141 The only sub-clip is the 4-8 s Board B hero loop. It is an internal look preview shown to the operator, not a derived short that gets published, so the four-rule contract has nothing to govern."
+        },
         {
           "technique": "format-as-measured-template",
           "verdict": "not-applicable",
-          "evidence": "lib/music-clip/gpuShot.ts:176 The output container is a wide, full-length music video, so there is no short or vertical format template to codify."
-        },
-        {
-          "technique": "hook-shape-selection",
-          "verdict": "not-applicable",
-          "evidence": "lib/music-clip/lyricsParse.ts:44 The only 'hook' in this code is a song's chorus tag, not a spoken opening sentence of a short."
+          "evidence": "lib/music-clip/gpuShot.ts:107 The canvas is a fixed 1920x1080 render default, not a platform format template with a duration band, hook deadline or occlusion map, so there is no format parameter to grade for provenance."
         },
         {
           "technique": "sound-off-first-design",
           "verdict": "not-applicable",
-          "evidence": "lib/music-clip/gpuShot.ts:177 This is a music-driven format whose audio is the content; the technique exempts that container by declaration."
+          "evidence": "lib/music-clip/gpuShot.ts:158 This is a music-driven container where the audio is the content. The technique carves out that case itself. No template exists here in which the exception could be declared."
+        },
+        {
+          "technique": "hook-shape-selection",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/lyricsParse.ts:44 'hook' here is a song-section tag that maps to chorus, not the opening sentence of a short. No spoken or text hook is authored."
+        },
+        {
+          "technique": "image-led-vs-narration-led",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/align.ts:18 The only voice is the sung lyric, timed against the track. No narration script or word budget exists that a delivery mode could set."
         }
       ],
       "withdrawn": {
-        "worker": "c0cf3373-f485-4504-b385-0c8e88aa93fa",
+        "worker": "b67e2d08-c7b8-470f-879c-828a94823580",
         "state": "not-applicable",
-        "at": "2026-11-11T23:26:30.954198+00:00",
-        "reason": "reviewer (sonnet): The cited code contradicts the claim: gpuShot.ts:176 is only `const fps = opts.fps ?? 30`, and the function is `renderSpan`, which renders a start-to-end span of the track rather than the whole master, with width and height as caller options (the 1920x1080 default is just a fallback), so the not-app"
+        "at": "2026-11-22T22:10:33.786497+00:00",
+        "reason": "reviewer (sonnet): The anchor boards.ts:36 only says a look-board page lays out to 16:9 in a 1280x720 shell. It doesn't show 'one full-length 1920x1080 video per track, no derived short', and gpuShot.ts has a renderSpan that cuts a span of the scene with the audio sliced to match, so the absence of derived clips was n"
       }
     },
     "033fc22c-e0c0-47fb-8668-5dbc8cb2ada6/short-form-narrative-structure": {
