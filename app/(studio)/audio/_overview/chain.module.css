@@ -1,0 +1,16 @@
+/* LOOK B - Signal chain. Tokens only. */
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--w-context) * 1.5),1fr));gap:var(--sp-5);margin:0;padding:0;list-style:none}
+.step{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
+.stepHead{display:flex;align-items:center;gap:var(--sp-3);margin:0;padding-bottom:var(--sp-3);border-bottom:1px solid var(--hair-2)}
+.num{font:700 var(--fs-h3)/1 var(--mono);color:var(--cyan)}
+.arrow{margin-left:auto;width:var(--size-glyph);height:var(--size-glyph);color:var(--faint)}
+.blocks{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:0;list-style:none}
+.block{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4) var(--sp-5);border:1px solid var(--rim);border-left:var(--stroke-bar) solid var(--hair-3);border-radius:var(--r-box);background:var(--glass);color:var(--text);transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.block:hover{background:var(--glass-hi);border-left-color:var(--cyan)}
+.block:hover .mark{color:var(--cyan)}
+.row{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.mark{flex:none;width:var(--size-glyph-btn);height:var(--size-glyph-btn);color:var(--muted);transition:color var(--dur-fast)}
+.name{font:600 var(--fs-h3)/1.2 var(--sans);color:var(--ink-bright)}
+.state{margin-left:auto;min-width:0;display:flex;justify-content:flex-end}
+.outcome{font:400 var(--fs-body)/1.4 var(--sans);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.block,.mark{transition:none}}

@@ -58,7 +58,7 @@ export type StudioActs = {
 export const SUNO_CONNECT_HREF = "/api/suno/connect";
 
 /** What a room hands the stage for Suno: facts and taste from the read, and the presses that are not a message. */
-type SunoOps = Omit<SunoHost, "sendVerdict" | "connection"> & { readonly upload: (file: File, promptId: string, clip?: "a" | "b") => Promise<{ readonly takeId: string } | string> };
+type SunoOps = Omit<SunoHost, "sendVerdict" | "connection"> & { readonly upload: (file: File, promptId?: string, clip?: "a" | "b") => Promise<{ readonly takeId: string } | string> };
 
 type Talk = {
   readonly turns: readonly ParsedTurn[];
@@ -153,7 +153,7 @@ export function LiveRoom({ acts, onSession, ...room }: RoomProps & { readonly ac
       return words(r);
     },
     upload: async (file, promptId, clip) => {
-      const r = await uploadTake({ file, session: session.id, promptId, ...(clip !== undefined ? { clip } : {}) });
+      const r = await uploadTake({ file, session: session.id, ...(promptId !== undefined ? { promptId } : {}), ...(clip !== undefined ? { clip } : {}) });
       return r.ok ? { takeId: r.takeId } : r.error;
     },
     library: async (q) => {
@@ -298,6 +298,26 @@ function Stage({ session, offline, presence, renders, source, talk, suno, connec
   }, [suno, send, setNotice, connection]);
   // The dock's verdict row is about the newest prompt version shown (./suno.ts, the one fold).
   const prompt = useMemo(() => newestVersion(sunoVersions(turns))?.promptId ?? null, [turns]);
+  // Spark audio-compose-unify: the empty Make's starts - words that go like the dock's, a take filed then said.
+  const start = useMemo<VariantProps["start"]>(
+    () => ({
+      say: (text: string) => {
+        void send({ text }).then((went) => {
+          if (went) afterSend?.();
+        });
+      },
+      bring: async (file: File) => {
+        const up = await suno.upload(file);
+        if (typeof up === "string") {
+          setNotice(up);
+          return up;
+        }
+        const went = await send({ text: `I brought a Suno take: ${file.name}`, takeId: up.takeId });
+        return went ? null : "the take was filed but the message was not sent";
+      },
+    }),
+    [send, afterSend, suno, setNotice],
+  );
   const View = STUDIO_VIEW;
   const props: VariantProps = {
     session: { id: session.id, title: session.title, turns, cursor: talk.cursor, visible, source, refused: session.refused ?? [] },
@@ -309,6 +329,7 @@ function Stage({ session, offline, presence, renders, source, talk, suno, connec
     keepMix,
     mixChanges: changes,
     suno: sunoHost,
+    start,
   };
   return (
     <>

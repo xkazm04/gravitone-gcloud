@@ -9,12 +9,11 @@
 // here reads app state, and nothing runs because it rendered.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { Empty } from "@gt/ui/components/empty/Empty.tsx";
-
 import type { VariantProps } from "../_host/types.ts";
 import { Card } from "./Card.tsx";
 import { askBlockedWords, cardsOf } from "./model.ts";
 import { NextSteps, Rail } from "./Side.tsx";
+import { Starters } from "./Starters.tsx";
 import { TasteProfile } from "./Suno.tsx";
 import s from "./view.module.css";
 
@@ -58,8 +57,8 @@ export function View(v: VariantProps) {
   // The taste profile stands beside a conversation that is about Suno prompts, not beside every one.
   const sunoThread = useMemo(() => session.turns.some(({ turn }) => turn.show.some((n) => n.kind === "suno_prompt" || n.kind === "taste")), [session.turns]);
 
-  // No answer yet is a state of the conversation, said in its words (the dock's field says where to talk).
-  if (cards.length === 0) return <Empty label="no answer yet" />;
+  // Before the first answer: the ways into a song (spark audio-compose-unify; it replaced "no answer yet").
+  if (cards.length === 0) return <Starters start={v.start} />;
   return (
     <div className={s.view} data-view="studio">
       <Rail cards={cards} latestKey={answeredKey} transport={transport} dispatch={dispatch} onJump={jump} />

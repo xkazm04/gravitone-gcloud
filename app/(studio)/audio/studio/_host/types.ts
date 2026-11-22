@@ -73,6 +73,8 @@ export type VariantProps = {
   readonly mixChanges: readonly string[];
   /** Spark suno-advisor: the Suno advisor's facts and presses. */
   readonly suno: SunoHost;
+  /** Spark audio-compose-unify: the empty Make's starts - words to the agent, a take brought from suno.com. */
+  readonly start: { readonly say: (text: string) => void; readonly bring: (file: File) => Promise<string | null> };
 };
 
 /**

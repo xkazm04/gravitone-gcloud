@@ -80,7 +80,7 @@ export function TrackLane({ placed, ctx }: { readonly placed: Placed<"track">; r
 
 /** No track on the card yet. */
 export function MasterAbsent() {
-  return <p className={s.absent}>No track yet. The first answer that makes one puts it here, with every part beneath it.</p>;
+  return <p className={s.absent}>no track in this answer</p>;
 }
 
 /** The duel kind: an A/B switch on the transport, and the pick that tells the agent. */

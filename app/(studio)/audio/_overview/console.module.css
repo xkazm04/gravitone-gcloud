@@ -1,0 +1,12 @@
+/* LOOK A - Console. Tokens only. */
+.group{display:flex;flex-direction:column;gap:var(--sp-3)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--w-context) * 2 - var(--sp-5)),1fr));gap:var(--sp-4);margin:0;padding:0;list-style:none}
+.card{display:flex;flex-direction:column;gap:var(--sp-3);height:100%;min-height:calc(var(--h-control) * 4);padding:var(--sp-5) var(--sp-6);border:1px solid var(--rim);border-radius:var(--r-pane);background:var(--glass);box-shadow:var(--shine);color:var(--text);transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.card:hover{background:var(--glass-hi);border-color:var(--hair-3)}
+.card:hover .mark{color:var(--cyan)}
+.top{display:flex;align-items:center;gap:var(--sp-4)}
+.mark{width:var(--size-mark);height:var(--size-mark);color:var(--muted);transition:color var(--dur-fast)}
+.name{font:600 var(--fs-h2)/1.15 var(--sans);color:var(--ink-bright);letter-spacing:-.01em}
+.outcome{flex:1;font:400 var(--fs-body)/1.45 var(--sans);color:var(--text)}
+.foot{display:flex;padding-top:var(--sp-3);border-top:1px solid var(--hair)}
+@media (prefers-reduced-motion:reduce){.card,.mark{transition:none}}

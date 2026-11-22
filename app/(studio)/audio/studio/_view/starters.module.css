@@ -1,0 +1,45 @@
+/* ./Starters*.tsx - the empty Make's three looks (prototype audio-entry). Tokens only. */
+.starters{display:flex;flex-direction:column;gap:var(--sp-4);max-width:calc(var(--w-context) * 5);margin:0 auto;width:100%}
+.name{font:600 var(--fs-h3)/1.2 var(--sans);color:var(--ink-bright)}
+.io{font:400 var(--fs-body)/1.4 var(--sans)}
+.from{color:var(--muted)}
+.to{color:var(--text)}
+.mark{width:var(--size-mark);height:var(--size-mark);color:var(--cyan)}
+.examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.go{align-self:flex-start;padding:var(--sp-2) var(--sp-4);border:1px solid var(--cyan);border-radius:var(--r-control);color:var(--ink-bright);font:600 var(--fs-ui)/1.2 var(--sans);transition:background var(--dur-fast) var(--ease)}
+.go:hover,.go:focus-visible{background:var(--cyan-a)}
+
+/* A - Console */
+.consoleGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);margin:0;padding:0;list-style:none}
+.tile{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5) var(--sp-6);border:1px solid var(--rim);border-radius:var(--r-pane);background:var(--glass);box-shadow:var(--shine)}
+.tile[data-start="describe"]{grid-column:1 / -1}
+.tileTop{display:flex;align-items:center;gap:var(--sp-3)}
+
+/* B - Signal chain */
+.chainWrap{display:grid;grid-template-columns:calc(var(--w-context) * 1.2) minmax(0,1fr);gap:var(--sp-5)}
+.inputs{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:0;list-style:none}
+.input{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);width:100%;padding:var(--sp-3) var(--sp-4);border:1px solid var(--hair-2);border-left:var(--stroke-bar) solid var(--hair-3);border-radius:var(--r-box);background:var(--glass);text-align:left;cursor:pointer}
+.input[aria-selected="true"]{border-left-color:var(--cyan);background:var(--glass-hi)}
+.chainMain{display:flex;flex-direction:column;gap:var(--sp-4);min-width:0}
+.tail{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin:0;padding:var(--sp-3) var(--sp-4);border:1px solid var(--hair-2);border-radius:var(--r-box);list-style:none;font:600 var(--fs-meta)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.node{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.node[data-lit]{padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);background:var(--cyan-a);color:var(--ink-bright)}
+.chev{width:var(--size-glyph-sm);height:var(--size-glyph-sm);color:var(--faint)}
+.detail{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-5) var(--sp-6);border:1px solid var(--rim);border-radius:var(--r-pane);background:var(--glass)}
+
+/* C - Liner notes */
+.linerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-5);margin:0;padding:0;list-style:none}
+.sleeve{display:flex;flex-direction:column;border:1px solid var(--rim);border-radius:var(--r-pane);overflow:hidden;background:var(--glass)}
+.sleeve[data-start="describe"]{grid-row:span 3}
+.art{position:relative;display:grid;place-items:center;aspect-ratio:32 / 9;background:radial-gradient(circle at 30% 20%,var(--cyan-a),transparent 70%),var(--ink-2);border-bottom:1px solid var(--hair)}
+.sleeve[data-start="cover"] .art{background:radial-gradient(circle at 30% 20%,var(--violet-a),transparent 70%),var(--ink-2)}
+.sleeve[data-start="hunt"] .art{background:radial-gradient(circle at 30% 20%,var(--amber-a),transparent 70%),var(--ink-2)}
+.sleeve[data-start="suno"] .art{background:radial-gradient(circle at 30% 20%,var(--emerald-a),transparent 70%),var(--ink-2)}
+.bigMark{width:calc(var(--size-mark) * 2);height:calc(var(--size-mark) * 2);color:var(--cyan)}
+.sleeve[data-start="cover"] .bigMark{color:var(--violet)}
+.sleeve[data-start="hunt"] .bigMark{color:var(--amber)}
+.sleeve[data-start="suno"] .bigMark{color:var(--emerald)}
+.side{position:absolute;left:var(--sp-3);top:var(--sp-3);font:700 var(--fs-meta)/1 var(--mono);color:var(--muted)}
+.back{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5) var(--sp-5)}
+.listing{display:flex;flex-direction:column;gap:var(--sp-2);margin:0;padding:0;list-style:none}
+@media (prefers-reduced-motion:reduce){.go{transition:none}}
