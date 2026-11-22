@@ -227,7 +227,7 @@ export interface BedPrompt {
   readonly note?: string;
 }
 
-/** The music bed under a film. One bed serves both faces: as-is on desktop, at atempo 2 on the phone. */
+/** The music bed under a film. One bed serves both faces, at its own speed: the phone takes its first half with a 5 s fade. */
 export interface BedRecord {
   /** Film-relative file name, `bed.<ext>`. */
   readonly file: string;

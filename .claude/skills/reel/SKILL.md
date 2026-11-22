@@ -209,7 +209,7 @@ progress, the last error verbatim.
 | `reel-data` | seat.text | `data` | one seat turn (web) from `pipeline/REEL-DATA-PROMPT.md` and the idea (plus the operator's send-back note): `table.json`, `continuity.json`, `SOURCES.md`, `reel.json` `tableSha` |
 | `reel-author` | seat.text | `author` | one seat turn (no web) from `pipeline/REEL-FILM-PROMPT.md`, `knowledge/reel/look.md`, the table and the redo pins in time order, plus one fix turn on a failed check: `film/reel.html`, `film/reel-desktop.html`, `film/*.js`, `film/data/`; the declared `out/reel.json` frames become `film.frames`; the last pair moves to `film/history/` |
 | `reel-render` | box.render | `stills`, `render:desktop`, `render:phone`, `thumbs` | `film/stills/<face>-NN.png` (8 a face), `film/film-desktop.mp4`, `film/film-phone.mp4` (ffprobe, sha, `film.renders`), `film/progress.json` while drawing, `film/thumbs/{d,p}-NN.jpg`, `film/poster.jpg` |
-| `reel-release` | box.render | `mix:desktop`, `mix:phone`, `encode:desktop`, `encode:phone`, `vmaf` | `film/mix-*.mp4` (the bed; atempo 2 on the phone), `film/release-*.mp4` (2-pass x264 to 50 / 30 MB, `film.copies`), VMAF recorded on each copy (a reading, never a gate) |
+| `reel-release` | box.render | `mix:desktop`, `mix:phone`, `encode:desktop`, `encode:phone`, `vmaf` | `film/mix-*.mp4` (the bed at its own speed; a 5 s fade on the phone), `film/release-*.mp4` (2-pass x264 to 50 / 30 MB, `film.copies`), VMAF recorded on each copy (a reading, never a gate) |
 
 - A seat turn is the operator's seat: an unpriced receipt line, the seat's report booked after it. A dry job's turns
   are stand-ins (a stand-in table, a stand-in film) and never enter the seat; renders and releases are local and

@@ -137,7 +137,8 @@ under three minutes, the platform files it as a Short.
 (desktop) and 30 MB (phone): video kbps = floor((bytes*8/s)/1000 - 192) * 0.98. Measured 2026-11-18 on The
 Strait (n=1, this box, under load from three other builders): desktop 100 s -> 48.93 MB (-2.1%) in 88 s, VMAF
 93.70 mean / 87.13 min; phone 50 s -> 29.29 MB (-2.4%) in 53 s, VMAF 93.84 / 83.56. The bed is one upload for
-both faces: as-is on desktop, `atempo=2` on the phone, loudnorm I -14 / TP -1.5, trimmed with a 1.2 s fade; a bed
+both faces at its own speed, loudnorm I -14 / TP -1.5, trimmed to the face with a 1.2 s fade on desktop and a 5 s
+fade on the phone (atempo 2 was refused by ear on 2026-11-22: the sped-up track did not sound good); a bed
 shorter than the desktop film is refused with the length to ask Suno for.
 
 **Import.** `npx tsx pipeline/reel-import.mts <folder> --slug <s> --title <t> --hook <q?> --path <why>

@@ -7,7 +7,7 @@
 //   render:<face>   the master, streamed into ffmpeg; film/progress.json every 30 frames; ffprobe, sha, the state.
 //                   A face whose master is in the state and on disk is adopted, never drawn again.
 //   thumbs          12 jpgs per face and the poster, read off the masters
-//   mix:<face>      the bed laid under the master (desktop as-is, phone at atempo 2)
+//   mix:<face>      the bed laid under the master (both at its own speed; the phone fades out over 5 s)
 //   encode:<face>   the mix to its size (2-pass x264), sha, the state
 //   vmaf            each copy's picture against its master: a reading recorded on the copy, never a gate
 //

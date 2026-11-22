@@ -69,18 +69,25 @@ async function staged(out: string, write: (tmp: string) => Promise<void>): Promi
   }
 }
 
-const FADE = 1.2;
+/**
+ * The fade-out under each face. The phone film is the timeline at 2x, and its bed was once played at atempo 2 to
+ * match; the owner heard the sped-up track and refused it (2026-11-22: "it does not sound good"), and a second Suno
+ * track per reel was refused as uneconomic. So the phone plays the SAME bed at its own speed, cut where the film
+ * ends, and a long fade makes that cut read as an ending rather than a mid-phrase stop.
+ */
+export const BED_FADE_S: Readonly<Record<FilmFace, number>> = { desktop: 1.2, phone: 5 };
 
-/** The audio chain under a face: (phone: twice as fast,) loudness to -14 LUFS, trimmed to the face, faded out. */
+/** The audio chain under a face: loudness to -14 LUFS, trimmed to the face's length, faded out over BED_FADE_S. */
 export function bedFilter(face: FilmFace, seconds: number): string {
-  const s = Math.max(seconds, FADE);
+  const fade = BED_FADE_S[face];
+  const s = Math.max(seconds, fade);
   const t = (x: number): string => x.toFixed(3);
-  return `${face === "phone" ? "atempo=2," : ""}loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:${t(s)},afade=t=out:st=${t(s - FADE)}:d=${FADE}`;
+  return `loudnorm=I=-14:TP=-1.5:LRA=11,atrim=0:${t(s)},afade=t=out:st=${t(s - fade)}:d=${fade}`;
 }
 
 /**
- * Lay `bed` under `film` and write `out`. Desktop: the bed as-is; phone: the bed at atempo 2 (the phone film is the
- * timeline at 2x). Loudness to I -14 LUFS, TP -1.5; trimmed to the film's length with a 1.2 s fade-out. The picture
+ * Lay `bed` under `film` and write `out`. Both faces play the bed at its own speed from its start: desktop with a
+ * 1.2 s fade-out, the phone (half as long) with a 5 s one (BED_FADE_S). Loudness to I -14 LUFS, TP -1.5. The picture
  * is copied, never re-encoded.
  */
 export async function muxBed(o: { readonly film: string; readonly bed: string; readonly out: string; readonly face: FilmFace; readonly seconds: number }): Promise<void> {

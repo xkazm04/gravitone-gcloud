@@ -38,7 +38,7 @@ import type { Store } from "@gt/kernel/store";
 import { liveReelPiles, makeReelAdapter } from "../../lib/decision/v1/sources/reel.ts";
 import { reelExportId, reelSlotId } from "../../lib/producers/reelActs.ts";
 import { decideReelStop } from "../../lib/reel/decide.ts";
-import { encodeToSize, muxBed, probeMedia, sha256File } from "../../lib/reel/encode.ts";
+import { bedFilter, encodeToSize, muxBed, probeMedia, sha256File } from "../../lib/reel/encode.ts";
 import { bedProblem, filmStageOf, filmSubjectSha, withBed, withCopy, withFilmRender } from "../../lib/reel/film.ts";
 import { sha256Text } from "../../lib/reel/sha256.ts";
 import { parseState } from "../../lib/reel/state.ts";
@@ -108,6 +108,15 @@ describe("the film's pure half", () => {
     mkdirSync(folder, { recursive: true });
     await expect(recordVerdict(folder, "release", verdict({ verdict: "drop", of: "s" }))).rejects.toThrow("only the film stop can be dropped, not release");
     await expect(recordVerdict(folder, "data", verdict({ verdict: "reject", of: "s", pins: [{ t: 1, reasons: [], text: "x" }] }))).rejects.toThrow("only the film stop takes pinned notes, not data");
+  });
+});
+
+describe("the bed under each face", () => {
+  // The owner refused the phone bed at atempo 2 by ear (2026-11-22): both faces play it at its own speed.
+  it("never changes the bed's tempo, and the phone fades over its last 5 s", () => {
+    for (const face of ["desktop", "phone"] as const) expect(bedFilter(face, 60)).not.toContain("atempo");
+    expect(bedFilter("phone", 60)).toContain("atrim=0:60.000,afade=t=out:st=55.000:d=5");
+    expect(bedFilter("desktop", 120)).toContain("atrim=0:120.000,afade=t=out:st=118.800:d=1.2");
   });
 });
 
