@@ -1,10 +1,42 @@
-import { err, type Result } from "@gt/domain/errors";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { err, ok, type Result } from "@gt/domain/errors";
+import type { Actor, EventData } from "@gt/domain/event";
+import type { Game } from "@gt/domain/game";
+import { parseGame } from "@gt/domain/game.schema";
+import { LANE_CAPACITY } from "@gt/domain/lane";
+import type { Receipt } from "@gt/domain/produce";
+import { armLive, dryOnlyFrom, DRY } from "@gt/kernel/dryrun";
+import { append, rowsToEvents } from "@gt/kernel/events";
+import { enqueueIn } from "@gt/kernel/job";
+import { readQueue } from "@gt/kernel/records/read";
+import { receiptFor, type PlanLine } from "@gt/kernel/records/receipt";
+import type { Reader, Store } from "@gt/kernel/store";
+import { ART_REQUEST, GAME_ART } from "@gt/producers/game-art/define";
+import { GAME_LINES, LINES_REQUEST } from "@gt/producers/game-lines/define";
+
+import { kernel } from "../kernelProcess.ts";
+import { artDrawOption, DRAW_SECONDS, GAME_ART_LANE } from "../producers/gameArt.ts";
+import { GAME_LINES_LANE, lineEstimate, linesOption, lineWork } from "../producers/gameLines.ts";
+import { artWork } from "./draw.ts";
+import { gameDir, isGameSlug } from "./store.ts";
 
 // WHAT A GAME ASKS THE KERNEL TO MAKE (spark games). The outside agent never spends: it calls these through the MCP
-// door (WP2) and gets a RECEIPT back; the owner confirms it in the app (S2) or a confirm call. WP3 fills the bodies
-// with the producers `game-art` (Codex on the seat, $0, references: a location plate + up to two role sheets) and
-// `game-lines` (ElevenLabs v3 in the role's cast voice, priced per character). WP0 STUBS: the signatures are the
-// contract.
+// door (WP2) and gets a RECEIPT back; the owner confirms it in the app (S2) or a confirm call. The producers are
+// `game-art` (Codex on the seat, $0, references: a location plate + up to two role sheets; lib/producers/gameArt.ts)
+// and `game-lines` (ElevenLabs v3 in the role's cast voice, priced per character; lib/producers/gameLines.ts).
+//
+// A RECEIPT IS ITS TOKEN. An ask prices the work through the kernel receipt path (`receiptFor`: the lines, their
+// options, the queue as read) and records `game.ask` {slug, producer, scope} under the subject `game-ask:<token>`. The
+// confirm finds that record, prices the same scope again and launches only when the token still matches; otherwise it
+// answers with the fresh ask (the Confirmed<T> pattern: nothing launched, the receipt as it reads now). The token is
+// computed for a live launch whatever mode the owner later confirms in: a dry confirm of a live-priced receipt spends
+// nothing, and the agent never chooses the mode.
+//
+// SYNCHRONOUS, as the WP0 contract has it: an ask reads game.json with a synchronous read through the same door
+// (`parseGame`) the store's own read passes; the acts that run later read through lib/games/store.ts.
 
 /** What to draw. `cast` = an invariant sheet per role without one; `locations` = a plate per location without one;
  *  `screens` = three variants per screen (every screen without a picked variant, or the named ones). Sheets and plates
@@ -30,15 +62,150 @@ export type GameAsk = {
   readonly what: string;
 };
 
-export function askArt(_slug: string, _scope: ArtScope): Result<GameAsk> {
-  return err("unavailable", "game-art: WP3 has not landed.");
+/** A confirm's answer: launched, or stale with the ask as it reads now. */
+export type GameConfirmed = { readonly kind: "launched"; readonly jobIds: readonly string[] } | { readonly kind: "stale"; readonly fresh: GameAsk };
+
+/** Test and CLI seams; the app passes none. */
+/** `actor`: who asked - the agent principal through the MCP door; absent, the owner asking in the app. */
+export type AskOptions = { readonly store?: Store; readonly now?: number; readonly actor?: Actor };
+export type ConfirmOptions = AskOptions & { readonly dryOnly?: boolean };
+
+/** The event an ask leaves, so a confirm by receipt id knows what was priced. */
+export const GAME_ASK_EVENT = "game.ask";
+const ASK_SUBJECT = "game-ask";
+const OWNER: Actor = { kind: "operator", id: "operator" };
+
+const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
+const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+function storeOf(o: AskOptions): Result<Store> {
+  if (o.store !== undefined) return ok(o.store);
+  const k = kernel();
+  return k.ok ? ok(k.value.store) : k;
 }
 
-export function askLines(_slug: string, _scope: LineScope): Result<GameAsk> {
-  return err("unavailable", "game-lines: WP3 has not landed.");
+/** game.json, read now through the door. */
+export function readGameNow(slug: string): Result<Game> {
+  if (!isGameSlug(slug)) return err("not-found", `${slug.slice(0, 64)} is not a game`);
+  let raw: string;
+  try {
+    raw = readFileSync(path.join(gameDir(slug), "game.json"), "utf8");
+  } catch {
+    return err("not-found", `there is no game ${slug}`);
+  }
+  try {
+    return parseGame(JSON.parse(raw));
+  } catch {
+    return err("invalid", `${slug}/game.json is not JSON`);
+  }
 }
+
+/* ── Pricing ──────────────────────────────────────────────────────────────── */
+
+type Priced = { readonly ask: Omit<GameAsk, "receiptId">; readonly receipt: Receipt; readonly request: EventData };
+type Scope = { readonly producer: "game-art"; readonly scope: ArtScope } | { readonly producer: "game-lines"; readonly scope: LineScope };
+
+function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Priced> {
+  const w = artWork(g, scope);
+  if (!w.ok) return w;
+  const { sheets, plates, variants } = w.value;
+  const units = sheets.length + plates.length + variants.length;
+  const skipped = w.value.skipped.length === 0 ? "" : `; ${plural(w.value.skipped.length, "screen")} not drawable: ${w.value.skipped.join("; ")}`;
+  if (units === 0) return err("refused", `${g.slug}: nothing to draw for ${scope.kind}${skipped}`);
+  const screens = new Set(variants.map((v) => v.screenId)).size;
+  const parts = [variants.length === 0 ? "" : `${plural(screens, "screen")}, ${plural(variants.length, "variant")}`, sheets.length === 0 ? "" : plural(sheets.length, "cast sheet"), plates.length === 0 ? "" : plural(plates.length, "location plate")].filter((p) => p !== "");
+  const line: PlanLine = { key: `game-art:${g.slug}/${scope.kind}@${w.value.digest}`, label: `game art · ${plural(units, "draw")}`, lane: GAME_ART_LANE, units, option: artDrawOption(), after: [], order: 0, status: "pending" };
+  const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
+  const request = { slug: g.slug, sheets, plates, variants, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } };
+  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")} on the Codex seat${skipped}` }, receipt, request: data(request) });
+}
+
+function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<Priced> {
+  const w = lineWork(g, scope);
+  if (!w.ok) return w;
+  const skipped = w.value.skipped === 0 ? "" : `; ${plural(w.value.skipped, "line")} skipped: no cast voice for ${w.value.skipped === 1 ? "its role" : "their roles"}`;
+  if (w.value.units.length === 0) return err("refused", `${g.slug}: no line to voice${skipped}`);
+  const on = new Date(now).toISOString();
+  const units = w.value.units.map((u) => ({ ...u, estimate: lineEstimate(u.chars, on) }));
+  const digest = units.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}`).join("\u0000");
+  const line: PlanLine = { key: `game-lines:${g.slug}/${scope.kind}@${createHash("sha256").update(digest).digest("hex").slice(0, 16)}`, label: `game lines · ${plural(units.length, "line")}`, lane: GAME_LINES_LANE, units: w.value.chars, option: linesOption(on), after: [], order: 0, status: "pending" };
+  const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
+  const usd = receipt.totals.usd;
+  const priced = receipt.totals.unpriced === 0 ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on).unpricedReason ?? "ElevenLabs credits"})`;
+  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs v3, ${priced}${skipped}` }, receipt, request: data({ slug: g.slug, lines: units }) });
+}
+
+function priced(r: Reader, slug: string, s: Scope, now: number): Result<Priced> {
+  const g = readGameNow(slug);
+  if (!g.ok) return g;
+  return s.producer === "game-art" ? priceArt(r, g.value, s.scope, now) : priceLines(r, g.value, s.scope, now);
+}
+
+/** The ask as the caller sees it, its record left in the ledger for the confirm. */
+function ask(slug: string, s: Scope, o: AskOptions): Result<GameAsk> {
+  const store = storeOf(o);
+  if (!store.ok) return store;
+  const now = o.now ?? Date.now();
+  const out = store.value.tx((t): Result<GameAsk> => {
+    const p = priced(t, slug, s, now);
+    if (!p.ok) return p;
+    const receiptId = p.value.receipt.token;
+    if (askOf(t, receiptId) === undefined) append(t, { actor: o.actor ?? OWNER, type: GAME_ASK_EVENT, subject: { kind: ASK_SUBJECT, id: receiptId }, data: data({ slug, ...s }) });
+    return ok({ receiptId, ...p.value.ask });
+  });
+  return out.ok ? out.value : out;
+}
+
+export function askArt(slug: string, scope: ArtScope, o: AskOptions = {}): Result<GameAsk> {
+  return ask(slug, { producer: GAME_ART, scope }, o);
+}
+
+export function askLines(slug: string, scope: LineScope, o: AskOptions = {}): Result<GameAsk> {
+  return ask(slug, { producer: GAME_LINES, scope }, o);
+}
+
+/* ── The confirm ──────────────────────────────────────────────────────────── */
+
+type Asked = { readonly slug: string } & Scope;
+
+function askOf(r: Reader, receiptId: string): Asked | undefined {
+  const rows = r.all("SELECT * FROM events WHERE type = ? AND subject_kind = ? AND subject_id = ? ORDER BY seq DESC LIMIT 1", GAME_ASK_EVENT, ASK_SUBJECT, receiptId);
+  const events = rowsToEvents(rows);
+  if (!events.ok) return undefined;
+  const d = events.value[0]?.data as Readonly<Record<string, unknown>> | undefined;
+  if (d === undefined || typeof d["slug"] !== "string" || (d["producer"] !== GAME_ART && d["producer"] !== GAME_LINES) || typeof d["scope"] !== "object") return undefined;
+  return d as unknown as Asked;
+}
+
+export const gameJobId = (producer: string, slug: string, receiptId: string): string => `job:${producer}:${slug}:${receiptId.slice(0, 16)}`;
 
 /** Launches a receipt the owner confirmed (never the agent). `mode` live arms spend; dry runs stand-ins. */
-export function confirmAsk(_receiptId: string, _mode: "dry" | "live"): Result<{ readonly jobIds: readonly string[] }> {
-  return err("unavailable", "game jobs: WP3 has not landed.");
+export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOptions = {}): Result<GameConfirmed> {
+  const actor = o.actor ?? OWNER;
+  if (actor.kind === "agent") return err("refused", "a game's receipt is confirmed by its owner, never by the agent that asked for it");
+  const store = storeOf(o);
+  if (!store.ok) return store;
+  const now = o.now ?? Date.now();
+  const dryOnly = o.dryOnly ?? dryOnlyFrom(process.env);
+  const out = store.value.tx((t): Result<GameConfirmed> => {
+    const asked = askOf(t, receiptId);
+    if (asked === undefined) return err("not-found", `no game ask has the receipt ${receiptId.slice(0, 80)}`);
+    const jobId = gameJobId(asked.producer, asked.slug, receiptId);
+    // Confirmed twice: the job it launched, never a second.
+    if (t.get("SELECT id FROM jobs WHERE id = ?", jobId) !== undefined) return ok({ kind: "launched", jobIds: [jobId] });
+    const p = priced(t, asked.slug, asked, now);
+    if (!p.ok) return p;
+    if (p.value.receipt.token !== receiptId) {
+      const fresh = p.value.receipt.token;
+      if (askOf(t, fresh) === undefined) append(t, { actor, type: GAME_ASK_EVENT, subject: { kind: ASK_SUBJECT, id: fresh }, data: data(asked) });
+      return ok({ kind: "stale", fresh: { receiptId: fresh, ...p.value.ask } });
+    }
+    const m = mode === "dry" ? ok(DRY) : armLive(actor, t.at, `game ${asked.producer} receipt ${receiptId.slice(0, 12)} confirmed`, { dryOnly });
+    if (!m.ok) return m;
+    const art = asked.producer === GAME_ART;
+    enqueueIn(t, { id: jobId, of: { kind: "run", id: `game:${asked.slug}/${receiptId.slice(0, 16)}` }, producer: asked.producer, lane: art ? GAME_ART_LANE : GAME_LINES_LANE, mode: m.value }, actor);
+    append(t, { actor, type: art ? ART_REQUEST : LINES_REQUEST, subject: { kind: "job", id: jobId }, data: data({ ...(p.value.request as object), receiptId, by: actor.id }) });
+    return ok({ kind: "launched", jobIds: [jobId] });
+  });
+  return out.ok ? out.value : out;
 }

@@ -197,7 +197,7 @@ describe("the asks", () => {
     jobs.askLines.mockReturnValueOnce(ok(receipt));
     const priced = await games("ask_lines", { slug: "lighthouse", scope: { kind: "line", screenId: "s-2", lineId: "s-2-l1" } });
     expect(priced.structuredContent).toEqual({ ask: receipt, view: "/games/lighthouse" });
-    expect(jobs.askLines).toHaveBeenLastCalledWith("lighthouse", { kind: "line", screenId: "s-2", lineId: "s-2-l1" }, { store });
+    expect(jobs.askLines).toHaveBeenLastCalledWith("lighthouse", { kind: "line", screenId: "s-2", lineId: "s-2-l1" }, { store, actor: { kind: "agent", id: expect.any(String) } });
 
     expect((await games("ask_art", { slug: "lighthouse", scope: { kind: "everything" } })).isError).toBe(true);
     expect(jobs.confirmAsk).not.toHaveBeenCalled();

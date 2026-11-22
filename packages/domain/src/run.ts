@@ -104,6 +104,10 @@ export const PRODUCERS = [
   "reel-author",
   "reel-render",
   "reel-release",
+  // A decision-story game's pictures and spoken lines (spark games WP3): Codex stills on the seat (seat.text) and
+  // eleven_v3 takes in the roles' cast voices (cloud.elevenlabs) (lib/producers/gameArt.ts, gameLines.ts).
+  "game-art",
+  "game-lines",
 ] as const;
 export const producerNameSchema = z.enum(PRODUCERS);
 export type ProducerName = z.output<typeof producerNameSchema>;

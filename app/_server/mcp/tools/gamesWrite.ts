@@ -201,7 +201,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     writes: true,
     run: ({ slug, scope }, ctx) => {
       const k = ctx.deps.store();
-      return k.ok ? asked(askArt(slug, scope, { store: k.value }), slug) : k;
+      return k.ok ? asked(askArt(slug, scope, { store: k.value, actor: ctx.agent.actor }), slug) : k;
     },
   }),
   defineOp({
@@ -214,7 +214,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     writes: true,
     run: ({ slug, scope }, ctx) => {
       const k = ctx.deps.store();
-      return k.ok ? asked(askLines(slug, scope, { store: k.value }), slug) : k;
+      return k.ok ? asked(askLines(slug, scope, { store: k.value, actor: ctx.agent.actor }), slug) : k;
     },
   }),
 ];

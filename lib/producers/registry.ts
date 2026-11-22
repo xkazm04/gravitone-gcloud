@@ -47,6 +47,8 @@ import { productionVoicesProducer } from "./productionVoices.ts";
 import { productionCutProducer } from "./productionCut.ts";
 import { productionCastProducer } from "./productionCast.ts";
 import { productionLessonsProducer } from "./productionLessons.ts";
+import { gameArtProducer } from "./gameArt.ts";
+import { gameLinesProducer } from "./gameLines.ts";
 import { releaseSleeveProducer, SLEEVE_LANES } from "./releaseSleeve.ts";
 import { yue2PostProducer, yue2RenderProducer, yue2ScoreProducer } from "./yue2.ts";
 import { sunoDriver } from "../sound/suno/drivers.ts";
@@ -198,6 +200,10 @@ export const BOUND: readonly Bound[] = [
   // A /reels film (spark reel-studio WP2): its table and pages on the Claude seat (seat.text), its faces rendered and its
   // publish copies encoded on this box (box.render) - four producers, one per job a reel walks through.
   ...REEL_JOB_KINDS.map((kind): Bound => ({ name: kind, producer: reelJobProducer(kind) })),
+  // A decision-story game (spark games WP3): its sheets, plates and screen variants on the Codex seat, and its lines in
+  // the roles' cast voices on ElevenLabs v3 - one job per confirmed receipt each (lib/games/jobs.ts).
+  { name: "game-art", producer: gameArtProducer() },
+  { name: "game-lines", producer: gameLinesProducer() },
   ...stepsBound(),
 ];
 

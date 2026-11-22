@@ -1,0 +1,265 @@
+import { createHash } from "node:crypto";
+
+import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import type { EventData } from "@gt/domain/event";
+import type { Game, ImageVariant, Location, Role, Screen } from "@gt/domain/game";
+import type { Drift } from "@gt/domain/productionGraph";
+import type { ResourceLane } from "@gt/domain/lane";
+import type { ModelOption } from "@gt/domain/produce";
+import { blobStore, type BlobStore } from "@gt/kernel/blob";
+import { dryOnlyFrom } from "@gt/kernel/dryrun";
+import { queryEvents } from "@gt/kernel/events-query";
+import type { Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
+import { runJob, type RunReport } from "@gt/kernel/job-run";
+import { assertFence } from "@gt/kernel/lease";
+import type { Store } from "@gt/kernel/store";
+import { ART_REQUEST, defineGameArt, parseArtRequest, type ArtRequest } from "@gt/producers/game-art/define";
+import { madePaid } from "@gt/producers/research/partAct";
+import { meteredCall } from "@gt/producers/research/metered";
+
+import { foreground, lookOf, platePrompt, refsOf, screenPrompt, sheetPrompt } from "../games/draw.ts";
+import { driftCount, EYE_MODEL, fableRunner, readScreen, type EyeRunner } from "../games/eye.ts";
+import { patchScreens, readGame, writeGame } from "../games/store.ts";
+import { CODEX_MODEL, drawCodex, type CodexAspect } from "../imaging/local/codex.ts";
+import { blobRootOf, kernel } from "../kernelProcess.ts";
+import { effectsFor } from "./extract.ts";
+import { standIdea } from "./scoutIdeaActs.ts";
+import { CODEX_SEAT } from "./scoutStillOption.ts";
+
+// THE GAME ART PRODUCER, BOUND (spark games WP3): the ports of packages/producers/src/game-art/define.ts over Codex on the
+// operator's ChatGPT seat (lib/imaging/local/codex.ts: <= 3 references, the prompt on stdin, never on a command line),
+// the Fable eye (lib/games/eye.ts) and the kernel blob store. game.json holds the shas: a role's `sheetSha` and a
+// location's `plateSha` through `writeGame`, a screen's variants through `patchScreens`. The launch (receipt, confirm)
+// is lib/games/jobs.ts.
+//
+//   sheet / plate  one still each (1:1 / 16:9), stored, its sha written onto the role or location.
+//   variant        the plate and the foreground sheets drawn first when missing; the variant at 16:9 against them; the
+//                  eye; on any drifting axis ONE redraw and its own read, the one with fewer drifting axes kept (a tie
+//                  keeps the first) and its drift recorded. An eye that could not answer records no drift, buys no
+//                  redraw. DRY: a stand-in still (no seat turn), no eye; the would-call carries the prompt and the refs.
+//
+// Every game write is fenced against the job's slot and re-reads game.json just before it, so a killed job re-run draws
+// nothing game.json already holds. WHAT IT DOES NOT HOLD: the store has no read-modify-write under one lock (WP1's
+// writeGame/patchScreens lock the write, not the read before it), so an owner edit landing between this act's read and
+// its write of the same screen is lost. The window is one blob write wide.
+
+export const GAME_ART_LANE: ResourceLane = "seat.text";
+/** Seconds one Codex image turn takes: illustrative, the storyboard frame's (not yet measured). */
+export const DRAW_SECONDS = 120;
+
+export function artDrawOption(): ModelOption {
+  return {
+    key: `game-art/codex/${CODEX_MODEL}`,
+    lane: GAME_ART_LANE,
+    provider: "codex",
+    model: CODEX_MODEL,
+    label: "game still · codex",
+    secondsPerUnit: DRAW_SECONDS,
+    usdPerUnit: 0,
+    src: "illustrative",
+    basis: { seconds: { src: "illustrative", note: "one Codex image turn with up to three references, not yet measured" }, usd: { src: "real", note: CODEX_SEAT } },
+  };
+}
+
+/** One still: the bytes and the CLI that drew them. Production's is drawCodex; a test hands a fake. */
+export type ArtDraw = (prompt: string, o: { readonly aspect: CodexAspect; readonly refs: readonly Uint8Array[] }) => Promise<{ readonly png: Uint8Array; readonly cliVersion?: string }>;
+export type ArtEngines = { readonly draw?: ArtDraw; readonly eye?: EyeRunner };
+
+export const LIVE_ART_DRAW: ArtDraw = async (prompt, o) => {
+  const r = await drawCodex({ prompt, aspect: o.aspect, refs: o.refs });
+  return { png: r.png, ...(r.cliVersion === undefined ? {} : { cliVersion: r.cliVersion }) };
+};
+
+const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
+const PNG = "image/png";
+const refOf = (sha: string) => ({ sha256: sha, bytes: 0, mime: PNG });
+
+function fence(ctx: StepContext): void {
+  const { slot, lease } = ctx.job;
+  if (slot === undefined || lease === undefined) throw new AppError("conflict", `job ${ctx.job.id} holds no slot; game.json is not written`);
+  const r = ctx.fx.tx("game.fence", (t) => assertFence(t, slot, lease.fence));
+  if (!r.ok) throw r.error;
+}
+
+type Ctx = { readonly e: ArtEngines; readonly blobs: BlobStore; readonly ctx: StepContext; readonly req: ArtRequest };
+type Drawn = { readonly sha: string; readonly dry: boolean; readonly cliVersion?: string };
+
+const standK = (key: string): number => Number.parseInt(createHash("sha256").update(key).digest("hex").slice(0, 6), 16) % 997;
+
+/** One still, stored. Live: the seat. Dry: a stand-in, the would-call carrying the prompt and the refs' names. */
+async function drawOne(c: Ctx, key: string, prompt: string, aspect: CodexAspect, refs: readonly { readonly name: string; readonly bytes: Uint8Array }[]): Promise<Drawn> {
+  const draw = c.e.draw ?? LIVE_ART_DRAW;
+  const live = () => draw(prompt, { aspect, refs: refs.map((r) => r.bytes) });
+  const got =
+    c.ctx.job.mode.kind === "live"
+      ? { ...(await live()), dry: false }
+      : await meteredCall<{ png: Uint8Array; cliVersion?: string; dry: boolean }>(c.ctx, {
+          provider: "codex",
+          model: CODEX_MODEL,
+          payload: { prompt, aspect, refs: refs.map((r) => r.name) },
+          estimate: c.req.estimates.draw,
+          stand: () => ({ png: new Uint8Array(standIdea(standK(key))), dry: true }),
+          live: async () => ({ value: { ...(await live()), dry: false }, unpriced: CODEX_SEAT }),
+        });
+  const put = await c.blobs.put(got.png, PNG);
+  if (!put.ok) throw put.error;
+  return { sha: put.value.sha256, dry: got.dry, ...(got.cliVersion === undefined ? {} : { cliVersion: got.cliVersion }) };
+}
+
+async function bytesOf(blobs: BlobStore, sha: string, what: string): Promise<Uint8Array> {
+  const r = await blobs.read(refOf(sha));
+  if (!r.ok) throw new AppError(r.error.code, `${what}: ${r.error.message}`);
+  return r.value;
+}
+
+const lookOrThrow = (g: Game): string => {
+  const look = lookOf(g);
+  if (look === undefined) throw new AppError("refused", `${g.slug} has no picked concept, so no look to draw in`);
+  return look;
+};
+
+/** The role's sheet sha: held, or drawn now and written onto the role. */
+async function ensureSheet(c: Ctx, roleId: string): Promise<{ readonly sha: string; readonly drawn?: Drawn }> {
+  const g = await readGame(c.req.slug);
+  const role = g.roles.find((r) => r.id === roleId);
+  if (role === undefined) throw new AppError("not-found", `${g.slug} has no role ${roleId}`);
+  if (role.sheetSha !== undefined) return { sha: role.sheetSha };
+  const drawn = await drawOne(c, `sheet:${roleId}`, sheetPrompt(role, lookOrThrow(g)), "1:1", []);
+  fence(c.ctx);
+  const now = await readGame(c.req.slug);
+  await writeGame({ ...now, roles: now.roles.map((r): Role => (r.id === roleId ? { ...r, sheetSha: drawn.sha } : r)) });
+  return { sha: drawn.sha, drawn };
+}
+
+/** The location's plate sha: held, or drawn now and written onto the location. */
+async function ensurePlate(c: Ctx, locationId: string): Promise<{ readonly sha: string; readonly drawn?: Drawn }> {
+  const g = await readGame(c.req.slug);
+  const loc = g.locations.find((l) => l.id === locationId);
+  if (loc === undefined) throw new AppError("not-found", `${g.slug} has no location ${locationId}`);
+  if (loc.plateSha !== undefined) return { sha: loc.plateSha };
+  const drawn = await drawOne(c, `plate:${locationId}`, platePrompt(loc, lookOrThrow(g)), "16:9", []);
+  fence(c.ctx);
+  const now = await readGame(c.req.slug);
+  await writeGame({ ...now, locations: now.locations.map((l): Location => (l.id === locationId ? { ...l, plateSha: drawn.sha } : l)) });
+  return { sha: drawn.sha, drawn };
+}
+
+type EyeRead = { readonly drift: Drift | null; readonly why?: string };
+
+/** The eye over a stored variant. Dry: never asked (a stand-in drift would be a fabricated read). */
+function eyeOf(c: Ctx, frameSha: string, plateSha: string, sheets: readonly { readonly name: string; readonly sha: string }[], direction: string): Promise<EyeRead> {
+  const file = (sha: string): string => {
+    const p = c.blobs.pathOf(refOf(sha));
+    if (!p.ok) throw p.error;
+    return p.value;
+  };
+  const files = { frame: file(frameSha), plate: file(plateSha), sheets: sheets.map((s) => ({ name: s.name, file: file(s.sha) })) };
+  return meteredCall<EyeRead>(c.ctx, {
+    provider: "claude-seat",
+    model: EYE_MODEL,
+    payload: { eye: "game-screen", frame: frameSha, plate: plateSha, sheets: sheets.map((s) => s.sha) },
+    stand: () => ({ drift: null, why: "dry: the eye is not asked" }),
+    live: async () => ({ value: await readScreen(c.e.eye ?? fableRunner(c.blobs.root), files, direction), unpriced: "the operator's Claude seat: no per-turn bill" }),
+  });
+}
+
+async function sheetAct(c: Ctx, roleId: string): Promise<StepOutcome> {
+  const r = await ensureSheet(c, roleId);
+  return madePaid(data({ sheet: roleId, sha: r.sha, ...(r.drawn === undefined ? { held: true } : { dry: r.drawn.dry, ...(r.drawn.cliVersion === undefined ? {} : { cliVersion: r.drawn.cliVersion }) }) }), c.ctx);
+}
+
+async function plateAct(c: Ctx, locationId: string): Promise<StepOutcome> {
+  const r = await ensurePlate(c, locationId);
+  return madePaid(data({ plate: locationId, sha: r.sha, ...(r.drawn === undefined ? { held: true } : { dry: r.drawn.dry }) }), c.ctx);
+}
+
+const screenOf = (g: Game, sid: string): Screen | undefined => g.screens.find((s) => s.id === sid);
+
+async function variantAct(c: Ctx, sid: string, vid: string): Promise<StepOutcome> {
+  const first = await readGame(c.req.slug);
+  const s0 = screenOf(first, sid);
+  if (s0 === undefined) return madePaid(data({ screen: sid, variant: vid, gone: `${sid} is no longer in ${first.slug}` }), c.ctx);
+  if (s0.image?.variants.some((v) => v.id === vid) === true) return madePaid(data({ screen: sid, variant: vid, held: true }), c.ctx);
+  // What the variant is drawn against, drawn first when missing.
+  const plate = await ensurePlate(c, s0.locationId);
+  const sheets: { readonly name: string; readonly sha: string }[] = [];
+  for (const r of foreground(first, s0)) sheets.push({ name: r.name, sha: (await ensureSheet(c, r.id)).sha });
+  const g = await readGame(c.req.slug);
+  const s = screenOf(g, sid);
+  if (s === undefined) return madePaid(data({ screen: sid, variant: vid, gone: `${sid} is no longer in ${g.slug}` }), c.ctx);
+  const prompt = screenPrompt(g, s, vid, lookOrThrow(g));
+  if (!prompt.ok) throw prompt.error;
+  const refs = [{ name: `plate:${s.locationId}`, bytes: await bytesOf(c.blobs, plate.sha, `the plate of ${s.locationId}`) }];
+  for (const [i, r] of foreground(g, s).entries()) refs.push({ name: `sheet:${r.id}`, bytes: await bytesOf(c.blobs, sheets[i]?.sha ?? "", `the sheet of ${r.id}`) });
+
+  const a = await drawOne(c, `variant:${sid}:${vid}`, prompt.value, "16:9", refs);
+  const readA = await eyeOf(c, a.sha, plate.sha, sheets, s.happens);
+  let kept = a;
+  let read = readA;
+  let redrawn = false;
+  if (driftCount(readA.drift) > 0) {
+    redrawn = true;
+    const b = await drawOne(c, `variant:${sid}:${vid}:redraw`, prompt.value, "16:9", refs);
+    const readB = await eyeOf(c, b.sha, plate.sha, sheets, s.happens);
+    if (driftCount(readB.drift) < driftCount(readA.drift)) {
+      kept = b;
+      read = readB;
+    }
+  }
+  const variant: ImageVariant = { id: vid, blobSha: kept.sha, prompt: prompt.value, refs: refsOf(g, s), ...(read.drift === null ? {} : { drift: read.drift }), at: new Date().toISOString() };
+  fence(c.ctx);
+  const now = await readGame(c.req.slug);
+  const target = screenOf(now, sid);
+  if (target === undefined) return madePaid(data({ screen: sid, variant: vid, gone: `${sid} is no longer in ${now.slug}` }), c.ctx);
+  const held = target.image?.variants ?? [];
+  if (!held.some((v) => v.id === vid)) await patchScreens(c.req.slug, [{ ...target, image: { ...target.image, variants: [...held, variant] } }]);
+  return madePaid(data({ screen: sid, variant: vid, sha: kept.sha, refs: variant.refs, dry: kept.dry, redrawn, ...(read.drift === null ? { eye: read.why ?? "unread" } : { drift: read.drift }) }), c.ctx);
+}
+
+/* ── The binding ──────────────────────────────────────────────────────────── */
+
+/** The request an art job carries: the event its confirm wrote beside the enqueue. */
+export function artRequestOf(store: Store, jobId: string): Result<ArtRequest> {
+  const page = queryEvents(store, { type: [ART_REQUEST], subject: { kind: "job", id: jobId }, limit: 1 });
+  if (!page.ok) return page;
+  const e = page.value.events[0];
+  return e === undefined ? err("not-found", `job ${jobId} carries no game art request`) : parseArtRequest(e.data);
+}
+
+const processStore = (): Result<Store> => {
+  const k = kernel();
+  return k.ok ? ok(k.value.store) : k;
+};
+
+/** An act inside the step's guard: a lost fence is the new holder's, any other failure is the job's sentence. */
+async function guarded(store: () => Result<Store>, e: ArtEngines, req: ArtRequest, ctx: StepContext, act: (c: Ctx) => Promise<StepOutcome>): Promise<StepOutcome> {
+  try {
+    const s = store();
+    if (!s.ok) throw s.error;
+    return await act({ e, blobs: blobStore(blobRootOf(s.value)), ctx, req });
+  } catch (x) {
+    if (x instanceof AppError && x.code === "conflict" && (x.detail === "taken-over" || x.detail === "released" || x.detail === "expired")) throw x;
+    return { kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) };
+  }
+}
+
+/** Production's engines are Codex on the seat and Fable; a test hands fakes. */
+export function gameArtProducer(o: { readonly store?: () => Result<Store>; readonly engines?: ArtEngines } = {}): Producer {
+  const store = o.store ?? processStore;
+  const e = o.engines ?? {};
+  return defineGameArt(GAME_ART_LANE, {
+    request: (job) => {
+      const s = store();
+      return s.ok ? artRequestOf(s.value, job.id) : s;
+    },
+    sheet: (req, roleId, ctx) => guarded(store, e, req, ctx, (c) => sheetAct(c, roleId)),
+    plate: (req, locationId, ctx) => guarded(store, e, req, ctx, (c) => plateAct(c, locationId)),
+    variant: (req, screenId, variantId, ctx) => guarded(store, e, req, ctx, (c) => variantAct(c, screenId, variantId)),
+  });
+}
+
+/** Drive one art job on this process (a CLI after a confirm, a test): the worker's rules. */
+export function driveArt(store: Store, jobId: string, o: { readonly dryOnly?: boolean; readonly engines?: ArtEngines } = {}): Promise<Result<RunReport>> {
+  const producer = gameArtProducer({ store: () => ok(store), ...(o.engines === undefined ? {} : { engines: o.engines }) });
+  return runJob(effectsFor(store, store.location), producer, jobId, { dryOnly: o.dryOnly ?? dryOnlyFrom(process.env) });
+}
