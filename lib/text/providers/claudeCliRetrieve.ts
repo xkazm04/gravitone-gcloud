@@ -129,10 +129,22 @@ export class RetrieveRunFailed extends CliError {
   constructor(
     message: string,
     readonly costUsd: number | undefined,
+    kind: "failed" | "not-logged-in" = "failed",
+    /** The last STREAM_TAIL_CHARS of the raw stdout. For the error's `detail`
+     *  and nowhere else: a stream carries fetched pages and the model's own
+     *  words, so it is never in `message` and never in a log line (log.ts). */
+    readonly streamTail?: string,
   ) {
-    super(message, "failed");
+    super(message, kind);
   }
 }
+
+/** How much of the raw stream a failed run keeps as evidence. */
+export const STREAM_TAIL_CHARS = 2048;
+
+/** What an error result's own words say about the seat: a login prompt is a
+ *  logged-out seat, not a failed run (the pattern is claudeCli.ts::classifyExit's). */
+const LOGIN_WORDS = /not logged in|\/login\b|invalid api key|login expired|session has expired/i;
 
 /** A tool_result's content as the text the model read: a string, or the
  *  concatenated text blocks of an array. */
@@ -170,13 +182,16 @@ export class RetrieveStream {
   private buffer = "";
   private pending = new Map<string, { name: string; input: Json }>();
   private result: Json | null = null;
+  private tail = "";
   readonly receipts: SourceReceipt[] = [];
   readonly searches: RetrieveSearch[] = [];
 
   constructor(private readonly clock: () => string = () => new Date().toISOString()) {}
 
   push(chunk: Buffer | string): void {
-    this.buffer += typeof chunk === "string" ? chunk : this.decoder.write(chunk);
+    const text = typeof chunk === "string" ? chunk : this.decoder.write(chunk);
+    this.tail = (this.tail + text).slice(-STREAM_TAIL_CHARS);
+    this.buffer += text;
     let nl: number;
     while ((nl = this.buffer.indexOf("\n")) >= 0) {
       const line = this.buffer.slice(0, nl);
@@ -186,21 +201,39 @@ export class RetrieveStream {
   }
 
   finish(): RetrieveRun {
-    this.buffer += this.decoder.end();
+    const rest = this.decoder.end();
+    this.tail = (this.tail + rest).slice(-STREAM_TAIL_CHARS);
+    this.buffer += rest;
     if (this.buffer.trim()) this.line(this.buffer);
     this.buffer = "";
 
     const r = this.result;
-    if (!r) throw new CliError("The retrieval run ended without a result event.", "failed");
-    if (r.is_error || r.subtype !== "success")
+    if (!r) throw new RetrieveRunFailed("The retrieval run ended without a result event.", undefined, "failed", this.tail);
+    const cost = typeof r.total_cost_usd === "number" && Number.isFinite(r.total_cost_usd) ? r.total_cost_usd : undefined;
+    if (r.is_error || r.subtype !== "success") {
+      const said = typeof r.result === "string" ? r.result : "";
+      if (r.subtype !== "error_max_turns" && LOGIN_WORDS.test(said))
+        throw new RetrieveRunFailed(
+          "The local Claude CLI is not logged in. Run `claude` once and sign in.",
+          cost,
+          "not-logged-in",
+          this.tail,
+        );
       throw new RetrieveRunFailed(
         r.subtype === "error_max_turns"
           ? `The retrieval run hit its ${RETRIEVE_MAX_TURNS}-turn cap before it answered.`
-          : (typeof r.result === "string" && r.result) || `The retrieval run ended as ${String(r.subtype)}.`,
-        typeof r.total_cost_usd === "number" && Number.isFinite(r.total_cost_usd) ? r.total_cost_usd : undefined,
+          : said || `The retrieval run ended as ${String(r.subtype)}.`,
+        cost,
+        "failed",
+        this.tail,
       );
+    }
+    // A success envelope with nothing in it is not an answer: the seat did the
+    // searching and fetching, and the run said nothing. Failed, and billed.
+    if (typeof r.result !== "string" || !r.result.trim())
+      throw new RetrieveRunFailed("The retrieval run finished without an answer: its result was empty.", cost, "failed", this.tail);
     return {
-      text: String(r.result ?? ""),
+      text: r.result,
       sessionId: typeof r.session_id === "string" ? r.session_id : undefined,
       costUsd: typeof r.total_cost_usd === "number" ? r.total_cost_usd : undefined,
       durationMs: typeof r.duration_ms === "number" ? r.duration_ms : undefined,
@@ -350,8 +383,11 @@ export function claudeCliRetrieveProvider(): TextProvider {
           throw cliTextError(
             e,
             "claude-cli-retrieve",
-            e instanceof RetrieveRunFailed && e.costUsd !== undefined
-              ? { costUsd: e.costUsd, costBasis: "vendor-reported", model: MODEL }
+            e instanceof RetrieveRunFailed
+              ? {
+                  ...(e.costUsd !== undefined ? { costUsd: e.costUsd, costBasis: "vendor-reported", model: MODEL } : {}),
+                  ...(e.streamTail ? { streamTail: e.streamTail } : {}),
+                }
               : undefined,
           );
         throw e;
