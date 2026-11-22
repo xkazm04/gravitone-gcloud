@@ -255,7 +255,8 @@ test("case 5 · a take the store does not hold still lands a file, named unreach
     expect(f.doc.audio.find((a) => a.kind === "take")).toMatchObject({ takeId: f.takeId });
     const r = await runCutExport({ document: f.doc, projectId: "p-render" });
     expect(existsSync(join(f.exportsDir, `${r.id}.mp4`))).toBe(true);
-    expect(r.unreachable).toContainEqual({ takeId: f.takeId, why: "take gone from the store" });
+    // The sentence is the work's; `detail` is the store's own error behind it.
+    expect(r.unreachable).toContainEqual({ takeId: f.takeId, why: "take gone from the store", detail: expect.any(String) });
     const mp4 = join(f.exportsDir, `${r.id}.mp4`);
     expect(maxVolume(mp4, 0.5, 1.5)).toBeLessThanOrEqual(-60);
   } finally {

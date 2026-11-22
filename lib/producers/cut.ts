@@ -23,6 +23,7 @@ import { compileCut, cutDocumentHash, takePointers, type CutDocument } from "@/l
 import { deriveTimeline, type DerivedCut } from "@/lib/cut/deriveTimeline";
 import { EXPLAINER_SKIPS, explainerCut } from "@/lib/cut/explainer";
 import { ExportError, runCutExport, type CutExportResult } from "@/lib/cutExport";
+import { TOOL_FAILED } from "@/lib/export/headless";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
 import type { Aspect } from "@/lib/imaging/types";
 import { exportsRoot } from "@/lib/publish/exports";
@@ -65,7 +66,11 @@ export type CutEngines = {
 const adDeps = (deps: AdRenderDeps): CutEngines["renderAd"] => async (body) => {
   const started = await startAdRender(body, deps);
   const receipt = await started.done;
-  if (receipt.status !== "done") throw new AdRenderError(receipt.error ?? `the ${receipt.aspect} render ended ${receipt.status}`, "bad-request");
+  if (receipt.status !== "done") {
+    const said = receipt.error ?? `the ${receipt.aspect} render ended ${receipt.status}`;
+    // The record says which kind of failure it was: a refused request stays a bad request, a tool that failed does not.
+    throw receipt.errorKind === "tool" ? new ExportError(said, TOOL_FAILED) : new AdRenderError(said, "bad-request");
+  }
   return { receipt, bytes: await readFile(adExportFilePath(receipt.exportId)) };
 };
 
@@ -138,10 +143,19 @@ export const cutUnits: UnitsFn = withRecords((s: PartSnapshot, f: PartFacts, ask
   return v.ok ? cutPlan(v.value, ask.act, ask.target, priceOf(f.option)) : v;
 });
 
-/** A local render's failure: a posture refusal or a bad document is the job's sentence; an
- *  ffmpeg that failed may succeed on a retry (the breaker counts it). */
-const renderFailure = (e: unknown): StepOutcome =>
-  failureOf(e, (x) => (x instanceof ExportError ? (x.code === "bad-request" || x.code === "local-binaries-forbidden" ? "fatal" : "retry") : x instanceof AdRenderError ? "fatal" : undefined));
+/** A local render's failure, by what failed. A request the render refused (a bad document, a
+ *  clip or take that is not there, a posture that forbids local binaries) is the job's own
+ *  sentence: retrying changes nothing. A tool that failed on valid input (ffmpeg exiting
+ *  non-zero, a spawn that never started, a browser that would not launch) is a vendor failure,
+ *  which the worker retries and the breaker counts. */
+export const renderFailure = (e: unknown): StepOutcome => {
+  if (e instanceof ExportError || e instanceof AdRenderError) {
+    if (e.code === "local-binaries-forbidden") return { kind: "fatal", code: "refused", message: e.message };
+    if (e instanceof ExportError && e.code !== "bad-request") return { kind: "vendor-failure", message: e.message };
+    return { kind: "fatal", code: "invalid", message: e.message };
+  }
+  return failureOf(e);
+};
 
 /** The plates' bytes as data: URLs for the call only (see the header's SEAM). */
 /** `root`: the blob root of the store the job runs on (research.ts `jobBlobRoot`). */
@@ -166,7 +180,10 @@ async function storeHeld(spots: readonly ScoreSpot[] | null): Promise<Set<string
     // A pointer the store cannot answer is not held: the music lane draws it missing, said.
     const inStore = await getTake(sp.activeTakeId).then(
       () => true,
-      () => false,
+      (e: unknown) => {
+        console.warn(`[cut] take ${sp.activeTakeId} is not in the sound store:`, e instanceof Error ? e.message : String(e));
+        return false;
+      },
     );
     if (inStore) held.add(sp.activeTakeId);
   }

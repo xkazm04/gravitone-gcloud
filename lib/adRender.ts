@@ -41,12 +41,10 @@
 // to `after()`. `runAdRender` never throws: every failure lands in the record
 // as `failed` with the reason, which is what the Finish step polls.
 
-import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 
 import { errorMessage } from "@gt/domain/errors";
 import { AD_EXPORT_ID_RE, adExportRoot } from "./adExports";
@@ -58,11 +56,10 @@ import {
   type OverlaySpec,
 } from "./adOverlayPage";
 import { canSpawnLocalBinaries, describePosture, localPosture } from "./deployment";
+import { ExportError, TOOL_FAILED, runTool } from "./export/headless";
 import { AD_SHOTS, type AdRenderRecord, type AdRenderRequest } from "./ads/types";
 import type { Aspect } from "./imaging/types";
 import { clipPath, isClipId } from "./imaging/video/store";
-
-const run = promisify(execFile);
 
 /* ── Constants the probe and the Finish step can hold the render to ─────── */
 
@@ -146,7 +143,11 @@ export function adExportRecordPath(id: string): string {
 /** The record as this module writes it: every optional measurement field of
  *  the wire `AdRenderRecord` present (null until the render settles). */
 export type AdRenderReceipt = AdRenderRecord &
-  Required<Pick<AdRenderRecord, "loudness" | "width" | "height" | "encoder" | "hasAudio">>;
+  Required<Pick<AdRenderRecord, "loudness" | "width" | "height" | "encoder" | "hasAudio">> & {
+    /** On a failed record: `request` when the input was refused (retrying changes nothing),
+     *  `tool` when valid input met a tool that failed (ffmpeg, the overlay page, the disk). */
+    errorKind?: "request" | "tool";
+  };
 
 async function writeRecord(rec: AdRenderReceipt): Promise<void> {
   const final = adExportRecordPath(rec.exportId);
@@ -260,13 +261,13 @@ export interface AdRenderDeps {
 }
 
 async function realFfmpeg(args: string[]): Promise<{ stderr: string }> {
-  const { stderr } = await run("ffmpeg", args, { maxBuffer: 1 << 26 });
-  return { stderr: String(stderr) };
+  const { stderr } = await runTool("ffmpeg", args);
+  return { stderr };
 }
 
 async function realProbeDurationS(file: string): Promise<number | null> {
   try {
-    const { stdout } = await run("ffprobe", [
+    const { stdout } = await runTool("ffprobe", [
       "-v", "error",
       "-show_entries", "format=duration",
       "-of", "default=noprint_wrappers=1:nokey=1",
@@ -594,7 +595,8 @@ export async function runAdRender(
   } catch (e) {
     const message = errorMessage(e);
     console.error(`[ads/render] ${id} failed:`, message);
-    rec = { ...rec, status: "failed", error: message.slice(0, 2000), finishedAt: now() };
+    const refused = e instanceof AdRenderError || (e instanceof ExportError && e.code !== TOOL_FAILED);
+    rec = { ...rec, status: "failed", error: message.slice(0, 2000), errorKind: refused ? "request" : "tool", finishedAt: now() };
     await writeRecord(rec).catch((writeErr: unknown) => {
       // Best-effort, but the record on disk now stays "rendering": say so.
       console.warn(`[ads/render] ${id} failed-record write failed:`, errorMessage(writeErr));
