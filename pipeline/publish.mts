@@ -16,6 +16,11 @@
 //   npx tsx pipeline/publish.mts account-add <handle> [--title "..."] [--niche "..."]
 //   npx tsx pipeline/publish.mts connect <handle|id>      # consent in the browser, prove the channel, save
 //   npx tsx pipeline/publish.mts disconnect <id>          # drop the account's token (status revoked)
+//   npx tsx pipeline/publish.mts draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]
+//   npx tsx pipeline/publish.mts stats [--account <id>] [--live]
+//   npx tsx pipeline/publish.mts channel-set <id> [--description t] [--keywords "a b"] [--country CC] [--live]
+//   npx tsx pipeline/publish.mts banner <id> --file <png|jpg> [--live]
+//        the fleet verbs (WP2) live in ./publish/fleet.mts; DRY unless --live, as its header says
 //
 //   --json on any command: one JSON document on stdout, nothing else.
 //   Exit 0 ok · 1 the operation failed (a refused schedule, a failed publish) · 2 usage.
@@ -85,8 +90,9 @@ const { refreshMetrics } = await import("@gt/producers/publish/metrics");
 const { standingIn } = await import("@gt/producers/publish/standing");
 const { wireSlot, wirePublication } = await import("@gt/producers/publish/wire");
 const { cancelSlot, createSlot, moveSlot } = await import("@gt/kernel/slots/write");
-const { addAccount, getAccount, listAccounts, revoke } = await import("../lib/publish/accounts.ts");
+const { addAccount, connectedAccount, getAccount, listAccounts, revoke } = await import("../lib/publish/accounts.ts");
 const { connectAccount } = await import("../lib/publish/connect.ts");
+const { FLEET_VERBS, fleetVerb } = await import("./publish/fleet.mts");
 const { getSlot, listPublicationsIn, listSlotsIn, snapshotsIn } = await import("@gt/kernel/slots/read");
 const { AppError, errorMessage, isAppError } = await import("@gt/domain/errors");
 const { channelSchema, slotItemId } = await import("@gt/domain/slot");
@@ -116,10 +122,12 @@ function usage(msg?: string): never {
   else {
     if (msg) console.error(`publish: ${msg}\n`);
     console.error(
-      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics|accounts|account-add|connect|disconnect> [--json]\n" +
+      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics|accounts|account-add|connect|disconnect|draft|stats|channel-set|banner> [--json]\n" +
         "  schedule --export <id> --channel youtube --at <ISO> --title <t> [--description <d>] [--tags a,b] [--part <partId>] [--account <yt:handle>]\n" +
         "  tick [--now <ISO>]   publish <slotId>   reschedule <slotId> --at <ISO>   cancel <slotId>\n" +
-        "  account-add <handle> [--title <t>] [--niche <n>]   connect <handle|id>   disconnect <id>",
+        "  account-add <handle> [--title <t>] [--niche <n>]   connect <handle|id>   disconnect <id>\n" +
+        "  draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]   stats [--account <id>] [--live]\n" +
+        "  channel-set <id> [--description <t>] [--keywords <k>] [--country <CC>] [--live]   banner <id> --file <png|jpg> [--live]",
     );
   }
   closeKernel();
@@ -170,6 +178,10 @@ function outcomeLine(o: ReturnType<typeof wireOutcome>): string {
 }
 
 async function main() {
+  if ((FLEET_VERBS as readonly string[]).includes(cmd ?? "")) {
+    const deps = (s: Store) => must(publishDeps({ store: s }));
+    return fleetVerb(cmd as string, { args, json: JSON_OUT, flag, usage, fail, must, out, store, deps, actor: ACTOR, isoAt });
+  }
   switch (cmd) {
     case "channels": {
       const r = channelReadiness();
@@ -213,8 +225,7 @@ async function main() {
       const accountRaw = flag("account");
       flag("project"); // v1's, accepted for the callers that still pass it
       // a slot names an account that can publish: a card or a revoked account would schedule a slot that can only fail
-      const account = accountRaw === undefined ? undefined : must(getAccount(accountRaw));
-      if (account !== undefined && account.status !== "connected") fail(new AppError("refused", `${account.id} is ${account.status}, not connected (npx tsx pipeline/publish.mts connect ${account.handle})`));
+      const account = accountRaw === undefined ? undefined : must(connectedAccount(accountRaw));
       // the platform's own limits, checked when the slot is made rather than when it fires at 3 a.m.
       const problem = channel.data === "blog" ? null : snippetProblem({ title, description, tags });
       if (problem) fail(new AppError("invalid", problem));
@@ -317,7 +328,7 @@ try {
 } catch (e) {
   fail(e);
 }
-if (!JSON_OUT && cmd && ["list", "schedule", "tick", "publish"].includes(cmd)) {
+if (!JSON_OUT && cmd && ["list", "schedule", "tick", "publish", "draft"].includes(cmd)) {
   const rel = path.relative(ROOT, storeLocation());
   console.error(`(store: ${rel === "" || rel.startsWith("..") ? storeLocation() : rel})`);
 }

@@ -93,8 +93,9 @@ async function landed(dir: string, exportId: string, sha256: string): Promise<bo
   }
 }
 
-/** Copy the judged copy into the exports root as `<exportId>.mp4` (+ sidecar). Nothing is left at the name unless the copy is whole and is the judged bytes. */
-async function landExport(input: ReelFilmLanding, exportId: string): Promise<Result<void>> {
+/** Copy the judged copy into the exports root as `<exportId>.mp4` (+ sidecar). Nothing is left at the name unless the copy is whole and is the judged bytes.
+ *  Exported for the YouTube reel draft (lib/publish/draft.ts), which lands a face the same way. */
+export async function landExport(input: Pick<ReelFilmLanding, "slug" | "face" | "file" | "sha256">, exportId: string): Promise<Result<void>> {
   const dir = exportsRoot();
   if (await landed(dir, exportId, input.sha256)) return ok(undefined);
   const staged = path.join(dir, `${exportId}.partial.mp4`);

@@ -51,6 +51,14 @@ describe("the slot record, Phase 6", () => {
     refuse(slotSchema, { ...scheduled, channel: "blog", libraryItemId: slotItemId.article("run-7f3a"), account: "yt:sidequest" }, "only a youtube slot names an account");
   });
 
+  it("names a reel draft's youtube kind, omits it for every other slot, and refuses it off youtube", () => {
+    for (const youtubeKind of ["short", "video"]) expect(accept(slotSchema, { ...scheduled, youtubeKind }).youtubeKind).toBe(youtubeKind);
+    expect(slotSchema.parse(scheduled)).not.toHaveProperty("youtubeKind");
+    for (const youtubeKind of ["", "Short", "reel", null]) refuse(slotSchema, { ...scheduled, youtubeKind }, "youtubeKind");
+    refuse(slotSchema, { ...scheduled, channel: "tiktok", youtubeKind: "short" }, "only a youtube slot names a youtubeKind");
+    refuse(slotSchema, { ...scheduled, channel: "blog", libraryItemId: slotItemId.article("run-7f3a"), youtubeKind: "video" }, "only a youtube slot names a youtubeKind");
+  });
+
   it("names the plan part it places, when a project asked for it", () => {
     expect(accept(slotSchema, { ...scheduled, partId: "slot:cut" }).partId).toBe("slot:cut");
   });

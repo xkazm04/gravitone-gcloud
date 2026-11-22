@@ -84,6 +84,22 @@ describe("one item per channel account", () => {
   });
 });
 
+describe("a reel draft's youtube kind", () => {
+  it("rides in the record only: written, read back through the row, on the create event, and absent for a slot without one", () => {
+    const w = fresh();
+    const s = must(createSlot(w.k.store, draft({ account: A, youtubeKind: "short" }), OP)).slot;
+    expect(s.youtubeKind).toBe("short");
+    expect(must(getSlot(w.k.store, s.id)).slot.youtubeKind).toBe("short");
+    const rec = must(w.k.store.read((r) => r.get("SELECT json_extract(record, '$.youtubeKind') AS k FROM slots WHERE id = ?", s.id)));
+    expect(rec?.["k"]).toBe("short");
+    const ev = must(w.k.store.read((r) => r.get("SELECT json_extract(data, '$.account') AS account, json_extract(data, '$.youtubeKind') AS kind FROM events WHERE type = 'slot.create' AND subject_id = ?", s.id)));
+    expect(ev).toEqual({ account: A, kind: "short" });
+    const plain = must(createSlot(w.k.store, draft({ libraryItemId: "video:export:0b1c2d3e-4f50-4617-8a9b-cafe0000cccc" }), OP)).slot;
+    expect(must(getSlot(w.k.store, plain.id)).slot).not.toHaveProperty("youtubeKind");
+    expect(code(createSlot(w.k.store, draft({ channel: "tiktok", youtubeKind: "video" }), OP))).toBe("invalid");
+  });
+});
+
 describe("the fleet migration", () => {
   it("carries a calendar written before it: an old slot keeps holding its item for the legacy account, and frees it for an account", () => {
     const modules = must(kernelModules()).map((m) => (m.module === "slots" ? { ...m, steps: slotsMigrations.steps.slice(0, 4) } : m));

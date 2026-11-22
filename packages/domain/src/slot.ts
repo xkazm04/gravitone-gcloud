@@ -51,6 +51,14 @@ export const slotItemId = {
  *  The id is minted once and never re-derived, so a renamed handle keeps its slots. */
 export const accountIdSchema = z.string().regex(/^yt:[a-z0-9._-]{1,100}$/);
 
+/** WHICH KIND OF YOUTUBE UPLOAD a slot is (spark youtube-channel-fleet, operator direction 2026-11-22): a reel
+ *  has two faces, and the phone face goes out as a Short, the desktop face as a regular video. YouTube has no
+ *  API flag for a Short - it files a vertical or square upload of three minutes or less as one by its shape -
+ *  so the kind is what the draft checked the export against, and what the upload's category is chosen by. */
+export const YOUTUBE_KINDS = ["short", "video"] as const;
+export const youtubeKindSchema = z.enum(YOUTUBE_KINDS);
+export type YoutubeKind = z.output<typeof youtubeKindSchema>;
+
 /** The v1 export id a slot's item names, or undefined for an item that is not an export. */
 export function exportIdOf(libraryItemId: string): string | undefined {
   const prefix = "video:export:";
@@ -68,6 +76,9 @@ export const slotSchema = z
      *  legacy account the environment names (its one refresh token), which is every slot made
      *  before the fleet; a slot never changes account, so its holding rule is per account. */
     account: accountIdSchema.optional(),
+    /** The kind a reel draft was checked as (YOUTUBE_KINDS). OMITTED (never null) for every slot that is not a
+     *  reel draft - a music-video export, a release keep, every slot made before the kind existed. */
+    youtubeKind: youtubeKindSchema.optional(),
     at: z.iso.datetime(),
     state: slotStateSchema,
     title: z.string().trim().min(1),
@@ -100,5 +111,6 @@ export const slotSchema = z
     // Only YouTube has accounts yet; an account on another channel would be a token the adapter
     // for that channel has no way to spend, so it is refused rather than ignored.
     if (s.account !== undefined && s.channel !== "youtube") issue("account", "only a youtube slot names an account");
+    if (s.youtubeKind !== undefined && s.channel !== "youtube") issue("youtubeKind", "only a youtube slot names a youtubeKind");
   });
 export type Slot = z.output<typeof slotSchema>;

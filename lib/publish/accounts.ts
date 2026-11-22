@@ -144,6 +144,15 @@ export function getAccount(idOrHandle: string, env: AccountsEnv = process.env): 
   return row === undefined ? err("not-found", `no account ${idOrHandle} (npx tsx pipeline/publish.mts account-add <handle>)`) : ok(row);
 }
 
+/** The account a NEW slot may name: one that can publish. A card or a revoked account would put a slot on the
+ *  calendar that can only fail at its hour, so `schedule` and `draft` both refuse it here, with the one sentence. */
+export function connectedAccount(idOrHandle: string, env: AccountsEnv = process.env): Result<AccountRow> {
+  const row = getAccount(idOrHandle, env);
+  if (!row.ok) return row;
+  const a = row.value;
+  return a.status === "connected" ? row : err("refused", `${a.id} is ${a.status}, not connected (npx tsx pipeline/publish.mts connect ${a.handle})`);
+}
+
 /** A new account as a card: planned, not connected. Its id is minted here, once, and must be unused. */
 export function addAccount(input: { handle: string; title?: string; niche?: string }, env: AccountsEnv = process.env): Result<AccountRow> {
   const handle = normaliseHandle(input.handle);

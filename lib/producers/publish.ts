@@ -37,8 +37,20 @@ import { sha256File, YouTubeClient, type UploadVideoRequest } from "../publish/y
 // Dry by default; the YouTube client is only ever constructed live inside `upload`, which the
 // DryRun port never enters in a dry run.
 
-/** YouTube's "Music" category: every export here is a music video (v1 publisher.ts). */
+/** YouTube's "Music" category: every music-video export (v1 publisher.ts). */
 const CATEGORY_MUSIC = "10";
+/** YouTube's "Education" category: a stat reel is a sourced data story, not a music video. */
+const CATEGORY_EDUCATION = "27";
+
+/**
+ * THE UPLOAD'S CATEGORY, BY WHAT THE SLOT IS (spark youtube-channel-fleet WP2). Until the fleet every export
+ * here was a music video and the category was hard-coded Music; the live test (2026-11-21) uploaded a stat
+ * reel as Music. A slot that names a `youtubeKind` was made by the reel draft (pipeline/publish.mts draft), so
+ * it is Education; every other slot keeps Music exactly as before.
+ */
+export function youtubeCategoryFor(slot: Pick<Slot, "youtubeKind">): string {
+  return slot.youtubeKind === undefined ? CATEGORY_MUSIC : CATEGORY_EDUCATION;
+}
 /** The channels whose publication is an act elsewhere: always able to fire (owner ruling 4). */
 const ACT_CHANNELS: readonly Channel[] = ["blog"];
 
@@ -67,10 +79,10 @@ function request(slot: Slot, file: string): UploadVideoRequest {
     description: slot.description,
     tags: [...slot.tags],
     privacyStatus: "private",
-    // every export is generated imagery over generated or licensed music: the altered-or-synthetic
-    // disclosure is true by construction (v1 publisher.ts)
+    // every export is generated imagery over generated or licensed music (a reel's bed is Suno): the
+    // altered-or-synthetic disclosure is true by construction (v1 publisher.ts)
     containsSyntheticMedia: true,
-    categoryId: CATEGORY_MUSIC,
+    categoryId: youtubeCategoryFor(slot),
   };
 }
 

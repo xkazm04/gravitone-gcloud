@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { parseAt } from "@gt/domain/door";
 import { AppError, err, ok, type Result } from "@gt/domain/errors";
 import type { Actor, EventData, Subject } from "@gt/domain/event";
-import { slotSchema, type Channel, type Slot, type SlotDrift } from "@gt/domain/slot";
+import { slotSchema, type Channel, type Slot, type SlotDrift, type YoutubeKind } from "@gt/domain/slot";
 import { append } from "../events.ts";
 import type { Store, Tx } from "../store.ts";
 import { clashOf, clashText, planCancel, planMove, planPublishNow } from "./core.ts";
@@ -84,6 +84,9 @@ export type SlotDraft = {
   /** The channel account that publishes it (`@gt/domain/slot` accountIdSchema); absent = the
    *  legacy environment account. */
   readonly account?: string;
+  /** A reel draft's kind (`@gt/domain/slot` YOUTUBE_KINDS); absent for every other slot. Record-only: no column
+   *  and no index reads it (two kinds of one reel are two exports, so the holding rule never needs it). */
+  readonly youtubeKind?: YoutubeKind;
   /** Minted here when absent (`sl-<8 hex>`, v1's shape). */
   readonly id?: string;
 };
@@ -106,7 +109,7 @@ export function createSlot(store: Store, draft: SlotDraft, by: Actor, ready?: Re
   return store.tx((t) => {
     if (readSlotIn(t, id) !== undefined) throw new AppError("conflict", `a slot ${id} already exists`);
     guardClash(t, slot);
-    return putSlotIn(t, null, slot, null, { by, type: "slot.create", data: { title: slot.title, ...(slot.partId === undefined ? {} : { partId: slot.partId }), ...(slot.account === undefined ? {} : { account: slot.account }) } });
+    return putSlotIn(t, null, slot, null, { by, type: "slot.create", data: { title: slot.title, ...(slot.partId === undefined ? {} : { partId: slot.partId }), ...(slot.account === undefined ? {} : { account: slot.account }), ...(slot.youtubeKind === undefined ? {} : { youtubeKind: slot.youtubeKind }) } });
   });
 }
 
