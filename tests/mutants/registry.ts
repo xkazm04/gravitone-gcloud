@@ -41,6 +41,38 @@ export const UNGUARDED_PROBE_BUDGET = 152;
 
 export const MUTANTS: Mutant[] = [
   {
+    id: "reasoning-turn-starts-in-the-repo",
+    probe: "cli-cwd-neutral.probe.spec.ts",
+    file: "lib/claudeCli.ts",
+    find: "return spawnTurn(prompt, cliArgs(), { cwd: neutralCwd(), ...o }, settleEnvelope);",
+    replace: "return spawnTurn(prompt, cliArgs(), { ...o }, settleEnvelope);",
+    why: "Every frames, research and recalibrate turn starts in the repo root again and is briefed by its CLAUDE.md, rules and settings ahead of the creator's material, about 20k tokens a turn.",
+  },
+  {
+    id: "empty-retrieval-answer-is-success",
+    probe: "text-retrieve-silent.probe.spec.ts",
+    file: "lib/text/providers/claudeCliRetrieve.ts",
+    find: "if (typeof r.result !== \"string\" || !r.result.trim())",
+    replace: "if (typeof r.result !== \"string\")",
+    why: "A retrieval run that answered nothing is handed to the research step as an answer, and the notebook is built on an empty read.",
+  },
+  {
+    id: "sole-entry-rule-misses-google-literal",
+    probe: "sole-entry-lint.probe.spec.ts",
+    file: "eslint.config.mjs",
+    find: "selector: \"Literal[value=/generativelanguage\\\\.googleapis\\\\.com|api\\\\.anthropic\\\\.com|api\\\\.openai\\\\.com/]\"",
+    replace: "selector: \"Literal[value=/^no-vendor-host$/]\"",
+    why: "A vendor LLM host written as a plain string outside lib/text lints clean again, so a paid call can skip the [text] line, the recorded turn and the spend count unnoticed.",
+  },
+  {
+    id: "thin-mean-passes-as-measured",
+    probe: "sound-insight-scored.probe.spec.ts",
+    file: "packages/ui/src/components/audio/strengths.ts",
+    find: "if (scored < MIN_N) return { state: \"thin\", scored };",
+    replace: "if (scored < 0) return { state: \"thin\", scored };",
+    why: "A mean over one scored take is shown, and signed into a lesson, as if measured on every take in the cell. (The worktree runner reports this one survived because @gt/ui resolves to the main checkout there; seeded in-tree on 2026-11-22 it is killed, 2 of 4 tests red.)",
+  },
+  {
     id: "session-cross-origin-sets-cookie",
     probe: "server-seam.probe.spec.ts",
     file: "app/api/session/route.ts",
