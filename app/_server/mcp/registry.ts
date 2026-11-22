@@ -3,6 +3,7 @@ import { MCP_FAMILIES, type McpAnnotations, type McpFamily } from "@gt/domain/mc
 import type { McpToolSpec } from "./op.ts";
 import { AUDIO_LAUNCH_OPS, AUDIO_READ_OPS } from "./tools/audio.ts";
 import { AUDIO_STUDIO_LAUNCH_OPS, AUDIO_STUDIO_READ_OPS } from "./tools/audioStudio.ts";
+import { GAMES_OPS } from "./tools/games.ts";
 import { JOB_OPS } from "./tools/job.ts";
 import { LAUNCH_OPS } from "./tools/launch.ts";
 import { READ_OPS } from "./tools/read.ts";
@@ -32,6 +33,7 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...RELEASE_OPS,
   ...SPEND_OPS,
   ...SONGLAB_OPS,
+  ...GAMES_OPS,
 ];
 
 /** A description is a tool's whole introduction to a model; past this it is a paragraph. */

@@ -8,7 +8,8 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Route: `app/api/mcp/route.ts`, wrapped by `app/_server/route.ts` `route({guard: "access"})`.
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
-  and the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below).
+  the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
+  games' in `app/_server/mcp/tools/{games,gamesWrite}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -95,7 +96,7 @@ screen shows the thing, the value carries `view`, a deep-link path: `/projects/<
 
 `GRAVITONE_MCP_PROJECTION` is read once when the server starts. It is server-only.
 
-- `family` (default): six tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab` and `gt_release`. Each takes
+- `family` (default): seven tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release` and `gt_games`. Each takes
   `{op, ...args}`. Its `inputSchema` is a JSON-Schema `oneOf` over its ops, discriminated by `op`. Its
   annotations are the most severe of its ops'.
 - `operation`: one tool per op, `gt_<family>_<op>`.
@@ -385,3 +386,65 @@ conversation list (the compose page reads `audio.say`/`audio.turn` by type with 
   refusal is returned verbatim. A second keep is a conflict; a kept proposal cannot be removed, and a removed
   one cannot be kept. A keep's jobs have ids derived from the proposal, so a keep retried after a failure
   part-way does not enqueue a job twice.
+
+## Games (spark games)
+
+A decision-story game is a folder, `<GAMES_STORE_DIR or foundry-out/games>/<slug>/game.json`: a directed graph of
+screens with declared flags (`@gt/domain/game`, the door `@gt/domain/game.schema`, the store `lib/games/store.ts`).
+An outside agent sets it up and drives it: Claude Code's `/game-agent` skill (`.claude/skills/game-agent/SKILL.md`)
+over the `games` family, its own because the read and launch descriptions are full. In the operation projection
+the ops are `gt_games_<op>`.
+
+| family | op | args | writes |
+|---|---|---|---|
+| games | `inbox` | `slug?`, `after?` (the last answer's `next`), `waitS?` (0..25) | |
+| games | `turn` | `slug`, `text`, `replyTo?`, `turnId?`, `screens?`, `proposalId?`, `receiptId?`, `check?` | yes |
+| games | `list` | `limit?` (1..200, default 50) | |
+| games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500) | |
+| games | `create` | `slug`, `title` | yes |
+| games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
+| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `start?` | yes |
+| games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
+| games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
+| games | `ask_art` | `slug`, `scope` (`cast`, `locations`, or `screens` with `screenIds?`) | yes |
+| games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
+
+- **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
+  `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
+  `{kind: "game", id: <slug>}` and lane `image`: the event lane is the Floor's closed media vocabulary (image,
+  article, audio, video), and a game's pictures are most of its work. A say is filed once under its turn id (a
+  retry appends nothing; other words under the id are a conflict). `inbox` long-polls like the song lab's: with
+  no `after`, the says no turn answered; a turn whose `replyTo` names a say answers it and every earlier say of
+  its game. `turn` reads the envelope whole through `parseGameTurn` (a bad one files nothing), fills `turnId`
+  and `at`, refuses a `replyTo` the game never heard, and refuses a game that does not exist.
+- **Every write answers the validator's findings** (`@gt/domain/gameValidate`): `{slug, stage, findings, view}`
+  plus what it wrote. A graph that parses but cannot be played is written and named, never refused.
+- **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
+  `ending`, the flags its choices `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
+  `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
+- **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
+  confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).
+  - The pick: `write_concepts` refuses a concept with `picked`, and refuses to rewrite the concepts once one is
+    picked; `write` and `propose_branches` refuse until one is. In S1 the owner says which concept and the
+    Director writes `picked: true` through the store; in S2 it is a button on the game's page.
+  - Proposals are stored in `game.json` `proposals` without `kept`; the answer carries each option's findings as
+    if it were kept. The owner keeps one or more on the page (S2).
+- **What the agent may not touch.** A screen may not carry `image`; a line may not carry `takes` or `active`; a
+  role may not carry `characterId`, `voiceId` or `sheetSha`; a location may not carry `plateSha`. A write
+  carries the held ones over by id. Changing the words, speaker or direction of a line that has takes, dropping
+  such a line, dropping a cast role or a location with a plate, and removing the start screen or a screen with
+  pictures or takes are refused by name.
+- **A write is read-merge-write.** `write` with only `screens` patches them under the game's lock
+  (`patchScreens`); with flags, roles, locations or start it reads the game, merges and writes it whole
+  (`writeGame`), so an owner's edit landing between the read and the write is lost. S1 has no owner edits but
+  the pick; S2's screen modal needs a compare-and-swap on `updatedAt`.
+- **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
+  `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
+  reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
+  character.
+- `view` is `/games/<slug>` (the route lands in S2).
+- Tests: `tests/next-server/games-relay.test.ts` (say once, inbox and its long-poll, a turn through the door, a
+  bad envelope refused whole, a retried turn once) and `tests/next-server/games-mcp.test.ts` (the family within
+  the description limit, no owner op in either projection, the round trip create -> concepts -> the owner's pick
+  -> a dead end answered as a finding, media kept off the agent's writes, a read token refused, the asks
+  verbatim and never confirmed).

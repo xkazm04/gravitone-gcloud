@@ -1,0 +1,156 @@
+import { z } from "zod";
+
+import { ok } from "@gt/domain/errors";
+import { gameStageOf } from "@gt/domain/game";
+import { TURN_ID_RE } from "@gt/domain/game.schema";
+import { validateGame } from "@gt/domain/gameValidate";
+
+import { createGame, listGames, readGame } from "../../../../lib/games/store.ts";
+import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
+import { gameView, GAMES_OPS_FAMILY, guard, outlineOf, screenIdArg, slugArg } from "./gamesShape.ts";
+import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
+
+// DECISION-STORY GAMES ON THE AGENT DOOR (spark games WP2): `gt_games` + op, or `gt_games_<op>`. An outside agent
+// (/game-agent, .claude/skills/game-agent/SKILL.md) sets up and drives one game: it reads the owner's words with
+// `inbox`, acts, and answers with `turn` (the relay, lib/games/relay.ts). This file holds the conversation and the
+// reads; the writes and the asks are ./gamesWrite.ts.
+//
+// THE OWNER'S ACTS ARE NOT OPS. Picking one of the three concepts, keeping a branch proposal, picking a picture
+// and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
+// either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
+//
+// TOOL-RESULT ECONOMY: a 300-screen game is large, so `read` answers a compact outline (where each screen's
+// choices lead, the flags they read and write, its lines and picture) and the full screens only for the ids asked.
+//
+// Its own family: the read and launch descriptions are at the 240-character limit (../projection.ts).
+
+/** The most outline rows one read answers (bounded enumeration); GAME_MAX.screens is 2000. */
+export const OUTLINE_MAX = 500;
+const FULL_MAX = 50;
+
+const kernel = (ctx: ToolCtx) => ctx.deps.store();
+
+const GAMES_READ_OPS: readonly McpToolSpec[] = [
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "inbox",
+    title: "Games inbox (long-poll)",
+    description: "Wait up to waitS (0..25) s for the owner's words on one game (slug) or any, newer than after (none given: the unanswered ones). Answers says {slug, turnId, text, focus?} and next (pass it back as after).",
+    input: z.object({ slug: slugArg.optional(), after: z.string().regex(/^\d{1,15}$/).optional(), waitS: z.number().int().min(0).max(25).optional() }).strict(),
+    annotations: READS,
+    writes: false,
+    run: async (a, ctx) => {
+      const s = kernel(ctx);
+      if (!s.ok) return s;
+      const { gameInbox } = await import("../../../../lib/games/relay.ts");
+      const r = await gameInbox(s.value, a);
+      return r.ok ? ok({ says: r.value.says, next: r.value.next }) : r;
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "turn",
+    title: "Answer on a game",
+    description: "Answer the owner on a game: text, replyTo = the say's turnId, and what the turn changed (screens, proposalId, receiptId). A bad envelope refuses the whole turn. check:true appends nothing.",
+    input: z
+      .object({
+        slug: slugArg,
+        turnId: z.string().regex(TURN_ID_RE).optional(),
+        replyTo: z.string().regex(TURN_ID_RE).optional(),
+        text: z.string().trim().min(1).max(2000),
+        screens: z.array(screenIdArg).max(200).optional(),
+        proposalId: z.string().min(1).max(64).optional(),
+        receiptId: z.string().min(1).max(80).optional(),
+        check: z.boolean().optional(),
+      })
+      .strict(),
+    annotations: WRITES,
+    writes: true,
+    run: async ({ check, ...turn }, ctx) => {
+      const s = kernel(ctx);
+      if (!s.ok) return s;
+      const g = await guard(() => readGame(turn.slug));
+      if (!g.ok) return g;
+      const { appendGameTurn } = await import("../../../../lib/games/relay.ts");
+      const r = appendGameTurn(s.value, turn, ctx.agent.actor, check);
+      if (!r.ok) return r;
+      return ok({ slug: r.value.slug, turnId: r.value.turnId, ...(check === true ? { checked: true, appended: false } : { appended: true }), view: gameView(r.value.slug) });
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "list",
+    title: "Games",
+    description: "Every game folder, newest first: slug, title, screen count and updatedAt.",
+    input: z.object({ limit: z.number().int().min(1).max(200).optional() }).strict(),
+    annotations: READS,
+    writes: false,
+    run: async ({ limit }) => {
+      const r = await guard(() => listGames());
+      if (!r.ok) return r;
+      const max = limit ?? 50;
+      return ok({ games: r.value.slice(0, max), ...(r.value.length > max ? { truncated: true } : {}) });
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "read",
+    title: "Read a game",
+    description: "A game: stage, concepts, flags, roles, locations, a compact outline (offset, limit<=500), proposals and the validator's findings; full screens only for the ids in screens (<=50).",
+    input: z
+      .object({
+        slug: slugArg,
+        screens: z.array(screenIdArg).max(FULL_MAX).optional(),
+        offset: z.number().int().min(0).optional(),
+        limit: z.number().int().min(1).max(OUTLINE_MAX).optional(),
+      })
+      .strict(),
+    annotations: READS,
+    writes: false,
+    run: async ({ slug, screens, offset, limit }) => {
+      const r = await guard(() => readGame(slug));
+      if (!r.ok) return r;
+      const g = r.value;
+      const from = offset ?? 0;
+      const to = from + (limit ?? OUTLINE_MAX);
+      const asked = new Set(screens ?? []);
+      const missing = [...asked].filter((id) => !g.screens.some((s) => s.id === id));
+      return ok({
+        slug: g.slug,
+        title: g.title,
+        stage: gameStageOf(g),
+        ...(g.start === undefined ? {} : { start: g.start }),
+        concepts: g.concepts,
+        flags: g.flags,
+        roles: g.roles,
+        locations: g.locations,
+        screenCount: g.screens.length,
+        outline: g.screens.slice(from, to).map(outlineOf),
+        ...(to < g.screens.length ? { truncated: true, next: to } : {}),
+        ...(asked.size === 0 ? {} : { screens: g.screens.filter((s) => asked.has(s.id)) }),
+        ...(missing.length === 0 ? {} : { missing }),
+        proposals: (g.proposals ?? []).map((p) => ({ id: p.id, from: p.from, options: p.options.map((o) => o.map((s) => s.id)), ...(p.kept === undefined ? {} : { kept: p.kept }) })),
+        findings: validateGame(g),
+        updatedAt: g.updatedAt,
+        view: gameView(g.slug),
+      });
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "create",
+    title: "Create a game",
+    description: "Create an empty game folder at the concepts stage: slug (a-z, 0-9, -) and a working title. A slug that exists is a conflict.",
+    input: z.object({ slug: slugArg, title: z.string().trim().min(1).max(60) }).strict(),
+    annotations: WRITES,
+    writes: true,
+    run: async ({ slug, title }) => {
+      const r = await guard(() => createGame(slug, title));
+      if (!r.ok) return r;
+      return ok({ slug: r.value.game.slug, stage: gameStageOf(r.value.game), findings: r.value.findings, view: gameView(slug) });
+    },
+  }),
+];
+
+/** Every `games` op, in the order the family tool names them. */
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS];
