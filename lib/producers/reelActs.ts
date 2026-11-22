@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
-import { slotItemId, type Channel } from "@gt/domain/slot";
+import { slotItemId, type Channel, type YoutubeKind } from "@gt/domain/slot";
 import { getSlot } from "@gt/kernel/slots/read";
 import type { SlotRow } from "@gt/kernel/slots/schema";
 import { createSlot } from "@gt/kernel/slots/write";
@@ -81,7 +81,18 @@ export type ReelFilmLanding = {
   readonly publish: ReelPublish;
   /** Absent: the proposal from now (the next day, 08:00 UTC). A redelivery finds the slot first, so it never re-proposes. */
   readonly schedule?: ScheduleIntent;
+  /**
+   * The channel account the slot publishes on, already checked connected by the caller (lib/reel/decide.ts). Present:
+   * the slot is a reel draft as lib/publish/draft.ts makes one - the phone face a Short, the desktop face a Video,
+   * so it rides category 27, not Music (lib/producers/publish.ts youtubeCategoryFor). Absent: the legacy
+   * environment account, as before the channel fleet (the owner's ruling 2026-11-22, option A: the release keep
+   * takes the channel, so a kept release and a `draft` never schedule one reel twice by two roads).
+   */
+  readonly account?: string;
 };
+
+/** The YouTube kind a face goes out as: the inverse of lib/publish/draft.ts FACE_OF. */
+const KIND_OF: Readonly<Record<FilmFace, YoutubeKind>> = { phone: "short", desktop: "video" };
 
 /** The export holds the judged copy already: its file is there and its sidecar names the same bytes. */
 async function landed(dir: string, exportId: string, sha256: string): Promise<boolean> {
@@ -124,7 +135,8 @@ export async function landReelFilm(store: Store, input: ReelFilmLanding, by: Act
     const held = getSlot(store, id);
     if (!held.ok) return held.error.code === "not-found" ? undefined : held;
     const s = held.value.slot;
-    return s.libraryItemId === item && s.channel === REEL_CHANNEL ? held : err("conflict", `slot ${id} holds ${s.libraryItemId} on ${s.channel}, not ${item} on ${REEL_CHANNEL}`);
+    if (s.libraryItemId !== item || s.channel !== REEL_CHANNEL) return err("conflict", `slot ${id} holds ${s.libraryItemId} on ${s.channel}, not ${item} on ${REEL_CHANNEL}`);
+    return s.account === input.account ? held : err("conflict", `slot ${id} is on ${s.account ?? "the legacy account"}, not ${input.account ?? "the legacy account"}`);
   };
   const before = found();
   if (before !== undefined) return before;
@@ -136,7 +148,8 @@ export async function landReelFilm(store: Store, input: ReelFilmLanding, by: Act
   if (!wired.has(REEL_CHANNEL)) return err("conflict", `${REEL_CHANNEL} is not wired`, { detail: "channel_not_wired" });
   const copied = await landExport(input, exportId);
   if (!copied.ok) return copied;
-  const made = createSlot(store, { id, libraryItemId: item, channel: REEL_CHANNEL, at: schedule.publishAt, title: input.publish.title, description: input.publish.description, tags: input.publish.tags }, by, { wired, itemExists: (x) => x === item });
+  const account = input.account === undefined ? {} : { account: input.account, youtubeKind: KIND_OF[input.face] };
+  const made = createSlot(store, { id, libraryItemId: item, channel: REEL_CHANNEL, at: schedule.publishAt, title: input.publish.title, description: input.publish.description, tags: input.publish.tags, ...account }, by, { wired, itemExists: (x) => x === item });
   if (made.ok || made.error.code !== "conflict") return made;
   // Two deliveries of one decision raced (a reaped lease, a redrive): the slot it lost to is this one.
   return found() ?? made;

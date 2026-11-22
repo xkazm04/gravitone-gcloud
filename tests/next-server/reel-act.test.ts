@@ -21,6 +21,9 @@ const ROOT = vi.hoisted(() => {
   process.env["GRAVITONE_STORE_PATH"] = path.join(dir, "kernel.sqlite");
   process.env["PUBLISH_MODE"] = "dry";
   process.env["GRAVITONE_DRY_ONLY"] = "1";
+  process.env["YOUTUBE_ACCOUNTS_DIR"] = path.join(dir, "youtube");
+  process.env["YOUTUBE_CLIENT_ID"] = "cid";
+  process.env["YOUTUBE_CLIENT_SECRET"] = "csecret";
   return dir;
 });
 
@@ -30,8 +33,12 @@ import path from "node:path";
 
 import type { Result } from "@gt/domain/errors";
 import { openKernel, type Kernel } from "@gt/kernel/kernel";
+import { listSlots } from "@gt/kernel/slots/read";
 
 import { driveReelJob, launchReelJob } from "../../lib/producers/reel.ts";
+import { reelSlotId } from "../../lib/producers/reelActs.ts";
+import { addAccount, saveConnection } from "../../lib/publish/accounts.ts";
+import { YOUTUBE_SCOPES } from "../../lib/publish/oauth.ts";
 import { nextActOf, reelStatus, reelVerdict } from "../../lib/reel/act.ts";
 import { probeMedia, sha256File } from "../../lib/reel/encode.ts";
 import { withBed } from "../../lib/reel/film.ts";
@@ -110,8 +117,28 @@ describe("a film released without a browser", () => {
     expect(s.copies.map((c) => c.face)).toEqual(["desktop", "phone"]);
     expect(s.jobs).toMatchObject([{ kind: "reel-release", jobId: launched.jobId, state: "done" }]);
     for (const f of ["release-desktop.mp4", "release-phone.mp4"]) expect((await probeMedia(path.join(filmDir, f))).hasAudio, f).toBe(true);
-    expect(s.next).toContain(`verdict ${SLUG} release keep --by operator`);
+    expect(s.next).toContain(`verdict ${SLUG} release keep --by operator --account <id>`);
   }, 240_000);
+
+  it("a release keep on a channel account lands the phone copy as a Short and the desktop copy as a Video there; a card is refused first", async () => {
+    must(addAccount({ handle: "Gravitonetest" }));
+    must(addAccount({ handle: "NotYet" }));
+    must(saveConnection("yt:gravitonetest", { channelId: "UCtest", title: "Gravitone test", refreshToken: "1//never-printed", scopes: [...YOUTUBE_SCOPES] }));
+    const store = () => ({ ok: true as const, value: k.store });
+    expect(words(await reelVerdict(SLUG, { key: "film", verdict: "reject", by: "operator", account: "@Gravitonetest", store }))).toBe("invalid: --account names the channel a kept release goes out on; only a release keep takes it");
+    expect(words(await reelVerdict(SLUG, { key: "release", verdict: "keep", by: "operator", account: "yt:notyet", store }))).toBe("refused: yt:notyet is card, not connected (npx tsx pipeline/publish.mts connect NotYet)");
+    expect(must(listSlots(k.store))).toEqual([]);
+    expect(must(await reelStatus(SLUG, { store: k.store })).stage).toBe("release");
+
+    const kept = must(await reelVerdict(SLUG, { key: "release", verdict: "keep", by: "operator", account: "@Gravitonetest", note: "calendar: youtube 2026-11-23T17:00:00.000Z", store }));
+    expect(kept).toEqual({ recorded: "written", slots: [reelSlotId(SLUG, "desktop"), reelSlotId(SLUG, "phone")] });
+    const slots = must(listSlots(k.store)).map((r) => [r.slot.id, r.slot.account, r.slot.youtubeKind, r.slot.at]);
+    expect(slots).toEqual([
+      [reelSlotId(SLUG, "desktop"), "yt:gravitonetest", "video", "2026-11-23T17:00:00.000Z"],
+      [reelSlotId(SLUG, "phone"), "yt:gravitonetest", "short", "2026-11-23T17:00:00.000Z"],
+    ]);
+    expect(must(await reelStatus(SLUG, { store: k.store })).stage).toBe("released");
+  }, 120_000);
 });
 
 describe("the CLI's door", () => {

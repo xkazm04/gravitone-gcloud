@@ -4,7 +4,9 @@
 //   npx tsx pipeline/reel-act.mts status <slug>                                   [--json]
 //        the stage, the bed, the copies, the latest job of each kind, and the next act as a command
 //   npx tsx pipeline/reel-act.mts verdict <slug> film|release keep|reject|drop   --by operator|agent
-//        [--reason <r>]... [--note "..."] [--who <id>] [--json]
+//        [--reason <r>]... [--note "..."] [--who <id>] [--account <yt:id|@handle>] [--json]
+//        a release keep with --account lands the phone copy as a Short and the desktop copy as a Video on that
+//        connected channel (as `publish.mts draft` would); without it, on the legacy environment account
 //   npx tsx pipeline/reel-act.mts launch <slug> <reel-data|reel-author|reel-render|reel-release>
 //        [--live] [--token <t>] [--drive] [--json]
 //        without --token: the receipt (lines, price, the token) and nothing launched; with the token: launched,
@@ -33,7 +35,7 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const VERBS = ["status", "verdict", "launch", "drive"] as const;
 type Verb = (typeof VERBS)[number];
-const VALUED = new Set(["--store", "--by", "--who", "--reason", "--note", "--token"]);
+const VALUED = new Set(["--store", "--by", "--who", "--reason", "--note", "--token", "--account"]);
 const FLAGS = new Set(["--json", "--live", "--drive"]);
 
 const positional = args.filter((a, i) => !a.startsWith("--") && !VALUED.has(args[i - 1] ?? ""));
@@ -114,7 +116,8 @@ async function run(v: Verb, slug: string): Promise<Out> {
     if (by !== "operator" && by !== "agent") usage("a verdict is somebody's: say who with --by operator|agent");
     const note = value("--note");
     const who = value("--who");
-    const d = await reelVerdict(slug, { key, verdict: word, by, reasons: values("--reason"), ...(note === undefined ? {} : { note }), ...(who === undefined ? {} : { who }), store: () => ok(store) });
+    const account = value("--account");
+    const d = await reelVerdict(slug, { key, verdict: word, by, reasons: values("--reason"), ...(note === undefined ? {} : { note }), ...(who === undefined ? {} : { who }), ...(account === undefined ? {} : { account }), store: () => ok(store) });
     if (!d.ok) return failed(d.error);
     const slots = d.value.slots ?? [];
     return { code: 0, doc: d.value, lines: [`${slug} ${key} ${word}: ${d.value.recorded}`, ...slots.map((s) => `  slot ${s}`)] };

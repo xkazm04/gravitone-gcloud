@@ -145,7 +145,9 @@ shorter than the desktop film is refused with the length to ask Suno for.
 screen makes (`lib/reel/act.ts`): `status <slug>` (stage, bed, copies, jobs, the next act as a command),
 `verdict <slug> film|release keep|reject|drop --by operator|agent [--reason r]... [--note "..."]`, `launch <slug>
 <kind>` (the receipt, nothing launched) then `--token <t> [--drive]` (launched; `--drive` runs it on this process),
-and `drive <jobId>`. `--by` is required on a verdict and a keep that is not the operator's is refused.
+and `drive <jobId>`. `--by` is required on a verdict and a keep that is not the operator's is refused. A release
+keep with `--account <yt:id|@handle>` lands the phone copy as a Short and the desktop copy as a Video on that
+connected channel (category 27, as `publish.mts draft` does); without it, on the legacy environment account.
 
 **Import.** `npx tsx pipeline/reel-import.mts <folder> --slug <s> --title <t> --hook <q?> --path <why>
 [--again] [--dry] [--shared <dir>]` brings a film made outside the pipeline in at `review`: pages, modules,

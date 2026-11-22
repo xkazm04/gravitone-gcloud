@@ -80,6 +80,12 @@ release copy; `--silent` takes the face's silent master. Words come from the ree
 `reel.json`'s idea (`derived: true`). The slot records `youtubeKind`; reel drafts upload in category **27**
 (Education), other slots in 10 (Music). A reel yields two slots per channel, one per kind.
 
+A reel released through its stops reaches the same place without `draft`: the release keep with a channel,
+`npx tsx pipeline/reel-act.mts verdict <slug> release keep --by operator --account <id>` (docs/reel.md, Headless),
+lands both release copies with `youtubeKind` on that account. Use one road per reel: a kept release lands
+`reel-<slug>-<face>` and a `draft` lands `reel-<slug>-<face>-<sha8>`, two exports of the same bytes, and nothing
+refuses the second - the reel would go out twice.
+
 ## Stats
 
 ```bash

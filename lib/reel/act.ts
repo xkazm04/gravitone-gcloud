@@ -47,7 +47,7 @@ export function nextActOf(slug: string, stage: FilmStage): string {
     case "sound":
       return `${CLI} launch ${slug} reel-release   (then the printed --token, with --drive)`;
     case "release":
-      return `${CLI} verdict ${slug} release keep --by operator`;
+      return `${CLI} verdict ${slug} release keep --by operator --account <id>`;
     case "released":
       return `npx tsx pipeline/publish.mts draft --reel ${slug} --kind short|video --account <id>`;
     case "dropped":
@@ -96,6 +96,8 @@ export type ReelVerdictInput = {
   readonly who?: string;
   readonly reasons?: readonly string[];
   readonly note?: string;
+  /** A release keep's channel account (id or @handle, connected); absent = the legacy environment account. */
+  readonly account?: string;
   readonly store?: () => Result<Store>;
   readonly now?: () => string;
 };
@@ -122,5 +124,6 @@ export async function reelVerdict(slug: string, i: ReelVerdictInput): Promise<Re
     of: subject,
     round: roundOf(held, subject).round,
   };
-  return decideReelStop(slug, i.key, v, { ...(i.store === undefined ? {} : { store: i.store }), by: { kind: i.by, id: i.who ?? i.by } });
+  if (i.account !== undefined && !(i.key === "release" && i.verdict === "keep")) return err("invalid", "--account names the channel a kept release goes out on; only a release keep takes it");
+  return decideReelStop(slug, i.key, v, { ...(i.store === undefined ? {} : { store: i.store }), ...(i.account === undefined ? {} : { account: i.account }), by: { kind: i.by, id: i.who ?? i.by } });
 }
