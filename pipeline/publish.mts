@@ -13,14 +13,18 @@
 //   npx tsx pipeline/publish.mts cancel <slotId>
 //   npx tsx pipeline/publish.mts metrics                  # refresh, then the totals
 //   npx tsx pipeline/publish.mts accounts                 # the channel accounts (never a token)
-//   npx tsx pipeline/publish.mts account-add <handle> [--title "..."] [--niche "..."]
+//   npx tsx pipeline/publish.mts account-add <handle> [--title "..."] [--niche "..."] [--description "..."]
+//        [--keywords "a b"] [--banner <png|jpg>] [--avatar <png|jpg>]   # a card: planned, not connected
+//   npx tsx pipeline/publish.mts card-set <id> [the same flags]   # while the status is card
 //   npx tsx pipeline/publish.mts connect <handle|id>      # consent in the browser, prove the channel, save
 //   npx tsx pipeline/publish.mts disconnect <id>          # drop the account's token (status revoked)
 //   npx tsx pipeline/publish.mts draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]
 //   npx tsx pipeline/publish.mts stats [--account <id>] [--live]
 //   npx tsx pipeline/publish.mts channel-set <id> [--description t] [--keywords "a b"] [--country CC] [--live]
 //   npx tsx pipeline/publish.mts banner <id> --file <png|jpg> [--live]
-//        the fleet verbs (WP2) live in ./publish/fleet.mts; DRY unless --live, as its header says
+//   npx tsx pipeline/publish.mts apply-card <id> [--live]  # the card onto its connected channel
+//        the fleet verbs (WP2) live in ./publish/fleet.mts, the card verbs (WP3) in ./publish/cards.mts;
+//        DRY unless --live, as their headers say. docs/publish.md is the operator's doc.
 //
 //   --json on any command: one JSON document on stdout, nothing else.
 //   Exit 0 ok · 1 the operation failed (a refused schedule, a failed publish) · 2 usage.
@@ -90,9 +94,10 @@ const { refreshMetrics } = await import("@gt/producers/publish/metrics");
 const { standingIn } = await import("@gt/producers/publish/standing");
 const { wireSlot, wirePublication } = await import("@gt/producers/publish/wire");
 const { cancelSlot, createSlot, moveSlot } = await import("@gt/kernel/slots/write");
-const { addAccount, connectedAccount, getAccount, listAccounts, revoke } = await import("../lib/publish/accounts.ts");
+const { connectedAccount, getAccount, listAccounts, revoke } = await import("../lib/publish/accounts.ts");
 const { connectAccount } = await import("../lib/publish/connect.ts");
 const { FLEET_VERBS, fleetVerb } = await import("./publish/fleet.mts");
+const { CARD_VERBS, cardVerb } = await import("./publish/cards.mts");
 const { getSlot, listPublicationsIn, listSlotsIn, snapshotsIn } = await import("@gt/kernel/slots/read");
 const { AppError, errorMessage, isAppError } = await import("@gt/domain/errors");
 const { channelSchema, slotItemId } = await import("@gt/domain/slot");
@@ -122,10 +127,11 @@ function usage(msg?: string): never {
   else {
     if (msg) console.error(`publish: ${msg}\n`);
     console.error(
-      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics|accounts|account-add|connect|disconnect|draft|stats|channel-set|banner> [--json]\n" +
+      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics|accounts|account-add|card-set|connect|disconnect|apply-card|draft|stats|channel-set|banner> [--json]\n" +
         "  schedule --export <id> --channel youtube --at <ISO> --title <t> [--description <d>] [--tags a,b] [--part <partId>] [--account <yt:handle>]\n" +
         "  tick [--now <ISO>]   publish <slotId>   reschedule <slotId> --at <ISO>   cancel <slotId>\n" +
-        "  account-add <handle> [--title <t>] [--niche <n>]   connect <handle|id>   disconnect <id>\n" +
+        "  account-add <handle> [--title <t>] [--niche <n>] [--description <t>] [--keywords <k>] [--banner <file>] [--avatar <file>]\n" +
+        "  card-set <id> [the account-add flags]   connect <handle|id>   apply-card <id> [--live]   disconnect <id>\n" +
         "  draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]   stats [--account <id>] [--live]\n" +
         "  channel-set <id> [--description <t>] [--keywords <k>] [--country <CC>] [--live]   banner <id> --file <png|jpg> [--live]",
     );
@@ -178,10 +184,10 @@ function outcomeLine(o: ReturnType<typeof wireOutcome>): string {
 }
 
 async function main() {
-  if ((FLEET_VERBS as readonly string[]).includes(cmd ?? "")) {
-    const deps = (s: Store) => must(publishDeps({ store: s }));
-    return fleetVerb(cmd as string, { args, json: JSON_OUT, flag, usage, fail, must, out, store, deps, actor: ACTOR, isoAt });
-  }
+  const deps = (s: Store) => must(publishDeps({ store: s }));
+  const ctx = { args, json: JSON_OUT, flag, usage, fail, must, out, store, deps, actor: ACTOR, isoAt };
+  if ((FLEET_VERBS as readonly string[]).includes(cmd ?? "")) return fleetVerb(cmd as string, ctx);
+  if ((CARD_VERBS as readonly string[]).includes(cmd ?? "")) return cardVerb(cmd as string, { ...ctx, line: accountLine });
   switch (cmd) {
     case "channels": {
       const r = channelReadiness();
@@ -298,14 +304,6 @@ async function main() {
       if (!accounts.length) return console.log("  (no accounts)");
       for (const a of accounts) console.log(accountLine(a));
       return;
-    }
-    case "account-add": {
-      const handle = accountArg("account-add");
-      const title = flag("title");
-      const niche = flag("niche");
-      const account = must(addAccount({ handle, ...(title === undefined ? {} : { title }), ...(niche === undefined ? {} : { niche }) }));
-      if (JSON_OUT) return out({ account });
-      return console.log(accountLine(account));
     }
     case "connect": {
       // LIVE: a browser consent and one channels.list. The answer is the row; the token stays in secrets.json.

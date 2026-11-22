@@ -34,6 +34,8 @@ import { accountIdSchema } from "@gt/domain/slot";
 
 import { outPath } from "../fixtures/roots";
 
+import { cardFieldsSchema, type CardFields } from "./card.ts";
+
 import { RefreshTokenProvider, YOUTUBE_ENV_VARS, type TokenProvider } from "./oauth";
 
 export const YOUTUBE_ACCOUNTS_DIR_VAR = "YOUTUBE_ACCOUNTS_DIR";
@@ -54,6 +56,11 @@ export type AccountRow = {
   readonly status: AccountStatus;
   readonly connectedAt?: string;
   readonly scopes?: readonly string[];
+  /** THE CARD (./card.ts): what the channel should say and show. Edited while `card`; `apply-card` pushes it. */
+  readonly description?: string;
+  readonly keywords?: readonly string[];
+  readonly bannerFile?: string;
+  readonly avatarFile?: string;
 };
 
 /** YouTube's handle alphabet (letters, digits, `.`, `_`, `-`); case is kept, the id lower-cases it. */
@@ -69,6 +76,10 @@ const rowSchema = z
     status: z.enum(["card", "connected", "revoked"]),
     connectedAt: z.iso.datetime().optional(),
     scopes: z.array(z.string().min(1)).optional(),
+    description: cardFieldsSchema.shape.description,
+    keywords: cardFieldsSchema.shape.keywords,
+    bannerFile: cardFieldsSchema.shape.bannerFile,
+    avatarFile: cardFieldsSchema.shape.avatarFile,
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -153,8 +164,9 @@ export function connectedAccount(idOrHandle: string, env: AccountsEnv = process.
   return a.status === "connected" ? row : err("refused", `${a.id} is ${a.status}, not connected (npx tsx pipeline/publish.mts connect ${a.handle})`);
 }
 
-/** A new account as a card: planned, not connected. Its id is minted here, once, and must be unused. */
-export function addAccount(input: { handle: string; title?: string; niche?: string }, env: AccountsEnv = process.env): Result<AccountRow> {
+/** A new account as a card: planned, not connected. Its id is minted here, once, and must be unused. The card's
+ *  fields arrive through ./card.ts `cardDoor` at the CLI; a caller that skips it still passes the row schema. */
+export function addAccount(input: { handle: string } & CardFields, env: AccountsEnv = process.env): Result<AccountRow> {
   const handle = normaliseHandle(input.handle);
   if (handle === null) return err("invalid", `'${input.handle}' is not a YouTube handle (letters, digits, . _ -)`);
   const id = accountIdOf(handle);
@@ -162,11 +174,30 @@ export function addAccount(input: { handle: string; title?: string; niche?: stri
   const all = rows(env);
   if (!all.ok) return all;
   if (all.value.some((a) => a.id === id)) return err("conflict", `account ${id} already exists`);
-  const title = input.title?.trim();
-  const niche = input.niche?.trim();
-  const row: AccountRow = { id, handle, ...(title ? { title } : {}), ...(niche ? { niche } : {}), status: "card" };
+  const { handle: _typed, title: rawTitle, niche: rawNiche, ...card } = input;
+  const title = rawTitle?.trim();
+  const niche = rawNiche?.trim();
+  const fields = cardFieldsSchema.safeParse(card);
+  if (!fields.success) return err("invalid", `card: ${fields.error.issues[0]?.message ?? "invalid"}`);
+  const row: AccountRow = { id, handle, ...(title ? { title } : {}), ...(niche ? { niche } : {}), status: "card", ...card };
   const put = putRows(env, [...all.value, row]);
   return put.ok ? ok(row) : put;
+}
+
+/**
+ * Edit a card: the named fields replaced, every other kept. Refused once the row is connected or revoked - the
+ * channel is the truth from then on, and `channel-set` / `banner` write it (./card.ts says why).
+ */
+export function setCard(id: string, fields: CardFields, env: AccountsEnv = process.env): Result<AccountRow> {
+  const all = rows(env);
+  if (!all.ok) return all;
+  const row = all.value.find((a) => a.id === id);
+  if (row === undefined) return err("not-found", `no account ${id}`);
+  if (row.status !== "card") return err("refused", `${id} is ${row.status}; its card is closed (npx tsx pipeline/publish.mts channel-set ${row.handle} / banner ${row.handle})`);
+  if (Object.keys(fields).length === 0) return err("invalid", "nothing to change (--title, --niche, --description, --keywords, --banner or --avatar)");
+  const next: AccountRow = { ...row, ...fields };
+  const put = putRows(env, all.value.map((a) => (a.id === id ? next : a)));
+  return put.ok ? ok(next) : put;
 }
 
 export type Connection = { readonly channelId: string; readonly title: string; readonly refreshToken: string; readonly scopes: readonly string[] };
