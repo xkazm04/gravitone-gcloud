@@ -5,6 +5,9 @@
 .ws{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
 .head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3) var(--sp-5);padding:var(--sp-3) var(--sp-wide);border-bottom:1px solid var(--hair);background:color-mix(in srgb,var(--letterbox) 12%,transparent)}
 .crumbs{flex:1 1 auto;min-width:0}
+/* The trail open: a fourth row between the header and the body, scrolling inside its own bound. */
+.ws.withTrail{grid-template-rows:auto auto minmax(0,1fr) auto}
+.trail{max-height:34vh;min-height:0;overflow:auto;border-bottom:1px solid var(--hair);background:color-mix(in srgb,var(--ink-1) 60%,transparent)}
 .acts{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);min-width:0;max-width:100%}
 /* Jobs in flight: an empty region takes no box, so it costs the header no gap. */
 .running{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);min-width:0}

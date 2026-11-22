@@ -113,6 +113,8 @@ export type Erased = {
   readonly fromRecords: (recs: Recs, ctx: Ctx) => unknown;
   readonly verdict: (ctx: KCtx) => PartVerdict;
   readonly view: (ctx: KCtx, frame: ViewFrame) => PartView;
+  /** The view's data alone (the trail's differ reads it over two record states). */
+  readonly data: (ctx: KCtx) => PartData[LaterKind];
   /** The next working record for an operator's op, and its log label. */
   readonly apply: (ctx: KCtx, op: PartOp) => Result<{ readonly next: unknown; readonly label: string }>;
   readonly units: (ctx: KCtx, act: PartActKind, target?: string) => Result<number>;
@@ -138,6 +140,7 @@ function erase<K extends LaterKind>(kind: K, m: KindModule<K>): Erased {
       const v: PartView<K> = { ...frame, kind, verdict: m.verdict(ctx, rec), acts: m.acts(ctx, rec), data: m.data(ctx, rec) } as PartView<K>;
       return v as PartView;
     },
+    data: (ctx) => m.data(ctx, own(ctx)),
     apply: (ctx, op) => {
       if (!m.ops.includes(op.op)) return err("invalid", `${op.op} is not a ${kind} op`);
       const o = op as PartOp<K>;

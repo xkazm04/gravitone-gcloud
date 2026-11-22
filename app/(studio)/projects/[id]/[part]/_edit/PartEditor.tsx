@@ -24,6 +24,7 @@ import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { nextTab, stepTab } from "@gt/ui/components/part/part.ts";
 import type { PartWorkspaceProps } from "@gt/ui/components/part/PartWorkspace.tsx";
 import { when } from "@gt/ui/components/produce/produce.ts";
+import { Trail, type TrailOpen } from "@gt/ui/components/trail/Trail.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { settled } from "../../../../audio/_hunt/settled.ts";
@@ -99,6 +100,38 @@ export function PartEditor({ first, port, nowMs }: { readonly first: PartView; r
     void write(() => port.opPart({ ...at, baseRev: view.rev, op })).then((applied) => {
       if (applied) then?.();
     });
+  // The trail (tiger C1): a row opened reads its changes; a revert is a write like any op.
+  const [trailOn, setTrailOn] = useState(false);
+  const [opened, setOpened] = useState<TrailOpen | null>(null);
+  const openRow = (n: number, against?: number): void => {
+    const ask = { n, ...(against === undefined ? {} : { against }) };
+    setOpened({ ...ask, diff: null });
+    void settled(port.diffPart({ ...at, ...ask })).then((r) => {
+      if (!r.ok) {
+        setOpened(null);
+        setError(r.error.error);
+        return;
+      }
+      setOpened((o) => (o?.n === n && o.against === against ? { ...ask, diff: r.value } : o));
+    });
+  };
+  const revert = (n: number): void => {
+    setOpened(null);
+    void write(() => port.revertPart({ ...at, baseRev: view.rev, n }));
+  };
+  // A Frames landing's plate or layer, put back on its own (tiger L2); the row re-reads its groups.
+  const restore = (n: number, group: string): void => {
+    void write(() => port.restorePart({ ...at, baseRev: view.rev, n, groups: [group] })).then((applied) => {
+      if (applied) openRow(n);
+    });
+  };
+  const history = {
+    count: view.history.length,
+    open: trailOn,
+    onToggle: setTrailOn,
+    children: <Trail label="part trail" lines={view.history} open={opened} onOpen={openRow} onClose={() => setOpened(null)} onRevert={revert} onRestore={restore} busy={busy} when={(t) => when(t, nowMs)} />,
+  };
+
   const undo = (): void | false => {
     if (view.ops.length === 0 || inflight.current) return false;
     void write(() => port.undoPart({ ...at, baseRev: view.rev }));
@@ -146,6 +179,7 @@ export function PartEditor({ first, port, nowMs }: { readonly first: PartView; r
       </>
     ),
     undo: { last: view.ops[0]?.label ?? null, busy, onUndo: () => void undo() },
+    history,
     tabs: view.tabs,
     current: view.key,
     href: (key) => hrefOf(view.projectId, key),

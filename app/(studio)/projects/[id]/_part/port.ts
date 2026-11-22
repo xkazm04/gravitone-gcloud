@@ -9,6 +9,7 @@ import { loadPart, opPart, partRecs, undoPart } from "./fixture.ts";
 import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
+import { diffPart, restorePart, revertPart } from "./fixtureTrail.ts";
 
 // THE SEAM: which part side the editors answer from. ONE switch, `SIDE`, the produce port's shape
 // (../../_port/port.ts). Wave C builds every editor against the fixture (./fixture.ts and its
@@ -43,10 +44,16 @@ const view = (r: Result<PartView>): Result<PartView> => (r.ok ? { ok: true, valu
 const outcome = (r: Result<PartOpResult>): Result<PartOpResult> => (r.ok ? { ok: true, value: r.value.kind === "applied" ? { ...r.value, view: markMoved(r.value.view, parentNow) } : { ...r.value, current: markMoved(r.value.current, parentNow) } } : r);
 const launched = (r: Result<PartActResult>): Result<PartActResult> => (r.ok && r.value.kind === "launched" ? { ok: true, value: { ...r.value, view: markMoved(r.value.view, parentNow) } } : r);
 
+/** Who acts on the fixture's log, as the real side names them (./realScene.ts `actorOfWho`). */
+const as = (w: Who | undefined) => ({ kind: w?.kind ?? "operator", id: w?.who ?? "operator" });
+
 const fixture: ServerPart = {
   loadPart: ({ projectId, key }) => view(loadPart(projectId, key, now())),
-  opPart: ({ projectId, key, baseRev, op }) => outcome(opPart(projectId, key, baseRev, op, now())),
-  undoPart: ({ projectId, key, baseRev }) => outcome(undoPart(projectId, key, baseRev, now())),
+  opPart: ({ projectId, key, baseRev, op }, who) => outcome(opPart(projectId, key, baseRev, op, now(), as(who))),
+  undoPart: ({ projectId, key, baseRev }, who) => outcome(undoPart(projectId, key, baseRev, now(), as(who))),
+  diffPart: ({ projectId, key, n, against }) => diffPart(projectId, key, n, now(), against),
+  revertPart: ({ projectId, key, baseRev, n }, who) => outcome(revertPart(projectId, key, baseRev, n, now(), as(who))),
+  restorePart: ({ projectId, key, baseRev, n, groups }, who) => outcome(restorePart(projectId, key, baseRev, n, groups, now(), as(who))),
   actReceipt: ({ projectId, key, act, target }) => actReceipt(projectId, key, act, now(), target),
   act: ({ projectId, key, act, token, target }) => launched(confirmAct(projectId, key, act, token, now(), target)),
 };

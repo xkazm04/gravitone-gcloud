@@ -3898,8 +3898,8 @@ export const MUTANTS: UnitMutant[] = [
     id: "parts-undo-erases-job",
     test: "packages/kernel/test/parts.test.ts",
     file: "packages/kernel/src/parts/core.ts",
-    find: "if (nowDigest !== w.after) {",
-    replace: "if (nowDigest === \"never\") {",
+    find: "if ((now === null ? null : digestOf(now)) !== w.after) return err(",
+    replace: "if ((now === null ? null : digestOf(now)) === \"never\") return err(",
     why: "Undoing a human edit restores the prior value over a job's later landing and erases paid machine work.",
   },
   {
@@ -4120,6 +4120,14 @@ export const MUTANTS: UnitMutant[] = [
     find: 'return `${op.on ? "" : "un"}${op.op} ${op.cardId}`;',
     replace: "return `${op.op} ${op.cardId}`;",
     why: "Like and unlike would read the same in the undo trail, so the operator could not tell which edit ⌫ is about to revert.",
+  },
+  {
+    id: "trail-cull-revertible",
+    test: "packages/ui/test/components/trail.test.ts",
+    file: "packages/ui/src/components/trail/trail.ts",
+    find: 'export const revertible = (l: PartLogLine): boolean => l.act === "land" && !l.gate;',
+    replace: 'export const revertible = (l: PartLogLine): boolean => l.act === "land";',
+    why: "A gate's cull would offer a revert on the part's trail, inviting the operator to reverse a Board decision from the editor.",
   },
   {
     id: "part-unknown-verdict-reads-ready",
