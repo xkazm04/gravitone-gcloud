@@ -4,7 +4,7 @@
 // sums the kernel meter's booking alone, so it equals what the job spent. The engines are stubs and
 // the v1 half is a snapshot of the row the router books; the store is a temp file.
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
@@ -107,8 +107,25 @@ describe("one priced job step, counted on the Ledger header", () => {
 
   it("a dry job's would-call carries an estimate and no spend: it is not summed", () => {
     expect(isEcho({ type: "dryrun.would-call" })).toBe(true);
-    expect(isEcho({ type: "receipt.settled" })).toBe(true);
+    expect(isEcho({ type: "receipt.settled" })).toBe(false);
     expect(isEcho({ type: "spend.settled" })).toBe(false);
     expect(isEcho({})).toBe(false);
+  });
+});
+
+describe("a receipt is the only record of what its call cost", () => {
+  it("the receipt scopes are the two Suno ones, and neither books a spend class", () => {
+    const callers = ["lib/sound/suno/listen.ts", "lib/sound/suno/pull.ts"];
+    const hits: string[] = [];
+    const walk = (d: string): void => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const f = path.join(d, e.name);
+        if (e.isDirectory()) walk(f);
+        else if (/\.(ts|tsx|mts)$/.test(e.name) && readFileSync(f, "utf8").includes("claimReceipt(")) hits.push(path.relative(process.cwd(), f).split(path.sep).join("/"));
+      }
+    };
+    for (const d of ["lib", "app", "workers", "pipeline"]) walk(path.join(process.cwd(), d));
+    expect(hits.sort()).toEqual(callers);
+    for (const f of callers) expect(readFileSync(path.join(process.cwd(), f), "utf8")).not.toMatch(/spend\/(ledger|meter)|meter\.(paid|book)|book\(/);
   });
 });
