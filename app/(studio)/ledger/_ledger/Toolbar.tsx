@@ -23,7 +23,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import type { Feed } from "./feed.ts";
 import { hasPost, splitFilter, type LedgerFilter } from "./filter.ts";
 import type { Facets } from "./read.ts";
-import { costOf, isFixture } from "./vocab.ts";
+import { costOf, isEcho, isFixture } from "./vocab.ts";
 import s from "./ledger.module.css";
 
 type Who = "all" | ActorKind;
@@ -68,7 +68,7 @@ export function Toolbar(p: ToolbarProps) {
   const post = hasPost(splitFilter(f).post);
   // Rows on screen when a text search narrowed them; the kernel's total otherwise.
   const shown = post ? p.rows.length : p.facets.total;
-  const cost = costOf(p.rows);
+  const cost = costOf(p.rows.filter((e) => !isEcho(e)));
   const marks = (["model", "illustrative"] as const).filter((k) => (cost.bySrc[k] ?? 0) !== 0);
   const active = f.type.length + f.lane.length + f.project.length + f.src.length;
   return (

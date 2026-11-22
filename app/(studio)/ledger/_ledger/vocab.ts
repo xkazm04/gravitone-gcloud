@@ -58,6 +58,22 @@ export const isFixture = (e: Pick<Event, "data">): boolean => e.data["src"] === 
 
 export type CostSplit = { readonly total: number; readonly priced: number; readonly bySrc: Readonly<Partial<Record<Cost["src"], number>>> };
 
+// A DOLLAR IS COUNTED ONCE. One priced job step leaves its figure on several events: the job's
+// `job.step-done` (the step's attribution), the kernel meter's `spend.booked` / `spend.settled`
+// (the booking itself) and, for a call through a v1 router, that router's own period row projected
+// as `spend.book`. Summing every cost on the page measured 0.08 for a step the job spent 0.04 on
+// (0.12 with the v1 row; tests/next-server/ledger-cost-once.test.ts). The header sums the kernel
+// meter's booking alone: every vendor job is priced through a receipt and booked there, so it
+// equals the job's spend (spend/projection.ts reconcileJobSpend). The other cost-bearing families
+// are named here and left out of the sum - they still draw their cost in their own rows:
+// a step's attribution, a receipt's settlement, the v1 router's row, and a `dryrun.would-call`,
+// which carries an estimate and spent nothing. What this leaves out is a v1 router's call made
+// outside any job: its row is on the page, not in the sum.
+const ECHOES: ReadonlySet<string> = new Set(["job.step-done", "job.step-failed", "receipt.settled", "spend.book", "dryrun.would-call"]);
+
+/** The act carries a figure that another act of the page already holds (or that was never spent). */
+export const isEcho = (e: Partial<Pick<Event, "type">>): boolean => e.type !== undefined && ECHOES.has(e.type);
+
 /** The cost of a set of acts, split by where each figure came from (ledger.js renderTop). */
 export function costOf(events: readonly Pick<Event, "cost">[]): CostSplit {
   let total = 0;
