@@ -159,3 +159,38 @@ export function interruptPending(t: Tx, actor: Actor, scope?: string): ReceiptKe
   }
   return keys;
 }
+
+export type StuckReceipt = ReceiptKey & { readonly state: "pending" | "interrupted"; readonly claimedAt: string };
+
+const stuckRow = z.object({ scope: z.string(), key: z.string(), mode: z.enum(["dry", "live"]), state: z.enum(["pending", "interrupted"]), claimed_at: z.string() });
+
+/** The claims that block a key: pending ones (in flight, or left by a death) and interrupted ones (waiting on an operator). */
+export function stuckReceipts(r: Reader): StuckReceipt[] {
+  const rows = r.all("SELECT scope, key, mode, state, claimed_at FROM receipts WHERE state IN ('pending', 'interrupted') ORDER BY claimed_at, scope, key");
+  return rows.map((row) => {
+    const p = parseAt("stuck receipt", stuckRow, row);
+    if (!p.ok) throw p.error;
+    return { scope: p.value.scope, key: p.value.key, mode: p.value.mode, state: p.value.state, claimedAt: p.value.claimed_at };
+  });
+}
+
+/**
+ * THE OPERATOR'S RELEASE: interrupted -> gone, so the key may spend again. The only road back from
+ * `interrupted` (claimReceipt refuses it until then), and so the one place a possibly-billed call
+ * is declared safe to repeat - which is why it takes an interrupted claim only: a pending one may
+ * still be in flight, and is named interrupted first (`interruptPending`) by whoever knows its
+ * owner is gone. Throws `not-found`, `conflict` (a dry and a live claim, none named) or `refused`
+ * (still pending).
+ */
+export function releaseInterrupted(t: Tx, scope: string, key: string, actor: Actor, mode?: ReceiptMode): ReceiptKey {
+  const sql = `SELECT mode, state FROM receipts WHERE scope = ? AND key = ?${mode === undefined ? "" : " AND mode = ?"}`;
+  const rows = mode === undefined ? t.all(sql, scope, key) : t.all(sql, scope, key, mode);
+  const at = `${scope}/${key}`;
+  if (rows.length === 0) throw new AppError("not-found", `no receipt ${at}${mode === undefined ? "" : ` (${mode})`}`);
+  if (rows.length > 1) throw new AppError("conflict", `receipt ${at} has a dry and a live claim; name one with --mode`);
+  const only = rows[0];
+  const k: ReceiptKey = { scope, key, mode: only?.["mode"] === "live" ? "live" : "dry" };
+  if (only?.["state"] !== "interrupted") throw new AppError("refused", `receipt ${label(k)} is ${String(only?.["state"])}, not interrupted; only an interrupted claim is released`);
+  releaseReceipt(t, k, actor, "an operator released an interrupted claim");
+  return k;
+}

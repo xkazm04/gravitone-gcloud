@@ -124,8 +124,11 @@ export async function listenWith(takeId: string, d: ListenDeps): Promise<Result<
   if (!claim.ok) return err(claim.error.code, `listen ${takeId}: ${claim.error.message}`);
   if (claim.value.kind === "replay") return d.save(takeId, claim.value.value as StudioListen);
 
-  // The refusal is the press's answer; a release that fails leaves a pending claim, which recovery
-  // names as interrupted and never re-runs (receipts.ts) - so its own failure is not raised over it.
+  // The refusal is the press's answer; a release that fails leaves a pending claim. Nothing names
+  // it interrupted by itself: this door is a server action, so a pending claim may belong to a call
+  // still running in the same process. The operator does it, once the server is stopped, with
+  // `kernel.mts receipts interrupt suno-listen --server-stopped` and then `receipts release` - and
+  // a release's own failure is not raised over the refusal it was releasing for.
   const release = (why: string): void => void store.value.tx((t) => releaseReceipt(t, key, d.actor, why));
 
   let read: StudioListen;

@@ -121,7 +121,8 @@ export async function paidUrl(id: string, format: DownloadFormat, title: string,
   const claim = store.value.tx((t) => claimReceipt(t, key, `${id}:${format}`, paidSchema, d.actor));
   if (!claim.ok) return err(claim.error.code, `suno download of "${title}": ${claim.error.message}`);
   if (claim.value.kind === "replay") return ok(claim.value.value.url);
-  // A release that fails leaves a pending claim, which recovery names as interrupted (receipts.ts).
+  // A release that fails leaves a pending claim; the operator names it interrupted and releases it
+  // (`kernel.mts receipts interrupt suno-download --server-stopped`, then `receipts release`).
   const release = (why: string): void => void store.value.tx((t) => releaseReceipt(t, key, d.actor, why));
 
   const r = await downloadUntilReady(id, format, true, d);
