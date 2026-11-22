@@ -1,0 +1,60 @@
+{
+ "schema": "conform-run/1",
+ "worker": "fe820235-1f29-4518-abce-32bf0b4c42e4",
+ "subject": "priced-authority",
+ "evaluatedAt": "2026-11-22T22:15:16.164486+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "server-seam",
+   "subject": "priced-authority",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "app/_server/session.ts:30 The operator's own session is a self-describing Firebase ID token in a cookie that the server re-verifies only by signature, key and clock. No per-session row and no account re-read exist, so one session cannot be killed before its expiry (up to 1 h). never-persisted-token-class names exactly this as the case not to use the stateless class for.",
+   "techniques": [
+    {
+     "technique": "never-persisted-token-class",
+     "verdict": "deviation",
+     "evidence": "app/_server/session.ts:30 The session is the stateless class: clock and key are its only levers. Every gate goes through verifyIdToken (lib/principal.ts:379 returns the principal without looking at any account or revocation state), so the source lever is pulled at no gate. The technique says not to use the class for an operator's own session. The trade is stated honestly in session.ts:27-34, but stating it does not make it conform."
+    },
+    {
+     "technique": "inline-auth-cannot-lease",
+     "verdict": "not-applicable",
+     "evidence": "app/_server/session.ts:19 Every request carries its bearer, which is verified and then dropped. The seam mints no lease, child token or wrap under that authority, so there is nothing for a gate to refuse. CLI tokens are minted only by pipeline/token.mts, and a grep of app/ and lib/ found no mintToken call."
+    },
+    {
+     "technique": "secondary-index-before-primary",
+     "verdict": "not-applicable",
+     "evidence": "lib/principal.ts:459 The seam's only write to the token store is the advisory lastUsedAt touch. Token creation lives in packages/kernel/src/token.ts:278 as one INSERT inside one transaction, with the accessor embedded in the token, so it has no separate index write to order. That code is outside this context."
+    },
+    {
+     "technique": "write-ahead-revocation-marker",
+     "verdict": "not-applicable",
+     "evidence": "lib/principal.ts:455 The seam reads revocation as one flag on the row and refuses at once. A CLI token has no children or leases, so no deferred teardown exists that would need a marker."
+    }
+   ],
+   "registryProposal": "never-persisted-token-class is written only from the issuer's side: the server encrypts its own entry. A server that takes a third-party identity provider's stateless JWT (a Firebase ID token) as its session has adopted the same class, with the same forfeits and the same 'not for an operator's session' rule, without minting anything. The technique should say that taking an external IdP's bearer as the session brings in the class, and that the source lever then means calling the IdP's revocation or account check at every gate."
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-22T22:15:16.164486+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "priced-authority"
+   ],
+   "techniques": [
+    "inline-auth-cannot-lease",
+    "never-persisted-token-class",
+    "secondary-index-before-primary",
+    "write-ahead-revocation-marker"
+   ],
+   "deviations": 1,
+   "context": "server-seam",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

@@ -20494,7 +20494,11 @@
           "revision": 4,
           "changedAt": "2026-09-26",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "deviation",
+          "evidence": "app/_server/session.ts:30 The operator's own session is a self-describing Firebase ID token in a cookie that the server re-verifies only by signature, key and clock. No per-session row and no account re-read exist, so one session cannot be killed before its expiry (up to 1 h). never-persisted-token-class names exactly this as the case not to use the stateless class for.",
+          "evaluatedAt": "2026-11-22",
+          "evaluatedAgainst": "sha256-b2:5f06e495d1f48a79",
+          "evaluatedRevision": 4
         }
       ],
       "governance": "governed"
