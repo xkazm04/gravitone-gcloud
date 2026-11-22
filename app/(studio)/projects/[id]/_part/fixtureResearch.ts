@@ -2,12 +2,13 @@ import "server-only";
 
 import type { AdBrief, AdIdea, AdTemplateId } from "@/lib/ads/types";
 import { BRIEF_CAPS } from "@/lib/ads/validate";
-import { fixtureSource, sourceOf, type NotebookSource } from "@/lib/notebook/source";
+import { fixtureSource, type NotebookSource } from "@/lib/notebook/source";
 import { spineComplete, type BeatSlot } from "@/lib/research/beats";
-import { buildCards, optInIds, scopeDiffs, scopeSummary, stateOf, type Card, type Scope } from "@/lib/research/scope";
+import { optInIds, scopeDiffs, scopeSummary, stateOf, type Card, type Scope } from "@/lib/research/scope";
+import { activeSource as activeOf, dealtCards, standingFrom } from "@/lib/research/standing";
 import { GLASS_HARBOR_CUE, GLASS_HARBOR_SLOTS } from "@/lib/studio/trailerFixtures";
 import { resultFor, suggestedReason, type FollowUpResult } from "@/lib/research/followup";
-import { decide, reviseNotebook, type NotebookRevision } from "@/lib/research/revisions";
+import { decide, type NotebookRevision } from "@/lib/research/revisions";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { researchFaceOf, type AdBriefField, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ResearchData, type ResearchOp } from "@gt/domain/partView";
 
@@ -92,18 +93,13 @@ function seed(ctx: Ctx): ResearchRec {
   };
 }
 
-/** The notebook dealt now: the base with every applied revision laid over it. */
-export function activeSource(r: ResearchRec): NotebookSource | null {
-  if (r.base === null) return null;
-  if (r.revisions.length === 0) return r.base;
-  const { notebook } = reviseNotebook(r.base.notebook, r.revisions);
-  return sourceOf(notebook, { kind: r.base.kind, conclusions: r.base.conclusions, dimensions: r.base.dimensions, tags: r.base.tags });
-}
+/** The notebook dealt now: the base with every applied revision laid over it (lib/research/standing). */
+export const activeSource = (r: ResearchRec): NotebookSource | null => activeOf(r.base, r.revisions);
 
-export function cardsOf(r: ResearchRec): { source: NotebookSource; cards: Card[] } | null {
-  const source = activeSource(r);
-  return source === null ? null : { source, cards: buildCards(source) };
-}
+export const cardsOf = (r: ResearchRec): { source: NotebookSource; cards: Card[] } | null => dealtCards(r.base, r.revisions);
+
+/** Every card's standing now (lib/research/standing), the one rule every downstream reader asks. */
+export const standingIn = (r: ResearchRec) => standingFrom(r.base, r.revisions, r.scope);
 
 function summary(r: ResearchRec) {
   const dealt = cardsOf(r);

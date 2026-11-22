@@ -8,11 +8,12 @@ import { needsPlate } from "@gt/producers/frames/define";
 import { explainerRender, isStalePlate, subjectFor, type Frame, type Plate } from "@/lib/frames/frames";
 import { frameOfUnit, framesFromUnits, trailerChain, unitsFromRender, type PictureUnit } from "@/lib/frames/picture/unit";
 import { actionOfUnit } from "@/lib/frames/shotPrompt";
-import { reviewSceneSpecs } from "@/lib/frames/sceneSpec";
+import { outdrawsGrade, reviewSceneSpecs } from "@/lib/frames/sceneSpec";
 import { derive } from "@/lib/script/trailer/ops";
 import { acceptProposal, planFromSpecs, revertPass, revertRow, type Checkpoint, type DirectionProposal } from "@/lib/frames/directionPlan";
 
-import { cardsOf } from "./fixtureResearch.ts";
+import { cardsOf, standingIn } from "./fixtureResearch.ts";
+import { citationOf } from "@/lib/research/standing";
 import type { Ctx } from "./fixture.ts";
 import type { KCtx, KindModule, Obj, Recs } from "./kinds.ts";
 import { framesData, framesVerdict, isAds, pickedScenario } from "./fixtureFramesView.ts";
@@ -160,10 +161,18 @@ function apply(ctx: KCtx, r: FramesRec, op: FramesOp): Result<FramesRec> {
         return ok({ ...u, texts: [...u.texts, { id: `t${n}`, role: op.role, value: op.role, x: 8, y: 12 + 8 * (n % 8), by: "human" as const }] });
       });
     case "bind-fact": {
-      const known = new Set((cardsOf(ctx.rec("research"))?.cards ?? []).filter((c) => c.kind === "fact").map((c) => c.id));
-      if (op.factId !== null && !known.has(op.factId)) return no(`${op.factId} is not a fact in this notebook`);
+      const research = ctx.rec("research");
+      const facts = new Map((cardsOf(research)?.cards ?? []).filter((c) => c.kind === "fact").map((c) => [c.id, c]));
+      const fact = op.factId === null ? undefined : facts.get(op.factId);
+      if (op.factId !== null && fact === undefined) return no(`${op.factId} is not a fact in this notebook`);
+      // The operator's bind is held to the rule the direction pass obeys: a card out of scope
+      // supports nothing, and a low-graded fact cannot be drawn as an exact figure (sceneSpec).
+      const standing = standingIn(research);
+      if (op.factId !== null && standing !== null && citationOf(standing, op.factId) === "out") return no(`${op.factId} is out of scope in Research`);
       return withUnit(ctx, r, op.unitId, (u) => {
-        if (!u.texts.some((t) => t.id === op.textId)) return no(`no text ${op.textId}`);
+        const text = u.texts.find((t) => t.id === op.textId);
+        if (text === undefined) return no(`no text ${op.textId}`);
+        if (op.factId !== null && outdrawsGrade(text.role, fact?.confidence)) return no(`${op.factId} is graded low confidence; a figure cannot draw its value exact`);
         return ok({ ...u, texts: u.texts.map((t) => (t.id !== op.textId ? t : op.factId === null ? { ...omitFact(t), by: "human" as const } : { ...t, factId: op.factId, by: "human" as const })) });
       });
     }

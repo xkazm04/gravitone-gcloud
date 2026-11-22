@@ -129,9 +129,10 @@ function UnitFields({ data: d, unit: u, layerSel, onLayer, send, act, busy }: P)
             >
               <option value="">— unsourced —</option>
               {d.facts.map((f) => (
-                <option key={f.id} value={f.id}>{`${f.id} · ${f.confidence ?? "?"} · ${f.title.slice(0, 48)}`}</option>
+                <option key={f.id} value={f.id} disabled={f.scope === "out"}>{`${f.id} · ${f.scope === "out" ? "out" : (f.confidence ?? "?")} · ${f.title.slice(0, 48)}`}</option>
               ))}
             </select>
+            {t.standing !== undefined && <Chip label={t.standing === "out" ? "descoped" : "low"} casing="lower" tone={t.standing === "out" ? "rose" : "amber"} name={`${t.factId ?? ""} ${t.standing === "out" ? "descoped" : "graded low"}`} />}
           </div>
         ))}
         <div className={s.acts}>

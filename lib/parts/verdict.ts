@@ -11,6 +11,7 @@ import { STRIPS, VOICE } from "@gt/domain/steps/parts";
 import { deriveTimeline } from "@/lib/cut/deriveTimeline";
 import { EXPLAINER_SKIPS, explainerCut } from "@/lib/cut/explainer";
 import { finishLine } from "@/lib/cut/finishLine";
+import { citationOf, standingOf } from "@/lib/research/standing";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
 import type { ScoreSpot } from "@/lib/score/spots";
 
@@ -98,11 +99,20 @@ function framesVerdict(i: VerdictInput): PartVerdict {
   // one rendered before `renderedSubject` existed is unknown, not stale.
   const stale = units.filter((u) => u.plate.state === "ready" && u.plate.renderedSubject !== undefined && u.plate.subject !== undefined && u.plate.subject.trim() !== u.plate.renderedSubject.trim()).length;
   const unsourced = units.reduce((n, u) => n + u.texts.filter((t) => t.role === "figure" && t.factId === undefined).length, 0);
+  // A figure's citation is read against its card's standing NOW (lib/research/standing): bound to
+  // a card since descoped, broken or killed it is not sourced; bound to one graded low it out-draws
+  // the grade (sceneSpec's low-figure rule). No notebook held: nothing to read the citation against.
+  const standing = standingOf(i.records);
+  const cited = standing === null ? [] : units.flatMap((u) => u.texts.flatMap((t) => (t.role === "figure" && t.factId !== undefined ? [citationOf(standing, t.factId)] : [])));
+  const descoped = cited.filter((x) => x === "out").length;
+  const weak = cited.filter((x) => x === "low").length;
   const codes = [c("plates-composed", `${composed} of ${units.length} plates composed`)];
   if (stale > 0) codes.push(c("plate-stale", `${plural(stale, "plate", "plates")} behind its subject`));
   if (unsourced > 0) codes.push(c("figure-unsourced", `${plural(unsourced, "figure", "figures")} unsourced`));
-  if (composed === units.length && stale === 0 && unsourced === 0) return v("ready", ...codes);
-  return v(composed === 0 && unsourced === 0 ? "empty" : "working", ...codes);
+  if (descoped > 0) codes.push(c("figure-descoped", descoped === 1 ? "1 figure rests on a descoped card" : `${descoped} figures rest on descoped cards`));
+  if (weak > 0) codes.push(c("figure-weak", weak === 1 ? "1 figure rests on a low-graded card" : `${weak} figures rest on low-graded cards`));
+  if (composed === units.length && stale === 0 && unsourced === 0 && descoped === 0 && weak === 0) return v("ready", ...codes);
+  return v(composed === 0 && unsourced === 0 && descoped === 0 && weak === 0 ? "empty" : "working", ...codes);
 }
 
 /* ── motion ───────────────────────────────────────────────────────────────── */
