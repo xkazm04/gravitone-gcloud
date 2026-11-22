@@ -272,7 +272,12 @@ export async function listNights(): Promise<NightSummary[]> {
 export async function readAllNights(): Promise<Night[]> {
   const out: Night[] = [];
   for (const s of await listNights()) {
-    const n = await readNight(s.id).catch(() => undefined);
+    // Skipped and named (lib/foundry/store.ts scanRuns does the same for a run): a night the graph
+    // lacks without a word reads as a night that never ran.
+    const n = await readNight(s.id).catch((e: unknown) => {
+      console.warn(`[foundry] night ${s.id} did not read - skipped from the history: ${e instanceof Error ? e.message : String(e)}`);
+      return undefined;
+    });
     if (n !== undefined) out.push(n);
   }
   return out;

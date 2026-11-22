@@ -37,11 +37,19 @@ const one = (raw: Search, k: string): string | undefined => {
   return typeof v === "string" ? v : Array.isArray(v) ? v[0] : undefined;
 };
 
+/** A feed the map draws without: the server log names it, so an empty basin can be told from an unread one. The map
+ *  itself still shows nothing for it (a mark on the canvas is the open step, architect 2026-11-22). */
+const missed = (feed: string, e: unknown): void => {
+  console.warn(`[scout] canvas: ${feed} did not read: ${e instanceof Error ? e.message : String(e)}`);
+};
+
 /** The basin's read, and the street a link arrives on. A refused read draws no basin; a refused preview opens the
  *  street with the side's sentence. */
 async function prodsOf(raw: Search): Promise<CanvasProds> {
   const side = serverCanvas();
   const [ps, cs] = await Promise.all([side.productions(), side.cores()]);
+  if (!ps.ok) missed("productions", ps.error);
+  if (!cs.ok) missed("cores", cs.error);
   const productions = ps.ok ? ps.value.productions : [];
   const cores = cs.ok ? cs.value.cores : [];
   const street = one(raw, "street");
@@ -61,7 +69,8 @@ async function reelsOf(): Promise<readonly CanvasReel[]> {
   try {
     const rows = await serverReels().listReels();
     return rows.map(({ slug, title, hook, stage, poster, strip, seconds, updatedAt, last }) => ({ slug, title, hook, stage, strip, updatedAt, ...(poster === undefined ? {} : { poster }), ...(seconds === undefined ? {} : { seconds }), ...(last === undefined ? {} : { last }) }));
-  } catch {
+  } catch (e) {
+    missed("reels", e);
     return [];
   }
 }
@@ -71,8 +80,10 @@ async function reelsOf(): Promise<readonly CanvasReel[]> {
 async function songsOf(): Promise<readonly CanvasSong[]> {
   try {
     const got = await serverCanvas().songs();
+    if (!got.ok) missed("songs", got.error);
     return got.ok ? got.value : [];
-  } catch {
+  } catch (e) {
+    missed("songs", e);
     return [];
   }
 }
