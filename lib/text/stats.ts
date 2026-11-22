@@ -6,8 +6,8 @@
 // app. `logTurn` now also feeds this ring, and the dispatch preview
 // (app/api/turns/preview) reads a median out of it before a creator spends.
 //
-// WHAT A RECORD MAY HOLD: the turn class, provider, rung, elapsed ms, cost, and
-// whether it succeeded. Built field by field from the log entry — never spread —
+// WHAT A RECORD MAY HOLD: the turn class, provider, rung, elapsed ms, cost, the
+// prompt's one-way digest, and whether it succeeded. Built field by field from the log entry — never spread —
 // so nothing the log line carries for its own reasons (prompt length, error
 // text, the descent trail) can reach it by accident, and the prompt never could:
 // it is not in a TurnLog to begin with. tests/golden-path/turn-preview.probe.spec.ts
@@ -27,6 +27,8 @@ export interface TurnStat {
   rung?: LadderRung;
   ms: number;
   costUsd?: number;
+  /** The prompt's one-way digest (log.ts promptDigest): identity, not content. */
+  promptSha?: string;
   ok: boolean;
   /** When it settled (epoch ms). */
   at: number;
@@ -54,6 +56,7 @@ export function recordTurn(l: TurnLog, now: number = Date.now()): void {
   if (l.provider) r.provider = l.provider;
   if (!l.kind && l.rung) r.rung = l.rung;
   if (typeof l.costUsd === "number" && Number.isFinite(l.costUsd)) r.costUsd = l.costUsd;
+  if (l.promptSha) r.promptSha = l.promptSha;
   ring.push(r);
   if (ring.length > TURN_STATS_CAP) ring.splice(0, ring.length - TURN_STATS_CAP);
 }
