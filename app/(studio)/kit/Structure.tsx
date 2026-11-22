@@ -9,9 +9,11 @@ import { RoomGlyph, type RoomGlyphName } from "@gt/ui/components/glyph/RoomGlyph
 import { SectionGlyph, type SectionGlyphName } from "@gt/ui/components/glyph/SectionGlyph.tsx";
 import { NavColumn, NavGroup, navRow } from "@gt/ui/components/navcolumn/NavColumn.tsx";
 import { Panel } from "@gt/ui/components/panel/Panel.tsx";
+import { RoomCard } from "@gt/ui/components/room-card/RoomCard.tsx";
 import { RoomLight, type RoomKind } from "@gt/ui/components/roomlight/RoomLight.tsx";
 import { Surface } from "@gt/ui/components/surface/Surface.tsx";
 
+import { StateLine } from "../audio/_overview/StateLine.tsx";
 import { Section, Spec } from "./Spec.tsx";
 import k from "./kit.module.css";
 
@@ -116,6 +118,14 @@ export function StructureSection() {
               </li>
             </NavGroup>
           </NavColumn>
+        </div>
+      </Spec>
+      <Spec names={["RoomCard"]} source="room-card/RoomCard.tsx" wide>
+        <div className={k.col}>
+          <RoomCard href="#room" name="Hunt" glyph="hunt" outcome="One idea branches into priced variations; the crowned take is kept." state={<StateLine state={{ kind: "count", value: 2, label: "open hunts" }} />} />
+          <RoomCard href="#room" name="Releases" glyph="release" outcome="Kept takes become a single, EP or album with its sleeve." state={<StateLine state={{ kind: "latest", title: "Stay Here", meta: "single · draft" }} />} />
+          <RoomCard href="#room" name="Cover" glyph="cover" outcome="A reference song becomes five YuE2 covers, judged side by side." state={<StateLine state={{ kind: "none", label: "no cover yet" }} />} />
+          <RoomCard href="#room" name="Batch" outcome="One brief rendered N times shows how far a provider spreads." />
         </div>
       </Spec>
     </Section>

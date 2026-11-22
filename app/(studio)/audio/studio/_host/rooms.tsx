@@ -68,6 +68,9 @@ type Talk = {
   readonly setNotice: (n: string | null) => void;
   /** Send the person's ask; resolves true when it went (the dock then clears its draft). */
   readonly send: (ask: UserAsk) => Promise<boolean>;
+  /** Spark audio-compose-unify: file a suno.com mp3 as a take and say so in the thread; null when both went, else
+   *  the refusal in words. A fresh studio has no conversation yet, so the live room names one first. */
+  readonly bring: (file: File) => Promise<string | null>;
 };
 
 type RoomProps = {
@@ -97,8 +100,10 @@ export function LiveRoom({ acts, onSession, ...room }: RoomProps & { readonly ac
   const turns = session.turns;
   // A send is on its way until the page's read holds it; then the conversation's own newest event says.
   const thinking = busy || (sent !== null && !turns.some((t) => t.turn.id === sent)) || session.lastFrom === "user";
+  // `named`: the conversation a take was just filed under (bring, below), so the message joins it rather than
+  // naming a second one.
   const send = useCallback(
-    async (ask: UserAsk): Promise<boolean> => {
+    async (ask: UserAsk, named?: string): Promise<boolean> => {
       if (offline) {
         setNotice(OFFLINE_LINE);
         return false;
@@ -107,7 +112,7 @@ export function LiveRoom({ acts, onSession, ...room }: RoomProps & { readonly ac
       setBusy(true);
       setNotice(null);
       try {
-        let id = session.id;
+        let id = named ?? session.id;
         if (id === "") {
           const made = await acts.newSession();
           if (!made.ok) {
@@ -133,7 +138,26 @@ export function LiveRoom({ acts, onSession, ...room }: RoomProps & { readonly ac
     },
     [acts, busy, offline, onSession, router, session.id, turns.length],
   );
-  const talk: Talk = { turns, cursor: turns.length, thinking, notice, setNotice, send };
+  // The take route holds a take to the conversation it came in through (../take/route.ts `session`), and a fresh
+  // studio's is "" until its first send names one: so a take brought first names the conversation itself, files the
+  // take under it, and the message about it goes into that same conversation.
+  const bring = useCallback(
+    async (file: File): Promise<string | null> => {
+      if (offline) return OFFLINE_LINE;
+      let id = session.id;
+      if (id === "") {
+        const made = await acts.newSession();
+        if (!made.ok) return `the take was not filed: ${made.error.error}`;
+        id = made.value.session;
+      }
+      const up = await uploadTake({ file, session: id });
+      if (!up.ok) return up.error;
+      const went = await send({ text: `I brought a Suno take: ${file.name}`, takeId: up.takeId }, id);
+      return went ? null : "the take was filed but the message was not sent";
+    },
+    [acts, offline, send, session.id],
+  );
+  const talk: Talk = { turns, cursor: turns.length, thinking, notice, setNotice, send, bring };
   const suno: SunoOps = {
     takes: room.takes,
     taste: room.taste,
@@ -227,7 +251,8 @@ export function FixtureRoom(room: RoomProps) {
     library: async () => "the scripted session reads no suno library",
     pull: async () => "the scripted session pulls nothing from suno",
   };
-  return <Stage {...room} source="fixture" talk={{ turns, cursor, thinking, notice, setNotice, send }} suno={suno} />;
+  const bring = async (): Promise<string | null> => "the scripted session takes no upload";
+  return <Stage {...room} source="fixture" talk={{ turns, cursor, thinking, notice, setNotice, send, bring }} suno={suno} />;
 }
 
 /** A scripted verdict is answered when the script's next turn is the person's verdict on the same
@@ -240,7 +265,7 @@ function answersVerdict(turns: readonly ParsedTurn[], cursor: number, promptId: 
 function Stage({ session, offline, presence, renders, source, talk, suno, connection, cover, afterSend }: RoomProps & { readonly source: StudioSource; readonly talk: Talk; readonly suno: SunoOps }) {
   const [draft, setDraft] = useState("");
   const transport = useMix();
-  const { turns, send, setNotice } = talk;
+  const { turns, send, setNotice, bring } = talk;
   const visible = visibleTurn(turns, turns.length);
 
   const { toggle, setMix, mixOf } = transport;
@@ -306,17 +331,14 @@ function Stage({ session, offline, presence, renders, source, talk, suno, connec
           if (went) afterSend?.();
         });
       },
+      // The refusal is the starter's own ErrorLine, beside the button that chose the file.
       bring: async (file: File) => {
-        const up = await suno.upload(file);
-        if (typeof up === "string") {
-          setNotice(up);
-          return up;
-        }
-        const went = await send({ text: `I brought a Suno take: ${file.name}`, takeId: up.takeId });
-        return went ? null : "the take was filed but the message was not sent";
+        const refused = await bring(file);
+        if (refused === null) afterSend?.();
+        return refused;
       },
     }),
-    [send, afterSend, suno, setNotice],
+    [send, afterSend, bring],
   );
   const View = STUDIO_VIEW;
   const props: VariantProps = {

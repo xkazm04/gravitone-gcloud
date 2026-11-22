@@ -1,0 +1,11 @@
+/* ./RoomCard.tsx - a room's glass tile (prototype audio-entry, look A: Console). Tokens only. */
+.card{display:flex;flex-direction:column;gap:var(--sp-3);height:100%;min-height:calc(var(--h-control) * 4);padding:var(--sp-5) var(--sp-6);border:1px solid var(--rim);border-radius:var(--r-pane);background:var(--glass);box-shadow:var(--shine);color:var(--text);text-decoration:none;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
+.card:hover{background:var(--glass-hi);border-color:var(--hair-3)}
+.card:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:var(--stroke-mark);border-color:var(--focus-line)}
+.card:hover .mark,.card:focus-visible .mark{color:var(--cyan)}
+.top{display:flex;align-items:center;gap:var(--sp-4)}
+.mark{flex:none;width:var(--size-mark);height:var(--size-mark);color:var(--muted);transition:color var(--dur-fast)}
+.name{font:600 var(--fs-h2)/1.15 var(--sans);color:var(--ink-bright);letter-spacing:-.01em}
+.outcome{flex:1;font:400 var(--fs-body)/1.45 var(--sans);color:var(--text)}
+.foot{display:flex;min-width:0;padding-top:var(--sp-3);border-top:1px solid var(--hair)}
+@media (prefers-reduced-motion:reduce){.card,.mark{transition:none}}

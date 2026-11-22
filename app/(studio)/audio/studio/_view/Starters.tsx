@@ -12,7 +12,7 @@ import s from "./starters.module.css";
 import { BringTake, Example } from "./startParts.tsx";
 import { DESCRIBE_EXAMPLES, STARTS, type StartId } from "./starters.ts";
 
-const MARK: Readonly<Record<StartId, RoomGlyphName>> = { describe: "compose", cover: "cover", hunt: "hunt", suno: "release" };
+const MARK: Readonly<Record<StartId, RoomGlyphName>> = { describe: "compose", cover: "cover", hunt: "hunt", suno: "wave" };
 
 export function Starters({ start }: { readonly start: VariantProps["start"] }) {
   return (

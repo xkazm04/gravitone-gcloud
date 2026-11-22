@@ -1,9 +1,10 @@
-// The overview's cards (prototype audio-entry, owner's pick 2026-11-22: Console over Signal chain and Liner notes):
-// glass tiles at twice the old size, the room's mark and word leading, the line of what comes out of it in body
-// text, and what is in the room now in a foot under a hairline, like a channel strip's readout.
-import Link from "next/link";
+"use client";
+// The overview's cards (prototype audio-entry, owner's pick 2026-11-22: Console over Signal chain and Liner notes),
+// each a @gt/ui RoomCard in the column's groups. A client island only for the route: a card's plain click is a
+// client navigation (the next/link the kit does not import), a modified click the browser's own.
+import { useRouter } from "next/navigation";
 
-import { RoomGlyph } from "@gt/ui/components/glyph/RoomGlyph.tsx";
+import { RoomCard } from "@gt/ui/components/room-card/RoomCard.tsx";
 
 import type { RoomGroupData } from "./card.ts";
 import s from "./console.module.css";
@@ -11,6 +12,8 @@ import f from "./overview.module.css";
 import { StateLine } from "./StateLine.tsx";
 
 export function OverviewConsole({ groups }: { readonly groups: readonly RoomGroupData[] }) {
+  const router = useRouter();
+  const open = (href: string) => router.push(href);
   return (
     <>
       {groups.map((g) => (
@@ -19,16 +22,15 @@ export function OverviewConsole({ groups }: { readonly groups: readonly RoomGrou
           <ul className={s.cards}>
             {g.items.map((r) => (
               <li key={r.id}>
-                <Link className={s.card} href={r.href} prefetch={false} data-room={r.id}>
-                  <span className={s.top}>
-                    {r.glyph !== undefined && <RoomGlyph name={r.glyph} className={s.mark} />}
-                    <span className={s.name}>{r.label}</span>
-                  </span>
-                  {r.outcome !== null && <span className={s.outcome}>{r.outcome}</span>}
-                  <span className={s.foot}>
-                    <StateLine state={r.state} />
-                  </span>
-                </Link>
+                <RoomCard
+                  href={r.href}
+                  name={r.label}
+                  outcome={r.outcome}
+                  room={r.id}
+                  onOpen={open}
+                  {...(r.glyph !== undefined ? { glyph: r.glyph } : {})}
+                  {...(r.state !== null ? { state: <StateLine state={r.state} /> } : {})}
+                />
               </li>
             ))}
           </ul>

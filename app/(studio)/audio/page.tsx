@@ -53,6 +53,7 @@ import { openMatches } from "./_songlab/read.ts";
 import { SongLabSection } from "./_songlab/Section.tsx";
 import { parseSongLabUrl } from "./_songlab/url.ts";
 import { Overview } from "./_overview/Overview.tsx";
+import { readRoomStates } from "./_overview/read.ts";
 import { StudioSection } from "./studio/Studio.tsx";
 import { parseStudioUrl } from "./studio/url.ts";
 import s from "./_audio/audio.module.css";
@@ -77,7 +78,13 @@ export default async function AudioPage({ searchParams }: { readonly searchParam
   };
   const rooms = audioRooms(q, tallies);
   let body: ReactNode;
-  if (url.section === "overview") body = <StudioSection url={{ ...parseStudioUrl(q), stage: "make" }} cover={<Overview rooms={rooms} />} />;
+  if (url.section === "overview") {
+    const studio = parseStudioUrl(q);
+    // What is in each room now, every read on its own (./_overview/read.ts): a failed one leaves its card without a foot.
+    // Started here and awaited inside Overview, so the reads run while the studio section reads its conversations.
+    const states = readRoomStates({ kind: url.kind, source: studio.source, nowMs: audioNow() });
+    body = <StudioSection url={{ ...studio, stage: "make" }} cover={<Overview rooms={rooms} states={states} />} />;
+  }
   else if (url.section === "arrange") body = <LazyArrange view={await readArrange(url.kind)} acts={{ moveCard, editRows }} />;
   else if (url.section === "cover") body = <CoverDesk view={await readCoverDesk(q)} acts={{ launch: launchCoverAct, brief: briefCoverAct, pick: pickCoverAct, saveStyles: saveCoverStylesAct, sendSuno: sendSunoCoverAct, fileSuno: fileSunoCoverAct }} />;
   else if (url.section === "hunt") body = <LazyHunt view={await readHunt(url.kind, huntParam(q))} acts={{ draftHuntMap, renderLeaves, crownTake, draftHuntLesson, confirmLessonAct }} nowMs={audioNow()} />;

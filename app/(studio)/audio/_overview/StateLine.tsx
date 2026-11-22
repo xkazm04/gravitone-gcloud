@@ -1,8 +1,8 @@
-// What is in a room now, said the same way by every look: a count as a Tally, the newest work by its title, or the
-// room's honest absence (prototype audio-entry; hoisted so the three looks cannot drift).
+// What is in a room now (./roomState.ts), the card's foot: a count as a Tally, the newest work by its title, or the
+// work's honest absence. No state (the read failed) is no line, and RoomCard then draws no foot.
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 
-import type { RoomState } from "./states.ts";
+import type { RoomState } from "./roomState.ts";
 import s from "./stateline.module.css";
 
 export function StateLine({ state }: { readonly state: RoomState | null }) {
