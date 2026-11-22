@@ -27,8 +27,9 @@ import { ID_RE, readTakes, soundFailure, withStore } from "../sound/store.ts";
 import { readTakeFacts } from "../sound/suno/facts.ts";
 import { patchTakeTx } from "../sound/takes.ts";
 import type { SoundTake } from "../sound/types.ts";
-import { applyEdit, releaseOf, type ReleaseEdit } from "./draft.ts";
+import { applyEdit, releaseOf, swapTrack, type ReleaseEdit } from "./draft.ts";
 import { shelfTakeOf } from "./shelf.ts";
+import { shelfCoverOf } from "../sound/cover/continue.ts";
 
 /** What the agent sends for one field (the shape of @gt/domain/release.record.schema proposalInputSchema). */
 export interface ProposalInput {
@@ -138,7 +139,9 @@ export async function createRelease(input: { readonly takeIds: readonly string[]
       const why = refusalOf(takes, ids, input.keepTake);
       if (why !== undefined) throw new AppError("refused", why);
       const picked = ids.map((id) => takes.find((t) => t.id === id)).filter((t): t is SoundTake => t !== undefined);
-      const seeded = await seededRights(releaseOf(newReleaseId(), "", picked.map(shelfTakeOf)));
+      // Spark audio-compose-unify S2: a take filed from a cover carries its cover, so its rights seed CC BY-NC and warn.
+      const shelves = await Promise.all(picked.map(async (t) => ({ ...shelfTakeOf(t), ...(await shelfCoverOf(t).then((cover) => (cover === undefined ? {} : { cover }))) })));
+      const seeded = await seededRights(releaseOf(newReleaseId(), "", shelves));
       if (!seeded.ok) throw seeded.error;
       const held = parseRelease(seeded.value);
       if (!held.ok) throw held.error;
@@ -197,4 +200,35 @@ export async function applyToRelease(input: { readonly id: string; readonly vers
   const e = edit.value;
   const type = e.type === "schedule" ? "release.scheduled" : "release.edited";
   return s.value.tx((t) => editIn(t, { id, version, edit: (r) => applyEdit(r, e), type, data: { edit: e.type } }, by));
+}
+
+/**
+ * Swap a release track's take for its kept master version (spark audio-compose-unify S2), against the stored version
+ * the caller read: the version must be a master of the track's take (`parentId`, origin "master") and a take a release
+ * may hold. One `release.edited` event, `edit: "swapTrack"`.
+ */
+export async function swapReleaseTrack(input: { readonly id: string; readonly version: number; readonly from: string; readonly to: string; readonly by: Actor }): Promise<Result<WriteOutcome>> {
+  const s = opened();
+  if (!s.ok) return s;
+  const { id, version, from, to, by } = input;
+  if (!ID_RE.test(from) || !ID_RE.test(to)) return err("invalid", "not a take id");
+  let shelf;
+  try {
+    const { takes } = await readTakes();
+    const take = takes.find((t) => t.id === to);
+    if (take === undefined) return err("not-found", `no take ${to}`);
+    if (take.parentId !== from || take.origin !== "master") return err("refused", `take ${to} is not a master of ${from}`);
+    const why = refusalOf(takes, [to], false);
+    if (why !== undefined) return err("refused", why);
+    shelf = shelfTakeOf(take);
+  } catch (e) {
+    return soundFailure(e);
+  }
+  const held = shelf;
+  return s.value.tx((t) =>
+    editIn(t, { id, version, edit: (r) => {
+      if (!r.tracks.some((x) => x.takeId === from)) throw new AppError("refused", `release ${id} has no track from take ${from}`);
+      return swapTrack(r, from, held);
+    }, type: "release.edited", data: { edit: "swapTrack" } }, by),
+  );
 }

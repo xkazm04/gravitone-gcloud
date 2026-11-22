@@ -159,7 +159,7 @@ export interface SoundTake {
   huntId: string | null;
   nodeId: string | null;
   songId: string | null;
-  /** Spark audio-compose-unify S2: the cover (lib/sound/cover, `cover-...`) this take was filed from. Absent: none. */
+  /** Spark audio-compose-unify S2: the cover (lib/sound/cover, `cov-` + 12 hex) this take was filed from. Absent: none. */
   coverId?: string;
   /** The provider's composition plan, verbatim (lib/music WirePlan), when it gave one. */
   plan: unknown | null;

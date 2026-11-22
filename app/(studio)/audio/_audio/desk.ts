@@ -15,6 +15,8 @@
 // the column and the card print; the group is the column's heading.
 import type { RoomGlyphName } from "@gt/ui/components/glyph/RoomGlyph.tsx";
 
+import { startHref } from "../studio/url.ts";
+
 export const GROUPS = [
   { id: "make", label: "Make" },
   { id: "refine", label: "Refine" },
@@ -60,10 +62,39 @@ export function parseDeskUrl(q: Readonly<Record<string, string | readonly string
   return { section: SECTIONS.find((x) => x.id === s)?.id ?? "overview", kind: KINDS.find((x) => x === k) ?? "music" };
 }
 
+/** Spark audio-compose-unify S2: Cover and Hunt are Compose's two non-verbal starts. Their rooms keep a row and an
+ *  overview card, and the row's address is the start under compose. */
+const STARTED: ReadonlySet<Section> = new Set<Section>(["cover", "hunt"]);
+
 export function deskHref(u: DeskUrl): string {
+  if (u.section === "cover" || u.section === "hunt") return startHref(u.section, u.kind === "music" ? {} : { kind: u.kind });
   const p = new URLSearchParams();
   if (u.section !== "overview") p.set("s", u.section);
   if (u.kind !== "music") p.set("kind", u.kind);
   const q = p.toString();
   return q === "" ? "/audio" : `/audio?${q}`;
+}
+
+/** S2: where an old `?s=cover` / `?s=hunt` address lands - the start under compose, every other param it carried
+ *  (cover=, fixture=, h=, kind) kept, the first of a repeated one. Undefined: the address is not one of them. */
+export function legacyStartHref(q: Readonly<Record<string, string | readonly string[] | undefined>>): string | undefined {
+  const raw = one(q["s"]);
+  const at = SECTIONS.find((x) => x.id === raw)?.id;
+  if (at !== "cover" && at !== "hunt") return undefined;
+  const extra: Record<string, string> = {};
+  for (const [k, v] of Object.entries(q)) {
+    const first = one(v);
+    if (k !== "s" && k !== "start" && first !== undefined) extra[k] = first;
+  }
+  return startHref(at, extra);
+}
+
+/** S2: the room the column marks current - the start drawn in make's place under compose (its own row), else the
+ *  section. */
+export function currentRoom(q: Readonly<Record<string, string | readonly string[] | undefined>>): Section {
+  const desk = parseDeskUrl(q);
+  const start = SECTIONS.find((x) => x.id === one(q["start"]))?.id;
+  const stage = one(q["stage"]);
+  const drawn = desk.section === "compose" && (stage === undefined || stage === "make");
+  return drawn && start !== undefined && STARTED.has(start) ? start : desk.section;
 }

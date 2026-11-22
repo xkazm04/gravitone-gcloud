@@ -155,7 +155,7 @@ describe("RoomCard", () => {
     expect(bare).toContain('data-room="batch"');
     expect(bare).not.toContain("foot");
     expect(bare).not.toContain("<svg");
-    const full = renderToStaticMarkup(h(RoomCard, { href: "/audio?s=hunt", name: "Hunt", glyph: "hunt", outcome: "One idea branches.", state: h("span", null, "no open hunt") }));
+    const full = renderToStaticMarkup(h(RoomCard, { href: "/audio?s=compose&start=hunt", name: "Hunt", glyph: "hunt", outcome: "One idea branches.", state: h("span", null, "no open hunt") }));
     expect(full).toContain("<svg");
     expect(full).toMatch(/class="[^"]*foot[^"]*"><span>no open hunt<\/span>/);
   });

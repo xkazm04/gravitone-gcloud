@@ -70,3 +70,14 @@ export function takeFactsOf(node: StudioNodeOf<"track">, takes: Readonly<Record<
   if (node.answers?.as !== "suno" || node.takeId === undefined) return null;
   return takes[node.takeId] ?? null;
 }
+
+/** The take a person's turn carries, as the chip under their words (spark audio-compose-unify S2): a take continued
+ *  from a cover, a hunt or suno.com, or named by a remake. A verdict already names its file, so it draws none. */
+export type TakeChip = { readonly takeId: string; readonly name: string; readonly durationS: number | null; readonly href: string | null };
+
+export function takeChip(turn: Pick<StudioTurn, "takeId" | "verdict">, takes: Readonly<Record<string, StudioTakeFacts>>): TakeChip | null {
+  if (turn.takeId === undefined || turn.verdict !== undefined) return null;
+  const f = takes[turn.takeId];
+  if (f === undefined) return { takeId: turn.takeId, name: turn.takeId, durationS: null, href: null };
+  return { takeId: f.takeId, name: f.name, durationS: f.durationS > 0 ? f.durationS : null, href: f.href };
+}

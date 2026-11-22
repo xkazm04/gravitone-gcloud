@@ -87,11 +87,11 @@ describe("the signed list", () => {
     const html = renderToStaticMarkup(
       h(LessonList, {
         lessons: [{ id: "ls-1", claim: "When a bed sits under speech, lock the tempo, because unlocked beds drift.", source: "hunt", provider: "elevenlabs", technique: ["duration-and-tempo-locking"], n: 3, keepRate: 0.33, meanScore: null, scored: null, confirmedAt: "2026-10-17T10:00:00Z", hunt: { id: "hn-1", idea: "a vault bed" } }],
-        huntHref: (id) => `/audio?s=hunt&h=${id}`,
+        huntHref: (id) => `/audio?s=compose&start=hunt&h=${id}`,
       }),
     );
     expect(html).toContain("When a bed sits under speech, lock the tempo, because unlocked beds drift.");
-    expect(html).toContain('href="/audio?s=hunt&amp;h=hn-1"');
+    expect(html).toContain('href="/audio?s=compose&amp;start=hunt&amp;h=hn-1"');
     expect(html).toContain("33%");
   });
 

@@ -127,7 +127,7 @@ test.beforeAll(async () => {
   };
   child.stdout.on("data", keep);
   child.stderr.on("data", keep);
-  await ready(`${BASE}/audio?s=hunt`, 240_000);
+  await ready(`${BASE}/audio?s=compose&start=hunt`, 240_000);
 });
 
 test.afterAll(async () => {
@@ -153,7 +153,7 @@ test("the shelf draws past hunts as mini-maps; ?h= opens one whole, a failure in
   const music = hunts().filter((h) => h.kind === "music");
   const failed = music.flatMap((h) => h.nodes.filter((n) => n.error !== null).map((n) => ({ h, n })))[0];
   if (failed === undefined) throw new Error("the fixtures carry no failed music leaf");
-  await page.goto("/audio?s=hunt");
+  await page.goto("/audio?s=compose&start=hunt");
   await expect(page.getByRole("list", { name: "past hunts" }).getByRole("link")).toHaveCount(music.length);
   await shot(page, "audio-hunt-shelf");
   await page.getByRole("list", { name: "past hunts" }).getByRole("link", { name: new RegExp(`^${failed.h.idea.slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).click();
@@ -170,7 +170,7 @@ test("the shelf draws past hunts as mini-maps; ?h= opens one whole, a failure in
 
 test("an idea drafts a map through the text engine, and the URL opens it", async ({ page }) => {
   const before = hunts().length;
-  await page.goto("/audio?s=hunt");
+  await page.goto("/audio?s=compose&start=hunt");
   const box = page.getByRole("textbox", { name: "music hunt idea" });
   await hydrated(box, "the hunt idea box");
   await box.fill("a calm bed under a two-minute product walkthrough");
@@ -188,7 +188,7 @@ test("picked leaves are a receipt that writes nothing; ⏎ renders them dry as o
   const h = hunt(drafted);
   if (h === undefined) throw new Error("no drafted hunt");
   const el = leaves(h).filter((n) => n.provider === "elevenlabs").slice(0, 2);
-  await page.goto(`/audio?s=hunt&h=${drafted}`);
+  await page.goto(`/audio?s=compose&start=hunt&h=${drafted}`);
   const map = page.getByRole("group", { name: "hunt map" });
   await map.getByRole("button", { name: el[0]?.label ?? "", exact: true }).click();
   await map.getByRole("button", { name: el[1]?.label ?? "", exact: true }).click({ modifiers: ["Control"] });
@@ -222,7 +222,7 @@ test("the crown keeps the take, pending, in one write and one event", async ({ p
   const h = hunt(drafted);
   const w = h?.nodes.find((n) => n.state === "rendered");
   if (h === undefined || w === undefined) throw new Error("nothing heard");
-  await page.goto(`/audio?s=hunt&h=${drafted}`);
+  await page.goto(`/audio?s=compose&start=hunt&h=${drafted}`);
   await page.locator(`[data-leaf="${w.id}"]`).getByRole("button", { name: "Crown" }).click();
   await expect.poll(() => hunt(drafted)?.nodes.find((n) => n.id === w.id)?.winner).toBe(true);
   const t = takes().find((x) => x.id === w.takeIds[w.takeIds.length - 1]);
@@ -233,7 +233,7 @@ test("the crown keeps the take, pending, in one write and one event", async ({ p
 
 test("a lesson is never written without the sign; the sign appends, links and records it", async ({ page }) => {
   const before = lessons().length;
-  await page.goto(`/audio?s=hunt&h=${drafted}`);
+  await page.goto(`/audio?s=compose&start=hunt&h=${drafted}`);
   await page.getByRole("button", { name: "Write it myself" }).click();
   const claim = page.getByRole("textbox", { name: "the lesson, one sentence" });
   await claim.fill("When the bed sits under a walkthrough, lock the tempo");

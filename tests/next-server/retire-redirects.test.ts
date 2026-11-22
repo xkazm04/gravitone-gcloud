@@ -64,17 +64,17 @@ describe("a v1 Sound lab address", () => {
     expect(playgroundTarget({ m: "triage", kind: "sfx" })).toBe("/board/pkt%3Aaudio%3Aaudio%2Ftriage");
   });
 
-  it("arrange and hunt open that section of the Audio desk, the kind carried", () => {
+  it("arrange opens that section of the Audio desk and hunt Compose's hunt start, the kind carried", () => {
     expect(playgroundTarget({ m: "arrange" })).toBe("/audio?s=arrange");
     expect(playgroundTarget({ m: "arrange", kind: "sfx" })).toBe("/audio?s=arrange&kind=sfx");
-    expect(playgroundTarget({ m: "hunt" })).toBe("/audio?s=hunt");
-    expect(playgroundTarget({ m: "hunt", kind: "sfx" })).toBe("/audio?s=hunt&kind=sfx");
+    expect(playgroundTarget({ m: "hunt" })).toBe("/audio?s=compose&start=hunt");
+    expect(playgroundTarget({ m: "hunt", kind: "sfx" })).toBe("/audio?s=compose&start=hunt&kind=sfx");
   });
 
   it("a hunt's deep link keeps its hunt; an id the store could not hold is dropped", () => {
-    expect(playgroundTarget({ m: "hunt", h: "hunt-lx2k9" })).toBe("/audio?s=hunt&h=hunt-lx2k9");
-    expect(playgroundTarget({ m: "hunt", kind: "sfx", h: "hn-efdbee99ac" })).toBe("/audio?s=hunt&kind=sfx&h=hn-efdbee99ac");
-    expect(playgroundTarget({ m: "hunt", h: "../../etc" })).toBe("/audio?s=hunt");
+    expect(playgroundTarget({ m: "hunt", h: "hunt-lx2k9" })).toBe("/audio?s=compose&start=hunt&h=hunt-lx2k9");
+    expect(playgroundTarget({ m: "hunt", kind: "sfx", h: "hn-efdbee99ac" })).toBe("/audio?s=compose&start=hunt&kind=sfx&h=hn-efdbee99ac");
+    expect(playgroundTarget({ m: "hunt", h: "../../etc" })).toBe("/audio?s=compose&start=hunt");
   });
 
   it("no module, or one v1 never had, opens the desk; an unknown kind reads as music", () => {

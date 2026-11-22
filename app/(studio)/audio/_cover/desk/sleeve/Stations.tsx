@@ -14,6 +14,7 @@ import { sunoSendInFlight } from "@gt/domain/cover.suno";
 import { ChainPart, RemixPart, WinnerPart } from "../After.tsx";
 import { BRIEF_TONE } from "../brief/brief.ts";
 import { BriefHypothesis, BriefPart } from "../brief/Brief.tsx";
+import { ContinuePart } from "../Continue.tsx";
 import { ScorePart, SectionPart } from "../Score.tsx";
 import { SunoStation } from "../suno/SunoStation.tsx";
 import { SourceFacts } from "../Source.tsx";
@@ -80,6 +81,7 @@ function Panel({ at, flow, desk, ab, pair, quiet }: { readonly at: Station; read
         <div className={s.winnerRow}>
           <WinnerCard flow={flow} ab={ab} />
           <WinnerPart flow={flow} />
+          {r.state === "picked" && <ContinuePart id={r.id} which="winner" acts={desk.acts} />}
         </div>
       );
     case "suno":
@@ -89,6 +91,7 @@ function Panel({ at, flow, desk, ab, pair, quiet }: { readonly at: Station; read
         <div className={s.remix}>
           <RemixPart flow={flow} />
           <ChainPart flow={flow} quiet={quiet} />
+          {r.state === "picked" && r.remix !== undefined && <ContinuePart id={r.id} which="remix" acts={desk.acts} />}
         </div>
       );
   }

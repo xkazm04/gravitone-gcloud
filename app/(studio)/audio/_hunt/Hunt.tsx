@@ -38,6 +38,7 @@ import type { confirmLessonAct } from "../_lessons/acts.ts";
 import type { crownTake, draftHuntLesson, draftHuntMap, renderLeaves } from "./acts.ts";
 import type { HuntDeskView } from "./read.ts";
 import { uploadLeafReturn } from "./returnClient.ts";
+import { ContinueCrowned } from "./Continue.tsx";
 import { settled } from "./settled.ts";
 import { huntHref } from "./url.ts";
 import s from "./hunt.module.css";
@@ -208,6 +209,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
           <HuntAudition heard={heard} takes={hunt.takes} playing={transport.playing} crowning={crowning} onPlay={play} onCrown={crown} />
         </section>
       )}
+      <ContinueCrowned hunt={hunt} />
       <section className={s.huntPart} aria-label="lesson">
         <CapsHeading text="lesson" level={3} />
         {hunt.lesson !== null ? (

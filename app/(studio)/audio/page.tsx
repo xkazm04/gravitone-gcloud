@@ -12,8 +12,11 @@
 //             they reached stay, because the agent's MCP ops call them;
 //   arrange   kept takes as version stacks, stages across and groups down: moves, finalize with
 //             a library label, the Suno round trip, the rows (./_audio/Arrange.tsx);
-//   hunt      an idea drafted into a map of axes and leaves, leaves priced in audio-seconds,
-//             auditioned side by side, a crown that is a keep, the lesson signed (./_hunt);
+//   cover,    compose's two non-verbal starts (spark audio-compose-unify S2), drawn in the conversation's place
+//   hunt      under `?s=compose&start=cover|hunt` with the dock kept: a song covered by YuE2 (./_cover), or an
+//             idea drafted into a map of axes and leaves, leaves priced in audio-seconds, auditioned side by
+//             side, a crown that is a keep, the lesson signed (./_hunt). Their winner continues as a take in a
+//             new conversation; the old `?s=cover|hunt` redirects to the start;
 //   lessons   "when X, brief Y, because Z", saved only on the operator's confirm (./_lessons);
 //   strengths provider x facet, per provider, nothing printed under three takes (./_insight);
 //   rubric    1-10 per dimension on a judged take, the ledger's own mean;
@@ -25,6 +28,7 @@
 //             sleeve, one-click master and channels (spark audio-distribution S1, ./_release).
 // What the desk does not do is judge: keep and reject belong to the Board's audio triage.
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 
@@ -32,7 +36,7 @@ import { audibleIds } from "../../../lib/audio/atlas.ts";
 import { warmWorkers } from "../../../lib/audio/renderWorker.ts";
 import { editRows, moveCard } from "./_audio/arrangeActs.ts";
 import { deskEngines, finalizedCount, readArrange } from "./_audio/arrangeRead.ts";
-import { parseDeskUrl, type Section as DeskSection } from "./_audio/desk.ts";
+import { legacyStartHref, parseDeskUrl, type Section as DeskSection } from "./_audio/desk.ts";
 import { archivedAct, archiveTrackAct, restoreTrackAct, saveTrackFactsAct, trackFactsAct } from "./_audio/trackActs.ts";
 import { LazyArrange, LazyBatch, LazyHunt, LazyRelease, LazyRubric, LazyStrengths } from "./_audio/Lazy.tsx";
 import { audioNow } from "./_audio/read.ts";
@@ -43,7 +47,7 @@ import { confirmLessonAct } from "./_lessons/acts.ts";
 import { Lessons } from "./_lessons/Lessons.tsx";
 import { readLessons } from "./_lessons/read.ts";
 import { CoverDesk } from "./_cover/LazyCover.tsx";
-import { briefCoverAct, launchCoverAct, pickCoverAct, saveCoverStylesAct } from "./_cover/acts.ts";
+import { briefCoverAct, continueCoverAct, launchCoverAct, pickCoverAct, saveCoverStylesAct } from "./_cover/acts.ts";
 import { readCoverDesk } from "./_cover/read.ts";
 import { fileSunoCoverAct, sendSunoCoverAct } from "./_cover/sunoActs.ts";
 import { batchConfirm, batchReceipt, scoreTake } from "./_insight/acts.ts";
@@ -65,11 +69,18 @@ export const metadata: Metadata = { title: "Gravitone · Audio" };
 
 // A track's Edit and Delete (spark audio-compose-unify WP3b): the same acts on the Arrange board and the Rubric.
 const TRACK_ACTS = { trackFacts: trackFactsAct, saveTrackFacts: saveTrackFactsAct, archiveTrack: archiveTrackAct, restoreTrack: restoreTrackAct, archived: archivedAct };
+const COVER_ACTS = { launch: launchCoverAct, brief: briefCoverAct, pick: pickCoverAct, saveStyles: saveCoverStylesAct, sendSuno: sendSunoCoverAct, fileSuno: fileSunoCoverAct, continueInCompose: continueCoverAct };
+const HUNT_ACTS = { draftHuntMap, renderLeaves, crownTake, draftHuntLesson, confirmLessonAct };
 
 type Search = Promise<Readonly<Record<string, string | string[] | undefined>>>;
 
 export default async function AudioPage({ searchParams }: { readonly searchParams: Search }) {
   const q = await searchParams;
+  // Spark audio-compose-unify S2: Cover and Hunt open inside Compose. An old `?s=cover` / `?s=hunt` is redirected to
+  // the start, its params kept, rather than drawn at both addresses: one address means one current room in the column,
+  // one place a reload, the back button and the desks' own links agree on.
+  const legacy = legacyStartHref(q);
+  if (legacy !== undefined) redirect(legacy);
   const url = parseDeskUrl(q);
   const registry = deskEngines();
   const lab = parseSongLabUrl(q);
@@ -90,8 +101,6 @@ export default async function AudioPage({ searchParams }: { readonly searchParam
     body = <StudioSection url={{ ...studio, stage: "make" }} cover={<Overview rooms={rooms} states={states} />} />;
   }
   else if (url.section === "arrange") body = <LazyArrange view={await readArrange(url.kind)} acts={{ moveCard, editRows, track: TRACK_ACTS }} />;
-  else if (url.section === "cover") body = <CoverDesk view={await readCoverDesk(q)} acts={{ launch: launchCoverAct, brief: briefCoverAct, pick: pickCoverAct, saveStyles: saveCoverStylesAct, sendSuno: sendSunoCoverAct, fileSuno: fileSunoCoverAct }} />;
-  else if (url.section === "hunt") body = <LazyHunt view={await readHunt(url.kind, huntParam(q))} acts={{ draftHuntMap, renderLeaves, crownTake, draftHuntLesson, confirmLessonAct }} nowMs={audioNow()} />;
   else if (url.section === "lessons") body = <Lessons view={await readLessons(url.kind)} />;
   else if (url.section === "strengths") body = <LazyStrengths key={url.kind} view={await readStrengths(url.kind)} lessonDoor={confirmLessonAct} />;
   else if (url.section === "rubric") body = <LazyRubric key={url.kind} view={await readRubricPile(url.kind)} acts={{ scoreTake, track: TRACK_ACTS }} />;
@@ -105,7 +114,14 @@ export default async function AudioPage({ searchParams }: { readonly searchParam
     // The studio: one way in to composing. Its candidates are auditioned on this machine's samples,
     // so the render workers warm up first (the first play mark pressed answers like the tenth).
     if ((await audibleIds()).length > 0) warmWorkers();
-    body = <StudioSection url={parseStudioUrl(q)} />;
+    const studio = parseStudioUrl(q);
+    const { start, ...here } = studio;
+    // S2: a start drawn in make's place, the conversation's dock kept - as the overview is. The host is handed the
+    // address without the start, so a message sent from the dock opens the conversation (its afterSend).
+    if (start !== undefined && (studio.stage === undefined || studio.stage === "make")) {
+      const desk = start === "cover" ? <CoverDesk view={await readCoverDesk(q)} acts={COVER_ACTS} hostPolls={studio.source === "live"} /> : <LazyHunt view={await readHunt(url.kind, huntParam(q))} acts={HUNT_ACTS} nowMs={audioNow()} />;
+      body = <StudioSection url={{ ...here, stage: "make" }} cover={desk} />;
+    } else body = <StudioSection url={studio} />;
   }
   return (
     <div className={s.desk}>

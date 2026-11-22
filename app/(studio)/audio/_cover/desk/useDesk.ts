@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { CoverDeskView } from "@gt/domain/cover";
 
+import { startHref } from "../../studio/url.ts";
 import { COVER_POLL_MS, type CoverActs } from "../contract.ts";
 import { inFlight } from "./brief/brief.ts";
 import { markRead } from "./brief/readClock.ts";
@@ -39,20 +40,22 @@ function fixtureOf(raw: string | null): FixtureState | null {
   return FIXTURE_STATES.find((s) => s === raw) ?? null;
 }
 
-export function useDesk(view: CoverDeskView, acts: CoverActs): Desk {
+/** `hostPolls`: something above the desk already re-reads the page while it is open (compose's live host). */
+export function useDesk(view: CoverDeskView, acts: CoverActs, hostPolls = false): Desk {
   const router = useRouter();
   const q = useSearchParams();
   const fixture = fixtureOf(q.get("fixture"));
   const fx = useFixture(fixture ?? "empty");
 
+  // Spark audio-compose-unify S2: the desk is Compose's cover start; its one address is the start's (the page
+  // redirects the old `?s=cover` there), so opening a cover never leaves compose.
   const hrefOf = useCallback(
     (id: string | undefined): string => {
-      const p = new URLSearchParams();
-      p.set("s", "cover");
-      if (fixture !== null) p.set("fixture", fixture);
-      if (id !== undefined) p.set("cover", id);
-      else if (fixture === null) p.set("cover", "new");
-      return `/audio?${p.toString()}`;
+      const p: Record<string, string> = {};
+      if (fixture !== null) p["fixture"] = fixture;
+      if (id !== undefined) p["cover"] = id;
+      else if (fixture === null) p["cover"] = "new";
+      return startHref("cover", p);
     },
     [fixture],
   );
@@ -77,8 +80,16 @@ export function useDesk(view: CoverDeskView, acts: CoverActs): Desk {
   const asked = q.get("cover");
   const shown: CoverDeskView | null = fixture !== null ? fx.view : asked === "new" ? { covers: view.covers } : view;
   const working = inFlight(shown?.current?.record);
+  // Under compose's live conversation the studio host already re-reads the page (the ledger's feed and its 20 s
+  // backstop, ../../studio/_host/StudioHost.tsx), so the desk's own minute would be a second poll of the same render:
+  // it runs only when nothing above it re-reads (and always for the fixture, which only the desk can move). The
+  // brief's age is then measured from each new server view, the moment the record could have moved.
+  const own = fixture !== null || !hostPolls;
   useEffect(() => {
-    if (!working) return;
+    if (!own) markRead();
+  }, [own, view]);
+  useEffect(() => {
+    if (!working || !own) return;
     const t = setInterval(refresh, COVER_POLL_MS);
     const back = (): void => {
       if (document.visibilityState === "visible") refresh();
@@ -88,7 +99,7 @@ export function useDesk(view: CoverDeskView, acts: CoverActs): Desk {
       clearInterval(t);
       document.removeEventListener("visibilitychange", back);
     };
-  }, [working, refresh]);
+  }, [working, own, refresh]);
 
   const [briefOnOpen, setBriefOnOpen] = useState<string | null>(null);
   const openWithBrief = useCallback(

@@ -373,7 +373,7 @@ export async function createTakeTx(
     createdAt: iso(meta.createdAt) ?? nowIso,
     judgedAt: null,
     finalizedAt: null,
-    ...(typeof meta.coverId === "string" && /^cover-[A-Za-z0-9_-]{1,80}$/.test(meta.coverId) ? { coverId: meta.coverId } : {}),
+    ...(typeof meta.coverId === "string" && /^cov-[0-9a-f]{12}$/.test(meta.coverId) ? { coverId: meta.coverId } : {}),
   };
   // A return inherits its parent's row on the board (the brief: "inherits
   // group"), unless the caller placed it explicitly.

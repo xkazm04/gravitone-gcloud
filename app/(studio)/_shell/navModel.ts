@@ -10,7 +10,7 @@
 // room's tally - is handed in by the page that read it. A section with rooms registers them here as data.
 import type { RoomGlyphName } from "@gt/ui/components/glyph/RoomGlyph.tsx";
 
-import { deskHref, GROUPS as DESK_GROUPS, KINDS, parseDeskUrl, SECTIONS as DESK_ROOMS, type Section as DeskSection } from "../audio/_audio/desk.ts";
+import { currentRoom, deskHref, GROUPS as DESK_GROUPS, KINDS, parseDeskUrl, SECTIONS as DESK_ROOMS, type Section as DeskSection } from "../audio/_audio/desk.ts";
 import { parseStudioUrl, STUDIO_STAGES, studioHref } from "../audio/studio/url.ts";
 import { KIT_GROUPS, kitHref, type KitGroupId } from "../kit/sections.ts";
 
@@ -49,9 +49,11 @@ const KINDLESS: ReadonlySet<DeskSection> = new Set<DeskSection>(["overview", "co
  *  where a room reads one. */
 export function audioRooms(q: Query, tallies: Readonly<Partial<Record<DeskSection, NavTally>>>): Rooms {
   const desk = parseDeskUrl(q);
+  // Spark audio-compose-unify S2: a start open under compose lights its own room (Cover, Hunt), not Compose.
+  const at = currentRoom(q);
   const rooms = DESK_ROOMS.map((x): NavItem => {
     const tally = tallies[x.id];
-    return { id: x.id, label: x.label, glyph: x.glyph, href: deskHref({ ...desk, section: x.id }), current: desk.section === x.id, ...(tally !== undefined ? { tally } : {}) };
+    return { id: x.id, label: x.label, glyph: x.glyph, href: deskHref({ ...desk, section: x.id }), current: at === x.id, ...(tally !== undefined ? { tally } : {}) };
   });
   const of = (group: string | null): NavItem[] => rooms.filter((r) => (DESK_ROOMS.find((x) => x.id === r.id)?.group ?? null) === group);
   const groups: NavGroupModel[] = [{ id: "top", label: null, items: of(null) }, ...DESK_GROUPS.map((g) => ({ id: g.id, label: g.label, items: of(g.id) }))];
@@ -61,7 +63,7 @@ export function audioRooms(q: Query, tallies: Readonly<Partial<Record<DeskSectio
     const at = studio.stage ?? "make";
     stages = STUDIO_STAGES.map((st) => ({ id: st, label: st.charAt(0).toUpperCase() + st.slice(1), href: studioHref({ ...studio, stage: st }), current: at === st }));
   }
-  const kinds = KINDLESS.has(desk.section) ? null : KINDS.map((k): NavItem => ({ id: k, label: k, href: deskHref({ ...desk, kind: k }), current: desk.kind === k }));
+  const kinds = KINDLESS.has(at) ? null : KINDS.map((k): NavItem => ({ id: k, label: k, href: deskHref({ section: at, kind: k }), current: desk.kind === k }));
   return { title: "Audio", rooms, groups, stages, kinds };
 }
 
