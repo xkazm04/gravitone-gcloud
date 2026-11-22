@@ -16,7 +16,8 @@
 // v1's handoff: `/library?style=<id>` (the Foundry's adopt, a bookmark from v1's Styles tab)
 // opens that style's atelier. A v1 theme id is resolved to the Style it was imported as
 // (`v1-theme:<id>`); an id the store holds under neither name still opens the atelier, which
-// answers 404 in its own words rather than this page guessing.
+// answers 404 in its own words rather than this page guessing. A store that cannot answer is not
+// an id it does not hold: that renders the store's own sentence here instead of redirecting.
 
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -39,7 +40,11 @@ type Search = Readonly<Record<string, string | string[] | undefined>>;
 export default async function LibraryPage({ searchParams }: { readonly searchParams: Promise<Search> }) {
   const raw = await searchParams;
   const style = typeof raw["style"] === "string" ? raw["style"] : Array.isArray(raw["style"]) ? raw["style"][0] : undefined;
-  if (style !== undefined && style !== "") redirect(atelierOf(SIDE === "real" ? styleHandoff(style) : style));
+  if (style !== undefined && style !== "") {
+    const to = SIDE === "real" ? styleHandoff(style) : { ok: true as const, value: { id: style } };
+    if (!to.ok) return <ErrorLine message={`library ${style}: ${to.error.message}`} live />;
+    redirect(atelierOf(to.value.id));
+  }
   const u = parseUrl(raw);
   // Read before the page: the live feed continues from here, so an event the reads below miss is heard.
   const head = ledgerHead();
