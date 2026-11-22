@@ -127,3 +127,23 @@ export const ADS_IDEAS = defineStepRecord({
     engine: engineField.default(null),
   }),
 });
+
+/** A derived Short's lineage (tiger S3): the parent it was cut from, pinned at derivation - the
+ *  accepted version, the parent's scope digest then, the focus and the claim's closure. Landed
+ *  once by the derive machine; the child is copy-on-derive, nothing here syncs. */
+export const RESEARCH_LINEAGE = defineStepRecord({
+  key: "research-lineage",
+  owner: "research",
+  version: 1,
+  schema: z.looseObject({
+    ...versionField,
+    parentId: z.string().min(1),
+    parentTitle: z.string().default(""),
+    versionId: z.string().min(1),
+    scopeDigest: z.string().min(1),
+    focal: z.string().min(1),
+    targetS: z.number().int().positive(),
+    wpm: z.number().int().positive(),
+    closure: z.array(z.string().min(1)).min(1),
+  }),
+});

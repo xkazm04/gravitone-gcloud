@@ -1,10 +1,12 @@
 import "server-only";
 
 import type { Result } from "@gt/domain/errors";
+import type { PartActResult, PartOpResult, PartView } from "@gt/domain/partView";
 
 import type { Who } from "../../_port/port.ts";
 import type { PartPort } from "./contract.ts";
-import { loadPart, opPart, undoPart } from "./fixture.ts";
+import { loadPart, opPart, partRecs, undoPart } from "./fixture.ts";
+import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
 
@@ -32,12 +34,21 @@ const now = (): number => Date.now();
 /** The clock a page reads once, outside render, for the times it draws. */
 export const partNow = now;
 
+// A derived Short's lineage reads `moved` against its parent as the parent is now (./deriveView.ts).
+const parentNow = (parentId: string): ParentNow => {
+  const p = partRecs(parentId, now());
+  return p.ok ? parentNowOf(p.value.research.data, p.value.script.data) : null;
+};
+const view = (r: Result<PartView>): Result<PartView> => (r.ok ? { ok: true, value: markMoved(r.value, parentNow) } : r);
+const outcome = (r: Result<PartOpResult>): Result<PartOpResult> => (r.ok ? { ok: true, value: r.value.kind === "applied" ? { ...r.value, view: markMoved(r.value.view, parentNow) } : { ...r.value, current: markMoved(r.value.current, parentNow) } } : r);
+const launched = (r: Result<PartActResult>): Result<PartActResult> => (r.ok && r.value.kind === "launched" ? { ok: true, value: { ...r.value, view: markMoved(r.value.view, parentNow) } } : r);
+
 const fixture: ServerPart = {
-  loadPart: ({ projectId, key }) => loadPart(projectId, key, now()),
-  opPart: ({ projectId, key, baseRev, op }) => opPart(projectId, key, baseRev, op, now()),
-  undoPart: ({ projectId, key, baseRev }) => undoPart(projectId, key, baseRev, now()),
+  loadPart: ({ projectId, key }) => view(loadPart(projectId, key, now())),
+  opPart: ({ projectId, key, baseRev, op }) => outcome(opPart(projectId, key, baseRev, op, now())),
+  undoPart: ({ projectId, key, baseRev }) => outcome(undoPart(projectId, key, baseRev, now())),
   actReceipt: ({ projectId, key, act, target }) => actReceipt(projectId, key, act, now(), target),
-  act: ({ projectId, key, act, token, target }) => confirmAct(projectId, key, act, token, now(), target),
+  act: ({ projectId, key, act, token, target }) => launched(confirmAct(projectId, key, act, token, now(), target)),
 };
 
 export function serverPart(): ServerPart {

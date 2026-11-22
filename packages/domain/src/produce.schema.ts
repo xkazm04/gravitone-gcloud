@@ -72,6 +72,21 @@ export const runInputSchema = z.union([composerInputSchema, producerRunInputSche
 /** A run input as the door hands it on (zod's spelling of the optionals; see the header). */
 export type ParsedRunInput = z.output<typeof runInputSchema>;
 
+/** A derived Short's source (./produce.ts `DeriveFrom`): exactly one focus, a card or a beat mark.
+ *  The clock is admitted here only as a positive whole second; its band is the template's, read
+ *  where the project is made (the compose band, catalog `short-form-clip`). */
+export const deriveFromSchema = z
+  .object({
+    projectId: z.string().trim().min(1).max(200),
+    versionId: z.string().trim().min(1).max(200),
+    cardId: z.string().trim().min(1).max(200).optional(),
+    beatAt: z.string().regex(/^\d{1,2}:\d{2}$/, "a beat mark is m:ss").optional(),
+    targetS: z.number().int().positive().max(3600),
+    wpm: z.number().int().min(60).max(300),
+  })
+  .strict()
+  .refine((f) => (f.cardId === undefined) !== (f.beatAt === undefined), { message: "a derived short names one card or one beat" });
+
 export const composeInputSchema = z
   .object({
     recipe: z.string().min(1),
@@ -80,6 +95,7 @@ export const composeInputSchema = z
     takeId: z.string().min(1).optional(),
     topic: z.string().trim().min(1).optional(),
     units: z.partialRecord(z.enum(UNIT_INPUTS), z.number().int().positive()).optional(),
+    from: deriveFromSchema.optional(),
   })
   .strict();
 

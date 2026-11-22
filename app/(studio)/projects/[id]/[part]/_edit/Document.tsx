@@ -28,6 +28,7 @@ import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { Findings } from "./Findings.tsx";
+import { ContractChecks, DeriveShort, LineageChips } from "./Derive.tsx";
 import type { EditorProps, Send } from "./PartEditor.tsx";
 import s from "./Editors.module.css";
 
@@ -88,7 +89,7 @@ function Usage({ c, d, view, send, busy }: { readonly c: Candidate; readonly d: 
   );
 }
 
-export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProps<PartView<"script">> & { readonly data: Data }) {
+export function DocumentEditor({ view, frame, send, busy, error, data: d }: EditorProps<PartView<"script">> & { readonly data: Data }) {
   // Untouched (undefined) follows the data - the first item, or what is picked - so a list that
   // lands after mount (an act's output) has a selection; null is the operator's Esc.
   const [chosen, setSel] = useState<string | null | undefined>(undefined);
@@ -188,7 +189,9 @@ export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProp
               {d.writtenAgainst.claims > 0 && <span className={s.mono}>{`${d.writtenAgainst.claims} claims · ${d.writtenAgainst.loadBearing} load-bearing · ${d.writtenAgainst.mechanisms} mechanisms · ${d.writtenAgainst.reversals} reversals · ${d.writtenAgainst.kept} kept`}</span>}
               {d.conflicts.length > 0 && <Chip label="descoped but spoken" value={d.conflicts.length} tone="amber" />}
               {d.candidates.length > 0 && <Chip label="enforced" value={`${d.rollup.enforced}%`} casing="lower" />}
+              {d.lineage !== undefined && <LineageChips lineage={d.lineage} />}
             </div>
+            {d.lineage === undefined && d.adopted !== null && <DeriveShort projectId={view.projectId} versionId={d.versions.at(-1)?.id ?? ""} cards={(c ?? d.candidates[0])?.usage.map((u) => ({ value: u.cardId, label: u.title })) ?? []} />}
             {d.staged !== undefined && (
               <div className={s.staged} data-staged={d.staged.id}>
                 <div className={s.row}>
@@ -259,6 +262,7 @@ export function DocumentEditor({ frame, send, busy, error, data: d }: EditorProp
                     <Chip label="enforced" value={`${c.gate.enforced}%`} casing="lower" />
                   </div>
                   <Findings findings={c.gate.findings} />
+                  {c.contract !== undefined && <ContractChecks contract={c.contract} adopted={c.id === d.adopted} send={send} busy={busy} />}
                 </>
               )}
               {tab === "ledger" &&

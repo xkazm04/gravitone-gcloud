@@ -2,7 +2,7 @@ import "server-only";
 
 import { kernel } from "@/lib/kernelStore";
 import { LIVE_GATES, openReadyGates, type GateDeps } from "@/lib/parts/gates";
-import { undoPart, writePartIn } from "@gt/kernel/parts/driver";
+import { projectRecords, undoPart, writePartIn } from "@gt/kernel/parts/driver";
 import type { Reader, Store } from "@gt/kernel/store";
 import { driveStep, launchPartAct, partActReceipt, researchProducer, researchUnits, withRecords, type StepFactory, type StepReceipt, type UnitsFn } from "@/lib/producers/research";
 import { scriptProducer, scriptUnits } from "@/lib/producers/script";
@@ -22,6 +22,9 @@ import type { ServerPart } from "./port.ts";
 import { actModeOf } from "./actMode.ts";
 import { isLaterKind, later } from "./kinds.ts";
 import { actorOfWho, opPlan, sceneOf, unwrap, viewOf, type OpPlan, type Scene } from "./realScene.ts";
+import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
+import { researchOf } from "./realResearch.ts";
+import { scriptOf } from "./realScript.ts";
 
 // THE REAL PART SIDE (L36) - the PartPort over the kernel's `parts` module: the part's records
 // are rows under their v1 keys, every edit is a row in an append-only op log, undo appends the
@@ -84,6 +87,13 @@ export function unboundActs(v: PartView): PartView {
   return { ...v, acts: v.acts.map((a) => (a.needs.includes(NO_PRODUCER) ? a : { ...a, needs: [...a.needs, NO_PRODUCER] })) };
 }
 
+/** A derived Short's parent as it is now, in the same reader (./deriveView.ts); gone reads null. */
+function parentNowIn(r: Reader, parentId: string): ParentNow {
+  if (r.get("SELECT 1 AS x FROM projects WHERE id = ?", parentId) === undefined) return null;
+  const recs = projectRecords(r, parentId).records;
+  return parentNowOf(researchOf({ title: parentId }, recs), scriptOf(recs));
+}
+
 export function makeRealPart(deps: RealDeps): ServerPart {
   const withStore = <T,>(fn: (s: Store) => Result<T>): Result<T> => {
     const k = deps.store();
@@ -103,7 +113,7 @@ export function makeRealPart(deps: RealDeps): ServerPart {
     unwrap(
       store.read((r) => {
         const s = sceneOf(r, projectId, key, deps.now());
-        return s.ok ? ok(unboundActs(viewOf(r, s.value))) : s;
+        return s.ok ? ok(markMoved(unboundActs(viewOf(r, s.value)), (parentId) => parentNowIn(r, parentId))) : s;
       }),
     );
   const write = (projectId: string, key: string, baseRev: number, op: PartOp | null, run: (t: Reader, s: Scene) => OpPlan) =>

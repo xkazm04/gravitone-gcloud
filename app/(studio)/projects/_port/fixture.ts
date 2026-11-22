@@ -268,8 +268,31 @@ export function placeAll(u: Universe, now: number, opts: { readonly preview?: st
   return schedule(items, now, LANE_CAPACITY, new Set(u.holds.keys()));
 }
 
-/** Part states by the domain's one rule. */
+/** Work parts with no job in a LAUNCHED project - a derived Short's parts beside its recorded
+ *  research (the kernel's `unlaunched`, records/read.ts): they read `draft`, and a Plan launch
+ *  enqueues exactly these. */
+export function unlaunchedOf(u: Universe, p: FxProject): Set<string> {
+  return new Set(p.launched ? p.parts.filter((x) => isWorkKind(x.kind) && jobOfPart(u, x.id) === undefined).map((x) => x.id) : []);
+}
+
+/** Part states by the domain's one rule; an unlaunched part, and what waits on one, reads `draft`. */
 export function partStates(u: Universe, p: FxProject): Map<string, PartState> {
+  const states = domainStates(u, p);
+  const draft = unlaunchedOf(u, p);
+  if (draft.size === 0) return states;
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const x of p.parts) {
+      if (draft.has(x.id) || isWorkKind(x.kind) || !x.after.some((a) => draft.has(a))) continue;
+      draft.add(x.id);
+      grew = true;
+    }
+  }
+  for (const id of draft) states.set(id, "draft");
+  return states;
+}
+
+function domainStates(u: Universe, p: FxProject): Map<string, PartState> {
   const facts = new Map<string, PartFacts>();
   for (const part of p.parts) {
     if (isWorkKind(part.kind)) {

@@ -19,6 +19,7 @@ import type { Ctx } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { cardsOf } from "./fixtureResearch.ts";
 import { baselineOf, rollupOf, type ScriptRec } from "./fixtureScript.ts";
+import { candidateExtras, lineageField } from "./deriveView.ts";
 
 // The script record and the v1 checks over it, drawn as the view (`ScriptData`). Gate findings,
 // ledger rows and structure findings cross as the WORK's sentences: a structure finding's
@@ -98,6 +99,7 @@ function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
         const u = usageIn(base, c.id, card.id);
         return { cardId: card.id, title: card.title, use: u.kind, seconds: u.seconds, beats: u.beats, ...(u.why === undefined ? {} : { why: u.why }) };
       }),
+      ...candidateExtras(ctx.research().lineage, s, c, base),
     };
   });
   const counts = dealt === null ? null : countsOf(dealt.source.notebook);
@@ -127,6 +129,7 @@ function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
       const spokenBy = card === undefined ? [] : stillSpoken(base, card, scope, optIn).map((x) => ({ candidateId: x.renderId, seconds: x.seconds }));
       return { cardId: id, title: title.get(id) ?? id, spokenBy };
     }),
+    ...lineageField(ctx.research().lineage),
   };
 }
 
