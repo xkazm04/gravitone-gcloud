@@ -135,3 +135,16 @@ describe("performance", () => {
     expect(best).toBeLessThan(50);
   });
 });
+
+describe("an outline still in progress, and a broken file", () => {
+  it("says once that a game with no ending cannot finish, instead of leads-nowhere on every screen", () => {
+    const open: Game = { ...CLEAN, screens: CLEAN.screens.map(({ ending: _e, ...s }) => ({ ...s, choices: s.choices.length > 0 ? s.choices : [choice(`x-${s.id}`, CLEAN.start ?? "s-1")] })) };
+    const nowhere = validateGame(open).filter((f) => f.kind === "leads-nowhere");
+    expect(nowhere).toEqual([{ kind: "leads-nowhere", message: "The game declares no ending yet, so no path can finish." }]);
+  });
+  it("refuses two screens sharing one id at the door", () => {
+    const [first] = CLEAN.screens;
+    const r = parseGame({ ...CLEAN, screens: [...CLEAN.screens, first] });
+    expect(r.ok).toBe(false);
+  });
+});

@@ -80,6 +80,9 @@ export function validateGame(g: Game): readonly Finding[] {
     if (s.ending !== undefined) endings.push(i);
   });
   const finishes = reach === undefined ? undefined : walk(n, endings, graph.pred);
+  // An outline with no ending yet: one graph-wide finding, not one `leads-nowhere` per screen.
+  if (reach !== undefined && endings.length === 0 && n > 0)
+    emit(-1, { kind: "leads-nowhere", message: "The game declares no ending yet, so no path can finish." });
 
   g.screens.forEach((s, i) => {
     const at = (f: Finding): void => emit(i, f);
@@ -88,7 +91,7 @@ export function validateGame(g: Game): readonly Finding[] {
       if (reach[i] !== 1 && s.ending !== undefined)
         at({ kind: "ending-unreachable", screenId: s.id, message: `The ending "${s.ending.name}" on ${s.id} is reached by no path from ${g.start ?? "the start"}.` });
       else if (reach[i] !== 1) at({ kind: "orphan", screenId: s.id, message: `${s.id} is reached by no path from ${g.start ?? "the start"}.` });
-      else if (finishes[i] !== 1 && s.choices.length > 0) at({ kind: "leads-nowhere", screenId: s.id, message: `No ending can be reached from ${s.id}.` });
+      else if (endings.length > 0 && finishes[i] !== 1 && s.choices.length > 0) at({ kind: "leads-nowhere", screenId: s.id, message: `No ending can be reached from ${s.id}.` });
     }
     if (s.choices.length === 0 && s.ending === undefined)
       at({ kind: "dead-end", screenId: s.id, message: `${s.id} has no choices and is not an ending.` });

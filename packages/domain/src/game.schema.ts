@@ -120,7 +120,10 @@ export const gameSchema = z.strictObject({
   locations: z
     .array(z.strictObject({ id, name: words(GAME_MAX.title), card: words(GAME_MAX.card), plateSha: sha.optional() }))
     .max(64),
-  screens: z.array(screenSchema).max(GAME_MAX.screens),
+  screens: z
+    .array(screenSchema)
+    .max(GAME_MAX.screens)
+    .refine((ss) => new Set(ss.map((s) => s.id)).size === ss.length, { message: "two screens share one id" }),
   proposals: z.array(proposal).max(200).optional(),
   createdAt: at,
   updatedAt: at,
