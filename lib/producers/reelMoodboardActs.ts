@@ -14,11 +14,10 @@ import type { Store } from "@gt/kernel/store";
 import { madePaid } from "@gt/producers/research/partAct";
 import { meteredCall } from "@gt/producers/research/metered";
 
-import type { AgentTurn, MoodImage } from "../../app/(studio)/reels/new/_agent/kinds.ts";
-import { REEL_CHAT } from "../../app/(studio)/reels/new/_agent/kinds.ts";
 import { appendTurn } from "../chat/relay.ts";
 import { CODEX_MODEL, drawCodex, type CodexRequest } from "../imaging/local/codex.ts";
 import { blobRootOf } from "../kernelProcess.ts";
+import { REEL_CHAT, type AgentTurn, type MoodImage } from "../reel/chat.ts";
 import type { MoodboardRequest } from "./reelMoodboard.ts";
 import { standIdea } from "./scoutIdeaActs.ts";
 

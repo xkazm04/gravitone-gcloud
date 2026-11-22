@@ -1,16 +1,15 @@
 "use client";
 
-// A PROPOSAL CARD (spark canvas-agent): one write the agent proposes, in the work's own words - what changes, on
-// which lots or places, and the agent's reason - with Accept and Dismiss. Accept runs the screen's own act
+// A PROPOSAL (spark canvas-agent; drawn by the @gt/ui conversation shell's ProposalFrame since spark
+// audio-compose-unify S3 WP7c): one write the agent proposes, in the work's own words - what changes, on which lots or
+// places, and the agent's reason - with Accept and Dismiss. Accept runs the screen's own act
 // (../../../_agent/apply.ts acceptProposal), so the optimism, rollback and toast are the button's; then the press is
 // filed as the person's turn so the agent sees it. A spend names its vendors the way the audio desk's primary act
-// does (../audio/PrimaryBar.tsx `primary`). Once answered the card shows the outcome, and a failure its own words.
+// does (../audio/PrimaryBar.tsx `primary`). Once answered the frame shows the outcome, and a failure its own words.
 
 import { useState } from "react";
 
-import { Button } from "@gt/ui/components/button/Button.tsx";
-import { Chip } from "@gt/ui/components/chip/Chip.tsx";
-import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
+import { ProposalFrame } from "@gt/ui/components/conversation/ProposalFrame.tsx";
 
 import { answerOf } from "../../../../../_chat/turns.ts";
 import { acceptProposal } from "../../../_agent/apply.ts";
@@ -18,7 +17,6 @@ import { SPENDS, type Answer, type Proposal } from "../../../_agent/kinds.ts";
 import type { CanvasStore } from "../../store.ts";
 import { CHAIN, DECIDE, STANCES, type DecideKey } from "../../tables.ts";
 import type { Thread } from "./useThread.ts";
-import c from "./chat.module.css";
 
 const DECIDE_KEYS: readonly DecideKey[] = ["voice", "music", "sound"];
 
@@ -84,15 +82,12 @@ export function spendOf(st: CanvasStore, p: Proposal): string | null {
   return vendors.size > 0 ? [...vendors].join(" · ") : `${gen?.vendor ?? ""} · ${gen?.cost ?? ""}`;
 }
 
-const OUTCOME = { accepted: { label: "accepted", tone: "emerald" }, dismissed: { label: "dismissed", tone: "neutral" }, failed: { label: "failed", tone: "rose" } } as const;
-
 /** The person's last answer to this proposal, in the thread (the shared rule, ../../../../../_chat/turns.ts). */
 const answerOfThread = (thread: Thread, id: string): Answer | null => answerOf(thread.turns, id);
 
 export function ProposalCard({ st, thread, p }: { readonly st: CanvasStore; readonly thread: Thread; readonly p: Proposal }) {
   const [pressing, setPressing] = useState(false);
   const done = answerOfThread(thread, p.id);
-  const spend = spendOf(st, p);
   const accept = async (): Promise<void> => {
     setPressing(true);
     try {
@@ -103,27 +98,5 @@ export function ProposalCard({ st, thread, p }: { readonly st: CanvasStore; read
     }
   };
   const dismiss = (): void => void thread.answer({ proposal: p.id, outcome: "dismissed" });
-  return (
-    <section className={c.proposal} data-role="proposal" data-verb={p.verb} aria-label={`proposal: ${p.verb}`}>
-      <p className={c.change}>{changeOf(st, p)}</p>
-      {p.why !== "" && <p className={c.why}>{p.why}</p>}
-      {spend !== null && (
-        <p className={c.cost}>
-          <Chip label="spends" tone="amber" casing="lower" />
-          <span>{spend}</span>
-        </p>
-      )}
-      {done === null ? (
-        <div className={c.acts}>
-          <Button label="Accept" size="sm" tone={spend === null ? "cyan" : "amber"} solid pending={pressing} disabled={pressing} onPress={() => void accept()} />
-          <Button label="Dismiss" size="sm" disabled={pressing} onPress={dismiss} />
-        </div>
-      ) : (
-        <div className={c.acts}>
-          <Chip label={OUTCOME[done.outcome].label} tone={OUTCOME[done.outcome].tone} dot={done.outcome !== "dismissed"} casing="lower" />
-          {done.error !== undefined && <ErrorLine message={done.error} />}
-        </div>
-      )}
-    </section>
-  );
+  return <ProposalFrame verb={p.verb} title={changeOf(st, p)} why={p.why} spends={spendOf(st, p)} answered={done} pressing={pressing} onAccept={() => void accept()} onDismiss={dismiss} />;
 }

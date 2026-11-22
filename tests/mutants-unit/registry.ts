@@ -2459,6 +2459,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "The Batch card names the oldest music batch as the newest.",
   },
   {
+    id: "reel-proposal-open-without-accept",
+    test: "tests/next-server/chat-shell-surfaces.test.ts",
+    file: "app/(studio)/reels/new/_chat/ProposalCard.tsx",
+    find: "{...(held ? {} : { onAccept: () => void accept() })}",
+    replace: "{...(held || true ? {} : { onAccept: () => void accept() })}",
+    why: "An open reel proposal draws Dismiss alone: the person can never accept a draft or a create.",
+  },
+  {
     id: "conversation-waiting-mark-on-one-line",
     test: "packages/ui/test/components/conversation.test.ts",
     file: "packages/ui/src/components/conversation/Transcript.tsx",

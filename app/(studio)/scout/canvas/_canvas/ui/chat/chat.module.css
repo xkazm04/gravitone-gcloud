@@ -2,7 +2,9 @@
    clamp(22.5rem, 30vw, 28.75rem)) and under it in the stack (the sheet is --z-docked, the column a dock's 20); and
    the composer row along the bottom. Where they end is the minimap's measured box, so their bottom and right are
    set inline by Column.tsx and Chat.tsx (chat/layout.ts), never guessed here. Over a desk both rise by the desk's
-   height (desk.module.css, min(60vh, 37.5rem)). Tokens only; the dock ground is docks.module.css .dock's. */
+   height (desk.module.css, min(60vh, 37.5rem)). The turns, the person's line, the agent's frame and a proposal are
+   the @gt/ui conversation shell's (packages/ui/src/components/conversation/conversation.module.css); what is here is
+   where the column and the row sit, and this map's pieces. Tokens only; the dock ground is docks.module.css .dock's. */
 
 .column { position: absolute; z-index: 20; top: 0; right: 0; width: clamp(22.5rem, 30vw, 28.75rem); display: flex; flex-direction: column; background: color-mix(in srgb, var(--ink-1) 94%, transparent); border-left: 1px solid var(--hair-2); border-bottom: 1px solid var(--hair-2); border-bottom-left-radius: var(--r); backdrop-filter: blur(0.375rem); animation: enter var(--dur) var(--ease); }
 .column.over { top: calc(var(--h-chip) + var(--sp-loose) * 2); width: min(clamp(22.5rem, 30vw, 28.75rem), calc(100% - var(--sp-loose) * 2)); right: var(--sp-loose); border: 1px solid var(--hair-2); border-radius: var(--r); }
@@ -14,12 +16,7 @@
 .head { flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-loose); border-bottom: 1px solid var(--hair); }
 .grow { flex: 1; }
 .err { flex: none; padding: var(--sp-3) var(--sp-loose); border-bottom: 1px solid var(--hair); }
-.turns { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-loose); }
 
-.user { align-self: flex-end; max-width: 85%; margin: 0; display: inline-flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r); background: var(--ink-4); color: var(--ink-bright); font: 400 var(--fs-ui)/1.45 var(--sans); overflow-wrap: anywhere; }
-.pending { flex: none; width: var(--sp-3); height: var(--sp-3); border-radius: 50%; background: var(--cyan); }
-
-.agent { display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--hair-2); border-radius: var(--r); background: var(--ink-2); }
 .prose { margin: 0; font: 400 var(--fs-read)/1.5 var(--serif); color: var(--reading); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .absent { display: inline-flex; color: var(--muted); text-decoration: line-through; }
@@ -41,12 +38,6 @@
 .tally thead th { color: var(--muted); }
 .tally td { color: var(--ink-bright); font-weight: 600; }
 .tally td.zero { color: var(--muted); font-weight: 400; }
-
-.proposal { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); border-radius: var(--r-sm); background: var(--ink-1); }
-.change { margin: 0; font: 600 var(--fs-ui)/1.4 var(--sans); color: var(--ink-bright); overflow-wrap: anywhere; }
-.why { margin: 0; font: 400 var(--fs-meta)/1.4 var(--sans); color: var(--muted); }
-.cost { margin: 0; display: flex; align-items: center; gap: var(--sp-3); font: var(--fs-micro) var(--mono); color: var(--amber); }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 
 /* The composer row: the line in, then the ladder, from the left edge to the minimap. */
 .row { position: absolute; z-index: 20; left: var(--sp-loose); display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1); background: color-mix(in srgb, var(--ink-1) 94%, transparent); border: 1px solid var(--hair-2); border-radius: var(--r-pill); backdrop-filter: blur(0.375rem); transition: bottom var(--dur) var(--ease), right var(--dur) var(--ease); }

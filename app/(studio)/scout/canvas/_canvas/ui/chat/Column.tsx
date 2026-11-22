@@ -4,12 +4,15 @@
 // agent's cards, under the header and ending above the minimap (above a desk's top edge too). While it shows it
 // covers st.ui.chatR of the map, so the camera frames what is left; the item sheet slides over it (the sheet is the
 // right panel already) and closing the sheet shows it again. Under 920px it folds to a chip that opens it over the
-// map. Empty, it is not drawn: the composer is the whole of an empty conversation.
+// map. Empty, it is not drawn: the composer is the whole of an empty conversation. The turns are the @gt/ui
+// conversation shell's Transcript (spark audio-compose-unify S3 WP7c); an agent frame's body is this map's pieces and
+// the turn's view ops, re-shown on a press.
 
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
+import { Transcript } from "@gt/ui/components/conversation/Transcript.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 
 import type { AgentTurn, CanvasTurn, ViewOp } from "../../../_agent/kinds.ts";
@@ -45,11 +48,11 @@ function cover(st: CanvasStore, w: number): void {
   st.changed("camera");
 }
 
-function AgentCard({ st, thread, turn }: { readonly st: CanvasStore; readonly thread: Thread; readonly turn: AgentTurn }) {
+function AgentBody({ st, thread, turn }: { readonly st: CanvasStore; readonly thread: Thread; readonly turn: AgentTurn }) {
   const skipped = thread.skipped.get(turn.id) ?? [];
   const ops = turn.view ?? [];
   return (
-    <article className={c.agent} data-role="agent-turn" aria-label="agent">
+    <>
       <Pieces ctx={{ st, thread, turn }} />
       {(ops.length > 0 || skipped.length > 0) && (
         <div className={c.foot}>
@@ -61,26 +64,12 @@ function AgentCard({ st, thread, turn }: { readonly st: CanvasStore; readonly th
           )}
         </div>
       )}
-    </article>
-  );
-}
-
-function Turn({ st, thread, t }: { readonly st: CanvasStore; readonly thread: Thread; readonly t: CanvasTurn }) {
-  if (t.from === "agent") return <AgentCard st={st} thread={thread} turn={t} />;
-  // A press on a proposal is the card's outcome chip; it draws no line of its own.
-  if (t.text === undefined) return null;
-  const waiting = thread.waiting === t.id;
-  return (
-    <p className={c.user} data-role="user-turn">
-      <span>{t.text}</span>
-      {waiting && <span className={c.pending} role="status" aria-label="waiting for an answer" />}
-    </p>
+    </>
   );
 }
 
 export function Column({ st, thread }: { readonly st: CanvasStore; readonly thread: Thread }) {
   const el = useRef<HTMLElement>(null);
-  const list = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(false);
   const [unfolded, setUnfolded] = useState(false);
   const shows = thread.turns.length > 0 || thread.error !== null;
@@ -112,16 +101,8 @@ export function Column({ st, thread }: { readonly st: CanvasStore; readonly thre
     };
   }, [docked, st]);
 
-  // The newest turn in view.
   const n = thread.turns.length;
-  useEffect(() => {
-    // After the frame lays the turns out (the column's height is set by the minimap's measure, a render later).
-    const id = requestAnimationFrame(() => {
-      const l = list.current;
-      if (l !== null) l.scrollTop = l.scrollHeight;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [n, st.ui.mini.h]);
+  const agent = (t: CanvasTurn) => (t.from === "agent" ? <AgentBody st={st} thread={thread} turn={t} /> : null);
 
   if (!shows) return null;
   const sheet = st.ui.sheetOpen;
@@ -151,11 +132,8 @@ export function Column({ st, thread }: { readonly st: CanvasStore; readonly thre
             <ErrorLine message={thread.error} live />
           </div>
         )}
-        <div ref={list} className={c.turns}>
-          {thread.turns.map((t) => (
-            <Turn key={t.id} st={st} thread={thread} t={t} />
-          ))}
-        </div>
+        {/* The column's height is set by the minimap's measure a render later: the newest turn settles on it. */}
+        <Transcript turns={thread.turns} waiting={thread.waiting} agent={agent} settle={st.ui.mini.h} />
       </aside>
     </>
   );

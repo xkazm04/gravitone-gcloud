@@ -1,22 +1,20 @@
 "use client";
 
-// A PROPOSAL CARD on /reels/new (WP-C; the canvas's card, ../../../scout/canvas/_canvas/ui/chat/ProposalCard.tsx, over
-// this surface's three verbs): what changes, the agent's reason, Accept and Dismiss. Accept runs the page's own act
-// and the press is filed as the person's turn (accept-as-turn), with the card as it stands after it:
+// A PROPOSAL on /reels/new (WP-C; drawn by the @gt/ui conversation shell's ProposalFrame since spark audio-compose-unify
+// S3 WP7c): what changes over this surface's three verbs, and what Accept runs - the page's own act, the press then
+// filed as the person's turn (accept-as-turn) with the card as it stands after it:
 //
 //   draft      the card's title, hook and path replaced; held to parseIdea first, refused in its sentence
 //   moodboard  the receipt (the operator's ChatGPT seat, three image turns; no ceiling field - the seat takes none),
-//              then its confirm launches the job
+//              then its confirm launches the job; while the receipt stands, its confirm is the accept
 //   create     the reel folder from the card, then its page
 //
-// Once answered the card shows the outcome, and a failure its own words.
+// The frame shows the outcome once answered, and a failure its own words.
 
 import { useState } from "react";
 
 import type { Receipt as ReceiptValue } from "@gt/domain/produce";
-import { Button } from "@gt/ui/components/button/Button.tsx";
-import { Chip } from "@gt/ui/components/chip/Chip.tsx";
-import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
+import { ProposalFrame } from "@gt/ui/components/conversation/ProposalFrame.tsx";
 import { Receipt } from "@gt/ui/components/produce/Receipt.tsx";
 import { receiptChanges, type ReceiptChanges } from "@gt/ui/components/produce/produce.ts";
 
@@ -39,7 +37,8 @@ export function changeOf(p: Proposal, ctx: Pick<ReelCtx, "draft">): string {
   }
 }
 
-const OUTCOME = { accepted: { label: "accepted", tone: "emerald" }, dismissed: { label: "dismissed", tone: "neutral" }, failed: { label: "failed", tone: "rose" } } as const;
+/** What a spend calls, as the frame's amber line: a moodboard's three image turns on the operator's seat. */
+export const spendOf = (p: Proposal): string | null => (SPENDS(p) ? "ChatGPT seat · 3 image turns" : null);
 
 type Outcome = Omit<Answer, "proposal">;
 
@@ -48,7 +47,6 @@ export function ProposalCard({ ctx, p }: { readonly ctx: ReelCtx; readonly p: Pr
   const [receipt, setReceipt] = useState<{ readonly r: ReceiptValue; readonly at: number; readonly changes?: ReceiptChanges } | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
   const done = answerOf(ctx.thread.turns, p.id);
-  const spends = SPENDS(p);
 
   const answer = async (o: Outcome, draft = ctx.draft): Promise<void> => ctx.thread.answer({ proposal: p.id, ...o }, draft);
 
@@ -112,37 +110,13 @@ export function ProposalCard({ ctx, p }: { readonly ctx: ReelCtx; readonly p: Pr
     void answer({ outcome: "dismissed" });
   };
 
+  // While a receipt stands it is the accept (its confirm); the frame keeps Dismiss alone.
+  const open = done === null;
+  const held = open && receipt !== null;
   return (
-    <section className={c.proposal} data-role="proposal" data-verb={p.verb} aria-label={`proposal: ${p.verb}`}>
-      <p className={c.change}>{changeOf(p, ctx)}</p>
+    <ProposalFrame verb={p.verb} title={changeOf(p, ctx)} why={p.why} spends={spendOf(p)} answered={done} pressing={pressing} onDismiss={dismiss} {...(held ? {} : { onAccept: () => void accept() })}>
       {p.verb === "draft" && <p className={c.path}>{p.input.path}</p>}
-      {p.why !== "" && <p className={c.why}>{p.why}</p>}
-      {spends && (
-        <p className={c.cost}>
-          <Chip label="spends" tone="amber" casing="lower" />
-          <span>ChatGPT seat · 3 image turns</span>
-        </p>
-      )}
-      {done === null && receipt === null && (
-        <div className={c.acts}>
-          <Button label="Accept" size="sm" tone={spends ? "amber" : "cyan"} solid pending={pressing} disabled={pressing} onPress={() => void accept()} />
-          <Button label="Dismiss" size="sm" disabled={pressing} onPress={dismiss} />
-        </div>
-      )}
-      {done === null && receipt !== null && (
-        <>
-          <Receipt receipt={receipt.r} {...(receipt.changes === undefined ? {} : { changes: receipt.changes })} onConfirm={() => void confirm()} busy={pressing} {...(error === undefined ? {} : { error })} nowMs={receipt.at} />
-          <div className={c.acts}>
-            <Button label="Dismiss" size="sm" disabled={pressing} onPress={dismiss} />
-          </div>
-        </>
-      )}
-      {done !== null && (
-        <div className={c.acts}>
-          <Chip label={OUTCOME[done.outcome].label} tone={OUTCOME[done.outcome].tone} dot={done.outcome !== "dismissed"} casing="lower" />
-          {done.error !== undefined && <ErrorLine message={done.error} />}
-        </div>
-      )}
-    </section>
+      {held && <Receipt receipt={receipt.r} {...(receipt.changes === undefined ? {} : { changes: receipt.changes })} onConfirm={() => void confirm()} busy={pressing} {...(error === undefined ? {} : { error })} nowMs={receipt.at} />}
+    </ProposalFrame>
   );
 }
