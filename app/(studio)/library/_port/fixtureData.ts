@@ -15,6 +15,8 @@ import { createHash } from "node:crypto";
 
 import type { STYLE_OBSERVABLES } from "@gt/domain/library";
 
+import { SEED_PROJECTS } from "../../projects/_port/fixtureData.ts";
+
 type Obs = { readonly [K in (typeof STYLE_OBSERVABLES)[number]]: string };
 
 export type FixtureStyle = { readonly id: string; readonly name: string; readonly family: string; readonly derivation: "readback" | "authored" | "extracted"; readonly obs: Obs; readonly hero: boolean; readonly recipe: string; readonly negative: string };
@@ -93,20 +95,33 @@ export const TOPICS: Readonly<Record<(typeof BUNDLES)[number], readonly string[]
   localization: ["czech", "japanese", "translation-pipeline-topology", "copy-quality-gates"],
 };
 
-export const PROJECTS: readonly { readonly id: string; readonly title: string; readonly style: string }[] = [
-  { id: "prj-glass-harbor", title: "Glass Harbor · trailer", style: "glass-harbor" },
-  { id: "prj-flywheel", title: "The Flywheel · explainer", style: "signal-ledger" },
-  { id: "prj-night-drive", title: "Night Drive · album video", style: "data-neon" },
-  { id: "prj-peak-and-fall", title: "Peak and Fall · film", style: "paper-relief" },
-  { id: "prj-signal-room", title: "Signal Room · ad", style: "blueprint" },
-];
+/**
+ * The Library style a Projects-fixture project is drawn in: ONE explicit map, project id -> a
+ * STYLES id. The roster itself is the Projects fixture's (SEED_PROJECTS, imported below), never a
+ * second copy; only the style is the Library's to say, because the two fixtures keep separate
+ * style id spaces (the Projects ones, `glass-harbor-noir`, are its candidate and proven lists;
+ * unifying them is an open follow-up). tests/next-server/library-fixture-universe.test.ts holds
+ * every key to a Projects project and every value to a STYLES id.
+ */
+export const PROJECT_STYLE: Readonly<Record<string, string>> = {
+  "glass-harbor-trailer": "glass-harbor",
+  "glass-harbor-cinematic": "glass-harbor",
+  "why-bitcoin": "cold-open",
+  "the-quiet-tariff": "ink-wash-night",
+  "provider-routing-explainer": "signal-ledger",
+  "untitled-port-strike": "newsprint-cutout",
+};
+
+/** The projects the Library's items are used in: the Projects fixture's roster, by id and title. */
+export const PROJECTS: readonly { readonly id: string; readonly title: string; readonly style: string }[] = SEED_PROJECTS.map((p) => ({ id: p.id, title: p.title, style: PROJECT_STYLE[p.id] ?? "signal-ledger" }));
+
 /**
  * The kernel job a project's cuts name in their lineage. Glass Harbor's is the trailer's Cut job
  * in the produce fixture (projects/_port/fixtureData.ts SEED_PROJECTS, done), so its door opens
- * on Runs; Signal Room's names a job no fixture holds - an imported pointer whose record is gone
- * - and stays text.
+ * on Runs; Untitled - the port strike's names a job no fixture holds (that project has no parts) -
+ * an imported pointer whose record is gone - and stays text.
  */
-export const CUT_JOBS: Readonly<Record<string, string>> = { "prj-glass-harbor": "job:part:glass-harbor-trailer:cut", "prj-signal-room": "job:part:signal-room-ad:cut" };
+export const CUT_JOBS: Readonly<Record<string, string>> = { "glass-harbor-trailer": "job:part:glass-harbor-trailer:cut", "untitled-port-strike": "job:part:untitled-port-strike:cut" };
 export const RUNS = { forge: ["2026-08-26-sweep-01", "2026-09-14-sweep-02", "2026-10-02-sweep-03"], extract: ["2026-09-03-extract-arcane", "2026-10-09-extract-harbor"], dojo: ["2026-09-01-dojo-cycle-7", "2026-09-05-dojo-cycle-9"], strips: ["2026-10-13-strips-edu"], articles: ["art-2026-10-11-search", "art-2026-10-14-faceting"] } as const;
 /** Hunts by id alone: the index labels a hunt collection by its id (kernel library/core.ts facetsOf). */
 export const HUNTS = ["hunt-rain-city", "hunt-glass-pulse", "hunt-chalk-march"] as const;

@@ -52,7 +52,7 @@ describe("what a job or a run made is the Library's own facet grammar", () => {
     expect(LINEAGE_FILTERS).toEqual(LINEAGE_GROUPS);
   });
   it("returns the job's items on the fixture side, and the count the door is drawn from", () => {
-    const job = CUT_JOBS["prj-glass-harbor"] ?? "";
+    const job = CUT_JOBS["glass-harbor-trailer"] ?? "";
     const made = buildCorpus().filter((x) => x.raw.lineage?.some((l) => l.kind === "job" && l.id === job)).map((x) => x.raw.id);
     expect(made.length).toBeGreaterThan(0);
     const page = fixtureQuery(queryOf(parseUrl(params(libraryFor("job", job))), 0, 200));
@@ -69,12 +69,12 @@ describe("what a job or a run made is the Library's own facet grammar", () => {
 describe("a cut's job in its detail", () => {
   const firstOf = (project: string): string => buildCorpus().find((x) => x.raw.kind === "video" && x.f["project"]?.includes(project))?.raw.id ?? "";
   it("links to Runs while the fixture's Runs holds the job", () => {
-    const d = fixtureDetail(firstOf("prj-glass-harbor"));
+    const d = fixtureDetail(firstOf("glass-harbor-trailer"));
     if (!d.ok) throw d.error;
-    expect(d.value.lineage[0]).toMatchObject({ role: "job", href: runsJobFor(CUT_JOBS["prj-glass-harbor"] ?? "") });
+    expect(d.value.lineage[0]).toMatchObject({ role: "job", href: runsJobFor(CUT_JOBS["glass-harbor-trailer"] ?? "") });
   });
   it("is text when no Runs holds it", () => {
-    const d = fixtureDetail(firstOf("prj-signal-room"));
+    const d = fixtureDetail(firstOf("untitled-port-strike"));
     if (!d.ok) throw d.error;
     expect(d.value.lineage[0]?.role).toBe("job");
     expect(d.value.lineage[0]?.href).toBeUndefined();
