@@ -214,6 +214,10 @@ progress, the last error verbatim.
 - A seat turn is the operator's seat: an unpriced receipt line, the seat's report booked after it. A dry job's turns
   are stand-ins (a stand-in table, a stand-in film) and never enter the seat; renders and releases are local and
   free, and run the same dry or live. `GRAVITONE_DRY_ONLY=1` refuses a live launch.
+- **Headless (no browser):** `npx tsx pipeline/reel-act.mts status <slug>` names the stage and the next act;
+  `verdict <slug> film|release keep|reject|drop --by operator|agent`, `launch <slug> <kind>` (a receipt) then
+  `--token <t> --drive` (launched and run on this process), `drive <jobId>`. A keep is the operator's word only:
+  pass `--by operator` when the operator said so in chat, never on an agent's own judgement.
 - A resumed job never redoes booked work: a paid turn's `out/` is collected, a face whose master is in the state is
   adopted, a render that crashed is drawn again from frame 0 (three crashes in a row fail the job).
 - The renderer is `pipeline/reel/film-render.mts` (the night tool as a module, on the GPU browser):

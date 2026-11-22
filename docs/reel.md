@@ -141,6 +141,12 @@ both faces at its own speed, loudnorm I -14 / TP -1.5, trimmed to the face with 
 fade on the phone (atempo 2 was refused by ear on 2026-11-22: the sped-up track did not sound good); a bed
 shorter than the desktop film is refused with the length to ask Suno for.
 
+**Headless.** `npx tsx pipeline/reel-act.mts` drives the /reels steps without a browser, through the same calls the
+screen makes (`lib/reel/act.ts`): `status <slug>` (stage, bed, copies, jobs, the next act as a command),
+`verdict <slug> film|release keep|reject|drop --by operator|agent [--reason r]... [--note "..."]`, `launch <slug>
+<kind>` (the receipt, nothing launched) then `--token <t> [--drive]` (launched; `--drive` runs it on this process),
+and `drive <jobId>`. `--by` is required on a verdict and a keep that is not the operator's is refused.
+
 **Import.** `npx tsx pipeline/reel-import.mts <folder> --slug <s> --title <t> --hook <q?> --path <why>
 [--again] [--dry] [--shared <dir>]` brings a film made outside the pipeline in at `review`: pages, modules,
 `fonts/`, `data/`, `NOTES.md`, `still*.png` and the masters are copied, the shared `/data/` dir once to
