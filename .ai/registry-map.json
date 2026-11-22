@@ -17869,7 +17869,11 @@
           "revision": 5,
           "changedAt": "2026-10-31",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/kernel/src/resources/gate.ts:16 This context covers server and worker admission: memory and GPU gates, the machine probe (nvidia-smi and CIM), GPU leases and deployment capability flags. It serves no document and loads no subresources. A case-insensitive search of packages/kernel/src/resources, packages/domain/src and lib/ for fetchpriority, beforeunload, font-display, bfcache and rel=\"preload\" found no hits, so the subject's precondition (a document's first render) does not hold.",
+          "evaluatedAt": "2026-11-22",
+          "evaluatedAgainst": "sha256-b2:6eb078a45499ad8a",
+          "evaluatedRevision": 5
         },
         {
           "subject": "untrusted-extension-host",

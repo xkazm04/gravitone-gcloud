@@ -27145,6 +27145,37 @@
         }
       ],
       "registryProposal": "The subject is written around image and video vendors and multi-vendor chains. It has no wording for one vendor reached through two transports with different billing visibility (Suno's API driver reports credits; the browser driver is unpriced). It could say whether a transport switch counts as an elimination that must reach provenance."
+    },
+    "d74a16c1-aca7-4dee-9935-c890f5785336/page-load-pipeline": {
+      "context": "resource-gates-and-gpu",
+      "subject": "page-load-pipeline",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:04:41.892Z",
+      "worker": "00ab703f-2588-4e13-b146-d239c77bc898",
+      "techniques": [
+        {
+          "technique": "discoverable-critical-resources",
+          "verdict": "not-applicable",
+          "evidence": "lib/resources/probe.ts:6 Reads the host machine, not a document; there are no first-render resources to discover."
+        },
+        {
+          "technique": "priority-is-declared-not-hoped",
+          "verdict": "not-applicable",
+          "evidence": "lib/gpu/lease.ts:1 This priority is GPU tenancy (FIFO lease), not browser fetch priority."
+        },
+        {
+          "technique": "script-cost-is-main-thread-time",
+          "verdict": "not-applicable",
+          "evidence": "lib/capabilities.ts:271 Only a flags module that the browser reads; it keeps route paths as strings so it stays light. The context owns no route's first load."
+        },
+        {
+          "technique": "render-blocking-budget",
+          "verdict": "not-applicable",
+          "evidence": "lib/serverCapabilities.ts:10 Server-only module; no stylesheet or head script."
+        }
+      ]
     }
   }
 }
