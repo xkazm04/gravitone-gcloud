@@ -7,6 +7,8 @@ One shot is one job file:
    "refVideos": [{"file": "blockout.mp4", "words": "<Video 1> is a coarse 3D blockout ..."}],   # optional SOFT video reference (2-15 s)
    "guide": {"file": "S03-key.png"},                                               # the shot's own keyframe at frame 0 (optional)
    "guides": [{"file": "pose.png", "at": 60}],                                     # optional further anchors
+   "refAudios": [{"file": "slice.wav"}],                                         # optional <Audio N> references (the track's slice; say its role in the prompt)
+   "lora": "<another turbo LoRA>", "shift": [6, 3],                                # optional: LoRA choice and [video, audio] flow shift
    "audio": "slice.wav",                                                           # optional: the track's slice for this shot, anchored at frame 0
    "control": "body-depth.mp4", "controlStrength": 1.0, "controlStart": 0.0, "controlEnd": 1.0,   # optional HARD control and its schedule
    "prompt": "...", "frames": 73, "width": 1280, "height": 704, "seed": 1, "steps": 4, "turbo": true}
@@ -17,6 +19,10 @@ What the night measured (the log: foundry-out/production-fixture/quest-2026-11-2
   - the hard body-depth control at 1.0 gives smooth motion only when her body is large in frame, and always darker than the keyframe from
     frame 2 on (level it back to the take's own frame 0); below 1.0, or with no control and no video reference, H3 animates this look on twos;
   - a room plate among the picture references owns the view: give it only to the shot that IS the plate's angle;
+  - round 3 (same log): written in MiniMax's structured full-reference format (subject_definitions / summary / retention_analysis /
+    detailed_description / overall_soundscape / non_diegetic_music, refs given with empty "words"), with the track's slice as <Audio 1> and
+    NO video reference, a take's camera stands still (background drift 0.01 px/frame) and about 60 % of takes are smooth; the rest hold
+    frames whatever the sampler (4-step, 8-step, base 20 steps: same seed, same holds), so render seeds and keep the smooth ones;
   - round 2 (same log): at a face of about 105 px the base model at 20 steps ("turbo": false) is no better than the 4-step turbo and
     costs 5.5x; takes of 192 frames came back with held frames where takes of 158 or fewer did not; a dancing face under about 85 px deforms.
 
@@ -67,19 +73,21 @@ def ext(p): return os.path.splitext(p)[1]
 
 def graph(j):
     t = tag(j); refs = j.get("refs", []); rv = j.get("refVideos", [])
-    files = [r["file"] for r in refs + rv] + [x["file"] for x in ([j["guide"]] if j.get("guide") else []) + j.get("guides", [])] + ([j["control"]] if j.get("control") else []) + ([j["audio"]] if j.get("audio") else [])
+    files = [r["file"] for r in refs + rv] + [x["file"] for x in ([j["guide"]] if j.get("guide") else []) + j.get("guides", [])] + ([j["control"]] if j.get("control") else []) + ([j["audio"]] if j.get("audio") else []) + [r["file"] for r in j.get("refAudios", [])]
     for f in files:
         if not os.path.exists(f): raise RuntimeError(f"missing input {f}")
     g = {"unet": {"class_type": "UNETLoader", "inputs": {"unet_name": UNET, "weight_dtype": "default"}},
          "clip": {"class_type": "CLIPLoader", "inputs": {"clip_name": CLIP, "type": "minimax", "device": "default"}},
          "vae": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
          "avae": {"class_type": "VAELoader", "inputs": {"vae_name": AVAE}},
-         "lora": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["unet", 0], "lora_name": LORA, "strength_model": 1}}}
-    c = {"clip": ["clip", 0], "vae": ["vae", 0], "audio_vae": ["avae", 0], "prompt": "".join(r["words"] for r in refs + rv) + j["prompt"],
+         "lora": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["unet", 0], "lora_name": j.get("lora", LORA), "strength_model": 1}}}
+    c = {"clip": ["clip", 0], "vae": ["vae", 0], "audio_vae": ["avae", 0], "prompt": "".join(r.get("words", "") for r in refs + rv) + j["prompt"],
          "width": j.get("width", 1280), "height": j.get("height", 704), "length": j["frames"], "ref_image_size": "match"}
     for k, r in enumerate(refs):
         g[f"r{k}"] = {"class_type": "LoadImage", "inputs": {"image": upload(r["file"], f"{t}-ref{k}{ext(r['file'])}")}}; c[f"ref_images.ref_image_{k}"] = [f"r{k}", 0]
     for k, r in enumerate(rv): c[f"ref_videos.ref_video_{k}"] = video(g, f"rv{k}", r["file"], f"{t}-rv{k}.mp4")
+    for k, r in enumerate(j.get("refAudios", [])):       # <Audio N>: a standalone audio reference (the track's slice); its role is stated in the prompt
+        g[f"ra{k}"] = {"class_type": "LoadAudio", "inputs": {"audio": upload(r["file"], f"{t}-ra{k}{ext(r['file'])}")}}; c[f"ref_audios.ref_audio_{k}"] = [f"ra{k}", 0]
     g["cond"] = {"class_type": "MiniMaxH3ReferenceToVideo", "inputs": c}
     pos = ["cond", 0]
     anchors = ([{"file": j["guide"]["file"], "at": 0}] if j.get("guide") else []) + j.get("guides", [])
@@ -94,6 +102,8 @@ def graph(j):
             g["ga"] = {"class_type": "MiniMaxH3AddGuide", "inputs": {"positive": pos, "latent": ["cond", 1], "frame_idx": 0, "audio_vae": ["avae", 0], "audio": ["aud", 0]}}
             pos = ["ga", 0]
     model = ["lora", 0] if j.get("turbo", True) else ["unet", 0]      # "turbo": false = the base model without the 4-step LoRA (give it "steps": 20)
+    if j.get("shift"):          # [video, audio] flow shift: 12/3 is the base model's, 6/3 the 8-step LoRA's
+        g["shift"] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": model, "shift_video": j["shift"][0], "shift_audio": j["shift"][1]}}; model = ["shift", 0]
     if j.get("control"):
         g["mp"] = {"class_type": "ModelPatchLoader", "inputs": {"name": CNET}}
         g["cn"] = {"class_type": "MiniMaxH3FunControlNetApply", "inputs": {"model": model, "model_patch": ["mp", 0], "vae": ["vae", 0], "strength": j.get("controlStrength", 1.0),
