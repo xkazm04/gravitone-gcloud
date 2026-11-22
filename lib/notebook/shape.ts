@@ -11,6 +11,20 @@ import { NOTEBOOK_SCHEMA } from "./schema";
 import { columnFindings } from "./shape-columns";
 import { arr, CLAIM_MAX, isObj, linked, schemaFindings, str, type SchemaNode } from "./shape-helpers";
 
+/* ─────────────────────────────── the enumerations ────────────────────────── */
+
+const FACT_NODE = NOTEBOOK_SCHEMA.properties.facts.items.properties;
+
+/** The closed sets the door holds, READ OFF NOTEBOOK_SCHEMA - there is no second list. A
+ *  follow-up's added fact (packages/producers/src/research/followUp.ts) is graded against the
+ *  same values; a test holds the two together. */
+export const CONFIDENCES: readonly string[] = FACT_NODE.confidence.enum;
+export const EVIDENCE_CLASSES: readonly string[] = FACT_NODE.sources.items.properties.evidenceClass.enum;
+export const TENSION_STRENGTHS: readonly string[] = NOTEBOOK_SCHEMA.properties.tension.properties.strength.enum;
+
+/** The finding sentence for a value outside its closed set: the value, then the set. */
+const outside = (path: string, v: string, set: readonly string[], from = "") => `\`${path}\` must be one of ${set.join(", ")} (got "${v}"${from}; NOTEBOOK_SCHEMA).`;
+
 /* ─────────────────────────────── the shape half ──────────────────────────── */
 
 /**
@@ -35,6 +49,7 @@ export function shapeFindings(nb: Record<string, unknown>): NotebookFinding[] {
   else
     for (const k of ["expectation", "reality", "whyItIsATension", "strength"])
       if (!str(t[k])) say(`tension.${k}`, `\`tension.${k}\` is missing or empty (schema § tension).`, "missing or empty");
+      else if (k === "strength" && !TENSION_STRENGTHS.includes(t[k])) say("tension.strength", outside("tension.strength", t[k], TENSION_STRENGTHS), t[k]);
 
   /* facts — § facts[], rules 1, 2, 3 */
   const facts = nb.facts;
@@ -59,6 +74,7 @@ export function shapeFindings(nb: Record<string, unknown>): NotebookFinding[] {
       }
       if (typeof f.loadBearing !== "boolean") say(`${at}.loadBearing`, `${at}.loadBearing is missing (schema § facts[]).`);
       if (!str(f.confidence)) say(`${at}.confidence`, `${at}.confidence is missing. Confidence is stated, never implied (rule 3).`);
+      else if (!CONFIDENCES.includes(f.confidence)) say(`${at}.confidence`, outside(`${at}.confidence`, f.confidence, CONFIDENCES), f.confidence);
       if (!str(f.asOf)) say(`${at}.asOf`, `${at}.asOf is missing. Every fact is dated (rule 2).`);
       // Rule 2, and the "comma-joined source" anti-pattern in one check: sources
       // are PLURAL and each carries a class, so they can be counted and graded.
@@ -72,6 +88,8 @@ export function shapeFindings(nb: Record<string, unknown>): NotebookFinding[] {
               `${at}.sources[${j}].evidenceClass`,
               `${at}.sources[${j}] ("${s.name}") has no evidenceClass. Aggregators restate; they do not verify (rule 4).`,
             );
+          else if (!EVIDENCE_CLASSES.includes(s.evidenceClass))
+            say(`${at}.sources[${j}].evidenceClass`, outside(`${at}.sources[${j}].evidenceClass`, s.evidenceClass, EVIDENCE_CLASSES, ` in source "${s.name}"`), s.evidenceClass);
         });
       // Rule 6, only where the kind was declared: an absence with no scope is an
       // assertion, and a derived fact with no inputs cannot be recomputed.
