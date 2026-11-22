@@ -73,7 +73,7 @@ function meteredEye(e: SheetActEngines, req: SheetRequest, r: RecognizeRequest, 
     live: async () => {
       const out = await (e.recognize ?? LIVE_RECOGNIZE)(r);
       const p = out.provenance;
-      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd }) };
+      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd, costBasis: p.costBasis }) };
     },
   });
 }

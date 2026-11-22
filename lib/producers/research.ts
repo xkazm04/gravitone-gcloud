@@ -124,7 +124,7 @@ export function meteredText<T>(ctx: StepContext, unit: ActUnit, req: TextRequest
     live: async () => {
       const out = await live();
       const p = out.provenance;
-      return { value: out.value, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the ${req.turn} turn` } : { usd: p.costUsd }) };
+      return { value: out.value, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the ${req.turn} turn` } : { usd: p.costUsd, costBasis: p.costBasis }) };
     },
   });
 }

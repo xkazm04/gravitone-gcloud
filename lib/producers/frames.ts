@@ -79,7 +79,7 @@ export function meteredImages(ctx: StepContext, unit: ActUnit, req: GenerateRequ
     live: async () => {
       const out = await eng.generate(req);
       const p = out.provenance;
-      return { value: { images: out.images, provenance: p }, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the image` } : { usd: p.costUsd }) };
+      return { value: { images: out.images, provenance: p }, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the image` } : { usd: p.costUsd, costBasis: p.costBasis }) };
     },
   });
 }

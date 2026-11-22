@@ -134,7 +134,7 @@ async function directUnit(ctx: StepContext, unit: ActUnit, u: PictureUnit, eng: 
       stand: () => standRecognition(req),
       live: async () => {
         const r = await eng.recognize(req);
-        return { value: r, ...(r.provenance.costUsd === undefined ? { unpriced: `${r.provenance.provider} reported no cost for a recognize pass` } : { usd: r.provenance.costUsd }) };
+        return { value: r, ...(r.provenance.costUsd === undefined ? { unpriced: `${r.provenance.provider} reported no cost for a recognize pass` } : { usd: r.provenance.costUsd, costBasis: r.provenance.costBasis }) };
       },
     });
   };
