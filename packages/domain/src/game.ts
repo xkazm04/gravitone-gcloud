@@ -192,3 +192,10 @@ export function gameStageOf(g: Game): GameStage {
   if (!g.screens.every((s) => voiced(g, s))) return "lines";
   return "playable";
 }
+
+// THE RELAY'S WIRE IDS (lib/games/relay.ts, after lib/yue2/labRelay.ts). Subject `{kind: GAMES_SESSION_KIND, id: slug}`.
+export const GAMES_SAY_EVENT = "games.say" as const;
+export const GAMES_TURN_EVENT = "games.turn" as const;
+export const GAMES_SESSION_KIND = "game" as const;
+export const gamesSayKey = (turnId: string): string => `games-say:${turnId}`;
+export const gamesTurnKey = (turnId: string): string => `games-turn:${turnId}`;
