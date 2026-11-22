@@ -7,8 +7,8 @@
 //   npx tsx pipeline/knowhow.mts redraw [--dry] [--ids chr:a,chr:b]      (npm run know:redraw)
 //
 // export: the running app exports on every write; this is the full backfill, and an export that changes nothing writes
-// nothing. The file streams always run: the production cores, every production state file, the experiment's FINDINGS
-// and bible, the music-clip and scout skills' LESSONS. The kernel streams (character records, accepted production
+// nothing. The file streams always run: the production cores, every production state file, every game owned here
+// (GAMES_STORE_DIR, else foundry-out/games), the experiment's FINDINGS and bible, the music-clip and scout skills' LESSONS. The kernel streams (character records, accepted production
 // lessons) run only when GRAVITONE_STORE_PATH names a store explicitly: a session never opens the operator's. A record
 // refused for carrying a machine fact is printed and skipped.
 //
@@ -68,7 +68,7 @@ function runExport(): number {
     console.log(JSON.stringify({ device: device.name, dry, ...out }, null, 1));
   } else {
     const by = (dir: string): number => out.written.filter((w) => w.startsWith(`knowhow/${dir}/`)).length;
-    console.log(`know:export${dry ? " (dry): would write" : ": wrote"} ${out.written.length} (characters ${by("characters")}, lanes ${by("lanes")}, productions ${by("productions")}); unchanged ${out.unchanged}; device ${device.name}`);
+    console.log(`know:export${dry ? " (dry): would write" : ": wrote"} ${out.written.length} (characters ${by("characters")}, lanes ${by("lanes")}, productions ${by("productions")}, games ${by("games")}); unchanged ${out.unchanged}; device ${device.name}`);
     console.log(`filled from: ${out.filled.join("; ")}`);
     if (k === undefined) console.log("kernel streams skipped: GRAVITONE_STORE_PATH names no store");
     for (const r of out.refused) console.log(`refused ${r.id}: ${r.reason}`);

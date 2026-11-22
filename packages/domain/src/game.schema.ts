@@ -125,6 +125,7 @@ export const gameSchema = z.strictObject({
     .max(GAME_MAX.screens)
     .refine((ss) => new Set(ss.map((s) => s.id)).size === ss.length, { message: "two screens share one id" }),
   proposals: z.array(proposal).max(200).optional(),
+  readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
   createdAt: at,
   updatedAt: at,
 });

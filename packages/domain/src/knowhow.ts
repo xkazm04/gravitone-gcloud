@@ -1,14 +1,18 @@
 // THE KNOW-HOW PROJECTION (spark device-metadata-sync, 2026-11-20). What one machine learned, as text, tracked in the
 // repo's `knowhow/` folder and carried by ordinary commits: character cores and their prompts, each graph lane's
-// recipes and lessons, and production state. Every record names the device that owns it. Media bytes, machine paths,
-// secrets and runtime facts (jobs, spend, the event ledger, seq ids) never enter it. The repo is public: everything
-// here is published on push, by the operator's choice.
+// recipes and lessons, and production and game state. Every record names the device that owns it. Media bytes, machine
+// paths, secrets and runtime facts (jobs, spend, the event ledger, seq ids) never enter it. The repo is public:
+// everything here is published on push, by the operator's choice.
 //
 // Topology (registry sync-replication / topology-declaration), per stream:
 //   characters  - hub-and-spoke through git; any device creates (chr: ids are fixed); a record changed on two devices
 //                 keeps the newer `at` and the other goes to knowhow/conflicts/ (never silent). Visuals are PER DEVICE.
 //   lanes       - append-only; one file per record, never rewritten, so a merge is a union and cannot conflict.
 //   productions - one-way mirror from the owning device; every other device holds it read-only.
+//   games       - one-way mirror from the owning device, like productions (spark games WP4b, owner 2026-11-22: no
+//                 picture or take bytes are committed; two devices editing one game is a non-goal).
+
+import type { BranchProposal, Game, ImageVariant, Line, Location, Role, Screen, Take } from "./game.ts";
 
 /** `dev:<uuid>`, minted once per machine into the gitignored .gravitone/device.json. */
 export type DeviceId = string;
@@ -84,12 +88,41 @@ export type KnowhowProduction = {
   }[];
 };
 
+/** A take, a picture variant, a sheet and a plate as the projection carries them: the blob sha becomes a MediaRef. */
+export type KnowhowTake = Omit<Take, "blobSha"> & { readonly media: MediaRef };
+export type KnowhowVariant = Omit<ImageVariant, "blobSha"> & { readonly media: MediaRef };
+export type KnowhowLine = Omit<Line, "takes"> & { readonly takes: readonly KnowhowTake[] };
+export type KnowhowScreen = Omit<Screen, "lines" | "image"> & {
+  readonly lines: readonly KnowhowLine[];
+  readonly image?: { readonly variants: readonly KnowhowVariant[]; readonly picked?: string };
+};
+export type KnowhowGameRole = Omit<Role, "sheetSha"> & { readonly sheet?: MediaRef };
+export type KnowhowGameLocation = Omit<Location, "plateSha"> & { readonly plate?: MediaRef };
+export type KnowhowProposal = Omit<BranchProposal, "options"> & { readonly options: readonly (readonly KnowhowScreen[])[] };
+
+/**
+ * A game as the owning device last exported it (`knowhow/games/<slug>.json`): the whole graph, every picture and take a
+ * MediaRef (`blobs/<sha:2>/<sha:2..>`), no bytes. `at` is the game's `updatedAt`. Other devices hold it read-only.
+ */
+export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "proposals" | "readOnly"> & {
+  readonly v: 1;
+  readonly owner: DeviceId;
+  /** The owning device's name, for the read-only sentence another device shows. */
+  readonly ownerName?: string;
+  readonly at: string;
+  readonly roles: readonly KnowhowGameRole[];
+  readonly locations: readonly KnowhowGameLocation[];
+  readonly screens: readonly KnowhowScreen[];
+  readonly proposals?: readonly KnowhowProposal[];
+};
+
 /** The folder layout, relative to the repo root. */
 export const KNOWHOW_DIR = "knowhow";
 export const knowhowPaths = {
   character: (key: string): string => `${KNOWHOW_DIR}/characters/${key}.json`,
   lane: (lane: string, id: string): string => `${KNOWHOW_DIR}/lanes/${lane.replace(/[^a-z0-9-]+/gi, "_")}/${id.replace(/[^a-z0-9-]+/gi, "_")}.json`,
   production: (id: string): string => `${KNOWHOW_DIR}/productions/${id.replace(/[^a-z0-9-]+/gi, "_")}.json`,
+  game: (slug: string): string => `${KNOWHOW_DIR}/games/${slug.replace(/[^a-z0-9-]+/gi, "_")}.json`,
   conflict: (id: string, device: DeviceId, at: string): string => `${KNOWHOW_DIR}/conflicts/${id.replace(/[^a-z0-9-]+/gi, "_")}--${device.replace(/[^a-z0-9-]+/gi, "_")}--${at.replace(/[^0-9]/g, "")}.json`,
 } as const;
 

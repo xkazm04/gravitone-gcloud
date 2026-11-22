@@ -9,6 +9,7 @@
 //   lanes       - a union into the local read index (foundry-out/knowhow-index.json, by lane); lane files are only read.
 //   productions - another device's production becomes a read-only state file (lib/production/state.ts); one owned here,
 //                 or a local file with no owner, is never overwritten.
+//   games       - another device's game becomes a read-only store folder (lib/knowhow/games.ts), on the same rule.
 //
 // Idempotent: a second run over the same folder changes nothing. The import spends nothing and draws nothing; the
 // characters it leaves with no picture here are queued for `redraw` (lib/knowhow/redraw.ts).
@@ -23,6 +24,7 @@ import type { Production, ProductionNode } from "@gt/domain/productionGraph";
 import { productionFileUrl, productionFixtureRoot } from "../foundry/production/files.ts";
 import { checkProduction, isDrift, isRec } from "../production/check.ts";
 import { findCore, statePath, type ProductionState } from "../production/state.ts";
+import { importGames } from "./games.ts";
 import { knowhowLocalDir, readMirror, writeJsonFile, writeMirror, type MirrorEntry } from "./mirror.ts";
 import { planRedraw, writeRedrawQueue } from "./redraw.ts";
 import { fileOf, knowhowRoot } from "./write.ts";
@@ -301,6 +303,7 @@ export function importKnowhow(deps: ImportDeps): ImportSummary {
   const mirror = importCharacters(deps, index, t);
   importLanes(index, t);
   importProductions(deps, t);
+  importGames(deps.self, deps.dry === true, t);
   const before = existsSync(indexPath()) ? readFileSync(indexPath(), "utf8") : null;
   if (deps.dry !== true && before !== `${JSON.stringify(index, null, 1)}\n`) writeJsonFile(indexPath(), index);
   const queue = planRedraw(mirror, deps.self.id, deps.localFileOf);

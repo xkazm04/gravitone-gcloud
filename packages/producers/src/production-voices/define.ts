@@ -32,10 +32,21 @@ export const PREVIEWS_PER_CALL = 3;
 
 const id = z.string().min(1).max(200);
 
+/**
+ * WHO A ROUND CASTS FOR (spark games S2 WP4): a production's role (`productionId`, the kernel's cast tables), or a game's
+ * role (`owner`, a folder store: lib/games/cast.ts, whose create job's ending writes Role.voiceId). Exactly one; a
+ * request written before games named only `productionId` and still parses.
+ */
+export const gameVoiceOwnerSchema = z.object({ kind: z.literal("game"), slug: z.string().regex(/^[a-z0-9][a-z0-9-]{1,63}$/), roleId: id }).strict();
+export type GameVoiceOwner = z.output<typeof gameVoiceOwnerSchema>;
+const ONE_OWNER = { message: "a voices request names a productionId or a game owner, exactly one" };
+const oneOwner = (r: { readonly productionId?: string | undefined; readonly owner?: unknown }): boolean => (r.productionId === undefined) !== (r.owner === undefined);
+
 const roundSchema = z
   .object({
     act: z.literal("round"),
-    productionId: id,
+    productionId: id.optional(),
+    owner: gameVoiceOwnerSchema.optional(),
     roleId: id,
     roundId: id,
     brief: z.string().min(1).max(2000),
@@ -43,12 +54,14 @@ const roundSchema = z
     count: z.number().int().min(1).max(9),
     by: id,
   })
-  .strict();
+  .strict()
+  .refine(oneOwner, ONE_OWNER);
 
 const createSchema = z
   .object({
     act: z.literal("create"),
-    productionId: id,
+    productionId: id.optional(),
+    owner: gameVoiceOwnerSchema.optional(),
     roleId: id,
     roundId: id,
     candidateId: id,
@@ -57,7 +70,8 @@ const createSchema = z
     brief: z.string().min(1).max(2000),
     pickedBy: id,
   })
-  .strict();
+  .strict()
+  .refine(oneOwner, ONE_OWNER);
 
 export const voicesRequestSchema = z.discriminatedUnion("act", [roundSchema, createSchema]);
 export type VoicesRequest = Parsed<z.output<typeof voicesRequestSchema>>;

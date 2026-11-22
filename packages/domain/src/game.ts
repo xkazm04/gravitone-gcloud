@@ -171,6 +171,8 @@ export type Game = {
   readonly locations: readonly Location[];
   readonly screens: readonly Screen[];
   readonly proposals?: readonly BranchProposal[];
+  /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
+  readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };
   readonly createdAt: string;
   readonly updatedAt: string;
 };

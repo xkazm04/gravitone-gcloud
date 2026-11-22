@@ -11,7 +11,7 @@ import { jobIdSchema } from "@gt/domain/ids";
 import type { Job } from "@gt/domain/job";
 import { LANE_CAPACITY, type ResourceLane } from "@gt/domain/lane";
 import type { ModelOption, Receipt, ReceiptMode } from "@gt/domain/produce";
-import { ROUND_VOICES, voicePickRefusal, type CreditRead, type ProductionId, type VoiceCandidate } from "@gt/domain/production";
+import { ROUND_VOICES, voicePickRefusal, type CreditRead, type VoiceCandidate } from "@gt/domain/production";
 import { blobStore } from "@gt/kernel/blob";
 import { armLive, DRY } from "@gt/kernel/dryrun";
 import { append } from "@gt/kernel/events";
@@ -45,6 +45,7 @@ import {
 } from "@gt/producers/production-voices/define";
 
 import { binsFrom, realSpawn, type Spawn } from "../foundry/scout/ingest.ts";
+import { castRole } from "../games/acts.ts";
 import { blobRootOf, kernel } from "../kernelProcess.ts";
 import { afterWrite } from "../knowhow/hook.ts";
 import { blobRoute } from "../library/media.ts";
@@ -53,6 +54,9 @@ import { MusicError } from "../music/errors";
 import { VOICE_CREDITS_REASON } from "../music/pricing";
 import { AUDITION_MAX, AUDITION_MIN, createVoice, designVoices, DESIGN_MODEL, levelPreview, PREVIEW_LEVEL, previewsOfCall, type CreditReading, type VoiceDeps } from "../music/voiceDesign";
 import { silentWav } from "./voice.ts";
+import { ownerData, voiceOwnerKey, voiceRunOf, type VoiceRoundOwner } from "./voiceOwner.ts";
+
+export { voiceOwnerKey, type VoiceRoundOwner };
 
 // A CASTING ROUND'S VOICES, BOUND (spark concept-casting-stages S3): the ports of
 // packages/producers/src/production-voices/define.ts over lib/music/voiceDesign.ts, the blob store and ffmpeg.
@@ -212,7 +216,15 @@ export function productionVoicesProducer(o: { readonly store?: () => Result<Stor
       if (!s.ok) throw s.error;
       const made = createdVoiceOf(s.value, job.id);
       if (!made.ok) throw made.error;
-      const done = s.value.tx((t) => completeCastIn(t, { productionId: req.productionId, roundId: req.roundId, voice: req.candidateId, voiceId: made.value.voiceId, dry: made.value.dry }, { kind: "machine", id: job.id }));
+      if (req.owner !== undefined) {
+        // A game's role: the voice goes onto the role in game.json, under the game's lock (lib/games/acts.ts castRole).
+        const cast = await castRole(req.owner.slug, req.owner.roleId, { voiceId: made.value.voiceId });
+        if (!cast.ok) throw cast.error;
+        return;
+      }
+      if (req.productionId === undefined) throw new AppError("internal", `voice: ${job.id} names no production and no game`);
+      const productionId = req.productionId;
+      const done = s.value.tx((t) => completeCastIn(t, { productionId, roundId: req.roundId, voice: req.candidateId, voiceId: made.value.voiceId, dry: made.value.dry }, { kind: "machine", id: job.id }));
       if (!done.ok) throw done.error;
       if (done.value !== undefined) afterWrite("character", done.value.character.id, s.value);
     },
@@ -237,8 +249,7 @@ function designOption(): ModelOption {
   };
 }
 
-export type VoiceRoundAsk = {
-  readonly productionId: ProductionId;
+export type VoiceRoundAsk = VoiceRoundOwner & {
   readonly roleId: string;
   readonly roundId: string;
   readonly brief: string;
@@ -259,7 +270,7 @@ export const voiceRoundJobId = (productionId: string, roleId: string, roundId: s
 
 /** A round's voices line on a receipt, also carried on the casting round's combined receipt. */
 export function voiceRoundLine(ask: VoiceRoundAsk): PlanLine {
-  const key = `voices:${ask.productionId}/${ask.roundId}@${createHash("sha256").update(`${ask.brief}\u0000${ask.script}`).digest("hex").slice(0, 12)}`;
+  const key = `voices:${voiceOwnerKey(ask)}/${ask.roundId}@${createHash("sha256").update(`${ask.brief}\u0000${ask.script}`).digest("hex").slice(0, 12)}`;
   return { key, label: `voice design · ${designCalls(ROUND_VOICES)} calls, ${ROUND_VOICES} previews`, lane: PRODUCTION_VOICES_LANE, units: designCalls(ROUND_VOICES), option: designOption(), after: [], order: 0, status: "pending" };
 }
 
@@ -270,10 +281,10 @@ function roundReceipt(r: Reader, ask: VoiceRoundAsk, now: number): Receipt {
 
 /** Enqueues a round's voices job, its request beside it: the casting round's confirm and this file's `requestVoiceRound`. */
 export function enqueueVoiceRoundIn(t: Tx, ask: VoiceRoundAsk, mode: Job["mode"]): string {
-  const jobId = voiceRoundJobId(ask.productionId, ask.roleId, ask.roundId);
+  const jobId = voiceRoundJobId(voiceOwnerKey(ask), ask.roleId, ask.roundId);
   const script = ask.script.trim();
-  enqueueIn(t, { id: jobId, of: { kind: "run", id: `production:${ask.productionId}/${ask.roundId}` }, producer: PRODUCTION_VOICES, lane: PRODUCTION_VOICES_LANE, mode }, ask.actor);
-  append(t, { actor: ask.actor, type: VOICES_REQUEST, subject: { kind: "job", id: jobId }, data: { act: "round", productionId: ask.productionId, roleId: ask.roleId, roundId: ask.roundId, brief: ask.brief, script, count: ROUND_VOICES, by: ask.by } });
+  enqueueIn(t, { id: jobId, of: { kind: "run", id: voiceRunOf(ask, ask.roundId) }, producer: PRODUCTION_VOICES, lane: PRODUCTION_VOICES_LANE, mode }, ask.actor);
+  append(t, { actor: ask.actor, type: VOICES_REQUEST, subject: { kind: "job", id: jobId }, data: { act: "round", ...ownerData(ask), roleId: ask.roleId, roundId: ask.roundId, brief: ask.brief, script, count: ROUND_VOICES, by: ask.by } });
   return jobId;
 }
 
@@ -338,12 +349,12 @@ export function pickVoice(store: Store, ask: VoicePickAsk, inTx?: (t: Tx) => voi
   return store.tx((t) => {
     const mode = ask.mode === "dry" ? ok(DRY) : armLive(ask.actor, t.at, `voice pick ${ask.candidateId}`, { dryOnly: ask.dryOnly });
     if (!mode.ok) throw mode.error;
-    enqueueIn(t, { id: jobId, of: { kind: "run", id: `production:${round.productionId}/${round.roundId}` }, producer: PRODUCTION_VOICES, lane: PRODUCTION_VOICES_LANE, mode: mode.value }, ask.actor);
+    enqueueIn(t, { id: jobId, of: { kind: "run", id: voiceRunOf(round, round.roundId) }, producer: PRODUCTION_VOICES, lane: PRODUCTION_VOICES_LANE, mode: mode.value }, ask.actor);
     append(t, {
       actor: ask.actor,
       type: VOICES_REQUEST,
       subject: { kind: "job", id: jobId },
-      data: { act: "create", productionId: round.productionId, roleId: round.roleId, roundId: round.roundId, candidateId: ask.candidateId, generatedVoiceId, name: ask.name, brief: round.brief, pickedBy: ask.by },
+      data: { act: "create", ...ownerData(round), roleId: round.roleId, roundId: round.roundId, candidateId: ask.candidateId, generatedVoiceId, name: ask.name, brief: round.brief, pickedBy: ask.by },
     });
     inTx?.(t);
     return { jobId };

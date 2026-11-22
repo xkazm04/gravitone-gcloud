@@ -20,6 +20,7 @@ import { GAME_LINES, LINES_REQUEST } from "@gt/producers/game-lines/define";
 import { kernel } from "../kernelProcess.ts";
 import { artDrawOption, DRAW_SECONDS, GAME_ART_LANE } from "../producers/gameArt.ts";
 import { GAME_LINES_LANE, lineEstimate, linesOption, lineWork } from "../producers/gameLines.ts";
+import { artChunks } from "./chunks.ts";
 import { artWork } from "./draw.ts";
 import { gameDir, isGameSlug } from "./store.ts";
 
@@ -34,6 +35,10 @@ import { gameDir, isGameSlug } from "./store.ts";
 // answers with the fresh ask (the Confirmed<T> pattern: nothing launched, the receipt as it reads now). The token is
 // computed for a live launch whatever mode the owner later confirms in: a dry confirm of a live-priced receipt spends
 // nothing, and the agent never chooses the mode.
+//
+// A SCREENS ART ASK SPLITS ACROSS THE SEAT (S2): one receipt, one confirm, up to LANE_CAPACITY["seat.text"] jobs
+// (./chunks.ts says how; job ids gameChunkJobId). A read-only game (another device's) prices nothing. `usd` is null where
+// the price row has no rate, never a guessed figure.
 //
 // SYNCHRONOUS, as the WP0 contract has it: an ask reads game.json with a synchronous read through the same door
 // (`parseGame`) the store's own read passes; the acts that run later read through lib/games/store.ts.
@@ -52,12 +57,13 @@ export type LineScope =
   | { readonly kind: "uncovered"; readonly screenIds?: readonly string[] }
   | { readonly kind: "line"; readonly screenId: string; readonly lineId: string };
 
-/** A priced ask, not yet launched. `usd` is 0 for seat work; `units` = draws or characters. */
+/** A priced ask, not yet launched. `usd` is 0 for seat work and null where the price row declares no rate (eleven_v3:
+ *  ElevenLabs credits, read per call), never a guessed figure; `units` = draws or characters. */
 export type GameAsk = {
   readonly receiptId: string;
   readonly producer: "game-art" | "game-lines";
   readonly units: number;
-  readonly usd: number;
+  readonly usd: number | null;
   /** One line, the work's subject: "41 screens x 3 variants on the Codex seat". */
   readonly what: string;
 };
@@ -102,7 +108,8 @@ export function readGameNow(slug: string): Result<Game> {
 
 /* ── Pricing ──────────────────────────────────────────────────────────────── */
 
-type Priced = { readonly ask: Omit<GameAsk, "receiptId">; readonly receipt: Receipt; readonly request: EventData };
+/** `requests`: the job requests a confirm launches, one per chunk (an art ask splits across the seat; ./chunks.ts). */
+type Priced = { readonly ask: Omit<GameAsk, "receiptId">; readonly receipt: Receipt; readonly requests: readonly EventData[] };
 type Scope = { readonly producer: "game-art"; readonly scope: ArtScope } | { readonly producer: "game-lines"; readonly scope: LineScope };
 
 function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Priced> {
@@ -116,8 +123,11 @@ function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Pric
   const parts = [variants.length === 0 ? "" : `${plural(screens, "screen")}, ${plural(variants.length, "variant")}`, sheets.length === 0 ? "" : plural(sheets.length, "cast sheet"), plates.length === 0 ? "" : plural(plates.length, "location plate")].filter((p) => p !== "");
   const line: PlanLine = { key: `game-art:${g.slug}/${scope.kind}@${w.value.digest}`, label: `game art · ${plural(units, "draw")}`, lane: GAME_ART_LANE, units, option: artDrawOption(), after: [], order: 0, status: "pending" };
   const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
-  const request = { slug: g.slug, sheets, plates, variants, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } };
-  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")} on the Codex seat${skipped}` }, receipt, request: data(request) });
+  const slots = LANE_CAPACITY[GAME_ART_LANE];
+  const chunks = artChunks(g, { sheets, plates, variants }, slots);
+  const requests = chunks.map((c) => data({ slug: g.slug, sheets: c.sheets, plates: c.plates, variants: c.variants, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } }));
+  const split = chunks.length > 1 ? `, as ${chunks.length} jobs side by side on the seat's ${slots} slots` : "";
+  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")} on the Codex seat${split}${skipped}` }, receipt, requests });
 }
 
 function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<Priced> {
@@ -130,14 +140,15 @@ function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<P
   const digest = units.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}`).join("\u0000");
   const line: PlanLine = { key: `game-lines:${g.slug}/${scope.kind}@${createHash("sha256").update(digest).digest("hex").slice(0, 16)}`, label: `game lines · ${plural(units.length, "line")}`, lane: GAME_LINES_LANE, units: w.value.chars, option: linesOption(on), after: [], order: 0, status: "pending" };
   const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
-  const usd = receipt.totals.usd;
-  const priced = receipt.totals.unpriced === 0 ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on).unpricedReason ?? "ElevenLabs credits"})`;
-  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs v3, ${priced}${skipped}` }, receipt, request: data({ slug: g.slug, lines: units }) });
+  const usd = receipt.totals.unpriced === 0 ? receipt.totals.usd : null;
+  const priced = usd !== null ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on).unpricedReason ?? "ElevenLabs credits"})`;
+  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs v3, ${priced}${skipped}` }, receipt, requests: [data({ slug: g.slug, lines: units })] });
 }
 
 function priced(r: Reader, slug: string, s: Scope, now: number): Result<Priced> {
   const g = readGameNow(slug);
   if (!g.ok) return g;
+  if (g.value.readOnly !== undefined) return err("refused", `${slug} is read-only here: the device ${g.value.readOnly.owner} owns it`);
   return s.producer === "game-art" ? priceArt(r, g.value, s.scope, now) : priceLines(r, g.value, s.scope, now);
 }
 
@@ -178,6 +189,17 @@ function askOf(r: Reader, receiptId: string): Asked | undefined {
 }
 
 export const gameJobId = (producer: string, slug: string, receiptId: string): string => `job:${producer}:${slug}:${receiptId.slice(0, 16)}`;
+/** A receipt's i-th job (0-based): the first keeps gameJobId, so a one-chunk receipt reads as before. */
+export const gameChunkJobId = (base: string, i: number): string => (i === 0 ? base : `${base}:c${i + 1}`);
+
+/** The jobs a receipt launched, in chunk order. */
+function launchedOf(r: Reader, base: string): readonly string[] {
+  if (r.get("SELECT id FROM jobs WHERE id = ?", base) === undefined) return [];
+  const prefix = `${base}:c`;
+  const more = r.all("SELECT id FROM jobs WHERE substr(id, 1, ?) = ?", prefix.length, prefix).map((row) => String(row["id"]));
+  const n = (id: string): number => Number(/:c(\d+)$/.exec(id)?.[1] ?? 0);
+  return [base, ...more.sort((a, b) => n(a) - n(b))];
+}
 
 /** Launches a receipt the owner confirmed (never the agent). `mode` live arms spend; dry runs stand-ins. */
 export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOptions = {}): Result<GameConfirmed> {
@@ -191,8 +213,9 @@ export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOp
     const asked = askOf(t, receiptId);
     if (asked === undefined) return err("not-found", `no game ask has the receipt ${receiptId.slice(0, 80)}`);
     const jobId = gameJobId(asked.producer, asked.slug, receiptId);
-    // Confirmed twice: the job it launched, never a second.
-    if (t.get("SELECT id FROM jobs WHERE id = ?", jobId) !== undefined) return ok({ kind: "launched", jobIds: [jobId] });
+    // Confirmed twice: the jobs it launched, never a second set.
+    const held = launchedOf(t, jobId);
+    if (held.length > 0) return ok({ kind: "launched", jobIds: held });
     const p = priced(t, asked.slug, asked, now);
     if (!p.ok) return p;
     if (p.value.receipt.token !== receiptId) {
@@ -203,9 +226,13 @@ export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOp
     const m = mode === "dry" ? ok(DRY) : armLive(actor, t.at, `game ${asked.producer} receipt ${receiptId.slice(0, 12)} confirmed`, { dryOnly });
     if (!m.ok) return m;
     const art = asked.producer === GAME_ART;
-    enqueueIn(t, { id: jobId, of: { kind: "run", id: `game:${asked.slug}/${receiptId.slice(0, 16)}` }, producer: asked.producer, lane: art ? GAME_ART_LANE : GAME_LINES_LANE, mode: m.value }, actor);
-    append(t, { actor, type: art ? ART_REQUEST : LINES_REQUEST, subject: { kind: "job", id: jobId }, data: data({ ...(p.value.request as object), receiptId, by: actor.id }) });
-    return ok({ kind: "launched", jobIds: [jobId] });
+    const jobIds = p.value.requests.map((request, i) => {
+      const id = gameChunkJobId(jobId, i);
+      enqueueIn(t, { id, of: { kind: "run", id: `game:${asked.slug}/${receiptId.slice(0, 16)}` }, producer: asked.producer, lane: art ? GAME_ART_LANE : GAME_LINES_LANE, mode: m.value }, actor);
+      append(t, { actor, type: art ? ART_REQUEST : LINES_REQUEST, subject: { kind: "job", id }, data: data({ ...(request as object), receiptId, by: actor.id }) });
+      return id;
+    });
+    return ok({ kind: "launched", jobIds });
   });
   return out.ok ? out.value : out;
 }

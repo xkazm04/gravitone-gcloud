@@ -1,10 +1,11 @@
 // THE KNOW-HOW EXPORT (spark device-metadata-sync, KS1) - this device's know-how written into the tracked `knowhow/`
-// folder (packages/domain/src/knowhow.ts is the contract), so the next ordinary commit carries it. Three streams:
+// folder (packages/domain/src/knowhow.ts is the contract), so the next ordinary commit carries it. Four streams:
 //
 //   characters   the production cores (files) and the kernel's character records (store)    ./characters.ts
 //   lanes        FINDINGS, the director's bible, the skills' LESSONS (files); accepted       ./lanes.ts
 //                production lessons (store); append-only, a lane file is never rewritten
 //   productions  every production state file                                                 ./productions.ts
+//   games        every game folder owned here, pictures and takes as MediaRefs                ./games.ts
 //
 // The store-backed halves run only with a store handed in: the running app's afterWrite hook passes the process's
 // kernel; the backfill CLI opens one only when GRAVITONE_STORE_PATH names it (a session never opens the operator's).
@@ -19,6 +20,7 @@ import type { NotPromise, Reader, Store } from "@gt/kernel/store";
 import { readState, statePath } from "../production/state.ts";
 import { exportCores, exportKernelCharacter, stateIds } from "./characters.ts";
 import { thisDevice } from "./device.ts";
+import { exportGame, exportGames } from "./games.ts";
 import { fileDrafts, kernelLessonDraft, toRecord, type LaneDraft } from "./lanes.ts";
 import { exportProduction } from "./productions.ts";
 import { emptySummary, put, type ExportSummary } from "./write.ts";
@@ -47,9 +49,10 @@ export function exportAll(o: ExportOptions = {}): ExportSummary & { readonly fil
   const s = emptySummary();
   const self = o.device ?? thisDevice();
   const dry = o.dry === true;
-  const filled = ["characters (production cores)", "lanes (FINDINGS, bible, LESSONS)", "productions"];
+  const filled = ["characters (production cores)", "lanes (FINDINGS, bible, LESSONS)", "productions", "games"];
   exportCores(s, self, dry);
   for (const id of stateIds()) exportProduction(s, self, id, dry);
+  exportGames(s, self, dry);
   lanes(s, self, fileDrafts(o.skills), dry);
   const chars = kernel(s, o, "kernel characters", (r) => charactersForExport(r));
   for (const c of chars ?? []) exportKernelCharacter(s, self, c, dry);
@@ -64,16 +67,21 @@ export function exportAll(o: ExportOptions = {}): ExportSummary & { readonly fil
   return { ...s, filled };
 }
 
-export type TouchedKind = "production" | "character" | "lesson";
+export type TouchedKind = "production" | "character" | "lesson" | "game";
 
 /**
  * Only what one write touched. `production`: its file, and every core it cast or styled (her looks and pictures moved).
  * `character`: a kernel record (with a reader) or a production core. `lesson`: a production's accepted lessons.
+ * `game`: its know-how file (id = the slug).
  */
 export function exportTouched(kind: TouchedKind, id: string, o: ExportOptions = {}): ExportSummary {
   const s = emptySummary();
   const self = o.device ?? thisDevice();
   const dry = o.dry === true;
+  if (kind === "game") {
+    exportGame(s, self, id, dry);
+    return s;
+  }
   if (kind === "production") {
     exportProduction(s, self, id, dry);
     const st = existsSync(statePath(id)) ? readState(id) : null;

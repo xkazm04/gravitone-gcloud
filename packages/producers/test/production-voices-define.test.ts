@@ -41,6 +41,14 @@ describe("the voices plan", () => {
     expect(level?.estimate.usd).toBe(0);
   });
 
+  it("casts for a production or a game role, exactly one (spark games S2)", () => {
+    const owner = { kind: "game", slug: "lantern-quarter", roleId: "pip" };
+    expect(round({ productionId: undefined, owner })).toMatchObject({ act: "round", owner });
+    expect(parseVoicesRequest({ act: "round", owner, productionId: "prdn:the-pour", roleId: "pip", roundId: "r", brief: "b", script, count: 5, by: "op" }).ok).toBe(false);
+    expect(parseVoicesRequest({ act: "round", roleId: "pip", roundId: "r", brief: "b", script, count: 5, by: "op" }).ok).toBe(false);
+    expect(parseVoicesRequest({ act: "create", owner, roleId: "pip", roundId: "r", candidateId: "voice-1", generatedVoiceId: "g", name: "Pip", brief: "b", pickedBy: "op" }).ok).toBe(true);
+  });
+
   it("refuses a script the design call would refuse", () => {
     expect(parseVoicesRequest({ act: "round", productionId: "p", roleId: "r", roundId: "x", brief: "b", script: "too short", count: 5, by: "op" }).ok).toBe(false);
   });

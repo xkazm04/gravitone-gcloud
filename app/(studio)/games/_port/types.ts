@@ -1,0 +1,91 @@
+// THE /games PORT'S SHAPES (spark games S2 WP4). The Production Room (WP5, ../[slug]) reads `RoomView` and nothing else;
+// the /games list reads `GameRow`. Plain serialisable data: every derived figure (beat, act, counts) is computed on the
+// server from the game as it is now (@gt/domain/gameRoom), never stored. Absent = key omitted.
+//
+// A PICTURE is a blob sha with a URL when its bytes are on this device. `url` absent = the honest absent state: the
+// picture exists (it was drawn, on the device `readOnly` names, or on the fixture side's owner) and is not here. The URL
+// is the kernel blob route; `pictureUrl(p, w)` gives the same picture at a grid width (320 | 640 | 1280).
+
+import type { Drift } from "@gt/domain/productionGraph";
+import type { Game, GameStage } from "@gt/domain/game";
+import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
+import type { Finding } from "@gt/domain/gameValidate";
+
+export type RoomPicture = {
+  readonly sha: string;
+  /** `/api/blob/<sha>?type=image/png`; absent when the bytes are not on this device. */
+  readonly url?: string;
+};
+
+export type RoomVariant = {
+  readonly id: string;
+  readonly picture: RoomPicture;
+  /** What it was drawn against: `plate:<locationId>`, `sheet:<roleId>`. */
+  readonly refs: readonly string[];
+  readonly drift?: Drift;
+  readonly at: string;
+};
+
+export type RoomScreen = {
+  readonly id: string;
+  /** 0-based: the longest path to it from a root. */
+  readonly beat: number;
+  /** 1-based act, from the id block. */
+  readonly act: number;
+  /** The screens with a choice into it, each once. */
+  readonly from: readonly string[];
+  /** The picture shown: the picked variant, else the first drawn. Absent: nothing drawn yet. */
+  readonly picture?: RoomPicture & { readonly variantId: string };
+  readonly picked?: string;
+  readonly variants: readonly RoomVariant[];
+  readonly lines: number;
+  /** Lines with a take, and of them the ones whose played take no longer matches the words. */
+  readonly voiced: number;
+  readonly stale: number;
+  /** The validator's findings on this screen. */
+  readonly findings: number;
+};
+
+export type RoomReadOnly = { readonly owner: string; readonly ownerName?: string; readonly at: string };
+
+export type RoomView = {
+  readonly side: "fixture" | "real";
+  readonly game: Game;
+  readonly stage: GameStage;
+  /** Present on a game another device owns: every owner act refuses it. */
+  readonly readOnly?: RoomReadOnly;
+  /** Screens on the longest path (deepest beat + 1). */
+  readonly longest: number;
+  /** In game.screens order. */
+  readonly screens: readonly RoomScreen[];
+  readonly acts: readonly GameAct[];
+  readonly departments: GameDepartments;
+  readonly speakers: readonly GameSpeaker[];
+  /** Per location id / role id, only where one is drawn. */
+  readonly plates: Readonly<Record<string, RoomPicture>>;
+  readonly sheets: Readonly<Record<string, RoomPicture>>;
+  readonly findings: readonly Finding[];
+};
+
+export type GameRow = {
+  readonly slug: string;
+  readonly title: string;
+  readonly stage: GameStage;
+  readonly screens: number;
+  readonly updatedAt: string;
+  readonly readOnly?: RoomReadOnly;
+  /** The start screen's picture, when one is drawn. */
+  readonly cover?: RoomPicture;
+};
+
+export type GamesPort = {
+  readonly listGames: () => Promise<readonly GameRow[]>;
+  /** The room, or undefined for a game that does not exist. A game.json that does not read throws its own sentence. */
+  readonly room: (slug: string) => Promise<RoomView | undefined>;
+};
+
+/** The picture at a grid width (the blob route makes and keeps a WebP no wider than `w`), or undefined when absent. */
+export function pictureUrl(p: RoomPicture | undefined, w?: 320 | 640 | 1280): string | undefined {
+  if (p?.url === undefined) return undefined;
+  return w === undefined ? p.url : `${p.url}&w=${w}`;
+}

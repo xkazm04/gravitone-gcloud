@@ -94,7 +94,7 @@ describe("askLines and its dry confirm", () => {
     // The direction is billed as its tag: "[whispering] Then we wait."
     expect(billedChars(voiced[1] as Line)).toBe("[whispering] Then we wait.".length);
     expect(chars).toBe("The last ferry left an hour ago.".length + "[whispering] Then we wait.".length + "Who keeps a fire for nobody?".length);
-    expect(ask).toMatchObject({ producer: "game-lines", units: chars, usd: 0 });
+    expect(ask).toMatchObject({ producer: "game-lines", units: chars, usd: null });
     expect(ask.what).toContain(`3 lines, ${chars} characters in cast voices on ElevenLabs v3, unpriced (`);
     expect(ask.what).toMatch(/; 2 lines skipped: no cast voice for their roles$/);
   });

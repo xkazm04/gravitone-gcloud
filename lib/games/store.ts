@@ -1,11 +1,13 @@
 import { mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
+import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/errors";
 import type { Game, Screen } from "@gt/domain/game";
 import { parseGame, parseScreen } from "@gt/domain/game.schema";
 import { validateGame, type Finding } from "@gt/domain/gameValidate";
 
 import { outPath } from "../fixtures/roots.ts";
+import { afterWrite } from "../knowhow/hook.ts";
 import { FoundryError, readJson, writeJsonAtomic } from "../foundry/runStore.ts";
 import { withRunLock } from "../foundry/verdictLog.ts";
 
@@ -93,8 +95,16 @@ export async function readGame(slug: string): Promise<Game> {
   return g;
 }
 
+/** Another device owns a read-only game (the know-how import writes it); no agent or producer write lands on it. */
+function refuseReadOnly(g: Game): void {
+  if (g.readOnly !== undefined) throw new FoundryError(`${g.slug} is read-only here: the device ${g.readOnly.ownerName ?? g.readOnly.owner} owns it.`, 409);
+}
+
 async function save(g: Game): Promise<Saved> {
   await writeJsonAtomic(gameFile(g.slug), g);
+  // The know-how projection exports a game this device owns (lib/knowhow/hook.ts never throws); a read-only one is
+  // another device's, and its export is that device's.
+  if (g.readOnly === undefined) afterWrite("game", g.slug);
   return { game: g, findings: validateGame(g) };
 }
 
@@ -116,6 +126,7 @@ export async function writeGame(game: unknown): Promise<Saved> {
   const g = door(game);
   return withRunLock(gameDir(g.slug), async () => {
     if (!(await exists(gameFile(g.slug)))) throw new FoundryError(`There is no game \`${g.slug}\`.`, 404);
+    refuseReadOnly(await readGame(g.slug));
     return save({ ...g, updatedAt: now() });
   });
 }
@@ -129,6 +140,7 @@ export async function patchScreens(slug: string, screens: readonly unknown[]): P
   });
   return withRunLock(gameDir(slug), async () => {
     const g = await readGame(slug);
+    refuseReadOnly(g);
     const next: Screen[] = [...g.screens];
     const at = new Map(next.map((s, i) => [s.id, i]));
     for (const s of incoming) {
@@ -140,6 +152,52 @@ export async function patchScreens(slug: string, screens: readonly unknown[]): P
     }
     return save(door({ ...g, screens: next, updatedAt: now() }));
   });
+}
+
+/* ── The owner's read-modify-write ────────────────────────────────────────── */
+
+export type MutateOptions = {
+  /** The `updatedAt` the caller read; a game that has moved on since is a conflict, and nothing is written. */
+  readonly expectUpdatedAt?: string;
+};
+
+/** A FoundryError's status as the error taxonomy's code. */
+const codeOf = (status: number): AppErrorCode => (status === 404 ? "not-found" : status === 409 ? "conflict" : status === 503 ? "unavailable" : status === 422 || status === 400 ? "invalid" : "internal");
+
+function asResult(e: unknown): Result<never> {
+  if (e instanceof FoundryError) return err(codeOf(e.status), e.message);
+  if (isAppError(e)) return err(e.code, e.message);
+  throw e;
+}
+
+/** A stamp strictly after `prev`, so two writes in one millisecond still read as two versions to a compare-and-swap. */
+function stampAfter(prev: string): string {
+  const t = Date.now();
+  const p = Date.parse(prev);
+  return new Date(Number.isFinite(p) && p >= t ? p + 1 : t).toISOString();
+}
+
+/**
+ * THE OWNER'S ACTS' ONE WRITE: read, change, check, write, all under the game's lock, so no write lands between the read
+ * and the write. `fn` gets the game as it is now and answers the next one (or a refusal, written nowhere). Refused: a
+ * read-only game (another device owns it), a stale `expectUpdatedAt` ("conflict"), a result the door refuses
+ * ("invalid", the door's sentence), a change of slug or createdAt. The answer carries the validator's findings.
+ */
+export async function mutateGame(slug: string, fn: (g: Game) => Result<Game>, o: MutateOptions = {}): Promise<Result<Saved>> {
+  if (!isGameSlug(slug)) return err("not-found", `\`${slug.slice(0, 64)}\` is not a game`);
+  try {
+    return await withRunLock(gameDir(slug), async (): Promise<Result<Saved>> => {
+      const g = await readGame(slug);
+      if (g.readOnly !== undefined) return err("refused", `${slug} is read-only here: the device ${g.readOnly.owner} owns it`);
+      if (o.expectUpdatedAt !== undefined && o.expectUpdatedAt !== g.updatedAt) return err("conflict", `${slug} changed at ${g.updatedAt}, after the ${o.expectUpdatedAt} this edit was made against`);
+      const next = fn(g);
+      if (!next.ok) return next;
+      if (next.value.slug !== g.slug || next.value.createdAt !== g.createdAt) return err("refused", `${slug}: an act changes neither the slug nor createdAt`);
+      return ok(await save(door({ ...next.value, updatedAt: stampAfter(g.updatedAt) })));
+    });
+  } catch (e) {
+    return asResult(e);
+  }
 }
 
 export type { Screen };

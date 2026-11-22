@@ -1,11 +1,11 @@
 // EXPORT ON WRITE (spark device-metadata-sync, KS1) - the one call every writer of know-how makes after its write lands:
 // lib/production's state file, the character store's create/import/save, the cast completing, a production lesson
-// proposed or accepted. It exports only the touched record, and it NEVER throws into its caller: a failed export is a
-// line on stderr and the write it followed stands.
+// proposed or accepted, a game's save (`game`, by slug). It exports only the touched record, and it NEVER throws into
+// its caller: a failed export is a line on stderr and the write it followed stands.
 //
 // It stays off where a write is not this device's know-how: under a test runner (unless KNOWHOW_ROOT names a root), with
-// GRAVITONE_KNOWHOW=off, outside a git checkout, and, for the kernel streams, in the fixture universe
-// (NEXT_PUBLIC_GRAVITONE_DATA=fixtures), whose characters are made up.
+// GRAVITONE_KNOWHOW=off, outside a git checkout, and, for the kernel streams and games, in the fixture universe
+// (NEXT_PUBLIC_GRAVITONE_DATA=fixtures), whose characters and games are made up.
 
 import { existsSync } from "node:fs";
 import path from "node:path";
