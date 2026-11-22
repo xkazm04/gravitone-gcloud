@@ -125,7 +125,7 @@ export function blobStore(root: string, o: BlobStoreOptions = {}): BlobStore {
         if (e instanceof RenameExhausted) {
           // A racing writer of the same bytes may be what held the address: if it now holds the
           // right size, it holds this content (the invariant above), and the put succeeded.
-          if ((await sizeOf(file).catch(() => undefined)) === ref.bytes) return ok(ref);
+          if ((await sizeOf(file).catch(() => /* drop: a size that cannot be read is not a landed blob; the exhaustion below is reported */ undefined)) === ref.bytes) return ok(ref);
           return err("unavailable", `blob: cannot write ${ref.sha256}: ${e.message}`, { cause: e });
         }
         return err("unavailable", `blob: cannot write ${ref.sha256}`, { cause: e });

@@ -33,7 +33,6 @@
     "lib/articles/trial/store.ts": 6,
     "lib/audio/atlas.ts": 1,
     "lib/audio/sidecar.ts": 2,
-    "lib/cutExport.ts": 1,
     "lib/decision/v1/sources/reel.ts": 1,
     "lib/decision/v1/sources/scoutEpisodeWords.ts": 1,
     "lib/decision/v1/sources/scoutMusic.ts": 2,

@@ -89,7 +89,7 @@ export const MUTANTS: UnitMutant[] = [
     id: "blob-race-winner-read-as-failure",
     test: "packages/kernel/test/blob.exhaustion.test.ts",
     file: "packages/kernel/src/blob.ts",
-    find: "if ((await sizeOf(file).catch(() => undefined)) === ref.bytes) return ok(ref);",
+    find: "if ((await sizeOf(file).catch(() => /* drop: a size that cannot be read is not a landed blob; the exhaustion below is reported */ undefined)) === ref.bytes) return ok(ref);",
     replace: "",
     why: "Two writers of the same bytes race to one address and the loser reports a failure for content that landed: a retry loop re-renders work that exists.",
   },
