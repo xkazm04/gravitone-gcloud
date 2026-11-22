@@ -28,6 +28,7 @@ import { BACKSTOP_MS, COALESCE_MS, openFeed } from "../../../_shell/liveFeed.ts"
 import { studioHref, type StudioUrl } from "../url.ts";
 import { FixtureRoom, LiveRoom, type HostSessionData, type StudioActs } from "./rooms.tsx";
 import { refusedLines } from "./live.ts";
+import { RemakeSeed, type RemakeArrival } from "./RemakeSeed.tsx";
 import s from "./studio.module.css";
 
 export type { HostSessionData, StudioActs };
@@ -51,11 +52,13 @@ export type StudioHostProps = {
    *  dock stays; a message it sends opens the conversation in compose (a new song's first message already goes
    *  there through onSession: studioHref is compose's address). */
   readonly cover?: ReactNode;
+  /** Spark audio-compose-unify WP3b: a track to remake, read on the server; seeded once into a new conversation. */
+  readonly remake?: RemakeArrival;
 };
 
 const NEW_TITLE = "A new song";
 
-export function StudioHost({ url, sessions, renders, note, head, presence, acts, takes, taste, connection, cover }: StudioHostProps) {
+export function StudioHost({ url, sessions, renders, note, head, presence, acts, takes, taste, connection, cover, remake }: StudioHostProps) {
   const router = useRouter();
   const live = url.source === "live";
   const [made, setMade] = useState<string | null>(null);
@@ -89,6 +92,7 @@ export function StudioHost({ url, sessions, renders, note, head, presence, acts,
         <span className={s.grow} />
         <Toggle label="preview offline" on={url.offline} onToggle={() => go({ ...url, offline: !url.offline })} />
       </div>
+      {remake !== undefined && live && <RemakeSeed arrival={remake} acts={acts} onSession={(id) => go({ ...url, session: id })} />}
       {(note !== null || made !== null || refused !== null || url.sunoError !== undefined) && (
         <div className={s.banner} role="status">
           {note !== null && <ErrorLine message={renders === "missing" ? `Some sounds are missing: ${note}` : note} />}

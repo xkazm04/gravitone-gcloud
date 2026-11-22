@@ -23,6 +23,7 @@ import { onBaseline } from "../../../../../lib/foundry/scout/store.ts";
 import { pauseBranch, readSteer, resumeBranch, setSplit } from "../../../../../lib/foundry/scout/steer.ts";
 import type { SeedRef } from "../../../../../lib/foundry/scout/types.ts";
 import { attachSongFile, listSongs, setSongGenre } from "../../../../../lib/sound/suno/songActs.ts";
+import { archiveTrack, listHouseGenres, readTrackFacts, restoreTrack, saveTrackFacts } from "../../../../../lib/sound/trackFacts.ts";
 import { serverBoard } from "../../../board/_port/port.ts";
 import { isScoutPacket } from "../../_scout/ScoutHead.tsx";
 import type { CanvasView, ScoutNote, VerdictInput } from "./contract.ts";
@@ -201,5 +202,24 @@ export const realCanvas: ServerCanvas = {
   songAttach: async (input) => {
     const r = await attachSongFile(input);
     return r.ok ? ok({ song: r.value }) : r;
+  },
+  // Spark audio-compose-unify WP3b: a song is the "clip" side of a track (lib/sound/trackFacts.ts).
+  songFacts: async ({ clipId }) => {
+    const [facts, genres] = await Promise.all([readTrackFacts({ store: "clip", id: clipId }), listHouseGenres()]);
+    return facts.ok ? ok({ facts: facts.value, houseGenres: genres.ok ? genres.value : [] }) : facts;
+  },
+  songSave: async ({ clipId, patch }) => {
+    const r = await saveTrackFacts({ store: "clip", id: clipId }, patch);
+    if (!r.ok) return r;
+    const song = (await listSongs()).find((s) => s.clipId === clipId) ?? null;
+    return ok({ facts: r.value, song });
+  },
+  songArchive: async ({ clipId }) => {
+    const r = await archiveTrack({ store: "clip", id: clipId });
+    return r.ok ? ok({ clipId }) : r;
+  },
+  songRestore: async ({ clipId }) => {
+    const r = await restoreTrack({ store: "clip", id: clipId });
+    return r.ok ? ok({ clipId }) : r;
   },
 };

@@ -12,7 +12,9 @@ import { action } from "../../../../_server/action.ts";
 import type { Principal } from "../../../../../lib/principal.ts";
 import type { CanvasPort } from "./contract.ts";
 import { serverCanvas } from "./port.ts";
-import { audioIn, commitIn, goalIn, noteIn, pauseIn, productionVerdictIn, shares, songAttachIn, songGenreIn, splitIn, swapIn, undoIn, unnoteIn, verdictsIn } from "./inputs.ts";
+import type { TrackFactsPatch } from "@gt/domain/track";
+
+import { audioIn, commitIn, goalIn, noteIn, pauseIn, productionVerdictIn, shares, songAttachIn, songGenreIn, songIn, songSaveIn, splitIn, swapIn, undoIn, unnoteIn, verdictsIn } from "./inputs.ts";
 
 type In<K extends keyof CanvasPort> = Parameters<CanvasPort[K]>[0];
 type Out<K extends keyof CanvasPort> = ReturnType<CanvasPort[K]>;
@@ -89,4 +91,23 @@ export async function canvasSongGenreAction(input: In<"songGenre">): Out<"songGe
 }
 export async function canvasSongAttachAction(input: In<"songAttach">): Out<"songAttach"> {
   return songAttachAction(input);
+}
+
+// Spark audio-compose-unify WP3b: the shared track menu's acts on a song.
+const songFactsAction = action("canvas song facts", songIn, (i) => serverCanvas().songFacts(i));
+const songSaveAction = action("canvas song save", songSaveIn, (i) => serverCanvas().songSave({ clipId: i.clipId, patch: i.patch as TrackFactsPatch }));
+const songArchiveAction = action("canvas song archive", songIn, (i) => serverCanvas().songArchive(i));
+const songRestoreAction = action("canvas song restore", songIn, (i) => serverCanvas().songRestore(i));
+
+export async function canvasSongFactsAction(input: In<"songFacts">): Out<"songFacts"> {
+  return songFactsAction(input);
+}
+export async function canvasSongSaveAction(input: In<"songSave">): Out<"songSave"> {
+  return songSaveAction(input);
+}
+export async function canvasSongArchiveAction(input: In<"songArchive">): Out<"songArchive"> {
+  return songArchiveAction(input);
+}
+export async function canvasSongRestoreAction(input: In<"songRestore">): Out<"songRestore"> {
+  return songRestoreAction(input);
 }

@@ -15,7 +15,15 @@
 // fails rejects; it waits through ../_hunt/settled.ts, so its step goes back and its dimension
 // stops being busy, and the take's chain waits for each write to SETTLE, so one failed write
 // never stops the next key on that take from being sent.
+//
+// A TAKE'S MENU (spark audio-compose-unify WP3b): a right press, or the ContextMenu key / Shift+F10 on a focused take,
+// opens @gt/ui's track menu - Edit and Delete, the same as on the Arrange board. A save or a Delete re-reads the page.
+import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
+
+import { GENRES } from "@gt/domain/release";
+import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
+import { useTrackMenu } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
 import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
@@ -25,7 +33,9 @@ import { readRubric, scoreOfKey, type Ratings } from "@gt/ui/components/audio/ru
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { useShell } from "../../_shell/Providers.tsx";
+import { manageActs, type TrackDeskActs } from "../_audio/trackClient.ts";
 import { useTransport } from "../_audio/useTransport.ts";
+import { remakeHref } from "../studio/url.ts";
 import { settled } from "../_hunt/settled.ts";
 import type { scoreTake } from "./acts.ts";
 import type { RubricTake, RubricView } from "./read.ts";
@@ -44,8 +54,9 @@ export function chainOn(chains: Map<string, Promise<void>>, id: string, job: () 
   return run;
 }
 
-export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly acts: { readonly scoreTake: typeof scoreTake } }) {
+export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly acts: { readonly scoreTake: typeof scoreTake; readonly track: TrackDeskActs } }) {
   const { toast } = useShell();
+  const router = useRouter();
   const served = useMemo(() => (view.takes.ok ? view.takes.value : []), [view.takes]);
   // What the operator scored since the read, laid over the served bags.
   const [mine, setMine] = useState<ReadonlyMap<string, Ratings>>(new Map());
@@ -55,6 +66,8 @@ export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly
   const [refusal, setRefusal] = useState<string | null>(null);
   const chains = useRef(new Map<string, Promise<void>>());
   const transport = useTransport((w) => setRefusal(w));
+  const trackMenu = useTrackMenu();
+  const manage = useTrackManage({ acts: manageActs(acts.track), releaseGenres: GENRES, onChanged: () => router.refresh(), onRefusal: setRefusal, onRemake: (ref) => router.push(remakeHref(ref)) });
 
   const takes = useMemo(
     () =>
@@ -175,10 +188,13 @@ export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly
                 if (t.src !== null) transport.toggle(t.id, t.src);
               }}
               onScore={(d, v) => score(t, d, v)}
+              menu={trackMenu.bind(t.title, () => manage.items({ ref: { store: "take", id: t.id }, title: t.title }))}
             />
           ))}
         </div>
       )}
+      {trackMenu.menu}
+      {manage.layer}
     </section>
   );
 }

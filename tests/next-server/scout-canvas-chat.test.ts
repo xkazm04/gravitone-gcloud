@@ -39,6 +39,10 @@ const port: CanvasPort = {
   productionVerdict: async (i) => wire(await fixtureCanvas.productionVerdict(i)),
   songGenre: async (i) => wire(await fixtureCanvas.songGenre(i)),
   songAttach: async (i) => wire(await fixtureCanvas.songAttach(i)),
+  songFacts: async (i) => wire(await fixtureCanvas.songFacts(i)),
+  songSave: async (i) => wire(await fixtureCanvas.songSave(i)),
+  songArchive: async (i) => wire(await fixtureCanvas.songArchive(i)),
+  songRestore: async (i) => wire(await fixtureCanvas.songRestore(i)),
 };
 
 async function store(): Promise<CanvasStore> {

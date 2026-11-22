@@ -6,6 +6,7 @@
 import type { ScoutGraph } from "@gt/domain/scoutGraph";
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 import type { Channel, Episode } from "@gt/domain/channel";
+import type { TrackFacts, TrackFactsPatch } from "@gt/domain/track";
 
 import type { ReelRow } from "../../../reels/_port/types.ts";
 import type { SongAwaitingMaster } from "../../../../../lib/suno/types.ts";
@@ -109,6 +110,12 @@ export type CanvasSong = SongAwaitingMaster & { readonly genre: string | null; r
 export type SongGenreInput = { readonly clipId: string; readonly genre: string; readonly releaseGenre: string };
 /** Copy a local audio file (mp3 | wav | flac) into the sound store as the song's take, measured, linked to the Suno song. */
 export type SongAttachInput = { readonly clipId: string; readonly path: string };
+/** Spark audio-compose-unify WP3b: a song as the shared Edit modal reads it (lib/sound/trackFacts.ts), with the house
+ *  genres in use to choose from. */
+export type SongFactsRead = { readonly facts: TrackFacts; readonly houseGenres: readonly string[] };
+/** A save answers the facts as they now read, and the song row as the canvas lays it (null: no longer waiting). */
+export type SongSaved = { readonly facts: TrackFacts; readonly song: CanvasSong | null };
+export type SongSaveInput = { readonly clipId: string; readonly patch: TrackFactsPatch };
 
 /** A data reel on this device as the canvas files it: the /reels row (stage, poster, the film's frames). */
 export type CanvasReel = Pick<ReelRow, "slug" | "title" | "hook" | "stage" | "poster" | "strip" | "seconds" | "updatedAt" | "last">;
@@ -151,6 +158,11 @@ export type CanvasPort = {
   readonly songGenre: (input: SongGenreInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
   /** Attach a local audio file as the song's take: answers the song with its `takeId`, or the sidecar's sentence. */
   readonly songAttach: (input: SongAttachInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
+  /** Spark audio-compose-unify WP3b - the shared track menu's acts on a song: its facts, a save, Delete and its Undo. */
+  readonly songFacts: (input: { readonly clipId: string }) => Promise<ActionResult<SongFactsRead>>;
+  readonly songSave: (input: SongSaveInput) => Promise<ActionResult<SongSaved>>;
+  readonly songArchive: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
+  readonly songRestore: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
 };
 
 export type SwapInput = { readonly production: string; readonly core: string };

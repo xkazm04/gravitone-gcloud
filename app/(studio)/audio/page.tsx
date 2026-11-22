@@ -33,6 +33,7 @@ import { warmWorkers } from "../../../lib/audio/renderWorker.ts";
 import { editRows, moveCard } from "./_audio/arrangeActs.ts";
 import { deskEngines, finalizedCount, readArrange } from "./_audio/arrangeRead.ts";
 import { parseDeskUrl, type Section as DeskSection } from "./_audio/desk.ts";
+import { archivedAct, archiveTrackAct, restoreTrackAct, saveTrackFactsAct, trackFactsAct } from "./_audio/trackActs.ts";
 import { LazyArrange, LazyBatch, LazyHunt, LazyRelease, LazyRubric, LazyStrengths } from "./_audio/Lazy.tsx";
 import { audioNow } from "./_audio/read.ts";
 import { crownTake, draftHuntLesson, draftHuntMap, renderLeaves } from "./_hunt/acts.ts";
@@ -62,6 +63,9 @@ import { audioRooms, type NavTally } from "../_shell/navModel.ts";
 
 export const metadata: Metadata = { title: "Gravitone · Audio" };
 
+// A track's Edit and Delete (spark audio-compose-unify WP3b): the same acts on the Arrange board and the Rubric.
+const TRACK_ACTS = { trackFacts: trackFactsAct, saveTrackFacts: saveTrackFactsAct, archiveTrack: archiveTrackAct, restoreTrack: restoreTrackAct, archived: archivedAct };
+
 type Search = Promise<Readonly<Record<string, string | string[] | undefined>>>;
 
 export default async function AudioPage({ searchParams }: { readonly searchParams: Search }) {
@@ -85,12 +89,12 @@ export default async function AudioPage({ searchParams }: { readonly searchParam
     const states = readRoomStates({ kind: url.kind, source: studio.source, nowMs: audioNow() });
     body = <StudioSection url={{ ...studio, stage: "make" }} cover={<Overview rooms={rooms} states={states} />} />;
   }
-  else if (url.section === "arrange") body = <LazyArrange view={await readArrange(url.kind)} acts={{ moveCard, editRows }} />;
+  else if (url.section === "arrange") body = <LazyArrange view={await readArrange(url.kind)} acts={{ moveCard, editRows, track: TRACK_ACTS }} />;
   else if (url.section === "cover") body = <CoverDesk view={await readCoverDesk(q)} acts={{ launch: launchCoverAct, brief: briefCoverAct, pick: pickCoverAct, saveStyles: saveCoverStylesAct, sendSuno: sendSunoCoverAct, fileSuno: fileSunoCoverAct }} />;
   else if (url.section === "hunt") body = <LazyHunt view={await readHunt(url.kind, huntParam(q))} acts={{ draftHuntMap, renderLeaves, crownTake, draftHuntLesson, confirmLessonAct }} nowMs={audioNow()} />;
   else if (url.section === "lessons") body = <Lessons view={await readLessons(url.kind)} />;
   else if (url.section === "strengths") body = <LazyStrengths key={url.kind} view={await readStrengths(url.kind)} lessonDoor={confirmLessonAct} />;
-  else if (url.section === "rubric") body = <LazyRubric key={url.kind} view={await readRubricPile(url.kind)} acts={{ scoreTake }} />;
+  else if (url.section === "rubric") body = <LazyRubric key={url.kind} view={await readRubricPile(url.kind)} acts={{ scoreTake, track: TRACK_ACTS }} />;
   else if (url.section === "songlab") body = <SongLabSection url={lab} />;
   else if (url.section === "release") {
     const rel = parseReleaseUrl(q);

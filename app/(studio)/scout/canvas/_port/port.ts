@@ -9,7 +9,7 @@ import type { Result } from "@gt/domain/errors";
 
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 
-import type { ProductionVerdictInput, SwapInput, AudioInput, AudioState, CanvasSong, CanvasView, CommitDone, RoundGoal, ScoutNote, SongAttachInput, SongGenreInput, VerdictInput } from "./contract.ts";
+import type { ProductionVerdictInput, SwapInput, AudioInput, AudioState, CanvasSong, CanvasView, CommitDone, RoundGoal, ScoutNote, SongAttachInput, SongFactsRead, SongGenreInput, SongSaved, SongSaveInput, VerdictInput } from "./contract.ts";
 import type { AnchorKind, Stance } from "../_canvas/tables.ts";
 import { fixtureCanvas } from "./fixture.ts";
 import { realCanvas } from "./real.ts";
@@ -39,6 +39,10 @@ export type ServerCanvas = {
   readonly songs: () => Promise<Result<readonly CanvasSong[]>>;
   readonly songGenre: (input: SongGenreInput) => Promise<Result<{ readonly song: CanvasSong }>>;
   readonly songAttach: (input: SongAttachInput) => Promise<Result<{ readonly song: CanvasSong }>>;
+  readonly songFacts: (input: { readonly clipId: string }) => Promise<Result<SongFactsRead>>;
+  readonly songSave: (input: SongSaveInput) => Promise<Result<SongSaved>>;
+  readonly songArchive: (input: { readonly clipId: string }) => Promise<Result<{ readonly clipId: string }>>;
+  readonly songRestore: (input: { readonly clipId: string }) => Promise<Result<{ readonly clipId: string }>>;
 };
 
 export function serverCanvas(): ServerCanvas {

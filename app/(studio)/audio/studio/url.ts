@@ -7,6 +7,8 @@
 // sentence>` (app/api/suno/callback/route.ts). The reason is read here, shown once, and never carried
 // into the next href: it is the answer to one sign-in, not a place.
 
+import type { TrackRef } from "@gt/domain/track";
+
 export type StudioSource = "live" | "fixture";
 
 // Spark studio-to-release: one surface, three stages - make (the conversation), package (the release's steps beside
@@ -25,7 +27,20 @@ export type StudioUrl = {
   readonly stage?: StudioStage;
   /** The release open in package / release (`rel-` + 12 hex); absent or null: none. */
   readonly release?: string | null;
+  /** Spark audio-compose-unify WP3b: a track to remake (`remake=take:<id>` | `clip:<id>`), seeded once as the first
+   *  turn of a new conversation. Never carried into the next href: it is an arrival, not a place. */
+  readonly remake?: TrackRef;
 };
+
+const REMAKE_RE = /^(take|clip):([A-Za-z0-9_-]{1,80})$/;
+
+/** The studio's address for a remake: compose, a fresh thread, the track named (spark audio-compose-unify WP3b). */
+export const remakeHref = (ref: TrackRef): string => `/audio?${new URLSearchParams({ s: "compose", remake: `${ref.store}:${ref.id}` }).toString()}`;
+
+function remakeOf(v: string | undefined): TrackRef | undefined {
+  const m = REMAKE_RE.exec(v ?? "");
+  return m === null ? undefined : { store: m[1] === "clip" ? "clip" : "take", id: m[2] ?? "" };
+}
 
 /** The most of a sign-in refusal the page shows (Suno's sentences are short). */
 export const SUNO_REASON_MAX = 500;
@@ -34,6 +49,7 @@ const one = (v: string | readonly string[] | undefined): string | undefined => (
 
 export function parseStudioUrl(q: Readonly<Record<string, string | readonly string[] | undefined>>): StudioUrl {
   const session = one(q["session"]);
+  const remake = remakeOf(one(q["remake"]));
   const reason = one(q["suno"]) === "error" ? (one(q["reason"]) ?? "").trim().slice(0, SUNO_REASON_MAX) || "suno refused the sign-in" : undefined;
   return {
     session: session !== undefined && session !== "" ? session : null,
@@ -42,6 +58,7 @@ export function parseStudioUrl(q: Readonly<Record<string, string | readonly stri
     stage: STUDIO_STAGES.find((x) => x === one(q["stage"])) ?? "make",
     release: /^rel-[0-9a-f]{12}$/.test(one(q["r"]) ?? "") ? (one(q["r"]) ?? null) : null,
     ...(reason !== undefined ? { sunoError: reason } : {}),
+    ...(remake !== undefined ? { remake } : {}),
   };
 }
 

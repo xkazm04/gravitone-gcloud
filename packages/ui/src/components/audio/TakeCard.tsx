@@ -13,6 +13,7 @@
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { Chip } from "../chip/Chip.tsx";
+import type { TrackMenuBind } from "../track-menu/useTrackMenu.tsx";
 import { cx } from "../cx.ts";
 import { Wave } from "../wave/Wave.tsx";
 import { PlayMark } from "./AudioPreview.tsx";
@@ -55,6 +56,8 @@ export type TakeCardProps = {
   readonly onVersions: () => void;
   /** The round trip, on a card in a manual stage. */
   readonly children?: ReactNode;
+  /** The track menu's seam (../track-menu/useTrackMenu.tsx): a right press, or ContextMenu / Shift+F10 on the card. */
+  readonly menu?: TrackMenuBind;
 };
 
 const W = 220;
@@ -69,7 +72,7 @@ function PlayButton({ take, on, onPlay }: { readonly take: CardTake; readonly on
   );
 }
 
-export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPointerDown, onPlay, onVersions, children }: TakeCardProps) {
+export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPointerDown, onPlay, onVersions, children, menu }: TakeCardProps) {
   const h = stack.head;
   const n = stack.versions.length;
   const finalized = h.stage === "finalized" && h.label !== null;
@@ -82,6 +85,7 @@ export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPo
       aria-busy={pending || undefined}
       onFocus={onFocus}
       onPointerDown={onPointerDown}
+      {...menu}
     >
       <div className={s.cardHead}>
         <PlayButton take={h} on={playing === h.id} onPlay={onPlay} />

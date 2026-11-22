@@ -207,6 +207,39 @@ export async function restoreTrack(refIn: TrackRef, now = new Date()): Promise<R
   );
 }
 
+/** The take a track plays from: the ref's own take, else the first take pulled from its clip; null when a clip has
+ *  none yet (spark audio-compose-unify WP3b - a remake carries it so the agent hears what it remakes). */
+export async function trackTakeId(refIn: TrackRef): Promise<Result<string | null>> {
+  const ref = parseTrackRef(refIn);
+  if (!ref.ok) return ref;
+  try {
+    const g = groupOf(ref.value, await heldNow());
+    return g.ok ? ok(g.value.takes[0]?.id ?? null) : g;
+  } catch (e) {
+    return soundFailure(e);
+  }
+}
+
+/** Every house genre a live track carries - a take's first genre term, a clip's "genre" lane - distinct, in name
+ *  order: the Edit modal's choices (WP3b). An archived track's genre is not offered. */
+export async function listHouseGenres(): Promise<Result<readonly string[]>> {
+  try {
+    const h = await heldNow();
+    const out = new Set<string>();
+    for (const t of h.takes) if (!isArchived(t)) {
+      const g = takeFacts(t).houseGenre;
+      if (g !== undefined) out.add(g);
+    }
+    for (const c of h.clips) if (!isArchived(c)) {
+      const g = clipFacts(c).houseGenre;
+      if (g !== undefined) out.add(g);
+    }
+    return ok([...out].sort((a, b) => a.localeCompare(b)));
+  } catch (e) {
+    return soundFailure(e);
+  }
+}
+
 /* ── the archived view ────────────────────────────────────────────────────── */
 
 /** Every archived track, newest first. A take and its clip list once, as the take; a clip is music. */

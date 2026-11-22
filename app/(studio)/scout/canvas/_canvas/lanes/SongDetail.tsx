@@ -2,67 +2,46 @@
 
 // A KEPT SONG'S RECORD (spark song-genre-and-mp3) - what right-click > Details opens on a song lot, at whatever zoom draws
 // it: the song as the Suno store holds it (title by its Suno link, house and release genre, tags, model, length, day,
-// the style verbatim, the brief, the lyrics, the take once one is filed), and its two edits. The genres are written
-// through the canvas port's `songGenre`; a save that changes the house genre refreshes the page, whose canvas re-mounts
-// on the moved lanes (../../page.tsx songLanesKey). A local mp3 path is copied, measured and filed as the song's take by
-// `songAttach`; the sidecar's sentence comes back verbatim when it cannot.
+// the style verbatim, the brief, the lyrics, the take once one is filed), Edit, and the mp3 attach. A local mp3 path is
+// copied, measured and filed as the song's take by `songAttach`; the sidecar's sentence comes back verbatim when it
+// cannot.
+//
+// Edit is the studio's one track editor (spark audio-compose-unify WP3b: @gt/ui track-editor, opened through the
+// canvas menu's useTrackManage - ../ui/Menu.tsx), which replaced the two genre selects that lived here; the record is
+// the menu's, so a save shows here at once. The attach stays canvas-side: it is a song waiting at Mastering's act,
+// not a fact of a track.
 //
 // The frame is the street's overlay (../production/Overlay.tsx): a dialog on the @gt/ui layer stack, Esc and the close
 // control dismiss it, Tab is held inside, focus returns to the opener.
 
-import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
-import { GENRES } from "@gt/domain/release";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
-import { Field, Select } from "@gt/ui/components/field/Field.tsx";
+import { Field } from "@gt/ui/components/field/Field.tsx";
 
 import type { CanvasSong } from "../../_port/contract.ts";
 import { Overlay } from "../production/Overlay.tsx";
 import o from "../production/overlay.module.css";
-import { houseGenres, mss, songDay } from "../scene/songs.ts";
+import { mss, songDay } from "../scene/songs.ts";
 import type { CanvasStore } from "../store.ts";
 import { Chip } from "../ui/kit.tsx";
 import sd from "./songDetail.module.css";
 
-const NEW = "\u0000new";
-const NONE = "";
+type Props = {
+  readonly st: CanvasStore;
+  readonly song: CanvasSong;
+  /** The record as an attach answered it. */
+  readonly onSong: (s: CanvasSong) => void;
+  readonly onEdit: () => void;
+  readonly onClose: () => void;
+};
 
-type Props = { readonly st: CanvasStore; readonly song: CanvasSong; readonly onClose: () => void };
-
-export function SongDetail({ st, song, onClose }: Props) {
-  const router = useRouter();
+export function SongDetail({ st, song: rec, onSong, onEdit, onClose }: Props) {
   const headId = useId();
-  const [rec, setRec] = useState<CanvasSong>(song);
-  const inUse = houseGenres([...(st.view.songs ?? []), rec]);
-  const [pick, setPick] = useState<string>(rec.genre ?? (inUse[0] ?? NEW));
-  const [fresh, setFresh] = useState("");
-  const [rel, setRel] = useState<string>(rec.releaseGenre !== undefined && (GENRES as readonly string[]).includes(rec.releaseGenre) ? rec.releaseGenre : NONE);
-  const [saving, setSaving] = useState(false);
-  const [saveErr, setSaveErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [path, setPath] = useState("");
   const [attaching, setAttaching] = useState(false);
   const [attachErr, setAttachErr] = useState<string | null>(null);
-
-  const genre = pick === NEW ? fresh.trim() : pick;
-  const genreOk = genre.length >= 1 && genre.length <= 40;
-  const canSave = genreOk && rel !== NONE && !saving;
-
-  const save = async (): Promise<void> => {
-    if (!canSave) return;
-    setSaving(true);
-    setSaveErr(null);
-    setSaved(false);
-    const got = await st.port.songGenre({ clipId: rec.clipId, genre, releaseGenre: rel });
-    setSaving(false);
-    if (!got.ok) return setSaveErr(got.error.error);
-    const moved = got.value.song.genre !== rec.genre;
-    setRec(got.value.song);
-    setSaved(true);
-    if (moved) router.refresh();
-  };
 
   const attach = async (): Promise<void> => {
     const p = path.trim();
@@ -72,12 +51,10 @@ export function SongDetail({ st, song, onClose }: Props) {
     const got = await st.port.songAttach({ clipId: rec.clipId, path: p });
     setAttaching(false);
     if (!got.ok) return setAttachErr(got.error.error);
-    setRec(got.value.song);
+    onSong(got.value.song);
     setPath("");
   };
 
-  const genreOpts = [...inUse.map((g) => ({ value: g, label: g })), { value: NEW, label: "New genre" }];
-  const relOpts = [{ value: NONE, label: "no release genre" }, ...GENRES.map((g) => ({ value: g as string, label: g as string }))];
   const facts = (
     <span className={o.facts}>
       <Chip tone="amber">Mastering</Chip>
@@ -141,14 +118,9 @@ export function SongDetail({ st, song, onClose }: Props) {
             <dd data-role="song-take">{rec.takeId === null ? <Chip tone="faint">none</Chip> : <Chip tone="emerald">{rec.takeId}</Chip>}</dd>
           </dl>
 
-          <div className={sd.edit} role="group" aria-label={`genres of ${rec.title}`}>
-            <Select label="House genre" options={genreOpts} value={pick} onChange={setPick} />
-            {pick === NEW && <Field label="New house genre" value={fresh} onChange={setFresh} maxLength={40} placeholder="synthwave" />}
-            <Select label="Release genre" options={relOpts} value={rel} onChange={setRel} />
-            <Button label="Save" tone="violet" disabled={!canSave && !saving} pending={saving} onPress={() => void save()} />
-            {saved && saveErr === null && <Chip tone="emerald">saved</Chip>}
+          <div className={sd.edit}>
+            <Button label="Edit" tone="violet" onPress={onEdit} />
           </div>
-          {saveErr !== null && <ErrorLine message={saveErr} live />}
 
           {rec.takeId === null && (
             <div className={sd.edit} role="group" aria-label={`mp3 of ${rec.title}`}>

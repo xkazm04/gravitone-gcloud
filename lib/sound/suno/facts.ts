@@ -175,6 +175,46 @@ export async function readTakeFacts(takeIds: readonly string[]): Promise<Result<
   }
 }
 
+/** A take the studio did not file (a lab take, a hunt crown, a take named by a remake - spark audio-compose-unify
+ *  WP3b), read from its own fields: its measured length, else the one asked; its measured tempo, key and loudness. */
+export function factsOfTake(take: SoundTake): StudioTakeFacts {
+  const m = take.measured;
+  const durationS = m?.durationS ?? take.durationS ?? 0;
+  const bpm = m?.tempoBpm ?? take.tempoBpm;
+  const key = m?.key ?? take.key;
+  const measured: StudioMeasured = {
+    ...(bpm !== null && bpm > 0 ? { bpm } : {}),
+    ...(key !== null && key !== "" ? { key } : {}),
+    ...(m?.lufs != null ? { lufs: m.lufs } : {}),
+    ...(m?.truePeakDb != null ? { truePeakDb: m.truePeakDb } : {}),
+  };
+  const usd = quoteListen(durationS);
+  return { takeId: take.id, name: take.fileName ?? take.title, durationS, href: takeFileHref(take.id), measured, ...(usd === undefined ? {} : { listenUsd: usd }) };
+}
+
+/**
+ * What a studio conversation names (spark audio-compose-unify WP3b): ANY take the sound store holds. A take the
+ * studio filed reads its measured record (readTakeFacts); any other take reads its own fields (factsOfTake). An id
+ * the store does not hold is absent from the record - the page's "not on this server" line.
+ */
+export async function readSessionTakeFacts(takeIds: readonly string[]): Promise<Result<Readonly<Record<string, StudioTakeFacts>>>> {
+  const filed = await readTakeFacts(takeIds);
+  if (!filed.ok) return filed;
+  const rest = [...new Set(takeIds)].filter((id) => ID_RE.test(id) && filed.value[id] === undefined);
+  if (rest.length === 0) return filed;
+  try {
+    const takes = await readTakes();
+    const out: Record<string, StudioTakeFacts> = { ...filed.value };
+    for (const id of rest) {
+      const take = takes.takes.find((t) => t.id === id);
+      if (take !== undefined) out[id] = factsOfTake(take);
+    }
+    return ok(out);
+  } catch (e) {
+    return soundFailure(e);
+  }
+}
+
 /** Facts for every take id given that this server holds; an id it does not hold is absent from the record. */
 export async function takeFactsOf(takeIds: readonly string[]): Promise<Readonly<Record<string, StudioTakeFacts>>> {
   const r = await readTakeFacts(takeIds);

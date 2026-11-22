@@ -1,0 +1,17 @@
+/* THE EDIT MODAL (./TrackEditor.tsx) - the key sheet's veil and anchoring (jump/Jump.module.css) with the scout
+   canvas menu's ground (ink-2 under a hairline and a drop), so the menu and the modal it opens read as one family.
+   Field names sit above their controls in the caps register; a counted field's tally sits at the end of its name. */
+
+.backdrop { position: fixed; inset: 0; z-index: var(--z-popover); display: flex; justify-content: center; align-items: flex-start; padding: calc(var(--sp-7) * 2) var(--sp-6) var(--sp-6); background: color-mix(in srgb, var(--ink) 80%, transparent); }
+.inline { position: relative; inset: auto; z-index: auto; padding: 0; background: none; }
+.panel { width: min(100%, 72ch); max-height: 100%; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--sp-4); padding: var(--sp-5); border-radius: var(--r-lg); border: 1px solid var(--hair-3); background: var(--ink-2); box-shadow: 0 var(--sp-4) var(--sp-7) var(--shadow); }
+.panel:focus { outline: none; }
+.head { margin: 0; font-size: var(--fs-ui); font-weight: 600; color: var(--ink-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.field { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.field > input, .field > select, .field > textarea { width: 100%; box-sizing: border-box; }
+.name { display: flex; align-items: center; gap: var(--sp-3); font: 500 var(--fs-micro) / 1 var(--mono); color: var(--muted); }
+.count { margin-left: auto; }
+.over { color: var(--rose); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.grow { flex: 1; }

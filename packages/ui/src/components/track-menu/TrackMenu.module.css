@@ -1,0 +1,17 @@
+/* THE TRACK MENU (./TrackMenu.tsx) - the scout canvas's right-click popover (canvas ui/menu.module.css) narrowed to a
+   list: the same ink ground, hairline and drop, fixed to the viewport at the pointer. No motion: a menu is there on
+   the press that summoned it. */
+
+.menu { position: fixed; z-index: var(--z-popover); min-width: 10rem; max-width: 20rem; box-sizing: border-box; display: flex; flex-direction: column; padding: var(--sp-2); background: var(--ink-2); border: 1px solid var(--hair-3); border-radius: var(--r); box-shadow: 0 var(--sp-4) var(--sp-7) var(--shadow); }
+.inline { position: relative; z-index: auto; }
+.menu:focus { outline: none; }
+.head { padding: var(--sp-1) var(--sp-3) var(--sp-2); font: var(--fs-micro) var(--mono); color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item { display: flex; align-items: center; gap: var(--sp-control); height: var(--h-control-sm); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; text-align: left; font-size: var(--fs-ui); color: var(--text); cursor: pointer; }
+/* :focus, not :focus-visible - a menu opened by a right press moves focus by script, and the active item must show. */
+.item:hover, .item:focus { background: var(--wash-hi); color: var(--ink-bright); outline: none; }
+.rose { color: var(--rose); }
+.rose:hover, .rose:focus { color: var(--rose); }
+.amber { color: var(--amber); }
+.violet { color: var(--violet); }
+.cyan { color: var(--cyan); }
+.emerald { color: var(--emerald); }

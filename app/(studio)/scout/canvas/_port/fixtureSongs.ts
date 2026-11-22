@@ -6,6 +6,7 @@ import "server-only";
 // (lib/sound/suno/songActs.ts SONG_SENTENCES), so the canvas reads the same refusals on both sides.
 
 import { err, ok } from "@gt/domain/errors";
+import { parseTrackFactsPatch, releaseGenreOf, type TrackFacts, type TrackFactsPatch } from "@gt/domain/track";
 
 import { SONG_SENTENCES } from "../../../../../lib/sound/suno/songActs.ts";
 import type { CanvasSong } from "./contract.ts";
@@ -45,11 +46,61 @@ const SEED: readonly CanvasSong[] = [
 
 let songs: CanvasSong[] = SEED.map((s) => ({ ...s }));
 let takes = 0;
+/** Spark audio-compose-unify WP3b: what the row does not hold (a structure), and the songs a Delete hid. */
+const structures = new Map<string, string>();
+const archived = new Set<string>();
 
 const byGenre = (a: CanvasSong, b: CanvasSong): number => (a.genre ?? "￿").localeCompare(b.genre ?? "￿") || b.createdAt - a.createdAt;
 
-export const fixtureSongs: Pick<ServerCanvas, "songs" | "songGenre" | "songAttach"> = {
-  songs: async () => ok([...songs].sort(byGenre)),
+/** A song's facts as lib/sound/trackFacts.ts reads a clip's: absent is an omitted key. */
+function factsOf(s: CanvasSong): TrackFacts {
+  const structure = structures.get(s.clipId);
+  const release = releaseGenreOf(s.releaseGenre);
+  return { title: s.title, ...(s.style.trim() !== "" ? { style: s.style } : {}), ...(structure !== undefined ? { structure } : {}), ...(s.genre !== null ? { houseGenre: s.genre } : {}), ...(release !== undefined ? { releaseGenre: release } : {}) };
+}
+
+function patched(s: CanvasSong, p: TrackFactsPatch): CanvasSong {
+  if (p.structure === null) structures.delete(s.clipId);
+  else if (p.structure !== undefined) structures.set(s.clipId, p.structure);
+  const { releaseGenre: _was, ...rest } = s;
+  const release = p.releaseGenre === undefined ? s.releaseGenre : (p.releaseGenre ?? undefined);
+  return {
+    ...rest,
+    ...(p.title !== undefined ? { title: p.title } : {}),
+    ...(p.style !== undefined ? { style: p.style ?? "" } : {}),
+    ...(p.houseGenre !== undefined ? { genre: p.houseGenre } : {}),
+    ...(release !== undefined ? { releaseGenre: release } : {}),
+  };
+}
+
+const live = (): CanvasSong[] => songs.filter((s) => !archived.has(s.clipId));
+
+export const fixtureSongs: Pick<ServerCanvas, "songs" | "songGenre" | "songAttach" | "songFacts" | "songSave" | "songArchive" | "songRestore"> = {
+  songs: async () => ok(live().sort(byGenre)),
+  songFacts: async ({ clipId }) => {
+    const at = songs.find((s) => s.clipId === clipId);
+    if (at === undefined) return err("not-found", SONG_SENTENCES.noClip(clipId));
+    return ok({ facts: factsOf(at), houseGenres: [...new Set(live().flatMap((s) => (s.genre === null ? [] : [s.genre])))].sort((a, b) => a.localeCompare(b)) });
+  },
+  songSave: async ({ clipId, patch }) => {
+    const p = parseTrackFactsPatch(patch);
+    if (!p.ok) return p;
+    const at = songs.find((s) => s.clipId === clipId);
+    if (at === undefined) return err("not-found", SONG_SENTENCES.noClip(clipId));
+    const next = patched(at, p.value);
+    songs = songs.map((s) => (s.clipId === clipId ? next : s));
+    return ok({ facts: factsOf(next), song: archived.has(clipId) ? null : next });
+  },
+  songArchive: async ({ clipId }) => {
+    if (!songs.some((s) => s.clipId === clipId)) return err("not-found", SONG_SENTENCES.noClip(clipId));
+    archived.add(clipId);
+    return ok({ clipId });
+  },
+  songRestore: async ({ clipId }) => {
+    if (!songs.some((s) => s.clipId === clipId)) return err("not-found", SONG_SENTENCES.noClip(clipId));
+    archived.delete(clipId);
+    return ok({ clipId });
+  },
   songGenre: async (input) => {
     const at = songs.find((s) => s.clipId === input.clipId);
     if (at === undefined) return err("not-found", SONG_SENTENCES.noClip(input.clipId));

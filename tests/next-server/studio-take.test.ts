@@ -45,7 +45,7 @@ import { ACCESS_SECRET_VAR, __resetRateLimit } from "../../lib/apiAuth.ts";
 import { closeKernel } from "../../lib/kernelStore.ts";
 import { SIDECAR_SCRIPT, type AudioAnalysis } from "../../lib/audio/sidecar.ts";
 import { factsOf, fileSunoTake, measuredOf, saveListened, sunoFactsPath, takeFactsOf, tasteProfile } from "../../lib/sound/suno/facts.ts";
-import { MAX_UPLOAD_BYTES } from "../../lib/sound/takes.ts";
+import { createTake, MAX_UPLOAD_BYTES } from "../../lib/sound/takes.ts";
 
 // The analyze lane spawns Python and librosa (a first run compiles numba's cache: ~26 s measured here).
 vi.setConfig({ testTimeout: 120_000 });
@@ -290,6 +290,24 @@ describe("the studio port and the agent's inbox read the same facts", () => {
     expect(said.note).toContain("1 uploaded take is not on this server: st-gone000000.");
     expect(said.note).toContain("1 taste event could not be read.");
     expect(said.taste).toHaveLength(1);
+  });
+
+  it("a turn naming ANY take the sound store holds reads its facts (a remake's lab take); a take held nowhere is still said", async () => {
+    // Spark audio-compose-unify WP3b: "Remake with these" carries the track's own take, which the studio never filed.
+    const s = kernelStore();
+    const lab = await createTake({ kind: "music", title: "Night Drive", provider: "elevenlabs", origin: "lab", durationS: 92, tempoBpm: 96, key: "A minor" }, { bytes: clickTrack(96, 1), mime: "audio/wav", name: "night-drive.wav" });
+    const id = lab.take.id;
+    const session = "song-cd34-20261122";
+    expect(appendSay(s, { session, turn: { v: 1, id: "u-r1", seq: 0, at: AT, from: "user", text: "Remake Night Drive with: synthwave", takeId: id } }, OPERATOR).ok).toBe(true);
+    const r = await readLedgerFacts(s);
+    expect(r.takes?.[id]).toMatchObject({ takeId: id, durationS: 92, measured: { bpm: 96, key: "A minor" } });
+    expect(r.note ?? "").not.toContain(id);
+
+    expect(appendSay(s, { session, turn: { v: 1, id: "u-r2", seq: 1, at: AT, from: "user", text: "and this one", takeId: "st-nowhere0000" } }, OPERATOR).ok).toBe(true);
+    const said = await readLedgerFacts(s);
+    expect(said.takes?.["st-nowhere0000"]).toBeUndefined();
+    expect(said.note).toContain("not on this server: st-nowhere0000.");
+    expect(said.note).not.toContain(id);
   });
 
   it("audio_inbox's state carries the session's uploaded takes and the taste profile", async () => {

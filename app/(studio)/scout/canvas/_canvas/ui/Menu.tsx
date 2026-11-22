@@ -4,12 +4,25 @@
 // Pin), then what can be done there: triage, audio → calendar, schedule, pause, a goal, open. Port of the winner's
 // chrome.js Menu. The menu's x / y are viewport (client) coordinates, as a pointer event gives them, so the popover
 // is fixed to the viewport like the winner's. Esc or a press outside closes it.
+//
+// A SONG'S EDIT AND DELETE (spark audio-compose-unify WP3b) are @gt/ui's track items (track-menu/menu.ts trackItems,
+// through useTrackManage): the same two items, modal and Undo as the Arrange board and the Rubric. They are drawn
+// in THIS menu, not in a TrackMenu, because a song is painted on the map rather than being an element a TrackMenu
+// could bind to, and this menu is already what a right press or N opens on any place - a second popover on the
+// same press would be two menus for one gesture.
 
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+
+import { GENRES } from "@gt/domain/release";
+import type { TrackMenuItem } from "@gt/ui/components/track-menu/menu.ts";
+import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
 
 import * as acts from "../acts.ts";
 import type { CanvasCaps, CanvasSong } from "../../_port/contract.ts";
+import { remakeHref } from "../../../../audio/studio/url.ts";
 import { SongDetail } from "../lanes/SongDetail.tsx";
+import { rereads, songActs, songRef, withFacts } from "../lanes/songTracks.ts";
 import { locate } from "../render/camera.ts";
 import { clamp, cut } from "../scene/geo.ts";
 import { anchorOf, blocksUnder, briefLine, notesAt, type Anchor } from "../scene/scopes.ts";
@@ -89,15 +102,40 @@ export function Menu() {
   }, []);
   // A song's record (spark song-genre-and-mp3) outlives the menu that opened it.
   const [song, setSong] = useState<CanvasSong | null>(null);
+  const router = useRouter();
+  const manage = useTrackManage({
+    acts: songActs(st),
+    releaseGenres: GENRES,
+    onRefusal: (w) => st.refuse(w),
+    onRemake: (ref) => router.push(remakeHref(ref)),
+    onChanged: (c) => {
+      if (c.kind === "saved") setSong((cur) => (cur !== null && cur.clipId === c.ref.id ? withFacts(cur, c.facts) : cur));
+      if (c.kind === "archived") setSong((cur) => (cur !== null && c.refs.some((r) => r.id === cur.clipId) ? null : cur));
+      if (rereads(c)) router.refresh();
+    },
+  });
+  const songItems = (s: CanvasSong): readonly TrackMenuItem[] => manage.items({ ref: songRef(s), title: s.title });
   return (
     <>
-      {menu !== null && menu.anchor !== null && <MenuCard key={`${menu.anchor.kind}:${menu.anchor.key}:${menu.x}:${menu.y}`} st={st} anchor={menu.anchor} target={targetOf(menu.target)} x={menu.x} y={menu.y} onSong={setSong} />}
-      {song !== null && <SongDetail key={song.clipId} st={st} song={song} onClose={() => setSong(null)} />}
+      {menu !== null && menu.anchor !== null && <MenuCard key={`${menu.anchor.kind}:${menu.anchor.key}:${menu.x}:${menu.y}`} st={st} anchor={menu.anchor} target={targetOf(menu.target)} x={menu.x} y={menu.y} onSong={setSong} songItems={songItems} />}
+      {song !== null && <SongDetail key={song.clipId} st={st} song={song} onSong={setSong} onEdit={() => manage.edit({ ref: songRef(song), title: song.title })} onClose={() => setSong(null)} />}
+      {manage.layer}
     </>
   );
 }
 
-function MenuCard({ st, anchor, target, x, y, onSong }: { readonly st: CanvasStore; readonly anchor: Anchor; readonly target: Place | null; readonly x: number; readonly y: number; readonly onSong: (s: CanvasSong) => void }) {
+type CardProps = {
+  readonly st: CanvasStore;
+  readonly anchor: Anchor;
+  readonly target: Place | null;
+  readonly x: number;
+  readonly y: number;
+  readonly onSong: (s: CanvasSong) => void;
+  /** A song's Edit and Delete (WP3b): the shared track items. */
+  readonly songItems: (s: CanvasSong) => readonly TrackMenuItem[];
+};
+
+function MenuCard({ st, anchor, target, x, y, onSong, songItems }: CardProps) {
   const el = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(st.ui.menu?.text ?? "");
@@ -255,6 +293,22 @@ function MenuCard({ st, anchor, target, x, y, onSong }: { readonly st: CanvasSto
               Details
             </button>
           )}
+          {song !== null &&
+            songItems(song).map((it) => (
+              <button
+                key={it.id}
+                type="button"
+                data-role={`song-${it.id}`}
+                className={cx(it.tone === "rose" && m.rose)}
+                onClick={() => {
+                  close();
+                  it.onSelect();
+                }}
+              >
+                <Gl name={it.id === "delete" ? "x" : "next"} />
+                {it.label}
+              </button>
+            ))}
           <button type="button" onClick={() => go("open")}>
             <Gl name="loc" />
             Open

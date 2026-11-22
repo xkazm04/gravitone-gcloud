@@ -14,7 +14,12 @@
 // land on top of it (v1's rule); a move and a Suno return are both writes (`inFlight`). A request with no answer in ANSWER_MS resolves to refused with
 // that sentence and the page re-reads the store, so nothing floats provisional forever - and a
 // request that REJECTS (the action's round trip failed) is refused with its words the same way.
+//
+// A CARD'S MENU (spark audio-compose-unify WP3b): a right press, or the ContextMenu key / Shift+F10 on a focused card,
+// opens @gt/ui's track menu - Edit and Delete, the same on Rubric and the scout canvas. Delete archives the whole
+// version stack (the card is the stack); the "archived" toggle lists what was archived, with Restore.
 import { useRouter } from "next/navigation";
+import { GENRES } from "@gt/domain/release";
 import { useEffect, useMemo, useState } from "react";
 
 import { errorMessage } from "@gt/domain/errors";
@@ -27,19 +32,26 @@ import { RowFoot, RowHead } from "@gt/ui/components/audio/RowHead.tsx";
 import { TakeCard, type CardTake } from "@gt/ui/components/audio/TakeCard.tsx";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
+import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
+import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
+import { useTrackMenu } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import { useShell } from "../../_shell/Providers.tsx";
 import { copyText } from "../../_shell/clipboard.ts";
 import { can, engineById } from "../../../../lib/sound/engines.ts";
+import { remakeHref } from "../studio/url.ts";
+import { Archived } from "./Archived.tsx";
 import type { editRows, moveCard } from "./arrangeActs.ts";
 import type { ArrangeView } from "./arrangeRead.ts";
 import { uploadReturn } from "./returnClient.ts";
 import { useCardDrag } from "./useCardDrag.ts";
+import { manageActs, type TrackDeskActs } from "./trackClient.ts";
 import { useTransport } from "./useTransport.ts";
+import a from "./archived.module.css";
 import s from "./audio.module.css";
 
-export type ArrangeActs = { readonly moveCard: typeof moveCard; readonly editRows: typeof editRows };
+export type ArrangeActs = { readonly moveCard: typeof moveCard; readonly editRows: typeof editRows; readonly track: TrackDeskActs };
 
 /** A store that has not answered in this long is answered for: refused, and the page re-reads. */
 export const ANSWER_MS = 15_000;
@@ -100,6 +112,20 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
   const [uploading, setUploading] = useState<ReadonlySet<string>>(new Set());
   const [rowsBusy, setRowsBusy] = useState(false);
   const transport = useTransport((w) => setRefusal(w));
+  const [archived, setArchived] = useState(false);
+  // Every track change re-reads the archived view too, when it is open (its key).
+  const [changes, setChanges] = useState(0);
+  const trackMenu = useTrackMenu();
+  const manage = useTrackManage({
+    acts: manageActs(acts.track),
+    releaseGenres: GENRES,
+    onChanged: () => {
+      setChanges((n) => n + 1);
+      router.refresh();
+    },
+    onRefusal: setRefusal,
+    onRemake: (ref) => router.push(remakeHref(ref)),
+  });
 
   // A landed move stays drawn where it landed until the store's re-read says the same: pruned
   // when a new read arrives, during render (React's "adjust state when a prop changes").
@@ -283,6 +309,7 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
           if (t.src !== null) transport.toggle(t.id, t.src);
         }}
         onVersions={() => setOpen((o) => (o.has(h.id) ? new Set([...o].filter((x) => x !== h.id)) : new Set(o).add(h.id)))}
+        menu={trackMenu.bind(h.title, () => manage.items({ ref: { store: "take", id: h.id }, title: h.title, refs: stack.versions.map((v) => ({ store: "take" as const, id: v.id })) }))}
       >
         {asking !== null && (
           <LabelPrompt
@@ -314,6 +341,11 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
 
   return (
     <section className={s.arrange} aria-label="arrange">
+      <div className={a.bar}>
+        <span className={a.grow} />
+        <Toggle label="archived" on={archived} onToggle={setArchived} />
+      </div>
+      {archived && <Archived key={changes} kind={view.kind} acts={acts.track} onRestored={() => router.refresh()} />}
       {refusal !== null && <ErrorLine message={refusal} live />}
       {view.measures !== null && <ErrorLine message={`measures: ${view.measures}`} />}
       {view.rows !== null && <ErrorLine message={`rows: ${view.rows}`} />}
@@ -332,6 +364,8 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
         />
       )}
       <RowFoot suggestions={suggestions} busy={rowsBusy} onEdit={(op) => void edit(op)} />
+      {trackMenu.menu}
+      {manage.layer}
     </section>
   );
 }

@@ -43,6 +43,9 @@ export const productionVerdictIn = z.object({ production: z.string().min(1).max(
 export const songClipId = z.string().regex(/^sc-[0-9a-f]{10}$/, "a Suno clip id is sc- and 10 hex");
 export const songGenreIn = z.object({ clipId: songClipId, genre: z.string().trim().min(1).max(40), releaseGenre: z.enum(GENRES) });
 export const songAttachIn = z.object({ clipId: songClipId, path: z.string().trim().min(1).max(1024) });
+/** Spark audio-compose-unify WP3b, screen-only too. A patch is the shape only: saveTrackFacts's own door judges it. */
+export const songIn = z.strictObject({ clipId: songClipId });
+export const songSaveIn = z.strictObject({ clipId: songClipId, patch: z.record(z.string(), z.unknown()) });
 
 /** A write's input door, by port verb: what a proposal of that verb must parse through. */
 export const PORT_INPUTS = {

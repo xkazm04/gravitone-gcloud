@@ -17,3 +17,5 @@
 .list button kbd { margin-left: auto; }
 .list button .n + kbd { margin-left: var(--sp-2); }
 .list .amber { color: var(--amber); }
+/* A song's Delete (@gt/ui track-menu trackItems' rose item). */
+.list .rose { color: var(--rose); }
