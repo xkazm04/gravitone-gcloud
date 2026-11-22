@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import { ok, type Result } from "@gt/domain/errors";
 import type { Store } from "@gt/kernel/store";
 
-import type { ChatSurface } from "../../app/(studio)/_chat/wire.ts";
+import type { ChatSurface } from "@gt/domain/chat";
 import { chatEvents, latestThread, THREAD_SCAN, threadOfRow, threadTurns, type ChatLedgerEvent } from "./relay.ts";
 
 export const POLL_MS = 500;

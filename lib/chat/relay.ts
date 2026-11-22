@@ -15,9 +15,9 @@ import { queryEvents } from "@gt/kernel/events-query";
 import { appendOnce } from "@gt/kernel/ingest";
 import type { Store } from "@gt/kernel/store";
 
-import type { AnyTurn, ChatSurface, ChatThread, SayFiled } from "../../app/(studio)/_chat/wire.ts";
+import type { AnyTurn, ChatSurface, ChatThread, SayFiled } from "@gt/domain/chat";
 
-export type { SayFiled } from "../../app/(studio)/_chat/wire.ts";
+export type { SayFiled } from "@gt/domain/chat";
 
 /** The most events of one surface a read scans (bounded-enumeration; the kernel's own page cap). */
 export const THREAD_SCAN = 1000;
