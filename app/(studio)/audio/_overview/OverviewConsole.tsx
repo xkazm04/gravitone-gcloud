@@ -1,6 +1,6 @@
-// LOOK A - CONSOLE. The baseline's glass tiles at twice the size: the room's mark and word lead, the line of what
-// comes out of it reads in body text, and what is in the room now sits in a foot under a hairline, like a channel
-// strip's readout. Closest to the shipped desk; the bet is that the facts, not a new metaphor, were missing.
+// The overview's cards (prototype audio-entry, owner's pick 2026-11-22: Console over Signal chain and Liner notes):
+// glass tiles at twice the old size, the room's mark and word leading, the line of what comes out of it in body
+// text, and what is in the room now in a foot under a hairline, like a channel strip's readout.
 import Link from "next/link";
 
 import { RoomGlyph } from "@gt/ui/components/glyph/RoomGlyph.tsx";

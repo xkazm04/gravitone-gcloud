@@ -6,9 +6,10 @@
 // each room (./outcomes.ts) and what is in it now (./states.ts) are the overview's own (spark audio-compose-unify).
 import type { Rooms } from "../../_shell/navModel.ts";
 import type { RoomGroupData } from "./card.ts";
-import { OverviewLooks } from "./Looks.tsx";
+import { OverviewConsole } from "./OverviewConsole.tsx";
 import { OUTCOMES } from "./outcomes.ts";
 import { FIXTURE_STATES } from "./states.ts";
+import s from "./overview.module.css";
 
 const known = (id: string): id is keyof typeof OUTCOMES => Object.hasOwn(OUTCOMES, id);
 
@@ -28,5 +29,9 @@ export function Overview({ rooms }: { readonly rooms: Rooms }) {
         state: r.tally !== undefined ? { kind: "count" as const, value: r.tally.value, label: r.tally.label } : known(r.id) ? FIXTURE_STATES[r.id] : null,
       })),
     }));
-  return <OverviewLooks groups={groups} />;
+  return (
+    <div className={s.overview} data-component="AudioOverview">
+      <OverviewConsole groups={groups} />
+    </div>
+  );
 }

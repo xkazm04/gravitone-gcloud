@@ -1,7 +1,0 @@
-/* THROWAWAY prototype switcher. Tokens only. */
-.bar{display:flex;gap:var(--sp-2);padding:var(--sp-2);border:1px dashed var(--hair-3);border-radius:var(--r-control);margin-bottom:var(--sp-4);flex-wrap:wrap}
-.tab{display:flex;gap:var(--sp-2);align-items:baseline;padding:var(--sp-2) var(--sp-4);border:1px solid transparent;border-radius:var(--r-control);background:none;color:var(--muted);font:500 var(--fs-ui)/1.2 var(--sans);cursor:pointer}
-.tab b{color:var(--text)}
-.tab span{font:500 var(--fs-micro)/1 var(--mono);color:var(--faint)}
-.tab[aria-selected="true"]{border-color:var(--cyan);background:var(--glass-hi)}
-.tab[aria-selected="true"] b{color:var(--ink-bright)}
