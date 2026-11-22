@@ -116,6 +116,18 @@ function activate(st: CanvasStore, pick: Pick | null, rect: DOMRect): void {
   st.openSheet(h);
 }
 
+/** The continent's rows are fitted to the view, not placed in the world, so a zoom about the pointer there would grow
+ *  out of whatever world point the camera last sat on. Over a family's row the world under the pointer becomes that
+ *  basin's top, and the zoom opens into its lanes. */
+function anchorBasin(st: CanvasStore, hot: readonly Hot[], px: [number, number]): void {
+  if (st.ui.cam.z >= Z.basin * 0.95) return;
+  const h = pickAt(st, hot, px[0], px[1])?.hit;
+  if (h === undefined || h.type !== "basin") return;
+  const [wx, wy] = toW(st, px[0], px[1]);
+  st.ui.cam.x += (st.scene.world.x0 + st.scene.world.x1) / 2 - wx;
+  st.ui.cam.y += h.ref.y0 - wy;
+}
+
 export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView): () => void {
   const { setTip, setDragging, setPointy, placeTip, mouse } = view;
     const ctx = cv.getContext("2d");
@@ -212,6 +224,7 @@ export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView):
       const [mx, my] = at(e);
       const h = pickAt(st, hot, mx, my)?.hit ?? null;
       if (h !== null && h.type === "block") return;
+      if (h !== null && h.type === "basin") return flyBasin(st, h.ref);
       if (h !== null && h.type === "item") return flyTo(st, h.ref.x + LW / 2, h.ref.y + LH / 2, Math.max(5.6, st.ui.cam.z));
       const [wx, wy] = toW(st, mx, my);
       flyTo(st, wx, wy, st.ui.cam.z * 2.2, 450);
@@ -219,7 +232,9 @@ export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView):
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
       st.closeMenu();
-      zoomBy(st, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), at(e));
+      const px = at(e);
+      if (e.deltaY < 0) anchorBasin(st, hot, px);
+      zoomBy(st, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), px);
     };
     cv.addEventListener("pointerdown", down);
     cv.addEventListener("pointermove", move);

@@ -122,7 +122,7 @@ function basinBand(f: Frame, c: Cols, b: Basin, hot: boolean): void {
   ctx.fillStyle = f.hover !== null && f.hover.type === "basin" && f.hover.ref === b ? pal.c.cyan : pal.c["ink-bright"];
   ctx.font = font(pal, 22, "serif");
   ctx.fillText(b.name, 16, ty);
-  familyHead(f, c, b.fam.stations, ty - 12, 24);
+  familyHead(f, c, b.fam.stations, ty - 12, 24, ctx.globalAlpha);
   if (hot) f.hot.push({ x: 0, y: ty - 16, w: c.gl, h: 32, hit: { type: "basin", ref: b } });
 }
 

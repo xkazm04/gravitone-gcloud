@@ -1,109 +1,82 @@
-// THE CONTINENT (screen space) - every basin and every lane on one screen, under the shared sections (./laneKit.ts).
-// A basin is a title row: its name in the gutter and its family's own stations under the sections they belong to. Its
-// lanes follow as rows of one height: the lane's name, the same track from start to end, the blocks of what was
-// achieved at each station, and on the right what waits. The rows fit the view; the camera's pan does not move them,
-// its zoom crossfades into the basin's lanes (./lanes.ts), which a basin's title and a lane's row fly to.
+// THE CONTINENT (screen space) - one line per family under the shared sections (./laneKit.ts): the basin's title in the
+// gutter, its own stations under the sections they belong to, and one road summed over every lane it holds (the
+// blocks count what stands at each station, the track how far the furthest work got), with what waits on the right.
+// The lanes themselves (a genre, an audience, a channel) open one level down (./lanes.ts): a basin with twenty-three
+// house genres is still one line here. The rows fit the view; the camera's pan does not move them, its zoom
+// crossfades into the basin's lanes, which a row's click and a wheel over it fly to.
 
-import { laneOf, type Lane } from "../lanes/model.ts";
+import { laneOf } from "../lanes/model.ts";
+import { riverMarks, reachOf, segments } from "../lanes/achieved.ts";
 import { lonU } from "../pipelines.ts";
-import { ownerOf } from "../production/model.ts";
-import { clamp, cut } from "../scene/geo.ts";
-import type { Basin, River } from "../scene/types.ts";
+import { clamp } from "../scene/geo.ts";
+import type { Basin } from "../scene/types.ts";
 import { vh, vw } from "./camera.ts";
-import { colsOf, familyHead, road, SEC_PX, track, type Cols } from "./laneKit.ts";
-import { font, isRef, type Frame } from "./prims.ts";
+import { colsOf, familyHead, fit, road, SEC_PX, track, type Cols } from "./laneKit.ts";
+import { font, type Frame } from "./prims.ts";
 
-const TITLE_PX = 34;
-const GAP_PX = 14;
+const FAM_ROW = 20;
 
-type Row = { readonly kind: "basin"; readonly b: Basin; readonly y: number } | { readonly kind: "lane"; readonly r: River; readonly y: number };
-
-/** Rows from the top of the band under the header; the lane height shrinks until every lane fits. */
-function rowsOf(f: Frame): { rows: Row[]; laneH: number } {
+/** The basins that hold anything, each a row of one height that fits the view. */
+function rowsOf(f: Frame): { basins: Basin[]; y0: number; h: number } {
   const basins = f.s.basins.filter((b) => b.rivers.length > 0);
-  const lanes = basins.reduce((n, b) => n + b.rivers.length, 0);
-  const room = vh(f.st) - SEC_PX - 16 - basins.length * (TITLE_PX + GAP_PX);
-  const laneH = clamp(Math.floor(room / Math.max(1, lanes)), 14, 30);
-  const rows: Row[] = [];
-  let y = SEC_PX + 10;
-  for (const b of basins) {
-    rows.push({ kind: "basin", b, y });
-    y += TITLE_PX;
-    for (const r of b.rivers) {
-      rows.push({ kind: "lane", r, y: y + laneH / 2 });
-      y += laneH;
-    }
-    y += GAP_PX;
+  const h = clamp(Math.floor((vh(f.st) - SEC_PX - 24) / Math.max(1, basins.length)), 64, 128);
+  return { basins, y0: SEC_PX + 8, h };
+}
+
+type Sum = { n: number; kept: number; waiting: number; making: number; failed: number };
+
+function sumOf(b: Basin): Sum {
+  const s: Sum = { n: 0, kept: 0, waiting: 0, making: 0, failed: 0 };
+  for (const r of b.rivers) {
+    const ln = laneOf(r);
+    s.n += ln.n;
+    s.kept += ln.kept;
+    s.waiting += ln.waiting;
+    s.making += ln.making;
+    s.failed += ln.failed;
   }
-  return { rows, laneH };
+  return s;
 }
 
-function basinRow(f: Frame, c: Cols, b: Basin, y: number, hot: boolean): void {
-  const { ctx, pal, W } = f;
-  const hov = f.hover !== null && f.hover.type === "basin" && f.hover.ref === b;
-  ctx.fillStyle = pal.c["hair-2"];
-  ctx.fillRect(0, Math.round(y), W, 1);
-  ctx.textBaseline = "middle";
-  ctx.font = font(pal, 20, "serif");
-  ctx.fillStyle = hov ? pal.c.cyan : pal.c["ink-bright"];
-  ctx.fillText(cut(b.name, 22), 16, y + TITLE_PX / 2);
-  familyHead(f, c, b.fam.stations, y, TITLE_PX);
-  if (hot) f.hot.push({ x: 0, y, w: c.gl, h: TITLE_PX, hit: { type: "basin", ref: b } });
+function waits(s: Sum): [string, "amber" | "cyan" | "muted"] {
+  if (s.waiting > 0) return [`${s.waiting} waiting`, "amber"];
+  if (s.making > 0) return [`${s.making} making`, "cyan"];
+  return [`${s.kept}/${s.n} kept`, "muted"];
 }
 
-function waits(ln: Lane): [string, "amber" | "cyan" | "muted"] {
-  if (ln.waiting > 0) return [`${ln.waiting} waiting`, "amber"];
-  if (ln.making > 0) return [`${ln.making} making`, "cyan"];
-  return [`${ln.kept}/${ln.n} kept`, "muted"];
-}
-
-function laneRow(f: Frame, c: Cols, r: River, cy: number, h: number, hot: boolean, dup: ReadonlySet<string>): void {
+function basinRow(f: Frame, c: Cols, b: Basin, y: number, h: number, hot: boolean): void {
   const { ctx, pal, st } = f;
-  const ln = laneOf(r);
-  const hov = isRef(f.hover, r);
+  const hov = f.hover !== null && f.hover.type === "basin" && f.hover.ref === b;
   if (hov) {
     ctx.fillStyle = pal.c["ink-2"];
-    ctx.fillRect(0, cy - h / 2, vw(st), h);
+    ctx.fillRect(0, y, vw(st), h);
   }
+  ctx.fillStyle = pal.c["hair-2"];
+  ctx.fillRect(0, Math.round(y), vw(st), 1);
+  const cy = y + FAM_ROW + (h - FAM_ROW) / 2;
   ctx.textBaseline = "middle";
-  ctx.font = font(pal, 12, "sans");
-  ctx.fillStyle = hov ? pal.c.cyan : r.paused ? pal.c.faint : pal.c.text;
-  const owner = r.prod?.readOnly === true ? `on ${ownerOf(r.prod)}` : null;
-  const name = cut(ln.name, Math.floor((c.gl - 40) / 6.4));
-  ctx.fillText(name, 28, cy);
-  // the lane's group (an audience, the channels, this device), or another device's production's owner
-  const tag = owner ?? (dup.has(ln.name) && ln.group !== ln.name ? ln.group : null);
-  if (tag !== null) {
-    const w = ctx.measureText(name).width;
-    ctx.fillStyle = owner !== null ? pal.c.violet : pal.c.muted;
-    ctx.font = font(pal, 11, "mono");
-    if (28 + w + 8 + ctx.measureText(tag).width < c.gl) ctx.fillText(tag, 28 + w + 8, cy + 0.5);
-  }
-  const reached = ln.segs[ln.reach];
-  track(f, c, cy, reached === undefined ? null : lonU(r.basin, reached.station.x));
-  road(f, c, ln.segs, cy, clamp(h * 0.55, 8, 16), true);
-  const [word, tone] = waits(ln);
+  ctx.font = font(pal, 22, "serif");
+  ctx.fillStyle = hov ? pal.c.cyan : pal.c["ink-bright"];
+  ctx.fillText(fit(ctx, b.name, c.gl - 28), 16, cy);
+  familyHead(f, c, b.fam.stations, y + 4, FAM_ROW, ctx.globalAlpha);
+  const segs = segments(b.fam.key, b.rivers.flatMap(riverMarks));
+  const reach = reachOf(segs);
+  const reached = segs[reach];
+  track(f, c, cy, reached === undefined ? null : lonU(b.fam.key, reached.station.x));
+  road(f, c, segs, cy, clamp(h * 0.3, 14, 24), true);
+  const [word, tone] = waits(sumOf(b));
   ctx.font = font(pal, 12, "mono");
   ctx.fillStyle = pal.c[tone];
   ctx.fillText(word, c.x1 + 14, cy);
-  if (hot) f.hot.push({ x: 0, y: cy - h / 2, w: vw(st), h, hit: { type: "river", ref: r } });
+  if (hot) f.hot.push({ x: 0, y, w: vw(st), h, hit: { type: "basin", ref: b } });
 }
 
-/** The whole map in rows, at alpha k; its rows take the clicks while it is the stronger of the two looks. */
+/** Every family on one line each, at alpha k; its rows take the clicks while it is the stronger of the two looks. */
 export function drawContinent(f: Frame, k: number): void {
   const { ctx } = f;
   const c = colsOf(f);
-  const { rows, laneH } = rowsOf(f);
-  const hot = k >= 0.5;
-  // a lane name two basins or provinces share carries its group
-  const seen = new Set<string>();
-  const dup = new Set<string>();
-  for (const r of f.s.rivers) (seen.has(r.name) ? dup : seen).add(r.name);
+  const { basins, y0, h } = rowsOf(f);
   ctx.globalAlpha = k;
-  for (const row of rows) {
-    if (row.kind === "basin") basinRow(f, c, row.b, row.y, hot);
-    else laneRow(f, c, row.r, row.y, laneH, hot, dup);
-  }
+  basins.forEach((b, i) => basinRow(f, c, b, y0 + i * h, h, k >= 0.5));
   ctx.globalAlpha = 1;
 }
-

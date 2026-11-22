@@ -29,7 +29,7 @@ export function draw(st: CanvasStore, ctx: CanvasRenderingContext2D, pal: Palett
     kBlock,
     kCard: smooth(z, 3.4, 4.4),
     kCircle: 1 - kBlock,
-    kCont: 1 - smooth(z, Z.basin * 0.8, Z.basin * 1.25),
+    kCont: 1 - smooth(z, Z.basin * 0.85, Z.basin * 1.05),
     hover: hoverOf(st),
     boxes: [],
     hot: [],
