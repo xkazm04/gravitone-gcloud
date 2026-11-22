@@ -38,6 +38,7 @@
 .deny{margin:0;font:500 var(--fs-meta)/1.4 var(--sans);color:var(--rose)}
 .row{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
 .grow{flex:1;min-width:0}
+.gates{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .err{margin-bottom:var(--sp-3)}
 .field{display:flex;flex-direction:column;gap:var(--sp-1);font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}

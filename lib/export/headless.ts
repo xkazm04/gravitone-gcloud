@@ -88,6 +88,18 @@ export async function runTool(tool: "ffmpeg" | "ffprobe", args: string[], opts: 
   }
 }
 
+/** A media file's duration in seconds as ffprobe reads it, or null when it cannot: the length
+ *  of what was DELIVERED, set beside the length that was planned. */
+export async function probeDurationS(file: string): Promise<number | null> {
+  try {
+    const { stdout } = await runTool("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file]);
+    const n = Number.parseFloat(stdout.trim());
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 export type Encoder = "h264_nvenc" | "libx264";
 
 /** Refuse, naming the posture, when this process may not spawn local

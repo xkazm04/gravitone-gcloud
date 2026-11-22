@@ -3,7 +3,7 @@ import "server-only";
 import { recipeById } from "@gt/catalog/recipes";
 import type { BlobRef } from "@gt/domain/blob";
 import { err, ok, type Result } from "@gt/domain/errors";
-import { finishOpLabel, type AdAspect, type AdFinishData, type ClipView, type CutData, type CutOp, type ExportView, type FinishRow, type PartActKind, type PartActView, type PartVerdict, type TimelineData } from "@gt/domain/partView";
+import { finishOpLabel, type AdAspect, type AdFinishData, type ClipView, type CutData, type CutOp, type ExportLoudness, type ExportView, type FinishRow, type PartActKind, type PartActView, type PartVerdict, type TimelineData } from "@gt/domain/partView";
 
 import { compileCut, cutDocumentHash } from "@/lib/cut/cutDocument";
 import { deriveTimeline, turnsOf, type CutClip, type DerivedCut, type OwnerStep } from "@/lib/cut/deriveTimeline";
@@ -12,7 +12,8 @@ import { finishRule } from "@/lib/parts/verdict";
 import { drawnStart, nudgeOffsets, offsetFrom, shownStatus, type Offsets } from "@/lib/cut/offsets";
 import { AD_RUNTIME_RANGE, type AdsFinishData, type AdsShotsData } from "@/lib/ads/types";
 import { editPoints, musicGaps } from "@/lib/cut/edits";
-import { AD_ASPECTS, AD_ASPECT_PX, adFinishChecks, seedFinish, shotRows, superFor } from "@/lib/cut/ads/finish";
+import type { AdRenderRecord } from "@/lib/ads/types";
+import { AD_ASPECTS, AD_ASPECT_PX, AD_LOUDNESS_TARGET_LUFS, AD_LOUDNESS_TOLERANCE_LU, adFinishChecks, seedFinish, shotRows, superFor } from "@/lib/cut/ads/finish";
 
 import type { Ctx } from "./fixture.ts";
 import { engineOf, heldTakes, unitsOf, verdictFor, type ScoreRec } from "./fixtureScoreRecs.ts";
@@ -37,7 +38,23 @@ import { keyOfKind } from "./fixtureAlbum.ts";
 //   · v1's Cut fell back to Glass Harbor's hand-typed cut for one seeded project. There is no
 //     fixture fallback: no frames record is an empty cut and an upstream break.
 
-export type ExportRec = { readonly id: string; readonly at: number; readonly mode: "dry" | "live"; readonly label: string; readonly hash: string; readonly blob?: BlobRef; readonly aspect?: AdAspect };
+/** A stored export. The measured fields are the render's own (lib/producers/cut.ts landCut): read
+ *  loose, since a record written before they existed has none. */
+export type ExportRec = {
+  readonly id: string;
+  readonly at: number;
+  readonly mode: "dry" | "live";
+  readonly label: string;
+  readonly hash: string;
+  readonly blob?: BlobRef;
+  readonly aspect?: AdAspect;
+  readonly loudness?: unknown;
+  readonly hasAudio?: boolean;
+  readonly unreachable?: unknown;
+  readonly drawn?: unknown;
+  readonly plannedS?: unknown;
+  readonly measuredS?: unknown;
+};
 export type CutRec = { readonly offsets: Offsets; readonly exports: readonly ExportRec[]; readonly finish: AdsFinishData | null };
 
 type Face = "timeline" | "explainer" | "finish";
@@ -87,8 +104,73 @@ function takeBlob(score: ScoreRec, cueId: string): string | undefined {
   return t?.blob?.sha256;
 }
 
+const finite = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+/** The loudness a render stored, as the row reads it. An animatic carries its acceptance at the
+ *  youtube profile; an ad's is held to -14 LUFS within a tolerance (finish.ts), judged here. */
+function loudnessOf(e: ExportRec): ExportLoudness | undefined {
+  const raw = e.loudness;
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const x = asObj(raw);
+  const lufs = finite(x["integratedLufs"]);
+  const acc = typeof x["acceptance"] === "object" && x["acceptance"] !== null ? asObj(x["acceptance"]) : undefined;
+  const reasons = acc !== undefined && Array.isArray(acc["reasons"]) ? acc["reasons"].filter((r): r is string => typeof r === "string") : [];
+  const adJudged = e.aspect !== undefined && lufs !== null && Math.abs(lufs - AD_LOUDNESS_TARGET_LUFS) > AD_LOUDNESS_TOLERANCE_LU;
+  const verdict = acc !== undefined ? (acc["verdict"] === "fail" ? "fail" : "pass") : lufs === null ? undefined : adJudged ? "fail" : "pass";
+  return {
+    integratedLufs: lufs,
+    truePeakDb: finite(x["truePeakDb"]),
+    ...(verdict === undefined ? {} : { verdict }),
+    ...(acc !== undefined ? { reasons } : adJudged ? { reasons: [`loudness ${lufs.toFixed(1)} LUFS outside ${AD_LOUDNESS_TARGET_LUFS - AD_LOUDNESS_TOLERANCE_LU}..${AD_LOUDNESS_TARGET_LUFS + AD_LOUDNESS_TOLERANCE_LU}`] } : {}),
+    ...(typeof x["unmeasured"] === "string" ? { unmeasured: x["unmeasured"] } : {}),
+  };
+}
+
+const unreachableOf = (raw: unknown): string[] | undefined =>
+  Array.isArray(raw)
+    ? raw.map((u) => {
+        const x = asObj(typeof u === "object" && u !== null ? u : {});
+        const ref = [x["unitRef"], x["clipId"], x["takeId"]].find((r): r is string => typeof r === "string");
+        return `${ref === undefined ? "" : `${ref}: `}${typeof x["why"] === "string" ? x["why"] : "not reachable"}`;
+      })
+    : undefined;
+
 function exportView(e: ExportRec): ExportView {
-  return { id: e.id, at: new Date(e.at).toISOString(), mode: e.mode, label: e.label, ...(e.blob === undefined ? {} : { blob: e.blob.sha256, bytes: e.blob.bytes }) };
+  const loudness = loudnessOf(e);
+  const unreachable = unreachableOf(e.unreachable);
+  const plannedS = finite(e.plannedS);
+  return {
+    id: e.id,
+    at: new Date(e.at).toISOString(),
+    mode: e.mode,
+    label: e.label,
+    ...(e.blob === undefined ? {} : { blob: e.blob.sha256, bytes: e.blob.bytes }),
+    ...(loudness === undefined ? {} : { loudness }),
+    ...(unreachable === undefined ? {} : { unreachable }),
+    ...(typeof e.drawn === "string" ? { drawn: e.drawn } : {}),
+    ...(plannedS === null ? {} : { plannedS }),
+    ...(e.measuredS === undefined ? {} : { measuredS: finite(e.measuredS) }),
+  };
+}
+
+/** The newest landed ad render, as finish.ts reads a render: what it measured, nothing it did not.
+ *  A dry render measured nothing, so its loudness check stays unmeasured. */
+function renderedOf(c: CutRec): AdRenderRecord | null {
+  const e = c.exports.filter((x) => x.aspect !== undefined).at(-1);
+  if (e === undefined || e.aspect === undefined) return null;
+  const l = loudnessOf(e);
+  return {
+    exportId: e.id,
+    projectId: "",
+    aspect: e.aspect,
+    status: "done",
+    error: null,
+    durationS: finite(e.measuredS),
+    createdAt: e.at,
+    finishedAt: e.at,
+    ...(l === undefined || l.integratedLufs === null ? {} : { loudness: { integratedLufs: l.integratedLufs, truePeakDb: l.truePeakDb } }),
+    ...(typeof e.hasAudio === "boolean" ? { hasAudio: e.hasAudio } : {}),
+  };
 }
 
 function docHash(ctx: KCtx, cut: DerivedCut, offsets: Offsets): string {
@@ -183,7 +265,7 @@ function adBasis(ctx: KCtx, c: CutRec) {
 function adFinish(ctx: KCtx, c: CutRec): AdFinishData {
   const b = adBasis(ctx, c);
   if (b === null) return { face: "finish", scenario: null, shots: [], endCard: { cta: "", line: "", holdS: 2 }, aspects: [], checks: [], runtimeS: 0, targetS: ctx.project.targetS };
-  const checks = adFinishChecks({ rows: b.rows, finish: b.finish, range: b.range, musicTakeId: b.musicTakeId, rendered: null });
+  const checks = adFinishChecks({ rows: b.rows, finish: b.finish, range: b.range, musicTakeId: b.musicTakeId, rendered: renderedOf(c) });
   const latest = (a: AdAspect) => c.exports.filter((e) => e.aspect === a).at(-1) ?? null;
   return {
     face: "finish",
@@ -317,7 +399,7 @@ function fromRecords(recs: Recs): CutRec {
   const finish = fin !== undefined && isFinish(fin) ? fin : null;
   const adExports: ExportRec[] = (finish?.exports ?? []).map((e) => {
     const x = asObj(e);
-    return { id: e.exportId, at: typeof e.createdAt === "number" ? e.createdAt : Date.parse(e.createdAt), mode: x["mode"] === "dry" ? "dry" : "live", label: typeof x["label"] === "string" ? x["label"] : e.aspect, hash: "", aspect: e.aspect as AdAspect };
+    return { id: e.exportId, at: typeof e.createdAt === "number" ? e.createdAt : Date.parse(e.createdAt), mode: x["mode"] === "dry" ? "dry" : "live", label: typeof x["label"] === "string" ? x["label"] : e.aspect, hash: "", aspect: e.aspect as AdAspect, loudness: x["loudness"], hasAudio: typeof x["hasAudio"] === "boolean" ? x["hasAudio"] : undefined, plannedS: x["plannedS"], measuredS: x["measuredS"] };
   });
   return { offsets, exports: [...exports, ...adExports], finish };
 }

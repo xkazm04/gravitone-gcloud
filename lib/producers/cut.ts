@@ -226,7 +226,19 @@ async function animaticUnit(ctx: StepContext, unit: ActUnit, s: PartSnapshot, f:
   const bytes = out?.bytes ?? standBytes(`animatic ${hash}`);
   const blob = await ctx.fx.blob(bytes, "video/mp4");
   if (!blob.ok) return { kind: "vendor-failure", message: blob.error.message };
-  const body = { blob: blob.value, document: hash, totalS: doc.totalS, exportId: out?.result.id ?? `dry-${hash}`, unreachable: out?.result.unreachable ?? [], mode: ctx.job.mode.kind };
+  // What the render measured travels with it: loudness (and its acceptance), what was not
+  // reachable, what is drawn, and the delivered length beside the planned one. A dry job
+  // measured nothing, so it carries none of them - absent, not zero.
+  const r = out?.result;
+  const body = {
+    blob: blob.value,
+    document: hash,
+    totalS: doc.totalS,
+    exportId: r?.id ?? `dry-${hash}`,
+    unreachable: r?.unreachable ?? [],
+    mode: ctx.job.mode.kind,
+    ...(r === undefined ? {} : { drawn: r.drawn, plannedS: r.durationS, measuredS: r.measuredS ?? null, loudness: r.loudness }),
+  };
   return (out === null ? madeFree : (o: EventData) => madePaid(o, ctx))(asData(body));
 }
 
@@ -248,15 +260,22 @@ async function aspectUnit(ctx: StepContext, unit: ActUnit, s: PartSnapshot, f: P
   const id = out?.receipt.exportId ?? `dry-${createHash("sha256").update(`${ctx.job.id}/${aspect}`).digest("hex").slice(0, 16)}`;
   const blob = await ctx.fx.blob(out?.bytes ?? standBytes(`ad ${aspect}`), "video/mp4");
   if (!blob.ok) return { kind: "vendor-failure", message: blob.error.message };
-  return (out === null ? madeFree : (o: EventData) => madePaid(o, ctx))(asData({ aspect, exportId: id, blob: blob.value, mode: ctx.job.mode.kind }));
+  const rc = out?.receipt;
+  const plannedS = body.shots.reduce((t, x) => t + x.trimS, 0) + body.endCard.holdS;
+  const measured = rc === undefined ? {} : { plannedS, measuredS: rc.durationS, loudness: rc.loudness, hasAudio: rc.hasAudio };
+  return (out === null ? madeFree : (o: EventData) => madePaid(o, ctx))(asData({ aspect, exportId: id, blob: blob.value, mode: ctx.job.mode.kind, ...measured }));
 }
+
+/** The measured fields a render booked, when it booked them (a dry job books none). */
+const MEASURED = ["drawn", "plannedS", "measuredS", "loudness", "hasAudio"] as const;
+const measuredOf = (m: EventData): Record<string, unknown> => Object.fromEntries(MEASURED.filter((k) => m[k] !== undefined).map((k) => [k, m[k]]));
 
 function landCut(job: { readonly id: string }, plan: ActPlan, made: ReadonlyMap<string, EventData>, s: PartSnapshot, f: PartFacts, at: string): Result<Record<string, unknown>> {
   if (plan.act === "render-aspect") {
     const a = adsFinish(s, f);
     const exports = [...a.finish.exports, ...plan.units.flatMap((u) => {
       const m = made.get(u.name);
-      return m === undefined ? [] : [{ aspect: m["aspect"], exportId: m["exportId"], createdAt: at, blob: m["blob"], jobId: job.id, mode: m["mode"] }];
+      return m === undefined ? [] : [{ aspect: m["aspect"], exportId: m["exportId"], createdAt: at, blob: m["blob"], jobId: job.id, mode: m["mode"], ...measuredOf(m) }];
     })];
     // DEVIATION, reported: v1's `supers` holds `null` as a decision ("no super"); the step door
     // (@gt/domain/steps ADS_FINISH) types supers as strings. A seeded null equals the scenario's
@@ -268,7 +287,7 @@ function landCut(job: { readonly id: string }, plan: ActPlan, made: ReadonlyMap<
   if (m === undefined) return err("internal", "export-animatic: no render booked");
   const rec = recOf(s, "cut");
   const prior = Array.isArray(rec["exports"]) ? rec["exports"] : [];
-  return ok({ cut: { ...rec, offsets: rec["offsets"] ?? {}, exports: [...prior, { id: job.id, label: `animatic ${prior.length + 1}`, blob: m["blob"], document: m["document"], totalS: m["totalS"], exportId: m["exportId"], unreachable: m["unreachable"], at, jobId: job.id, mode: m["mode"] }] } });
+  return ok({ cut: { ...rec, offsets: rec["offsets"] ?? {}, exports: [...prior, { id: job.id, label: `animatic ${prior.length + 1}`, blob: m["blob"], document: m["document"], totalS: m["totalS"], exportId: m["exportId"], unreachable: m["unreachable"], at, jobId: job.id, mode: m["mode"], ...measuredOf(m) }] } });
 }
 
 export function cutProducer(lane: ResourceLane = "box.render", hooks: DriveHooks = {}, engines: Partial<CutEngines> & { readonly adDeps?: AdRenderDeps } = {}): Producer {

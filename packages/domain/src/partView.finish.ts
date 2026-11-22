@@ -147,7 +147,33 @@ export type FinishRow = {
   readonly deny?: string;
 };
 
-export type ExportView = { readonly id: string; readonly at: string; readonly mode: "dry" | "live"; readonly label: string; readonly blob?: string; readonly bytes?: number };
+/** What a render measured of its soundtrack. `verdict` and `reasons` are the acceptance at the profile the
+ *  render is held to; `unmeasured` is what ffmpeg said when it could not measure. */
+export type ExportLoudness = {
+  readonly integratedLufs: number | null;
+  readonly truePeakDb: number | null;
+  readonly verdict?: "pass" | "fail";
+  readonly reasons?: readonly string[];
+  readonly unmeasured?: string;
+};
+
+/** An export row. Everything after `bytes` is what the render measured: absent on an export stored
+ *  before it was measured, and on a dry one, which measured nothing - absent, never zero. */
+export type ExportView = {
+  readonly id: string;
+  readonly at: string;
+  readonly mode: "dry" | "live";
+  readonly label: string;
+  readonly blob?: string;
+  readonly bytes?: number;
+  readonly loudness?: ExportLoudness;
+  /** Segments the document held that the render could not reach, one `ref: why` each. */
+  readonly unreachable?: readonly string[];
+  readonly drawn?: string;
+  readonly plannedS?: number;
+  /** The delivered file's length as ffprobe read it; null when it could not. */
+  readonly measuredS?: number | null;
+};
 
 /** One picture under the monitor: the plate if there is one, else the unit's words. `url` is the
  *  plate by whatever door serves it - /api/blob/<sha> for a kernel blob, a public path or a data:

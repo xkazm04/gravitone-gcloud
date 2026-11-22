@@ -61,6 +61,7 @@ import {
   landExport,
   makeWorkDir,
   partialPath,
+  probeDurationS,
   runTool,
   saidOf,
   videoArgs,
@@ -119,7 +120,10 @@ export interface CutExportResult {
   width: number;
   height: number;
   fps: number;
+  /** The planned length: the document's own total. */
   durationS: number;
+  /** The delivered file's length as ffprobe reads it; null when it could not be read. */
+  measuredS?: number | null;
   /** Which layers are on the picture. */
   drawn: "plates";
   /** Segments the document held that the server could not reach, by ref. */
@@ -394,6 +398,7 @@ export async function runCutExport(req: CutExportRequest): Promise<CutExportResu
       height: H,
       fps: CUT_FPS,
       durationS: doc.totalS,
+      measuredS: await probeDurationS(path.join(root, `${id}.mp4`)),
       drawn: "plates",
       unreachable,
       narration: { lines: sound.narrated, ducked: sound.ducked },
