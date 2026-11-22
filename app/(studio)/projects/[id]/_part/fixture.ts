@@ -395,6 +395,6 @@ export function partRec(projectId: string, key: string, now: number): Result<{ r
   if (!c.ok) return c;
   const [ctx, kind, kc] = [c.value, k.value, kctxOf(c.value)];
   const dataAt = (data: object): unknown =>
-    isLaterKind(kind) ? later(kind).data({ ...kc, rec: <K extends EditorKind>(x: K) => (x === kind ? data : kc.rec(x)) as RecOf<K> }) : kind === "research" ? RESEARCH.data(ctx, data as ResearchRec) : SCRIPT.data(ctx, data as ScriptRec);
+    isLaterKind(kind) ? later(kind).data({ ...kc, rec: <K extends EditorKind>(x: K) => (x === kind ? data : kc.rec(x)) as RecOf<K> }) : kind === "research" ? RESEARCH.data(kc, data as ResearchRec) : SCRIPT.data(ctx, data as ScriptRec);
   return ok({ rec: (isLaterKind(kind) ? laterRec(ctx, kind) : recOf(ctx, kind)) as Rec<object>, view: () => viewOf(ctx, kind), dataAt, kind, ctx: kc });
 }
