@@ -9625,8 +9625,8 @@ export const MUTANTS: UnitMutant[] = [
     id: "sound-store-refusal-of-served-clip-is-fatal",
     test: "tests/next-server/decision-v1-audio-insight.test.ts",
     file: "lib/sound/sfxJob.ts",
-    find: ": x instanceof SoundError && x.status >= 500",
-    replace: ": x instanceof SoundError && x.status >= 999",
+    find: "(x instanceof SoundError && x.status >= 500 ?",
+    replace: "(x instanceof SoundError && x.status >= 999 ?",
     why: "A store lock or unreadable ledger on filing a served effect ends the batch job fatal 'internal' instead of a retry that files the kept clip.",
   },
   {
@@ -9841,8 +9841,8 @@ export const MUTANTS: UnitMutant[] = [
     id: "suno-sentence-examples-include-job-styles",
     test: "tests/next-server/suno-propose-examples.test.ts",
     file: "lib/sound/suno/propose.ts",
-    find: "[...new Set([...proposed, ...jobStyles])]",
-    replace: "[...new Set([...proposed])]",
+    find: "[...new Set([...proposed, ...kept, ...jobStyles])]",
+    replace: "[...new Set([...proposed, ...kept])]",
     why: "A lane's rendered prompts vanish from both Suno turns once their proposals are deleted, so a draft repeats what was rendered.",
   },
   {
