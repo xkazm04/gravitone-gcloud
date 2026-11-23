@@ -183,6 +183,32 @@ describe("games in the know-how projection", () => {
     expect(read(knowFile("only-a"))).toBe(onlyA);
   });
 
+  it("carries the look: ornaments and samples as MediaRefs, tuned HUDs and picks as held; B imports it read-only", () => {
+    const hud = { id: "hud-ledger", name: "Ledger", origin: "stand-in", idea: "A harbour ledger.", fonts: { display: "cinzel", text: "baskerville" }, scale: { subtitle: 3.4, speaker: 2.2, choice: 3 }, colors: { subtitle: "#2b1d0e", speaker: "#8a5a12", panel: "#e9dcc0e6", choice: "#3a2a14f0", choiceText: "#f1e3c2", accent: "#c8922e" }, panel: { shape: "box", position: "bottom", width: 0.62 }, choices: { shape: "plate", layout: "stack" } } as const;
+    const look = {
+      hud: [{ ...hud, ornaments: { corner: { blobSha: sha("corner"), prompt: "a brass corner", at: "2026-11-22T10:00:00.000Z" } } }, { ...hud, id: "hud-ledger-tuned", name: "Ledger · tuned", origin: "owner" as const, parent: "hud-ledger", scale: { ...hud.scale, subtitle: 4 } }],
+      art: [{ id: "art-own", name: "Lanterns", origin: "agent" as const, look: "ink and gouache", sampleScreenId: "s-1", sampleSha: sha(PICTURE) }, { id: "art-oil", name: "Oil", origin: "stand-in" as const, look: "Oil on canvas." }],
+      pickedHud: "hud-ledger-tuned",
+      pickedArt: "art-own",
+    };
+    on("a");
+    hold(game("lantern-test", { look }));
+    exportGames(emptySummary(), A, false);
+    const text = read(knowFile("lantern-test"));
+    expect(text).not.toMatch(/blobSha|sampleSha/);
+    const rec = (parseKnowhowGame(JSON.parse(text)) as { value: KnowhowGame }).value;
+    expect(rec.look?.hud?.[0]?.ornaments?.corner?.media).toEqual({ kind: "image", hash: sha("corner"), at: `blobs/${sha("corner").slice(0, 2)}/${sha("corner").slice(2)}` });
+    expect(rec.look?.art?.[0]?.sample?.hash).toBe(sha(PICTURE));
+    expect(rec.look).toMatchObject({ pickedHud: "hud-ledger-tuned", pickedArt: "art-own", hud: [{ id: "hud-ledger", origin: "stand-in" }, { id: "hud-ledger-tuned", origin: "owner", parent: "hud-ledger" }] });
+    expect(rec.look?.art?.map((a) => a.origin)).toEqual(["agent", "stand-in"]);
+
+    on("b");
+    expect(importOn(B).created).toBe(1);
+    const held = (parseGame(JSON.parse(read(gameFile("lantern-test")))) as { value: Game }).value;
+    expect(held.readOnly?.owner).toBe(A.id);
+    expect(held.look).toEqual(game("lantern-test", { look }).look);
+  });
+
   it("refuses a know-how game whose MediaRef carries a machine path, and imports nothing from it", () => {
     on("a");
     hold(game("lantern-test"));

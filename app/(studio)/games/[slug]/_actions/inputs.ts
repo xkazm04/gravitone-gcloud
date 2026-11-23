@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import type { Actor } from "@gt/domain/event";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
+import { hudStyleSchema } from "@gt/domain/gameLook.schema";
 import { receiptModeSchema } from "@gt/domain/produce.schema";
 
 import { actorOf, type Principal } from "../../../../../lib/principal.ts";
@@ -30,6 +31,14 @@ export const keepInput = z.strictObject({ slug, proposalId: id, kept: z.array(z.
 export const dropInput = z.strictObject({ slug, proposalId: id });
 export const sayInput = z.strictObject({ slug, text: z.string().trim().min(1).max(2000), focus: screenId.optional() });
 
+// The look (WP-L1): a pick names a HUD or art style, or null for none; a kept tweak is a whole HudStyle through the
+// look's own door. Each carries the stamp the room read, so a game moved on since is a conflict.
+const lookId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
+const expectUpdatedAt = z.string().max(40).optional();
+export const pickLookInput = z.strictObject({ slug, id: lookId.nullable(), expectUpdatedAt });
+export const saveTweakInput = z.strictObject({ slug, parentId: lookId, hud: hudStyleSchema, expectUpdatedAt });
+export const dropHudInput = z.strictObject({ slug, id: lookId, expectUpdatedAt });
+
 export const artInput = z.strictObject({ slug, screenId });
 export const lineInput = z.strictObject({ slug, screenId, lineId: id });
 export const uncoveredInput = z.strictObject({ slug });
@@ -43,6 +52,9 @@ export type VariantInput = z.input<typeof variantInput>;
 export type KeepInput = z.input<typeof keepInput>;
 export type DropInput = z.input<typeof dropInput>;
 export type SayInput = z.input<typeof sayInput>;
+export type PickLookInput = z.input<typeof pickLookInput>;
+export type SaveTweakInput = z.input<typeof saveTweakInput>;
+export type DropHudInput = z.input<typeof dropHudInput>;
 export type ArtInput = z.input<typeof artInput>;
 export type LineInput = z.input<typeof lineInput>;
 export type UncoveredInput = z.input<typeof uncoveredInput>;
@@ -52,3 +64,5 @@ export type PickInput = z.input<typeof pickInput>;
 
 /** What an owner act answers: the game's new stamp and how many findings the validator has on it now. */
 export type ActDone = { readonly updatedAt: string; readonly findings: number };
+/** A kept tweak answers the id of the HUD it was kept as (picked). */
+export type TweakDone = ActDone & { readonly id: string };

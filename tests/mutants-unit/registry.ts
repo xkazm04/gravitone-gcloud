@@ -128,6 +128,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A hero take could go straight to casting, so the operator would spend ElevenLabs credits and character work on a concept no take has proven - the one rule the stages exist to hold."
   },
   {
+    id: "keymap-slider-is-not-a-field",
+    test: "packages/ui/test/keymap.test.ts",
+    file: "packages/ui/src/keymap/target.ts",
+    find: "OWN_ROLES.has(role) || ",
+    replace: "",
+    why: "A focused slider reads as no field, so the page's arrow rows fire over it: six steps of a fader also walk the game room six screens away from the one being styled.",
+  },
+  {
+    id: "game-look-tweak-overwrites-parent",
+    test: "packages/domain/test/gameLook.test.ts",
+    file: "packages/domain/src/gameLookActs.ts",
+    find: "hud: [...hud, next]",
+    replace: "hud: hud.map((h) => (h.id === from.id ? next : h))",
+    why: "Keeping a tweak rewrites the agent's proposal instead of adding a tuned copy beside it, so the owner can never arm the version the agent made again - the one promise a tuned HUD exists to keep.",
+  },
+  {
     id: "game-validate-ending-walk-runs-forward",
     test: "packages/domain/test/gameValidate.test.ts",
     file: "packages/domain/src/gameValidate.ts",

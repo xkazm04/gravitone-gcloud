@@ -3,7 +3,9 @@ import { z } from "zod";
 import { parseAt } from "./door.ts";
 import type { Result } from "./errors.ts";
 import { GAME_MAX } from "./game.ts";
+import { LOOK_MAX } from "./gameLook.ts";
 import { gameSchema, screenSchema } from "./game.schema.ts";
+import { artStyleSchema, gameLookSchema, hudStyleSchema } from "./gameLook.schema.ts";
 import type { KnowhowGame } from "./knowhow.ts";
 
 // THE KNOW-HOW GAME'S DOOR (spark games WP4b). A `knowhow/games/<slug>.json` another device pushed is read through
@@ -37,7 +39,14 @@ const roleK = G.roles.element.omit({ sheetSha: true }).extend({ sheet: mediaRefS
 const locationK = G.locations.element.omit({ plateSha: true }).extend({ plate: mediaRefSchema.optional() });
 const proposalK = G.proposals.unwrap().element.extend({ options: z.array(z.array(screenK).min(1).max(12)).length(3) });
 
-export const knowhowGameSchema = gameSchema.omit({ roles: true, locations: true, screens: true, proposals: true, readOnly: true }).extend({
+// The look: a HUD's ornaments and an art style's sample become MediaRefs; the lists' refinements (one id each, a tuned
+// HUD's parent held) are the game door's, and the import's pass through that door holds them.
+const ornamentK = hudStyleSchema.shape.ornaments.unwrap().shape.corner.unwrap().omit({ blobSha: true }).extend({ media: mediaRefSchema });
+const hudK = hudStyleSchema.extend({ ornaments: z.strictObject({ corner: ornamentK.optional(), frame: ornamentK.optional(), buttonPlate: ornamentK.optional() }).optional() });
+const artK = artStyleSchema.omit({ sampleSha: true }).extend({ sample: mediaRefSchema.optional() });
+const lookK = gameLookSchema.extend({ hud: z.array(hudK).max(LOOK_MAX.hud).optional(), art: z.array(artK).max(LOOK_MAX.art).optional() });
+
+export const knowhowGameSchema = gameSchema.omit({ roles: true, locations: true, screens: true, proposals: true, look: true, readOnly: true }).extend({
   v: z.literal(1),
   owner: z.string().regex(/^dev:[a-z0-9-]{1,64}$/),
   ownerName: z.string().min(1).max(80).optional(),
@@ -46,6 +55,7 @@ export const knowhowGameSchema = gameSchema.omit({ roles: true, locations: true,
   locations: z.array(locationK).max(64),
   screens: z.array(screenK).max(GAME_MAX.screens),
   proposals: z.array(proposalK).max(200).optional(),
+  look: lookK.optional(),
 });
 
 export function parseKnowhowGame(input: unknown): Result<KnowhowGame> {

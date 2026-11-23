@@ -142,6 +142,13 @@ describe("a round trip", () => {
     expect((read.structuredContent["outline"] as unknown[])[0]).toEqual({ id: "s-1", title: "A boat at the rocks", to: ["s-2", "s-3"], lines: 1, picture: "none" });
     expect((read.structuredContent["screens"] as { id: string }[]).map((s) => s.id)).toEqual(["s-3"]);
 
+    expect(read.structuredContent["look"]).toBeUndefined();
+    // The look (WP-L1) is read whole: proposals, the owner's tuned HUDs and the picks.
+    const lookHud = { id: "hud-a", name: "Lamp", origin: "agent", idea: "Lamp light.", fonts: { display: "cinzel", text: "zilla" }, scale: { subtitle: 3, speaker: 2, choice: 3 }, colors: { subtitle: "#ffffff", speaker: "#ffffff", panel: "#000000aa", choice: "#ffffff", choiceText: "#000000", accent: "#ffaa00" }, panel: { shape: "bar", position: "bottom", width: 1 }, choices: { shape: "pill", layout: "row" } } as const;
+    const look = { hud: [lookHud, { ...lookHud, id: "hud-a-tuned", name: "Lamp · tuned", origin: "owner" as const, parent: "hud-a" }], pickedHud: "hud-a-tuned" };
+    await writeGame({ ...(await readGame("lighthouse")), look } satisfies Game);
+    expect((await games("read", { slug: "lighthouse" })).structuredContent["look"]).toEqual(look);
+
     const fix = await games("write", { slug: "lighthouse", screens: [screen("s-3", "Dark water", [], { kind: "bad", name: "Wreck" })] });
     expect((fix.structuredContent["findings"] as { kind: string }[]).filter((f) => f.kind === "dead-end")).toEqual([]);
 

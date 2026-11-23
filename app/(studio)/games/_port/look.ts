@@ -1,12 +1,18 @@
-// A GAME'S LOOK AS THE ROOM READS IT (spark games S3 P0), for both sides: the game's own `look` when it holds one,
-// else the fixture proposals (./fixtureLook.ts) MARKED `source: "fixture"` - so a surface can say that what it shows
-// is a stand-in, never the agent's answer. The door does not admit `look` yet, so today every game reads `fixture`.
+// A GAME'S LOOK AS THE ROOM READS IT (spark games S3), for both sides, and THE ONE PLACE its rule lives: the game's
+// own `look` when it holds one (`source: "game"`), else the fixture proposals (./fixtureLook.ts) MARKED
+// `source: "fixture"` - so a surface can say that what it shows is a stand-in, never the agent's answer. The owner's
+// acts (lib/games/look.ts) start from `shownLook`, so the first pick on a game that holds no look writes down the
+// stand-ins it was made among, and from then on the game reads `game`.
+//
+// WHOSE EACH ITEM IS (`origin`): a stand-in stays a stand-in once written down - it is tagged `fixture` on its own
+// strip and input until the agent's proposals replace it; only an item whose origin is `agent` or `owner` drops the
+// tag (`standInOf`). The game's own look (`art-own`, the picked concept's words) is the agent's.
 //
 // The first art style of a fixture look is the game's ACTUAL look - the picked concept's words - with one pictured
 // screen as its sample (the start when it is drawn, else the first drawn screen): that picture exists. The others
 // carry no sample: nothing was drawn for them. A sample's picture is resolved like any other (`present`).
 import type { Game } from "@gt/domain/game";
-import type { ArtStyle } from "@gt/domain/gameLook";
+import type { ArtStyle, GameLook } from "@gt/domain/gameLook";
 
 import { FIXTURE_LOOKS } from "./fixtureLook.ts";
 import type { RoomArt, RoomLook, RoomPicture } from "./types.ts";
@@ -26,22 +32,37 @@ export function ownArt(g: Game): ArtStyle | undefined {
   const concept = g.concepts.find((c) => c.picked === true) ?? g.concepts[0];
   if (concept === undefined) return undefined;
   const sample = sampleOf(g);
-  return { id: "art-own", name: concept.title, look: concept.look, ...(sample === undefined ? {} : { sampleScreenId: sample.screenId, sampleSha: sample.sha }) };
+  return { id: "art-own", name: concept.title, origin: "agent", look: concept.look, ...(sample === undefined ? {} : { sampleScreenId: sample.screenId, sampleSha: sample.sha }) };
+}
+
+/** Whether the game holds a look of its own: a proposal of either kind. */
+export const holdsLook = (g: Game): boolean => (g.look?.hud?.length ?? 0) > 0 || (g.look?.art?.length ?? 0) > 0;
+
+/** The look as the room shows it, and whose: the game's own, else the fixture's stand-ins (no picks). */
+export function shownLook(g: Game): { readonly source: RoomLook["source"]; readonly look: GameLook } {
+  if (holdsLook(g)) return { source: "game", look: g.look ?? {} };
+  const own = ownArt(g);
+  const proposed = FIXTURE_LOOKS[g.slug];
+  return { source: "fixture", look: { hud: proposed?.hud ?? [], art: [...(own === undefined ? [] : [own]), ...(proposed?.art ?? [])] } };
+}
+
+/** The rule for the `fixture` tag, per item: an item is a stand-in unless its origin is the agent's or the owner's. */
+export const isStandIn = (x: { readonly origin: ArtStyle["origin"] }): boolean => x.origin !== "agent" && x.origin !== "owner";
+
+/** The ids the desk tags `fixture`, HUD and art apart. */
+export function standInOf(l: GameLook): RoomLook["standIn"] {
+  return { hud: (l.hud ?? []).filter(isStandIn).map((h) => h.id), art: (l.art ?? []).filter(isStandIn).map((a) => a.id) };
 }
 
 export function lookOf(g: Game, picture: (sha: string) => RoomPicture): RoomLook {
   const withSample = (a: ArtStyle): RoomArt => (a.sampleSha === undefined ? a : { ...a, sample: picture(a.sampleSha) });
-  const held = g.look;
-  if (held !== undefined && ((held.hud?.length ?? 0) > 0 || (held.art?.length ?? 0) > 0)) {
-    return {
-      source: "game",
-      hud: held.hud ?? [],
-      art: (held.art ?? []).map(withSample),
-      ...(held.pickedHud === undefined ? {} : { pickedHud: held.pickedHud }),
-      ...(held.pickedArt === undefined ? {} : { pickedArt: held.pickedArt }),
-    };
-  }
-  const own = ownArt(g);
-  const proposed = FIXTURE_LOOKS[g.slug];
-  return { source: "fixture", hud: proposed?.hud ?? [], art: [...(own === undefined ? [] : [own]), ...(proposed?.art ?? [])].map(withSample) };
+  const { source, look } = shownLook(g);
+  return {
+    source,
+    standIn: standInOf(look),
+    hud: look.hud ?? [],
+    art: (look.art ?? []).map(withSample),
+    ...(look.pickedHud === undefined ? {} : { pickedHud: look.pickedHud }),
+    ...(look.pickedArt === undefined ? {} : { pickedArt: look.pickedArt }),
+  };
 }

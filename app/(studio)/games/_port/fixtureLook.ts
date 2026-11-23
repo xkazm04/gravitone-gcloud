@@ -3,10 +3,12 @@
 // further art style a sample, because nothing was drawn and nothing may be spent. The first art style of every game
 // is not here - it is the game's own look, read off the game itself (./look.ts).
 //
+// Every one is marked `origin: "stand-in"`: written down by a first pick, it still never reads as the agent's.
+//
 // A game's colours are content, chosen per game (#rrggbbaa), not the studio's tokens; they style a game's frame only.
 import type { ArtStyle, HudStyle } from "@gt/domain/gameLook";
 
-const LANTERN_HUD: readonly HudStyle[] = [
+const LANTERN_HUD: readonly Omit<HudStyle, "origin">[] = [
   {
     id: "hud-brass-ledger",
     name: "Brass ledger",
@@ -39,7 +41,7 @@ const LANTERN_HUD: readonly HudStyle[] = [
   },
 ];
 
-const LANTERN_ART: readonly ArtStyle[] = [
+const LANTERN_ART: readonly Omit<ArtStyle, "origin">[] = [
   {
     id: "art-woodcut-broadside",
     name: "Woodcut broadside",
@@ -52,7 +54,7 @@ const LANTERN_ART: readonly ArtStyle[] = [
   },
 ];
 
-const TIDE_HUD: readonly HudStyle[] = [
+const TIDE_HUD: readonly Omit<HudStyle, "origin">[] = [
   {
     id: "hud-logbook",
     name: "Logbook",
@@ -85,7 +87,7 @@ const TIDE_HUD: readonly HudStyle[] = [
   },
 ];
 
-const TIDE_ART: readonly ArtStyle[] = [
+const TIDE_ART: readonly Omit<ArtStyle, "origin">[] = [
   {
     id: "art-linocut-chart",
     name: "Linocut tide chart",
@@ -100,8 +102,10 @@ const TIDE_ART: readonly ArtStyle[] = [
 
 /** By slug: the HUD trio and the art styles after the game's own. The Lantern Quarter is held under its own slug and
  *  under the read-only copy another device imports (`lantern-foreign`). */
+const standIn = <T extends object>(xs: readonly T[]): readonly (T & { readonly origin: "stand-in" })[] => xs.map((x) => ({ ...x, origin: "stand-in" as const }));
+
 export const FIXTURE_LOOKS: Readonly<Record<string, { readonly hud: readonly HudStyle[]; readonly art: readonly ArtStyle[] }>> = {
-  "lantern-quarter": { hud: LANTERN_HUD, art: LANTERN_ART },
-  "lantern-foreign": { hud: LANTERN_HUD, art: LANTERN_ART },
-  "the-tide-clock": { hud: TIDE_HUD, art: TIDE_ART },
+  "lantern-quarter": { hud: standIn(LANTERN_HUD), art: standIn(LANTERN_ART) },
+  "lantern-foreign": { hud: standIn(LANTERN_HUD), art: standIn(LANTERN_ART) },
+  "the-tide-clock": { hud: standIn(TIDE_HUD), art: standIn(TIDE_ART) },
 };

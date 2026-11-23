@@ -172,7 +172,7 @@ export type Game = {
   readonly locations: readonly Location[];
   readonly screens: readonly Screen[];
   readonly proposals?: readonly BranchProposal[];
-  /** The HUD and art-style proposals and the owner's picks (./gameLook.ts); not yet admitted by the door. */
+  /** The HUD and art-style proposals, the owner's tuned HUDs and picks (./gameLook.ts, its door ./gameLook.schema.ts). */
   readonly look?: GameLook;
   /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
   readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };

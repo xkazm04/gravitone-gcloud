@@ -1,62 +1,128 @@
 "use client";
 
-// THE LOOK DEPARTMENT'S STATE (spark games S3 P0): the proposals as the room read them, the owner's picks (held by the
-// room for this visit, so the player draws in the HUD just picked; nothing is written until the build phase admits
-// `look` on the door), the owner's tweaks of a proposal, the HUD on the monitor, and the ask for three new.
+// THE LOOK DEPARTMENT'S STATE (spark games S3; WP-L1 makes the look the game's own): the proposals and picks as the
+// room shows them (the game's, or a pending act's answer, ./overlay.ts), the owner's session tweaks, the HUD on the
+// monitor, and the ask for three new.
 //
-// A TWEAK GOES THROUGH ONE DOOR, `acts.tweak(hudId, next | null)`: the agent proposes a HUD, the owner refines it, and
-// for now the refinement lives here for this visit (a whole HudStyle beside the proposal under its id). WP-L1 keeps it:
-// that act replaces the body of `tweak`, and nothing that draws a tweak changes.
+// EVERY PICK IS WRITTEN. Arming a channel, patching an input, keeping a tweak and dropping a tuned HUD are the store's
+// acts (lib/games/look.ts through ../_actions/acts.ts), each made against the stamp the room read. The room draws the
+// answer at once (the same pure act, ./overlay.ts) and takes it back on a refusal, whose sentence is shown verbatim.
+// A read-only game takes none of them.
+//
+// A TWEAK GOES THROUGH ONE DOOR, `acts.tweak(hudId, next | null)`: held here for the visit until the owner keeps it
+// (`acts.keep`, a tuned HUD on the game) or resets it (null, local only).
 //
 // THE ASK IS A DIRECTION, not a call: a fixed short text on the relay (`say`, focused on the screen in hand), the same
 // as the one-press directions. The app never calls a model; the agent answers by writing the game, and the room's
 // feed re-reads it.
-import { useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import type { HudStyle } from "@gt/domain/gameLook";
+import { ok, type Result } from "@gt/domain/errors";
+import type { Game } from "@gt/domain/game";
+import type { GameLook, HudStyle } from "@gt/domain/gameLook";
+import { dropHudIn, pickArtIn, pickHudIn, saveTweakIn } from "@gt/domain/gameLookActs";
 
-import type { RoomView } from "../../_port/types.ts";
+import type { RoomLook, RoomView } from "../../_port/types.ts";
+import type { ActionResult } from "../../../../_server/actionCore.ts";
+import type { ActDone } from "../_actions/inputs.ts";
 import type { RoomActs } from "../_room/acts.ts";
+import { lookAfter, type LookOverlay } from "./overlay.ts";
 import type { LookActs, LookAsk, LookState } from "./types.ts";
-
-export type LookPicks = { readonly hud: string | null; readonly art: string | null };
 
 /** The words each ask sends. */
 export const ASK_WORDS: Readonly<Record<LookAsk, string>> = { hud: "three HUD styles", art: "three art styles" };
 
+const said = (e: unknown): { readonly ok: false; readonly error: { readonly error: string } } => ({ ok: false, error: { error: e instanceof Error ? e.message : String(e) } });
+
 export function useLook(o: {
   readonly view: RoomView;
+  /** The look as the room shows it (./overlay.ts shownLook), and the pending act's answer it is drawn from. */
+  readonly look: RoomLook;
+  readonly overlay: LookOverlay | null;
+  readonly onOverlay: Dispatch<SetStateAction<LookOverlay | null>>;
   readonly sel: string;
-  readonly picks: LookPicks;
-  readonly onPick: (p: LookPicks) => void;
-  readonly say: RoomActs["say"];
+  readonly acts: Pick<RoomActs, "say" | "pickHud" | "pickArt" | "saveTweak" | "dropHud">;
+  readonly locked: boolean;
   readonly select: (id: string) => void;
   readonly refresh: () => void;
 }): { readonly state: LookState; readonly acts: LookActs } {
-  const { view, sel, picks, onPick, say, select, refresh } = o;
+  const { view, look, overlay, onOverlay, sel, acts: room, locked, select, refresh } = o;
   const [preview, setPreview] = useState<LookState["preview"]>(null);
   const [asking, setAsking] = useState<LookAsk | null>(null);
   const [asked, setAsked] = useState<ReadonlySet<LookAsk>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [tweaks, setTweaks] = useState<Readonly<Record<string, HudStyle>>>({});
+  // The newest stamp an act answered: a second act before the re-read lands is made against it, not the old read.
+  const last = useRef<string | null>(null);
+  const slug = view.game.slug;
+  const stamp = (): string => (last.current !== null && last.current > view.game.updatedAt ? last.current : view.game.updatedAt);
 
   const ask = async (what: LookAsk): Promise<void> => {
     if (asking !== null) return;
     setAsking(what);
     setError(null);
-    const r = await say({ slug: view.game.slug, text: ASK_WORDS[what], focus: sel }).catch((e: unknown) => ({ ok: false as const, error: { error: e instanceof Error ? e.message : String(e) } }));
+    const r = await room.say({ slug, text: ASK_WORDS[what], focus: sel }).catch(said);
     setAsking(null);
     if (!r.ok) return setError(r.error.error);
     setAsked((a) => new Set(a).add(what));
     refresh();
   };
 
+  /** One look act: drawn at once, written against the stamp read, taken back on a refusal. */
+  const land = async <T extends ActDone>(op: (g: Game, l: GameLook) => Result<Game>, call: (expectUpdatedAt: string) => Promise<ActionResult<T>>, side: { readonly drawn?: () => void; readonly undo?: () => void } = {}): Promise<T | null> => {
+    if (locked) return null;
+    const next = lookAfter(view.game, look, op);
+    if (!next.ok) {
+      setError(next.error.message);
+      return null;
+    }
+    const before = overlay;
+    const mine: LookOverlay = { at: view.game.updatedAt, look: next.value };
+    onOverlay(mine);
+    side.drawn?.();
+    setError(null);
+    const r = await call(stamp()).catch(said);
+    if (!r.ok) {
+      onOverlay((now) => (now === mine ? before : now));
+      side.undo?.();
+      setError(r.error.error);
+      return null;
+    }
+    last.current = r.value.updatedAt;
+    refresh();
+    return r.value;
+  };
+
+  const keep = (hudId: string): void => {
+    const tweak = tweaks[hudId];
+    if (tweak === undefined) return;
+    let id = hudId;
+    const op = (g: Game, l: GameLook): Result<Game> => {
+      const t = saveTweakIn(g, l, hudId, tweak);
+      if (!t.ok) return t;
+      id = t.value.id;
+      return ok(t.value.game);
+    };
+    const was = preview;
+    void land(op, (expectUpdatedAt) => room.saveTweak({ slug, parentId: hudId, hud: tweak, expectUpdatedAt }), {
+      drawn: () => {
+        setTweaks(({ [hudId]: _kept, ...rest }) => rest);
+        setPreview({ hudId: id, screenId: sel });
+      },
+      undo: () => {
+        setTweaks((t) => ({ ...t, [hudId]: tweak }));
+        setPreview(was);
+      },
+    });
+  };
+
   const state: LookState = {
-    source: view.look.source,
-    hud: view.look.hud,
-    art: view.look.art,
-    pickedHud: picks.hud ?? view.look.pickedHud ?? null,
-    pickedArt: picks.art ?? view.look.pickedArt ?? null,
+    source: look.source,
+    standIn: look.standIn,
+    hud: look.hud,
+    art: look.art,
+    pickedHud: look.pickedHud ?? null,
+    pickedArt: look.pickedArt ?? null,
     tweaks,
     preview,
     asking,
@@ -64,8 +130,8 @@ export function useLook(o: {
     error,
   };
   const acts: LookActs = {
-    pickHud: (id) => onPick({ ...picks, hud: id }),
-    pickArt: (id) => onPick({ ...picks, art: id }),
+    pickHud: (id) => void land((g, l) => pickHudIn(g, l, id), (expectUpdatedAt) => room.pickHud({ slug, id, expectUpdatedAt })),
+    pickArt: (id) => void land((g, l) => pickArtIn(g, l, id), (expectUpdatedAt) => room.pickArt({ slug, id, expectUpdatedAt })),
     ask: (what) => void ask(what),
     preview: (hudId, screenId) => setPreview({ hudId, screenId }),
     tweak: (hudId, next) =>
@@ -73,6 +139,11 @@ export function useLook(o: {
         const { [hudId]: _was, ...rest } = t;
         return next === null ? rest : { ...rest, [hudId]: next };
       }),
+    keep,
+    drop: (hudId) => {
+      if (preview?.hudId === hudId) setPreview(null);
+      void land((g, l) => dropHudIn(g, l, hudId), (expectUpdatedAt) => room.dropHud({ slug, id: hudId, expectUpdatedAt }));
+    },
     select,
   };
   return { state, acts };

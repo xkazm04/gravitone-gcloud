@@ -2,7 +2,8 @@
    room's own columns and padding (../_room/room.module.css .floor), so the channel editor stands exactly where the
    inspector stood and the ribbon above stays in view. The host is the `desk` size container every part of the desk
    lays itself out by. Compact (the default): the inputs and the channels in a bank beside the monitor, which takes
-   the bank's full height. Wide and tall: the inputs across the top, the channel strips beside the monitor. */
+   the bank's full height. Wide and tall: the inputs across the top, the channel strips side by side beside the
+   monitor - a proposal trio and a tuned copy fit four across, a fifth scrolls the bank sideways. */
 .host{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-loose);min-height:0;padding:var(--sp-2) var(--gutter) var(--sp-3) var(--sp-6);background:var(--ink);container:desk / size}
 
 .desk{display:grid;grid-template-columns:minmax(calc(var(--sp-9) * 5),42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"inputs monitor" "error monitor" "channels monitor";gap:var(--sp-3) var(--sp-4);min-height:0;min-width:0}
@@ -23,5 +24,5 @@
   .desk{grid-template-columns:minmax(0,calc(var(--sp-9) * 13)) minmax(0,1fr);grid-template-areas:"inputs inputs" "error error" "channels monitor"}
   .inputs{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-4)}
   .inputs .row{flex-direction:column;align-items:flex-start}
-  .strips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);overflow:visible}
+  .strips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(calc((100% - 3 * var(--sp-3)) / 4),1fr);gap:var(--sp-3);overflow:auto hidden}
 }

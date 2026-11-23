@@ -7,8 +7,9 @@
 // The one drawn part is optional - ornament images (a corner, a frame, a button plate) - and absent until drawn,
 // because a HUD is complete without them and nothing is drawn unasked.
 //
-// Wire-ready names, but NOT YET ON THE DOOR: ./game.schema.ts does not admit `look` and the store does not write it.
-// The build phase after the owner's pick adds both (the door's budgets beside GAME_MAX). Absent = key omitted.
+// On the door since WP-L1 (./gameLook.schema.ts, admitted by ./game.schema.ts). The owner's tweak of a proposal is
+// stored as a NEW HudStyle naming the proposal as its `parent` ("Brass ledger · tuned"): the proposal itself is never
+// rewritten, so the agent's version stays one arm away. Absent = key omitted.
 
 /** The curated HUD faces, by id. Each is game content (like a picture), never app chrome. */
 export const HUD_FONTS = ["cormorant", "fraunces", "baskerville", "zilla", "plex-condensed", "space-grotesk", "caveat", "cinzel"] as const;
@@ -27,6 +28,26 @@ export const HUD_FONT_FACTS: Readonly<Record<HudFontId, { readonly name: string;
   caveat: { name: "Caveat", kind: "hand" },
   cinzel: { name: "Cinzel", kind: "display" },
 };
+
+/** What the channel editor allows, and so what the door holds: type sizes in hundredths of the frame's height, the
+ *  panel's width as a share of the frame. */
+export const HUD_BOUNDS = {
+  subtitle: { min: 2, max: 5 },
+  speaker: { min: 1.4, max: 4 },
+  choice: { min: 2, max: 4.6 },
+  width: { min: 0.3, max: 1 },
+} as const;
+
+/** Whose a HUD or art style is: the fixture's stand-in (never to read as the agent's), the agent's proposal, or the
+ *  owner's (a tuned HUD). Stand-ins are written down only as the look a first pick was made among. */
+export const LOOK_ORIGINS = ["stand-in", "agent", "owner"] as const;
+export type LookOrigin = (typeof LOOK_ORIGINS)[number];
+
+/** The look's budgets: proposals and the owner's tuned copies held at once, and a HUD's idea in characters. */
+export const LOOK_MAX = { hud: 24, art: 12, idea: 200 } as const;
+
+/** The name a tuned HUD takes after its proposal's. */
+export const HUD_TUNED = " · tuned";
 
 export const HUD_PANEL_SHAPES = ["bar", "box", "bubble", "none"] as const;
 export type HudPanelShape = (typeof HUD_PANEL_SHAPES)[number];
@@ -70,6 +91,9 @@ export type HudOrnaments = { readonly corner?: HudOrnament; readonly frame?: Hud
 export type HudStyle = {
   readonly id: string;
   readonly name: string;
+  readonly origin: LookOrigin;
+  /** Present on the owner's tuned copy: the proposal (a HudStyle with no parent) it was tuned from. */
+  readonly parent?: string;
   /** The idea in one line. */
   readonly idea: string;
   readonly fonts: { readonly display: HudFontId; readonly text: HudFontId };
@@ -84,6 +108,7 @@ export type HudStyle = {
 export type ArtStyle = {
   readonly id: string;
   readonly name: string;
+  readonly origin: LookOrigin;
   /** The look in words, as GameConcept.look: medium, palette, era, lens. */
   readonly look: string;
   /** The screen its one sample is drawn of, and the sample's blob; both absent until drawn. */

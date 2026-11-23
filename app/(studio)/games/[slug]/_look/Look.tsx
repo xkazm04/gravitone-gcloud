@@ -4,8 +4,9 @@
 // styles are the input sources (patching one is the pick); the HUD proposals are channel strips; the channel on the
 // monitor plays live and large over a real screen of the game on the room's target - the player's own hardware - and
 // its every parameter is a control in the editor, which stands in the inspector's column with the target's spec plate
-// above it. Arming a channel is the pick. The owner may tweak a channel (the agent proposes, the owner refines); a
-// tweak goes through useLook's one door and is marked `session`. Whose the proposals are is a fact on the desk: the
+// above it. Arming a channel is the pick, written to the game. The owner may tweak a channel (the agent proposes, the
+// owner refines); a tweak goes through useLook's one door, is marked `session`, and kept becomes a tuned channel of
+// its own beside the proposal. A read-only game takes no pick, keep or drop. Whose the proposals are is a fact on the desk: the
 // fixture's stand-ins are tagged `fixture`, never the agent's. The desk lays itself out by the room it is given
 // (./look.module.css `desk`): a bank beside the monitor when short, a full desk when wide and tall.
 import { useState } from "react";
@@ -59,6 +60,7 @@ export function Look(props: LookProps) {
   const lineFeed = { ...base, speaker, text: l?.text ?? s?.happens, choices: [] };
   const patched = look.art.find((a) => a.id === look.pickedArt);
   const tweakCount = (h: (typeof look.hud)[number]): number => moved(h, of(h)).size;
+  const off = game.locked !== undefined;
   return (
     <>
       <div className={d.desk}>
@@ -67,7 +69,7 @@ export function Look(props: LookProps) {
             <CapsHeading text="inputs" tally={{ value: look.art.length }} />
             <Ask what="art" label="three art styles" props={props} />
           </header>
-          <InputBay art={look.art} picked={look.pickedArt} elsewhere={game.elsewhere} onPatch={(id) => acts.pickArt(look.pickedArt === id ? null : id)} />
+          <InputBay art={look.art} picked={look.pickedArt} standIn={look.standIn.art} elsewhere={game.elsewhere} disabled={off} onPatch={(id) => acts.pickArt(look.pickedArt === id ? null : id)} />
         </section>
         {look.error !== null && (
           <div className={d.error}>
@@ -84,13 +86,13 @@ export function Look(props: LookProps) {
           ) : (
             <ol className={d.strips}>
               {look.hud.map((h, i) => (
-                <ChannelStrip key={h.id} n={i + 1} hud={h} style={of(h)} tweaks={tweakCount(h)} armed={look.pickedHud === h.id} monitored={h.id === onAir?.id} screen={lineFeed} onArm={() => acts.pickHud(look.pickedHud === h.id ? null : h.id)} onMonitor={() => acts.preview(h.id, sel)} />
+                <ChannelStrip key={h.id} n={i + 1} hud={h} style={of(h)} tweaks={tweakCount(h)} fixture={look.standIn.hud.includes(h.id)} tunedFrom={h.parent === undefined ? undefined : look.hud.findIndex((x) => x.id === h.parent) + 1 || undefined} armed={look.pickedHud === h.id} disabled={off} monitored={h.id === onAir?.id} screen={lineFeed} onArm={() => acts.pickHud(look.pickedHud === h.id ? null : h.id)} onMonitor={() => acts.preview(h.id, sel)} />
               ))}
             </ol>
           )}
         </section>
         <div className={d.monitor}>
-          <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={look.source === "fixture"} {...(look.hud.length > 1 ? { onCompare: () => setComparing(true) } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} />
+          <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} {...(look.hud.length > 1 ? { onCompare: () => setComparing(true) } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} />
         </div>
       </div>
       <aside className={d.rack} aria-label="Channel">
@@ -98,12 +100,13 @@ export function Look(props: LookProps) {
           <DeviceSwitch device={target.device} onDevice={target.setDevice} safe={target.safe} onSafe={target.setSafe} />
           <Readout device={target.device} {...readoutOf(target.device, onAirStyle)} />
         </div>
-        {onAir !== undefined && onAirStyle !== undefined && <ChannelEditor n={n + 1} hud={onAir} style={onAirStyle} onTweak={(next) => acts.tweak(onAir.id, next)} />}
+        {onAir !== undefined && onAirStyle !== undefined && <ChannelEditor n={n + 1} hud={onAir} style={onAirStyle} onTweak={(next) => acts.tweak(onAir.id, next)} onKeep={off ? undefined : () => acts.keep(onAir.id)} onDrop={off ? undefined : () => acts.drop(onAir.id)} />}
       </aside>
       {comparing && (
         <CompareSheet
           channels={look.hud.map((h) => ({ hud: h, style: of(h), tweaked: tweakCount(h) > 0 }))}
           armed={look.pickedHud}
+          disabled={off}
           device={target.device}
           line={lineFeed}
           choices={choiceFeed}

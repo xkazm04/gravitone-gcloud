@@ -25,14 +25,12 @@ export type PlayerHostProps = {
   readonly view: RoomView;
   /** The screen the player opens on. */
   readonly from: string;
-  /** The HUD the owner picked in the Look department this visit, over the game's own pick. */
-  readonly pickedHud: string | null;
   /** The device it plays on: the room's, shared with the Look department's monitor. */
   readonly target: Target;
   readonly onExit: (screenId: string) => void;
 };
 
-export function PlayerHost({ view, from, pickedHud, target, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, target, onExit }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const pv = useMemo(() => playView(view), [view]);
   const screens = useMemo(() => new Map(pv.screens.map((s) => [s.id, s])), [pv]);
@@ -58,7 +56,8 @@ export function PlayerHost({ view, from, pickedHud, target, onExit }: PlayerHost
     room: () => acts.exit(),
   });
 
-  const hud = hudInForce(view.look.hud, pickedHud ?? view.look.pickedHud);
+  // The game's picked HUD (with the room's pending pick over it, ../_look/overlay.ts), else the first proposed.
+  const hud = hudInForce(view.look.hud, view.look.pickedHud);
   const props: PlayerProps | null =
     state === null
       ? null

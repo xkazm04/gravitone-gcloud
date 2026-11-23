@@ -57,6 +57,8 @@ export type RoomArt = ArtStyle & { readonly sample?: RoomPicture };
  */
 export type RoomLook = {
   readonly source: "game" | "fixture";
+  /** The items tagged `fixture` on the desk, by id (./look.ts standInOf): stand-ins, written down or not. */
+  readonly standIn: { readonly hud: readonly string[]; readonly art: readonly string[] };
   readonly hud: readonly HudStyle[];
   readonly art: readonly RoomArt[];
   readonly pickedHud?: string;

@@ -1,7 +1,7 @@
 // A HUD'S CONTROLS AS DATA (spark games S3, the console desk), pure: every parameter of a HudStyle the channel editor
-// draws as a control and the compare sheet as a row - its group, its label, how to read it and how to set it. The
-// colours are their own list: a colour is read and set as a swatch, not stepped.
-import { HUD_CHOICE_LAYOUTS, HUD_CHOICE_SHAPES, HUD_FONT_FACTS, HUD_FONTS, HUD_PANEL_POSITIONS, HUD_PANEL_SHAPES, type HudColors, type HudFontId, type HudStyle } from "@gt/domain/gameLook";
+// draws as a control and the compare sheet as a row - its group, its label, how to read it and how to set it; a
+// range's bounds are the door's (HUD_BOUNDS). The colours are their own list: a colour is read and set as a swatch.
+import { HUD_BOUNDS, HUD_CHOICE_LAYOUTS, HUD_CHOICE_SHAPES, HUD_FONT_FACTS, HUD_FONTS, HUD_PANEL_POSITIONS, HUD_PANEL_SHAPES, type HudColors, type HudFontId, type HudStyle } from "@gt/domain/gameLook";
 
 export type ParamGroup = "type" | "scale" | "panel" | "choices";
 
@@ -34,17 +34,19 @@ const fontName = (v: string): string => HUD_FONT_FACTS[v as HudFontId]?.name ?? 
 const asIs = (v: string): string => v;
 const tenth = (v: number): string => v.toFixed(1);
 const share = (v: number): string => `${Math.round(v * 100)}%`;
-const round = (v: number, step: number): number => Math.round(v / step) * step;
+// Two decimals, so a step's float error (46 * 0.1 = 4.6000000000000005) never lands past the door's bound.
+const round = (v: number, step: number): number => Number((Math.round(v / step) * step).toFixed(2));
+const B = HUD_BOUNDS;
 
 export const PARAMS: readonly Param[] = [
   { id: "display", group: "type", label: "names", kind: "step", options: HUD_FONTS, face: true, show: fontName, get: (h) => h.fonts.display, set: (h, v) => ({ ...h, fonts: { ...h.fonts, display: v as HudFontId } }) },
   { id: "text", group: "type", label: "lines", kind: "step", options: HUD_FONTS, face: true, show: fontName, get: (h) => h.fonts.text, set: (h, v) => ({ ...h, fonts: { ...h.fonts, text: v as HudFontId } }) },
-  { id: "subtitle", group: "scale", label: "subtitle", kind: "range", min: 2, max: 5, step: 0.1, show: tenth, get: (h) => h.scale.subtitle, set: (h, v) => ({ ...h, scale: { ...h.scale, subtitle: round(v, 0.1) } }) },
-  { id: "speaker", group: "scale", label: "speaker", kind: "range", min: 1.4, max: 4, step: 0.1, show: tenth, get: (h) => h.scale.speaker, set: (h, v) => ({ ...h, scale: { ...h.scale, speaker: round(v, 0.1) } }) },
-  { id: "choice", group: "scale", label: "choice", kind: "range", min: 2, max: 4.6, step: 0.1, show: tenth, get: (h) => h.scale.choice, set: (h, v) => ({ ...h, scale: { ...h.scale, choice: round(v, 0.1) } }) },
+  { id: "subtitle", group: "scale", label: "subtitle", kind: "range", ...B.subtitle, step: 0.1, show: tenth, get: (h) => h.scale.subtitle, set: (h, v) => ({ ...h, scale: { ...h.scale, subtitle: round(v, 0.1) } }) },
+  { id: "speaker", group: "scale", label: "speaker", kind: "range", ...B.speaker, step: 0.1, show: tenth, get: (h) => h.scale.speaker, set: (h, v) => ({ ...h, scale: { ...h.scale, speaker: round(v, 0.1) } }) },
+  { id: "choice", group: "scale", label: "choice", kind: "range", ...B.choice, step: 0.1, show: tenth, get: (h) => h.scale.choice, set: (h, v) => ({ ...h, scale: { ...h.scale, choice: round(v, 0.1) } }) },
   { id: "shape", group: "panel", label: "shape", kind: "step", options: HUD_PANEL_SHAPES, show: asIs, get: (h) => h.panel.shape, set: (h, v) => ({ ...h, panel: { ...h.panel, shape: v as HudStyle["panel"]["shape"] } }) },
   { id: "position", group: "panel", label: "at", kind: "step", options: HUD_PANEL_POSITIONS, show: asIs, get: (h) => h.panel.position, set: (h, v) => ({ ...h, panel: { ...h.panel, position: v as HudStyle["panel"]["position"] } }) },
-  { id: "width", group: "panel", label: "width", kind: "range", min: 0.3, max: 1, step: 0.02, show: share, get: (h) => h.panel.width, set: (h, v) => ({ ...h, panel: { ...h.panel, width: round(v, 0.02) } }) },
+  { id: "width", group: "panel", label: "width", kind: "range", ...B.width, step: 0.02, show: share, get: (h) => h.panel.width, set: (h, v) => ({ ...h, panel: { ...h.panel, width: round(v, 0.02) } }) },
   { id: "cshape", group: "choices", label: "shape", kind: "step", options: HUD_CHOICE_SHAPES, show: asIs, get: (h) => h.choices.shape, set: (h, v) => ({ ...h, choices: { ...h.choices, shape: v as HudStyle["choices"]["shape"] } }) },
   { id: "layout", group: "choices", label: "layout", kind: "step", options: HUD_CHOICE_LAYOUTS, show: asIs, get: (h) => h.choices.layout, set: (h, v) => ({ ...h, choices: { ...h.choices, layout: v as HudStyle["choices"]["layout"] } }) },
 ];

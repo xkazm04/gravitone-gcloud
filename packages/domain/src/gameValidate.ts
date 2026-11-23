@@ -32,6 +32,7 @@ export const FINDING_KINDS = [
   "over-budget", // a text field past its GAME_MAX budget
   "unknown-role", // a line or roleIds entry naming no role (NARRATOR excepted)
   "unknown-location",
+  "look-dangling-pick", // the look's pickedHud or pickedArt names no HUD or art style it holds
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
@@ -61,6 +62,16 @@ function falseChoices(s: Screen, emit: (f: Finding) => void): void {
     if (first === undefined) seen.set(key, c.id);
     else emit({ kind: "false-choice", screenId: s.id, at: c.id, message: `Choices \`${first}\` and \`${c.id}\` on ${s.id} both go to ${c.to} and change the same.` });
   }
+}
+
+/** A look's pick naming nothing it holds: the player would fall back to the first HUD without saying so. */
+function lookFindings(g: Game, emit: (f: Finding) => void): void {
+  const l = g.look;
+  if (l === undefined) return;
+  if (l.pickedHud !== undefined && !(l.hud ?? []).some((h) => h.id === l.pickedHud))
+    emit({ kind: "look-dangling-pick", at: "pickedHud", message: `The picked HUD \`${l.pickedHud}\` is not among the game's HUD styles.` });
+  if (l.pickedArt !== undefined && !(l.art ?? []).some((a) => a.id === l.pickedArt))
+    emit({ kind: "look-dangling-pick", at: "pickedArt", message: `The picked art style \`${l.pickedArt}\` is not among the game's art styles.` });
 }
 
 /** Every structural defect of the game's graph, its flags, its budgets and its references; [] when clean. */
@@ -102,6 +113,7 @@ export function validateGame(g: Game): readonly Finding[] {
   });
   flagFindings(g, graph, reach, emit);
   textFindings(g, emit);
+  lookFindings(g, (f) => emit(-1, f));
 
   return out
     .sort((a, b) => a.screen - b.screen || (KIND_RANK.get(a.f.kind) ?? 0) - (KIND_RANK.get(b.f.kind) ?? 0) || a.seq - b.seq)

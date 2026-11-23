@@ -37,6 +37,7 @@ const DEFECTS: Readonly<Record<FindingKind, Game>> = {
   "over-budget": bend("s-1", (s) => ({ ...s, happens: "x".repeat(601) })),
   "unknown-role": bend("s-3", (s) => ({ ...s, lines: [{ id: "l3x", roleId: "bob", text: "Who am I?", takes: [] }] })),
   "unknown-location": bend("s-2", (s) => ({ ...s, locationId: "cellar" })),
+  "look-dangling-pick": { ...CLEAN, look: { art: [{ id: "art-a", name: "Ink", origin: "agent", look: "Pen and ink." }], pickedArt: "art-b" } },
 };
 
 describe("validateGame on the clean game", () => {

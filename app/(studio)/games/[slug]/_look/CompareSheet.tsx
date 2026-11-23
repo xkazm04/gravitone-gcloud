@@ -26,10 +26,12 @@ export type CompareSheetProps = {
   readonly choices: Omit<ScreenFeed, "hud">;
   readonly where: string;
   readonly onArm: (id: string) => void;
+  /** A read-only game: the arms are off. */
+  readonly disabled?: boolean;
   readonly onClose: () => void;
 };
 
-export function CompareSheet({ channels, armed, device, line, choices, where, onArm, onClose }: CompareSheetProps) {
+export function CompareSheet({ channels, armed, device, line, choices, where, onArm, disabled = false, onClose }: CompareSheetProps) {
   const panel = useRef<HTMLDivElement | null>(null);
   useLayer(true, { kind: "dialog", panelRef: panel, onClose: () => onClose() });
   const differs = (vals: readonly string[]): boolean => new Set(vals).size > 1;
@@ -61,7 +63,7 @@ export function CompareSheet({ channels, armed, device, line, choices, where, on
                   <DeviceScreen device={device} safe={false} width={640} feed={{ ...choices, hud: ch.style }} />
                 </div>
               </div>
-              <Button label={armed === ch.hud.id ? "armed" : "arm"} size="sm" tone="cyan" solid={armed === ch.hud.id} onPress={() => onArm(ch.hud.id)} />
+              <Button label={armed === ch.hud.id ? "armed" : "arm"} size="sm" tone="cyan" solid={armed === ch.hud.id} disabled={disabled} onPress={() => onArm(ch.hud.id)} />
             </section>
           ))}
         </div>

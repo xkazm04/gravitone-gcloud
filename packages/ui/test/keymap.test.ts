@@ -193,6 +193,18 @@ describe("targetInfo reads the press's element", () => {
   it("an open combobox takes printable keys as type-ahead", () => {
     expect(targetInfo(el({ editableAncestor: true })).editable).toBe(true);
   });
+  it.each(["slider", "spinbutton", "textbox", "searchbox"])("a role=%s takes its own keys: no page row fires over it", (role) => {
+    const t = targetInfo(el({ attrs: { role } }));
+    expect(t.editable).toBe(true);
+    expect(verbOf(press({ key: "ArrowRight" }, { target: t }), "board.cull")).toBeNull();
+    expect(verbOf(press({ key: "ArrowRight" }, { target: targetInfo(el({})) }), "board.cull")).toBe("next");
+  });
+  it("a data-keyown composite (the Stepper) and anything inside a slider take their own keys", () => {
+    const inside = (sel: string): ElementLike => ({ tagName: "BUTTON", getAttribute: () => null, closest: (q) => (q.split(", ").includes(sel) ? {} : null) });
+    expect(targetInfo(inside("[data-keyown]")).editable).toBe(true);
+    expect(targetInfo(inside("[role='slider']")).editable).toBe(true);
+    expect(targetInfo(inside("[role='tab']")).editable).toBe(false);
+  });
   it("a role=tab owns Enter", () => {
     expect(targetInfo(el({ attrs: { role: "tab" } })).control).toBe(true);
   });

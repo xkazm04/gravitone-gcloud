@@ -6,9 +6,10 @@
 .strip[data-armed]{border-color:var(--cyan);box-shadow:inset calc(var(--stroke-mark) * 2) 0 0 var(--cyan),0 0 0 var(--ring-halo) var(--cyan-a)}
 
 .head{grid-area:head;display:flex;align-items:baseline;gap:var(--sp-2);min-width:0}
-.ch{display:flex;align-items:center;gap:var(--sp-2);flex:none}
+.ch{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);flex:none;max-width:100%}
 .ch b{font:700 var(--fs-h3)/1 var(--mono);color:var(--ink-bright)}
 .strip[data-armed] .ch b{color:var(--cyan)}
+.tuned{font:600 var(--fs-micro)/1 var(--mono);font-style:normal;white-space:nowrap;color:var(--amber);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);border:thin solid var(--amber)}
 .onAir{display:none;font:600 var(--fs-micro)/1 var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);background:var(--ink-bright)}
 .name{min-width:0;font-size:var(--fs-ui);font-weight:500;line-height:1.15;color:var(--ink-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .idea{display:none}

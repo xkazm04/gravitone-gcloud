@@ -22,7 +22,7 @@ const { Room } = await import("../../app/(studio)/games/[slug]/_room/Room.tsx");
 const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
 const KEYS = { view: "view", live: "live" };
 const never = (): Promise<never> => Promise.reject(new Error("an act pressed during a server render"));
-const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askLine: never, askUncovered: never, confirm: never, voiceRound: never, pickVoice: never };
+const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askLine: never, askUncovered: never, confirm: never, voiceRound: never, pickVoice: never, pickHud: never, pickArt: never, saveTweak: never, dropHud: never };
 
 const fixture = async () => {
   const v = await fixtureGames.room("the-tide-clock");

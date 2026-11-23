@@ -9,16 +9,47 @@
 // A read-only game (another device's) refuses every one in the store's own words, which reach the room verbatim. None
 // of them spends. The say is the relay's (lib/games/relay.ts appendGameSay): the agent does the work; the app never
 // calls a model.
+//
+// THE LOOK (WP-L1): a HUD or art style picked, a tweak kept as a tuned HUD, a tuned HUD dropped - lib/games/look.ts,
+// each against the stamp the room read. On the fixture side they land in the fixture's memory (../../_port/fixture.ts
+// fixtureMutate) through the same acts. They start from the look as the room shows it (../../_port/look.ts).
 import { ok, type Result } from "@gt/domain/errors";
 import type { GameSay } from "@gt/domain/game.schema";
 
 import { dropBranch, editLine, keepBranch, pickVariant, setActiveTake } from "../../../../../lib/games/acts.ts";
+import { lookActsOn, type LookOptions } from "../../../../../lib/games/look.ts";
+import { mutateGame } from "../../../../../lib/games/store.ts";
 import { appendGameSay } from "../../../../../lib/games/relay.ts";
 import type { Saved } from "../../../../../lib/games/store.ts";
 import { kernel } from "../../../../../lib/kernelStore.ts";
 import { action } from "../../../../_server/action.ts";
+import { fixtureMutate } from "../../_port/fixture.ts";
+import { shownLook } from "../../_port/look.ts";
+import { SIDE } from "../../_port/port.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
-import { actorFor, dropInput, editInput, keepInput, sayInput, takeInput, variantInput, type ActDone, type DropInput, type EditInput, type KeepInput, type SayInput, type TakeInput, type VariantInput } from "./inputs.ts";
+import {
+  actorFor,
+  dropHudInput,
+  dropInput,
+  editInput,
+  keepInput,
+  pickLookInput,
+  saveTweakInput,
+  sayInput,
+  takeInput,
+  variantInput,
+  type ActDone,
+  type DropHudInput,
+  type DropInput,
+  type EditInput,
+  type KeepInput,
+  type PickLookInput,
+  type SaveTweakInput,
+  type SayInput,
+  type TakeInput,
+  type TweakDone,
+  type VariantInput,
+} from "./inputs.ts";
 
 const done = (r: Result<Saved>): Result<ActDone> => (r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r);
 
@@ -29,6 +60,15 @@ const take = action("games active take", takeInput, async (i) => done(await setA
 const variant = action("games pick variant", variantInput, async (i) => done(await pickVariant(i.slug, i.screenId, i.variantId)));
 const keep = action("games keep branch", keepInput, async (i) => done(await keepBranch(i.slug, i.proposalId, i.kept)));
 const drop = action("games drop branch", dropInput, async (i) => done(await dropBranch(i.slug, i.proposalId)));
+const look = () => lookActsOn(SIDE === "fixture" ? fixtureMutate : mutateGame);
+const lookOpts = (expectUpdatedAt: string | undefined): LookOptions => ({ shown: (g) => shownLook(g).look, ...(expectUpdatedAt === undefined ? {} : { expectUpdatedAt }) });
+const pickHud = action("games pick HUD", pickLookInput, async (i) => done(await look().pickHud(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
+const pickArt = action("games pick art style", pickLookInput, async (i) => done(await look().pickArt(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
+const keepTweak = action("games keep HUD tweak", saveTweakInput, async (i): Promise<Result<TweakDone>> => {
+  const r = await look().saveTweak(i.slug, i.parentId, i.hud, lookOpts(i.expectUpdatedAt));
+  return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length, id: r.value.id }) : r;
+});
+const dropTuned = action("games drop tuned HUD", dropHudInput, async (i) => done(await look().dropHud(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
 const say = action("games say", sayInput, (i, who): Result<GameSay> => {
   const k = kernel();
   if (!k.ok) return k;
@@ -52,4 +92,16 @@ export async function dropBranchAction(input: DropInput): Promise<ActionResult<A
 }
 export async function sayAction(input: SayInput): Promise<ActionResult<GameSay>> {
   return say(input);
+}
+export async function pickHudAction(input: PickLookInput): Promise<ActionResult<ActDone>> {
+  return pickHud(input);
+}
+export async function pickArtAction(input: PickLookInput): Promise<ActionResult<ActDone>> {
+  return pickArt(input);
+}
+export async function saveTweakAction(input: SaveTweakInput): Promise<ActionResult<TweakDone>> {
+  return keepTweak(input);
+}
+export async function dropHudAction(input: DropHudInput): Promise<ActionResult<ActDone>> {
+  return dropTuned(input);
 }

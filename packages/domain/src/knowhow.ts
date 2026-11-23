@@ -13,6 +13,7 @@
 //                 picture or take bytes are committed; two devices editing one game is a non-goal).
 
 import type { BranchProposal, Game, ImageVariant, Line, Location, Role, Screen, Take } from "./game.ts";
+import type { ArtStyle, GameLook, HudOrnament, HudStyle } from "./gameLook.ts";
 
 /** `dev:<uuid>`, minted once per machine into the gitignored .gravitone/device.json. */
 export type DeviceId = string;
@@ -98,13 +99,20 @@ export type KnowhowScreen = Omit<Screen, "lines" | "image"> & {
 };
 export type KnowhowGameRole = Omit<Role, "sheetSha"> & { readonly sheet?: MediaRef };
 export type KnowhowGameLocation = Omit<Location, "plateSha"> & { readonly plate?: MediaRef };
+/** A look's drawn parts (a HUD's ornaments, an art style's sample) as MediaRefs; everything else as the game holds it. */
+export type KnowhowOrnament = Omit<HudOrnament, "blobSha"> & { readonly media: MediaRef };
+export type KnowhowHud = Omit<HudStyle, "ornaments"> & {
+  readonly ornaments?: { readonly corner?: KnowhowOrnament; readonly frame?: KnowhowOrnament; readonly buttonPlate?: KnowhowOrnament };
+};
+export type KnowhowArt = Omit<ArtStyle, "sampleSha"> & { readonly sample?: MediaRef };
+export type KnowhowLook = Omit<GameLook, "hud" | "art"> & { readonly hud?: readonly KnowhowHud[]; readonly art?: readonly KnowhowArt[] };
 export type KnowhowProposal = Omit<BranchProposal, "options"> & { readonly options: readonly (readonly KnowhowScreen[])[] };
 
 /**
  * A game as the owning device last exported it (`knowhow/games/<slug>.json`): the whole graph, every picture and take a
  * MediaRef (`blobs/<sha:2>/<sha:2..>`), no bytes. `at` is the game's `updatedAt`. Other devices hold it read-only.
  */
-export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "proposals" | "readOnly"> & {
+export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "proposals" | "look" | "readOnly"> & {
   readonly v: 1;
   readonly owner: DeviceId;
   /** The owning device's name, for the read-only sentence another device shows. */
@@ -114,6 +122,7 @@ export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "propos
   readonly locations: readonly KnowhowGameLocation[];
   readonly screens: readonly KnowhowScreen[];
   readonly proposals?: readonly KnowhowProposal[];
+  readonly look?: KnowhowLook;
 };
 
 /** The folder layout, relative to the repo root. */

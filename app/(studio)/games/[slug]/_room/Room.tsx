@@ -16,7 +16,7 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
 import type { RoomLive } from "../_live/types.ts";
 import { LookHost } from "../_look/LookHost.tsx";
-import type { LookPicks } from "../_look/useLook.ts";
+import { shownLook, type LookOverlay } from "../_look/overlay.ts";
 import { useTarget } from "../_player/devices/useTarget.ts";
 import { PlayerHost } from "../_player/PlayerHost.tsx";
 import { useRoomPlayer } from "../_player/useRoomPlayer.ts";
@@ -145,7 +145,10 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
   }, [s.z]);
 
   const player = useRoomPlayer(view.game.slug, playFrom, select);
-  const [picks, setPicks] = useState<LookPicks>({ hud: null, art: null });
+  // An owner's look act drawn before the store answers it (../_look/overlay.ts): the desk and the player read one look.
+  const [overlay, setOverlay] = useState<LookOverlay | null>(null);
+  const look = shownLook(view.look, view.game.updatedAt, overlay);
+  const played = useMemo(() => (look === view.look ? view : { ...view, look }), [view, look]);
   // The device the player and the Look monitor stand on, one for both, remembered across visits.
   const target = useTarget();
 
@@ -226,7 +229,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             <div className={r.floor}>
               <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
               <Inspector />
-              {s.lens === "look" && <LookHost picks={picks} onPick={setPicks} target={target} />}
+              {s.lens === "look" && <LookHost look={look} overlay={overlay} onOverlay={setOverlay} target={target} />}
             </div>
             <footer className={r.keys}>
               <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
@@ -235,7 +238,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
-            {player.from !== null && <PlayerHost view={view} from={player.from} pickedHud={picks.hud} target={target} onExit={player.exit} />}
+            {player.from !== null && <PlayerHost view={played} from={player.from} target={target} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

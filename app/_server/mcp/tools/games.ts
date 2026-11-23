@@ -19,6 +19,9 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 // and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
 // either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
 //
+// THE LOOK (WP-L1) is read whole: the HUD and art proposals, the owner's tuned HUDs (each naming its `parent`) and the
+// two picks, so the agent proposes against what the owner kept. Picking, keeping and dropping are the owner's acts.
+//
 // TOOL-RESULT ECONOMY: a 300-screen game is large, so `read` answers a compact outline (where each screen's
 // choices lead, the flags they read and write, its lines and picture) and the full screens only for the ids asked.
 //
@@ -96,7 +99,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "read",
     title: "Read a game",
-    description: "A game: stage, concepts, flags, roles, locations, a compact outline (offset, limit<=500), proposals and the validator's findings; full screens only for the ids in screens (<=50).",
+    description: "A game: stage, concepts, flags, roles, locations, a compact outline (offset, limit<=500), proposals, the look (HUD, art, picks) and the validator's findings; full screens only for the ids in screens (<=50).",
     input: z
       .object({
         slug: slugArg,
@@ -130,6 +133,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         ...(asked.size === 0 ? {} : { screens: g.screens.filter((s) => asked.has(s.id)) }),
         ...(missing.length === 0 ? {} : { missing }),
         proposals: (g.proposals ?? []).map((p) => ({ id: p.id, from: p.from, options: p.options.map((o) => o.map((s) => s.id)), ...(p.kept === undefined ? {} : { kept: p.kept }) })),
+        ...(g.look === undefined ? {} : { look: g.look }),
         findings: validateGame(g),
         updatedAt: g.updatedAt,
         view: gameView(g.slug),

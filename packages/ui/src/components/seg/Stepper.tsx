@@ -3,7 +3,8 @@
 // once, a Stepper shows the one in force and turns through the rest - the shape for an ordered set too long for a
 // row (a face out of twelve, a screen out of three hundred). `sm` fills its cell at chip height (a control row);
 // `md` is a pill at Seg's height that sizes to its value (a walker in a toolbar). The value is the caller's: the
-// stepper only asks for the previous or the next, so wrapping, clamping and skipping stay with the caller.
+// stepper only asks for the previous or the next, so wrapping, clamping and skipping stay with the caller. It takes
+// its own keys (`data-keyown`, ../../keymap/target.ts): a page's arrow rows do not fire while focus is on it.
 import type { CSSProperties, ReactNode } from "react";
 
 import { cx } from "../cx.ts";
@@ -26,7 +27,7 @@ export type StepperProps = {
 export function Stepper({ label, children, valueText, onPrev, onNext, size = "sm", family }: StepperProps) {
   const face: CSSProperties | undefined = family === undefined ? undefined : { fontFamily: family };
   return (
-    <div className={cx(s.stepper, size === "md" && s.md)} role="group" aria-label={valueText === undefined ? label : `${label}: ${valueText}`}>
+    <div className={cx(s.stepper, size === "md" && s.md)} role="group" data-keyown="" aria-label={valueText === undefined ? label : `${label}: ${valueText}`}>
       <button type="button" className={s.turn} onClick={onPrev} aria-label={`${label}: previous`}>
         ‹
       </button>
