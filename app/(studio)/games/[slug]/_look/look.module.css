@@ -1,3 +1,27 @@
-/* ./LookHost.tsx: the department covers the floor (stage and inspector) on the room's own ground; the strip on top. */
-.host{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:var(--sp-4);min-height:0;padding:var(--sp-2) var(--gutter) var(--sp-3) var(--sp-6);background:var(--ink)}
-.tabs{display:flex}
+/* ./LookHost.tsx + ./Look.tsx: the department covers the room's floor - the stage and the inspector's column, on the
+   room's own columns and padding (../_room/room.module.css .floor), so the channel editor stands exactly where the
+   inspector stood and the ribbon above stays in view. The host is the `desk` size container every part of the desk
+   lays itself out by. Compact (the default): the inputs and the channels in a bank beside the monitor, which takes
+   the bank's full height. Wide and tall: the inputs across the top, the channel strips beside the monitor. */
+.host{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-loose);min-height:0;padding:var(--sp-2) var(--gutter) var(--sp-3) var(--sp-6);background:var(--ink);container:desk / size}
+
+.desk{display:grid;grid-template-columns:minmax(calc(var(--sp-9) * 5),42%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"inputs monitor" "error monitor" "channels monitor";gap:var(--sp-3) var(--sp-4);min-height:0;min-width:0}
+.inputs{grid-area:inputs;display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.error{grid-area:error;min-width:0}
+.channels{grid-area:channels;display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--sp-2);min-height:0;min-width:0}
+.monitor{grid-area:monitor;display:grid;min-height:0;min-width:0}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);min-height:var(--h-control-sm)}
+.row h3{margin:0}
+.strips{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-2);min-height:0;overflow:auto}
+.strips > *{flex:none}
+
+.rack{display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--sp-3);min-height:0;min-width:0}
+.target{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);min-width:0}
+.target > *{max-width:100%;box-sizing:border-box}
+
+@container desk (min-width: 75rem) and (min-height: 34rem){
+  .desk{grid-template-columns:minmax(0,calc(var(--sp-9) * 13)) minmax(0,1fr);grid-template-areas:"inputs inputs" "error error" "channels monitor"}
+  .inputs{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--sp-4)}
+  .inputs .row{flex-direction:column;align-items:flex-start}
+  .strips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);overflow:visible}
+}

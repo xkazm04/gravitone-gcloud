@@ -96,3 +96,6 @@
 .glyphSpecimen{display:inline-flex;flex-direction:column;align-items:center;gap:var(--sp-1);color:var(--text)}
 .glyphMark{width:var(--size-glyph-btn);height:var(--size-glyph-btn)}
 .navSpecimen{width:var(--w-context);height:calc(var(--h-field) * 7)}
+/* DeviceKit.tsx: a lit well the device shell fits (a size container), and a bare screen inside it. */
+.deviceStand{display:grid;place-items:center;height:calc(var(--sp-9) * 6);padding:var(--sp-4);border-radius:var(--r);background:var(--ink);container-type:size}
+.deviceScreen{display:grid;place-items:center;width:100%;height:100%;font:500 var(--fs-micro)/1 var(--mono);color:var(--muted);background:var(--hatch)}

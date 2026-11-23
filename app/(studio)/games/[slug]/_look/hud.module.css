@@ -1,9 +1,13 @@
-/* ./HudFrame.tsx: a screen in a HUD. Every --hud-* below is a default in the studio's tokens; a HudStyle replaces them
-   on the frame's inline style (./hud.ts). Sizes are hundredths of the frame's height (cqh), so the HUD scales with
-   the frame. Shapes and placement ride on data attributes. */
-.frame{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:.7;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
-.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* ./HudFrame.tsx: a screen in a HUD. Every face and colour --hud-* below is a default in the studio's tokens; a HudStyle
+   replaces them on the frame's inline style (./hud.ts), which also sets every size on every frame: a size is its
+   scale times --hud-unit (1cqh landscape, HUD_PORTRAIT_K cqw portrait). The size defaults declared here are the
+   module's own declarations the token gate asks for (HUD_DEFAULT_SCALE, never read: hudVars always overrides them).
+   Shapes, placement and form ride on data attributes. */
+.frame{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-unit:1cqh;--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:.7;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
+.pic{position:absolute;inset:0}
+.img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .absent{position:absolute;left:3cqh;top:3cqh;font:500 var(--fs-micro)/1 var(--mono);color:var(--violet);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);background:var(--ink-veil)}
+.over{position:absolute;left:50%;top:44%;width:46%;transform:translate(-50%,-50%)}
 
 .panel{position:absolute;left:50%;bottom:4cqh;transform:translateX(-50%);box-sizing:border-box;width:calc(var(--hud-panel-width) * 100%);padding:2cqh 3cqh;background:var(--hud-panel);border-radius:1cqh}
 .frame[data-at=top] .panel{bottom:auto;top:4cqh}
@@ -14,15 +18,17 @@
 .frame[data-panel=none] .panel{background:none}
 .frame[data-panel=none] .text{text-shadow:0 .2cqh .8cqh var(--shadow),0 0 .3cqh var(--shadow)}
 
-.words{display:flex;flex-direction:column;gap:.8cqh;width:100%;padding:0;text-align:inherit;color:inherit}
+.words{position:relative;display:flex;flex-direction:column;gap:.8cqh;width:100%;padding:0;text-align:inherit;color:inherit}
+.words:has(.prompt){padding-right:6cqh}
 .frame[data-panel=none] .words{align-items:center;text-align:center}
-.speaker{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1cqh);letter-spacing:.06em;color:var(--hud-speaker)}
-.text{font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * 1cqh);line-height:1.35;color:var(--hud-subtitle)}
+.speaker{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * var(--hud-unit));letter-spacing:.06em;color:var(--hud-speaker)}
+.text{font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * var(--hud-unit));line-height:1.35;color:var(--hud-subtitle)}
+.prompt{position:absolute;right:0;bottom:0;display:flex;font:600 calc(2.2 * var(--hud-unit))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hud-accent)}
 
 .choices{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.2cqh}
 .frame[data-layout=row] .choices{flex-direction:row;flex-wrap:wrap}
 .frame[data-layout=grid] .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.choice{display:flex;align-items:baseline;gap:1.6cqh;width:100%;padding:1.2cqh 2.4cqh;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * 1cqh);line-height:1.25;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:.6cqh;transition:box-shadow var(--dur-fast) var(--ease)}
+.choice{display:flex;align-items:baseline;gap:1.6cqh;width:100%;box-sizing:border-box;padding:1.2cqh 2.4cqh;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * var(--hud-unit));line-height:1.25;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:.6cqh;transition:box-shadow var(--dur-fast) var(--ease)}
 .choice:hover:not(:disabled),.choice:focus-visible{outline:none;box-shadow:0 0 0 .4cqh var(--hud-accent)}
 .choice[data-locked]{opacity:.45;cursor:not-allowed}
 .frame[data-choices=pill] .choice{border-radius:10cqh;padding-inline:3.2cqh}
@@ -31,5 +37,26 @@
 .frame[data-choices=ribbon] .choice{border-radius:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);padding-inline:4.8cqh}
 .key{font-family:var(--hud-display);color:var(--hud-accent)}
 .frame[data-choices=plate] .key,.frame[data-choices=ribbon] .key{color:inherit}
+
+/* Portrait: a phone's re-flow. The picture fills what the panel leaves; the panel sits under it, clear of the notch
+   (6.4cqh) and the home bar (4cqh); the choices stack whatever the HUD's layout, each at least 5.2cqh tall (44 pt of
+   844), with no number - a phone is pressed, not keyed. */
+.frame[data-form=portrait]{display:flex;flex-direction:column;aspect-ratio:auto;width:100%;height:100%;box-sizing:border-box;padding:6.4cqh 0 4cqh}
+.frame[data-form=portrait] .pic{position:relative;inset:auto;flex:1;min-height:0}
+.frame[data-form=portrait] .over{left:4cqw;right:4cqw;top:auto;bottom:4cqw;width:auto;transform:none;z-index:1}
+.frame[data-form=portrait] .panel{position:relative;left:auto;bottom:auto;top:auto;right:auto;transform:none;flex:none;width:auto;margin:2cqh 4cqw 0;padding:2cqh 4cqw;border-radius:2.4cqw;display:block}
+.frame[data-form=portrait][data-panel=bar] .panel{margin:0;border-radius:0;padding:2.4cqh 6cqw}
+.frame[data-form=portrait][data-panel=bubble] .panel{border-radius:6cqw}
+.frame[data-form=portrait][data-panel=none] .panel{margin-top:-14cqh}
+.frame[data-form=portrait] .words{text-align:left;align-items:stretch;padding-right:0}
+.frame[data-form=portrait] .prompt{position:static;align-self:flex-end}
+.frame[data-form=portrait] .choices{display:flex;flex-direction:column;gap:1.4cqh}
+.frame[data-form=portrait] .choice{align-items:center;min-height:5.2cqh;padding:1.2cqh 4cqw;border-radius:1.4cqw}
+.frame[data-form=portrait] .choice:hover:not(:disabled),.frame[data-form=portrait] .choice:focus-visible{box-shadow:0 0 0 .5cqw var(--hud-accent)}
+.frame[data-form=portrait][data-choices=pill] .choice{border-radius:var(--r-pill);padding-inline:6cqw}
+.frame[data-form=portrait][data-choices=plate] .choice{box-shadow:inset 0 0 0 .6cqw var(--hud-accent)}
+.frame[data-form=portrait][data-choices=list] .choice{border-radius:0;box-shadow:inset 1cqw 0 0 var(--hud-accent)}
+.frame[data-form=portrait][data-choices=ribbon] .choice{padding-inline:8cqw}
+.frame[data-form=portrait] .key{display:none}
 
 @media (prefers-reduced-motion: reduce){.choice{transition:none}}

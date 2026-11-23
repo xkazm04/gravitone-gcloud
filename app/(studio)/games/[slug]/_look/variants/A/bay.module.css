@@ -1,8 +1,0 @@
-/* ./LookA.tsx: the bay fills the department - a head, then the body: the dailies at their own width (a sixth of the
-   body's height per frame, ./dailies.module.css) and the bench taking the rest. The body is the size container both
-   read. */
-.bay{display:flex;flex-direction:column;gap:var(--sp-4);flex:1;min-height:0;overflow:auto}
-.head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-4)}
-.ask{margin-left:auto;display:flex;gap:var(--sp-3)}
-/* In a short window the body keeps a working height and the bay scrolls, rather than shrinking the reel past reading. */
-.body{flex:1;min-height:calc(var(--sp-9) * 9.5);container-type:size;display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-7)}

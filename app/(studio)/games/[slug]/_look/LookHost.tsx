@@ -1,34 +1,25 @@
 "use client";
 
 // THE LOOK DEPARTMENT (spark games S3 P0): the room's sixth lens, key L - a game's HUD and art style as proposals in
-// threes, the owner's pick, a preview of a HUD over the screen in hand, and the asks for three new. Drawn over the
-// floor, so the stage beneath keeps its place and the arrows still walk the screen in hand the previews follow. The
-// state is ./useLook.ts; the three directions (./variants/A|B|C) draw it from one props type (./types.ts) behind a
-// throwaway A/B/C strip (/prototype Phase 2).
-import { useMemo, useState } from "react";
-
-import { HUD_FONT_FACTS, HUD_FONTS } from "@gt/domain/gameLook";
+// threes, the owner's pick, a HUD on the monitor over the screen in hand, and the asks for three new. Drawn over the
+// floor, so the ribbon above keeps its place and the arrows still walk the screen in hand the monitor follows. The
+// state is ./useLook.ts; the desk that draws it is ./Look.tsx (the console direction, the S3 round's pick); the
+// target the monitor stands on is the room's, shared with the player.
+import { useMemo } from "react";
 
 import { pictureUrl } from "../../_port/types.ts";
-import { hudFamily } from "../../_fonts/family.ts";
+import type { Target } from "../_player/devices/useTarget.ts";
 import { playView } from "../_player/playView.ts";
 import type { PlayerRole } from "../_player/types.ts";
-import { VariantTabs, type Variant } from "../_player/VariantTabs.tsx";
 import { useRoom } from "../_room/RoomContext.tsx";
-import type { LookFont, LookProps } from "./types.ts";
+import { Look } from "./Look.tsx";
+import type { LookProps } from "./types.ts";
 import { useLook, type LookPicks } from "./useLook.ts";
-import { LookA } from "./variants/A/LookA.tsx";
-import { LookB } from "./variants/B/LookB.tsx";
-import { LookC } from "./variants/C/LookC.tsx";
 import l from "./look.module.css";
 
-const DRAWN = { A: LookA, B: LookB, C: LookC } as const;
-const FONTS: readonly LookFont[] = HUD_FONTS.map((id) => ({ id, ...HUD_FONT_FACTS[id], family: hudFamily(id) }));
-
-export function LookHost({ picks, onPick }: { readonly picks: LookPicks; readonly onPick: (p: LookPicks) => void }) {
+export function LookHost({ picks, onPick, target }: { readonly picks: LookPicks; readonly onPick: (p: LookPicks) => void; readonly target: Target }) {
   const { m, s, select, acts, refresh, locked, elsewhere } = useRoom();
   const view = m.view;
-  const [variant, setVariant] = useState<Variant>("A");
   const pv = useMemo(() => playView(view), [view]);
   const screens = useMemo(() => new Map(pv.screens.map((x) => [x.id, x])), [pv]);
   const roles = useMemo(
@@ -45,18 +36,14 @@ export function LookHost({ picks, onPick }: { readonly picks: LookPicks; readonl
     game: { slug: view.game.slug, title: view.game.title, side: view.side, elsewhere, ...(concept === undefined ? {} : { look: concept.look }), ...(locked === undefined ? {} : { locked }) },
     screens,
     roles,
-    fonts: FONTS,
     sel,
     look: look.state,
     acts: look.acts,
+    target,
   };
-  const Drawn = DRAWN[variant];
   return (
     <section className={l.host} data-role="look" aria-label="Look">
-      <div className={l.tabs}>
-        <VariantTabs value={variant} onChange={setVariant} label="Look variant" />
-      </div>
-      <Drawn {...props} />
+      <Look {...props} />
     </section>
   );
 }

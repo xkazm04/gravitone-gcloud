@@ -1,12 +1,13 @@
-// THE PLAYER'S ONE PROPS TYPE (spark games S3 P0): every player variant (./variants/A|B|C) receives exactly this, so
-// the three directions differ in how they draw a play-through, never in what they can reach. The state and the acts
-// are ./usePlayer.ts's; the game, the screens with their picture addresses, the roles with their faces, the takes
+// THE PLAYER'S ONE PROPS TYPE (spark games S3 P0; the console direction won the S3 round): ./Player.tsx receives
+// exactly this from ./PlayerHost.tsx. The state and the acts are ./usePlayer.ts's, the target is the room's
+// (./devices/useTarget.ts); the game, the screens with their picture addresses, the roles with their faces, the takes
 // (on each line) and the look are what the room already holds, cut for a player.
 import type { Choice, Flag, FlagValue } from "@gt/domain/game";
 import type { HudStyle } from "@gt/domain/gameLook";
 import type { FlagState, Step, Walk } from "@gt/domain/gamePlay";
 
 import type { RoomLook } from "../../_port/types.ts";
+import type { Target } from "./devices/useTarget.ts";
 import type { PlayScreen } from "./playView.ts";
 
 export type PlayerGame = {
@@ -103,4 +104,6 @@ export type PlayerProps = {
   readonly hud?: HudStyle;
   readonly player: PlayerState;
   readonly acts: PlayerActs;
+  /** The device the play-through runs on, and whether its limits are drawn: the room's, shared with the Look monitor. */
+  readonly target: Target;
 };

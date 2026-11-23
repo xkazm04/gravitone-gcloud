@@ -21,6 +21,7 @@ import { BoardSection } from "./BoardKit.tsx";
 import { boardKitData } from "./boardKitData.ts";
 import { ContractSection } from "./Contract.tsx";
 import { ControlSections } from "./Controls.tsx";
+import { DeviceSection } from "./DeviceKit.tsx";
 import { EarSection } from "./EarKit.tsx";
 import { FloorSection } from "./FloorKit.tsx";
 import { GraphSection } from "./GraphKit.tsx";
@@ -89,6 +90,7 @@ const BODIES: Readonly<Record<KitGroupId, () => ReactNode>> = {
       <ProduceSection />
       <PartSection />
       <ReelSection />
+      <DeviceSection />
       <TimelineSection />
     </>
   ),

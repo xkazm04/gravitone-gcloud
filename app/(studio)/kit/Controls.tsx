@@ -35,6 +35,7 @@ import { GENRES } from "@gt/domain/release";
 import { destinations } from "../_shell/jump/resolve.ts";
 import { SECTIONS } from "../_shell/nav.ts";
 import { useShell } from "../_shell/Providers.tsx";
+import { StepperSwatchSpecs } from "./DeviceKit.tsx";
 import { Row, Section, Spec } from "./Spec.tsx";
 import k from "./kit.module.css";
 
@@ -139,6 +140,7 @@ export function ControlSections() {
         <Spec names={["Seg"]} source="seg/Seg.tsx">
           <Seg label="time window" options={WINDOWS} value={win} onChange={setWin} />
         </Spec>
+        <StepperSwatchSpecs />
         <Spec names={["Field", "Search", "Select"]} source="field/Field.tsx">
           <div className={k.col}>
             <Search label="search the library" mode="library" value={query} onChange={setQuery} placeholder="mood:tense · kind:audio" />

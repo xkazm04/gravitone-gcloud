@@ -1,0 +1,8 @@
+/* ./controls.tsx: an editor row - the label in mono caps at the left, the control filling the rest, the value bright.
+   A moved row carries an amber tick at its label. */
+.row{display:grid;grid-template-columns:calc(var(--sp-9) * 1.45) minmax(0,1fr);align-items:center;gap:var(--sp-2);min-height:var(--h-chip)}
+.label{position:relative;font:600 var(--fs-micro)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row[data-moved] .label{color:var(--amber)}
+.row[data-moved] .label::before{content:"";position:absolute;left:calc(-1 * var(--sp-2));top:50%;width:var(--sp-1);height:var(--sp-1);border-radius:50%;background:var(--amber);transform:translateY(-50%)}
+.range{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.reading{flex:none;width:var(--sp-8);text-align:right;font:600 var(--fs-meta)/1 var(--mono);color:var(--ink-bright)}

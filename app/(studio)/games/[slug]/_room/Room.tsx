@@ -17,6 +17,7 @@ import type { RoomKeys } from "../_live/key.ts";
 import type { RoomLive } from "../_live/types.ts";
 import { LookHost } from "../_look/LookHost.tsx";
 import type { LookPicks } from "../_look/useLook.ts";
+import { useTarget } from "../_player/devices/useTarget.ts";
 import { PlayerHost } from "../_player/PlayerHost.tsx";
 import { useRoomPlayer } from "../_player/useRoomPlayer.ts";
 import type { RoomActs } from "./acts.ts";
@@ -145,6 +146,8 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
 
   const player = useRoomPlayer(view.game.slug, playFrom, select);
   const [picks, setPicks] = useState<LookPicks>({ hud: null, art: null });
+  // The device the player and the Look monitor stand on, one for both, remembered across visits.
+  const target = useTarget();
 
   const zoom = useCallback((dir: 1 | -1): void => dispatch({ type: "zoom", dir }), [dispatch]);
   const jumpAct = useCallback(
@@ -223,7 +226,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             <div className={r.floor}>
               <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
               <Inspector />
-              {s.lens === "look" && <LookHost picks={picks} onPick={setPicks} />}
+              {s.lens === "look" && <LookHost picks={picks} onPick={setPicks} target={target} />}
             </div>
             <footer className={r.keys}>
               <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
@@ -232,7 +235,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
-            {player.from !== null && <PlayerHost view={view} from={player.from} pickedHud={picks.hud} onExit={player.exit} />}
+            {player.from !== null && <PlayerHost view={view} from={player.from} pickedHud={picks.hud} target={target} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

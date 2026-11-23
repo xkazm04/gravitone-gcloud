@@ -1,7 +1,0 @@
-/* ./PlayerA.tsx: the black house fills the overlay; the screen is as large as it allows at 16:9 with the counter
-   under it at the same width; the edit bay, when open, takes the foot and the screen gives up height to it. */
-.player{display:grid;grid-template-rows:minmax(0,1fr);gap:var(--sp-5);height:100%;min-height:0}
-.player[data-bay]{grid-template-rows:minmax(0,1fr) auto}
-.house{container-type:size;display:grid;place-items:center;min-height:0}
-.column{display:flex;flex-direction:column;gap:var(--sp-4);width:min(100cqw,calc((100cqh - var(--sp-9) - var(--sp-4)) * 16 / 9))}
-.screen{width:100%;border-radius:var(--r-sm);box-shadow:var(--cast)}

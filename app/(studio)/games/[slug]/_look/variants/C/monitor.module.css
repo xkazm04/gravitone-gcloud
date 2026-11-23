@@ -1,9 +1,0 @@
-/* ./Monitor.tsx: the desk's big screen - a bar with the channel on air and the target, the hardware in a lit well
-   (the size container the shell fits), the walkers and the spec plate under it. */
-.monitor{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--sp-3);min-height:0;min-width:0;padding:var(--sp-4);border-radius:var(--r-pane);background:var(--ink-1);border:thin solid var(--hair-2)}
-.bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3)}
-.chan{display:inline-flex;align-items:baseline;gap:var(--sp-3);font:500 var(--fs-h3)/1.2 var(--sans);color:var(--ink-bright)}
-.chan b{font:700 var(--fs-h3)/1 var(--mono);color:var(--cyan)}
-.right{margin-left:auto;display:inline-flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3)}
-.stand{display:grid;place-items:center;min-height:0;padding:var(--sp-4);border-radius:var(--r);background:radial-gradient(ellipse at 50% 100%,var(--wash-hi),transparent 70%),var(--ink);container-type:size}
-.foot{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3)}

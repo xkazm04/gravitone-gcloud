@@ -1,0 +1,11 @@
+/* ./Stepper.tsx: ‹ value ›. sm fills its cell at chip height on a square; md is a pill at Seg's height (./Seg.module.css)
+   that sizes to the value. A value in a <b> reads as its id, in mono cyan. */
+.stepper{display:grid;grid-template-columns:var(--h-chip) minmax(0,1fr) var(--h-chip);align-items:center;height:var(--h-chip);border-radius:var(--r-sm);background:var(--ink);border:thin solid var(--hair-2);overflow:hidden}
+.md{display:inline-grid;grid-template-columns:var(--h-control-sm) auto var(--h-control-sm);height:var(--h-control-sm);border-radius:var(--r-pill)}
+.turn{height:100%;font:600 var(--fs-ui)/1 var(--mono);color:var(--muted);transition:color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.turn:hover{color:var(--ink-bright);background:var(--glass-hi)}
+.turn:focus-visible{outline:var(--stroke-mark) solid var(--focus-line);outline-offset:calc(-1 * var(--stroke-mark))}
+.value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font:500 var(--fs-meta)/1 var(--mono);color:var(--ink-bright)}
+.md .value{display:inline-flex;align-items:baseline;gap:var(--sp-2);max-width:calc(var(--sp-9) * 6);padding:0 var(--sp-3);font-family:var(--sans)}
+.value b{font:600 var(--fs-micro)/1 var(--mono);color:var(--cyan)}
+@media (prefers-reduced-motion: reduce){.turn{transition:none}}

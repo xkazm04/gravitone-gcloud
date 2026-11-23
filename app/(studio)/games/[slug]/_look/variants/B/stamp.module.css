@@ -1,4 +1,0 @@
-/* ./Stamp.tsx: a double-ruled rubber stamp, struck at a slant; it lands once. */
-@keyframes strike{from{opacity:0;transform:rotate(-7deg) scale(1.35)}to{opacity:1;transform:rotate(-7deg)}}
-.stamp{display:inline-block;padding:var(--sp-1) var(--sp-3);font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--emerald);background:var(--ink-veil);border:1px solid var(--emerald);outline:1px solid var(--emerald);outline-offset:var(--sp-nudge);border-radius:var(--r-box);transform:rotate(-7deg);animation:strike var(--dur) var(--ease) both}
-@media (prefers-reduced-motion: reduce){.stamp{animation:none}}
