@@ -1,7 +1,7 @@
-// WHAT THE PLAY-THROUGH READS (spark games S2 WP6b): the game cut down to what a player meets - each screen's picture,
-// what happens, its lines in order with the take each plays, its choices with their `when` and `sets`, its ending -
-// with every picture and take resolved to an address on this device or to nothing. Built on the server from the port's
-// RoomView; the variants' prompts, refs and drift stay behind.
+// WHAT THE PLAYER READS (spark games S2 WP6b; the player over the room since S3 P0): the game cut down to what a
+// player meets - each screen's picture, what happens, its lines in order with the take each plays, its choices with
+// their `when` and `sets`, its ending - with every picture and take resolved to an address on this device or to
+// nothing. Pure: the room builds it from the RoomView it already holds; the variants' prompts, refs and drift stay behind.
 //
 // A TAKE'S ADDRESS is the blob route without a type (a take is mpeg from the vendor, wav from a dry run; the browser
 // reads which). The fixture side holds no bytes, so its takes have none; on the real side a take whose bytes are not
@@ -13,6 +13,8 @@ import { pictureUrl, type RoomView } from "../../_port/types.ts";
 
 export type PlayLine = {
   readonly id: string;
+  /** A role id, or NARRATOR. */
+  readonly roleId: string;
   readonly speaker: string;
   readonly narrator: boolean;
   readonly text: string;
@@ -27,6 +29,8 @@ export type PlayScreen = {
   readonly title: string;
   readonly happens: string;
   readonly place: string;
+  /** Roles on screen, the foreground first. */
+  readonly roleIds: readonly string[];
   readonly beat: number;
   readonly act: number;
   /** The picture's blob address (Plate asks its width); absent when not drawn or not here. */
@@ -67,6 +71,7 @@ export function playView(v: RoomView): PlayView {
       const take = v.side === "real" && t !== undefined ? takeUrl(t.blobSha) : undefined;
       return {
         id: l.id,
+        roleId: l.roleId,
         speaker: l.roleId === NARRATOR ? "Narrator" : (role.get(l.roleId) ?? l.roleId),
         narrator: l.roleId === NARRATOR,
         text: l.text,
@@ -80,6 +85,7 @@ export function playView(v: RoomView): PlayView {
       title: s.title,
       happens: s.happens,
       place: place.get(s.locationId) ?? s.locationId,
+      roleIds: s.roleIds,
       beat: r?.beat ?? 0,
       act: r?.act ?? 1,
       ...(pic === undefined ? {} : { picture: pic }),

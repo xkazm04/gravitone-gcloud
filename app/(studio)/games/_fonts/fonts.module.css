@@ -1,0 +1,3 @@
+/* ../layout.tsx: the box that carries the HUD face variables adds no box of its own - the games pages lay out against
+   the shell exactly as before. Custom properties still inherit through it. */
+.fonts{display:contents}

@@ -5,7 +5,13 @@
 // the columns in view and two either side are mounted, so a 1,000-screen game costs what a 300-screen one does. The
 // wheel scrolls along the story, ctrl+wheel scales it, a drag on the ground pans it; the room's light takes the
 // colour of the screen in hand. The winner's free pan and zoom were dropped on purpose (NOTES.md), and stay dropped.
+// A right press on a card, or the ContextMenu key / Shift+F10 on a focused one, opens @gt/ui's context menu on it:
+// Play from here, the production page, the Look department. The press is taken by the tiles, not by each card, so
+// the memoised cards stay untouched.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
+
+import { opensMenu, type MenuItem } from "@gt/ui/components/context-menu/menu.ts";
+import { keyPoint, useContextMenu, type MenuPoint } from "@gt/ui/components/context-menu/useContextMenu.tsx";
 
 import { pictureUrl } from "../../_port/types.ts";
 import { Card } from "./Card.tsx";
@@ -107,7 +113,8 @@ function Haze({ src }: { readonly src: string | undefined }) {
 }
 
 export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly view: ViewStore; readonly cmdsRef: RefObject<StageCommands | null>; readonly onHere: (act: number) => void }) {
-  const { m, s, dispatch, picture } = useRoom();
+  const { m, s, dispatch, picture, select, play } = useRoom();
+  const cardMenu = useContextMenu("screen-menu");
   const scroller = useRef<HTMLDivElement | null>(null);
   const [height, setHeight] = useState(0);
   const geom = useMemo(() => layoutStage(m.cols, s.z, Math.max(height, 240)), [m.cols, s.z, height]);
@@ -203,6 +210,19 @@ export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly v
   const ids: string[] = [];
   for (let d = win.a; d <= win.b; d += 1) for (const id of m.cols[d] ?? []) ids.push(id);
   const pan = useRef<{ x: number; left: number } | null>(null);
+  const menuOn = (card: HTMLElement, at: MenuPoint): void => {
+    const id = card.dataset["id"];
+    const sc = id === undefined ? undefined : m.screen.get(id);
+    if (id === undefined || sc === undefined) return;
+    select(id, "reveal");
+    const items: readonly MenuItem[] = [
+      { id: "play", label: "Play from here", tone: "cyan", onSelect: () => play(id) },
+      { id: "page", label: "Production page", onSelect: () => dispatch({ type: "open", id }) },
+      { id: "look", label: "Look", onSelect: () => dispatch({ type: "lens", lens: "look" }) },
+    ];
+    cardMenu.open(`${id} · ${sc.title}`, items, at);
+  };
+  const cardOf = (t: EventTarget): HTMLElement | null => (t instanceof Element ? t.closest<HTMLElement>("[data-role=screen-card]") : null);
   return (
     <div className={st.stage} data-role="stage" data-lens={s.lens}>
       <Haze src={pictureUrl(picture(sel), 320)} />
@@ -240,7 +260,25 @@ export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly v
               </div>
             ))}
           </div>
-          <div className={st.tiles} role="group" aria-label="Screens in view">
+          <div
+            className={st.tiles}
+            role="group"
+            aria-label="Screens in view"
+            onContextMenu={(e) => {
+              const card = cardOf(e.target);
+              if (card === null) return;
+              e.preventDefault();
+              card.focus({ preventScroll: true });
+              menuOn(card, { x: e.clientX, y: e.clientY });
+            }}
+            onKeyDown={(e) => {
+              const card = cardOf(e.target);
+              if (card === null || card !== e.target || !opensMenu(e)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              menuOn(card, keyPoint(card));
+            }}
+          >
             {ids.map((id) => {
               const box = geom.boxes.get(id);
               if (box === undefined) return null;
@@ -250,6 +288,7 @@ export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly v
         </div>
       </div>
       <Pill m={m} view={view} sel={sel} onHere={onHere} />
+      {cardMenu.menu}
     </div>
   );
 });

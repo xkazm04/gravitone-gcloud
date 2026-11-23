@@ -176,6 +176,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "The play-through offers every choice whatever the flags say, so a gated branch (a key never found, a trust never earned) plays as open and the owner cannot hear the game the flags declare.",
   },
   {
+    id: "game-play-shortest-path-ignores-gates",
+    test: "packages/domain/test/gamePlay.test.ts",
+    file: "packages/domain/src/gamePlay.ts",
+    find: "    for (const c of offered(s, here.step.flags)) {",
+    replace: "    for (const c of s.choices) {",
+    why: "Play from here starts a screen behind a gate with flags no play-through could hold, so the owner tests a moment the player can never reach as if it were reachable.",
+  },
+  {
     id: "voices-request-owner-either",
     test: "packages/producers/test/production-voices-define.test.ts",
     file: "packages/producers/src/production-voices/define.ts",

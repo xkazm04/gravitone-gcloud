@@ -1,3 +1,4 @@
+import type { GameLook } from "./gameLook.ts";
 import type { Drift } from "./productionGraph.ts";
 
 // A DECISION-STORY GAME (spark games, 2026-11-22). A game is a directed graph of SCREENS: each screen is one
@@ -171,6 +172,8 @@ export type Game = {
   readonly locations: readonly Location[];
   readonly screens: readonly Screen[];
   readonly proposals?: readonly BranchProposal[];
+  /** The HUD and art-style proposals and the owner's picks (./gameLook.ts); not yet admitted by the door. */
+  readonly look?: GameLook;
   /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
   readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };
   readonly createdAt: string;

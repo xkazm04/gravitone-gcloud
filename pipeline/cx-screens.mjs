@@ -174,12 +174,16 @@ export const SCREENS = {
   // games          the overview (WP6b), direction A: each game as a poster - start picture, stage, departments,
   //                 endings. games-pipeline: B, rows along the stages with what waits on whom. games-atlas: C, every
   //                 game's ribbon in miniature on one beat scale. games-new: a new game, slug and title. games-play:
-  //                 the play-through of the fixture game from its start screen.
+  //                 the player over the room (S3 P0), from the start screen (/play redirects to the room's ?play=).
+  //                 games-play-from: the same from s-4, a gated fork, with the shortest path's flags.
+  //                 games-look: the room's Look department (S3 P0) - the fixture HUD and art proposals.
   games: { url: "/games" },
   "games-pipeline": { url: "/games?view=pipeline" },
   "games-atlas": { url: "/games?view=atlas" },
   "games-new": { url: "/games/new" },
   "games-play": { url: "/games/the-tide-clock/play" },
+  "games-play-from": { url: "/games/the-tide-clock/play?from=s-4" },
+  "games-look": { url: "/games/the-tide-clock", open: "Look" },
   "games-room": { url: "/games/the-tide-clock" },
   // games-page   the room's production page (WP6a) on the start screen, open: the variants with their picks and ask,
   //              the script with takes, record and edit, and the directions to the agent.

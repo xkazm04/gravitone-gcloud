@@ -1,4 +1,4 @@
-/* THE TRACK MENU (./TrackMenu.tsx) - the scout canvas's right-click popover (canvas ui/menu.module.css) narrowed to a
+/* THE CONTEXT MENU (./ContextMenu.tsx) - the scout canvas's right-click popover (canvas ui/menu.module.css) narrowed to a
    list: the same ink ground, hairline and drop, fixed to the viewport at the pointer. No motion: a menu is there on
    the press that summoned it. */
 

@@ -6,6 +6,7 @@ import { gameStageOf, type Game } from "@gt/domain/game";
 import { actOf, gameActs, gameBeats, gameDepartments, gameSpeakers, playedTake } from "@gt/domain/gameRoom";
 import { validateGame } from "@gt/domain/gameValidate";
 
+import { lookOf } from "./look.ts";
 import type { GameRow, RoomPicture, RoomScreen, RoomView } from "./types.ts";
 
 /** Whether a blob's bytes are on this device. */
@@ -65,6 +66,7 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     plates,
     sheets,
     findings,
+    look: lookOf(g, (sha) => pictureOf(sha, present)),
   };
 }
 

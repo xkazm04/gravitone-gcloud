@@ -33,6 +33,8 @@ export type RoomCtx = {
   /** The owner's acts (WP6a) and a re-read of the server after an act. */
   readonly acts: RoomActs;
   readonly refresh: () => void;
+  /** Open the player over the room on a screen (S3 P0; a read-only game plays too). */
+  readonly play: (screenId: string) => void;
   /** Present on a read-only game: the device that owns it, named. Every act control is off. */
   readonly locked?: string;
 };

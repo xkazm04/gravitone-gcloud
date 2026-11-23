@@ -43,6 +43,7 @@ export const Card = memo(function Card({ id, box, sel, near, dim, flag, onHover 
       type="button"
       className={c.card}
       data-role="screen-card"
+      data-id={id}
       data-tier={box.tier}
       data-ending={s.ending?.kind}
       data-near={near ? "" : undefined}

@@ -1,0 +1,8 @@
+/* ./StubPlayer.tsx: the frame as large as the overlay allows at 16:9, the bar under it, the owner's drawer beside. */
+.stub{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-6);height:100%;min-height:0}
+.stub[data-drawer]{grid-template-columns:minmax(0,1fr) var(--w-inspector)}
+.stage{display:flex;flex-direction:column;align-items:center;gap:var(--sp-4);min-height:0;min-width:0}
+.frame{width:min(100%,calc((100dvh - var(--sp-9) * 3) * 16 / 9));border-radius:var(--r-pane);box-shadow:var(--cast),inset 0 0 0 1px var(--rim)}
+.bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-3);width:min(100%,calc((100dvh - var(--sp-9) * 3) * 16 / 9))}
+.where{margin-right:auto;font:500 var(--fs-meta)/1 var(--mono);color:var(--text)}
+.dead{font:500 var(--fs-meta)/1 var(--mono);color:var(--rose)}

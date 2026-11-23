@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Game } from "../src/game.ts";
-import { applySets, back, changedFlags, choose, hereOf, holds, initialFlags, offered, startWalk, type Walk } from "../src/gamePlay.ts";
+import { applySets, back, changedFlags, choose, flagsOnShortestPath, hereOf, holds, initialFlags, offered, startWalk, type Walk } from "../src/gamePlay.ts";
 import { CLEAN, bend, choice, screen } from "./fixtures/game.clean.ts";
 
 // A PLAY-THROUGH (spark games S2 WP6b): the walk carries the declared flags from their initial values, a screen offers
@@ -82,5 +82,40 @@ describe("a walk", () => {
     expect(hereOf(b)).toEqual({ screen: "s-2", flags: { trust: true, coins: 0 }, via: { choice: "c1", label: "Go c1" } });
     const s = startWalk(CLEAN) ?? [];
     expect(back(s)).toBe(s);
+  });
+});
+
+describe("the shortest path to a screen", () => {
+  it("is the start itself, at the initial flags", () => {
+    expect(flagsOnShortestPath(CLEAN, "s-1")).toEqual({ path: [{ screen: "s-1", flags: { trust: false, coins: 0 } }], flags: { trust: false, coins: 0 } });
+  });
+
+  it("walks the fewest choices, ties to the earlier choice, and carries the writes", () => {
+    const r = flagsOnShortestPath(CLEAN, "s-5");
+    expect(r?.path.map((s) => s.screen)).toEqual(["s-1", "s-2", "s-5"]);
+    expect(r?.path.map((s) => s.via?.choice)).toEqual([undefined, "c1", "c4"]);
+    expect(r?.flags).toEqual({ trust: true, coins: 0 });
+  });
+
+  it("reaches a gated screen by the road that opens the gate, not the first road to the screen before it", () => {
+    // s-4 is reached first through s-2 with trust set; s-6 needs trust unset, so only the road through s-3 opens it.
+    const r = flagsOnShortestPath(CLEAN, "s-6");
+    expect(r?.path.map((s) => s.screen)).toEqual(["s-1", "s-3", "s-4", "s-6"]);
+    expect(r?.flags).toEqual({ trust: false, coins: 0 });
+    expect(flagsOnShortestPath(CLEAN, "s-7")?.flags).toEqual({ trust: true, coins: 2 });
+  });
+
+  it("is null for a screen behind a gate no play-through opens, a screen the game lacks, and a game with no start", () => {
+    const shut = bend("s-4", (s) => ({ ...s, choices: s.choices.map((c) => (c.id === "c9" ? { ...c, when: { flag: "coins", op: "gt" as const, value: 5 } } : c)) }));
+    expect(flagsOnShortestPath(shut, "s-7")).toBeNull();
+    expect(flagsOnShortestPath(CLEAN, "s-99")).toBeNull();
+    const { start: _s, ...bare } = CLEAN;
+    expect(flagsOnShortestPath(bare, "s-1")).toBeNull();
+  });
+
+  it("is a walk the player can take: choose along its choices lands on the same state", () => {
+    const r = flagsOnShortestPath(CLEAN, "s-7");
+    const choices = (r?.path ?? []).flatMap((s) => (s.via === undefined ? [] : [s.via.choice]));
+    expect(walkTo(CLEAN, choices)).toEqual(r?.path);
   });
 });

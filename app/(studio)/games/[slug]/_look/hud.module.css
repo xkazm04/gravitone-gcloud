@@ -1,0 +1,35 @@
+/* ./HudFrame.tsx: a screen in a HUD. Every --hud-* below is a default in the studio's tokens; a HudStyle replaces them
+   on the frame's inline style (./hud.ts). Sizes are hundredths of the frame's height (cqh), so the HUD scales with
+   the frame. Shapes and placement ride on data attributes. */
+.frame{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:.7;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
+.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.absent{position:absolute;left:3cqh;top:3cqh;font:500 var(--fs-micro)/1 var(--mono);color:var(--violet);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);background:var(--ink-veil)}
+
+.panel{position:absolute;left:50%;bottom:4cqh;transform:translateX(-50%);box-sizing:border-box;width:calc(var(--hud-panel-width) * 100%);padding:2cqh 3cqh;background:var(--hud-panel);border-radius:1cqh}
+.frame[data-at=top] .panel{bottom:auto;top:4cqh}
+.frame[data-at=side] .panel{left:auto;right:3cqh;top:6cqh;bottom:6cqh;transform:none;display:flex;flex-direction:column;justify-content:flex-end}
+.frame[data-panel=bar] .panel{left:0;width:100%;transform:none;bottom:0;border-radius:0;padding:2.4cqh 8cqh}
+.frame[data-panel=bar][data-at=top] .panel{top:0;bottom:auto}
+.frame[data-panel=bubble] .panel{border-radius:4cqh}
+.frame[data-panel=none] .panel{background:none}
+.frame[data-panel=none] .text{text-shadow:0 .2cqh .8cqh var(--shadow),0 0 .3cqh var(--shadow)}
+
+.words{display:flex;flex-direction:column;gap:.8cqh;width:100%;padding:0;text-align:inherit;color:inherit}
+.frame[data-panel=none] .words{align-items:center;text-align:center}
+.speaker{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1cqh);letter-spacing:.06em;color:var(--hud-speaker)}
+.text{font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * 1cqh);line-height:1.35;color:var(--hud-subtitle)}
+
+.choices{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.2cqh}
+.frame[data-layout=row] .choices{flex-direction:row;flex-wrap:wrap}
+.frame[data-layout=grid] .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice{display:flex;align-items:baseline;gap:1.6cqh;width:100%;padding:1.2cqh 2.4cqh;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * 1cqh);line-height:1.25;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:.6cqh;transition:box-shadow var(--dur-fast) var(--ease)}
+.choice:hover:not(:disabled),.choice:focus-visible{outline:none;box-shadow:0 0 0 .4cqh var(--hud-accent)}
+.choice[data-locked]{opacity:.45;cursor:not-allowed}
+.frame[data-choices=pill] .choice{border-radius:10cqh;padding-inline:3.2cqh}
+.frame[data-choices=plate] .choice{box-shadow:inset 0 0 0 .3cqh var(--hud-accent)}
+.frame[data-choices=list] .choice{background:none;border-radius:0;padding-inline:1cqh;box-shadow:inset .5cqh 0 0 var(--hud-accent)}
+.frame[data-choices=ribbon] .choice{border-radius:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);padding-inline:4.8cqh}
+.key{font-family:var(--hud-display);color:var(--hud-accent)}
+.frame[data-choices=plate] .key,.frame[data-choices=ribbon] .key{color:inherit}
+
+@media (prefers-reduced-motion: reduce){.choice{transition:none}}

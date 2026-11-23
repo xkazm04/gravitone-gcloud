@@ -1,18 +1,15 @@
 "use client";
 
-// THE PLAY-THROUGH'S PARTS: a screen's lines in order (a take plays where one is here; otherwise the line reads as
-// text), its choices numbered as the keys take them (a choice the flags close stays visible, locked, with its
-// condition), the ending banner, the flag state, and the path walked as pictures.
-import { useState } from "react";
-
-import { Plate, PlateMissing } from "@gt/ui/components/desk/Plate.tsx";
-
-import type { Choice, Ending, Flag } from "@gt/domain/game";
-import { holds, type FlagState, type Walk } from "@gt/domain/gamePlay";
+// THE PLAYER'S SHARED PARTS (spark games S2 WP6b, moved under the player in S3 P0), for any variant to mount: a
+// screen's lines in order (a take plays where one is here; otherwise the line reads as text), its choices numbered as
+// the keys take them (a choice the flags close stays visible, locked, with its condition), and the ending banner. The
+// owner's path and flags are ./OwnerDrawer.tsx.
+import type { Choice, Ending } from "@gt/domain/game";
+import { holds, type FlagState } from "@gt/domain/gamePlay";
 
 import { setText, whenText } from "../_room/words.ts";
-import type { PlayLine, PlayScreen } from "./playView.ts";
-import p from "./play.module.css";
+import type { PlayLine } from "./playView.ts";
+import p from "./parts.module.css";
 
 export function Lines({ lines, playing, onPlay, unheard }: { readonly lines: readonly PlayLine[]; readonly playing: string | null; readonly onPlay: (id: string) => void; readonly unheard: ReadonlySet<string> }) {
   if (lines.length === 0) return null;
@@ -83,50 +80,5 @@ export function EndingBanner({ ending, onRestart }: { readonly ending: Ending; r
         start again
       </button>
     </div>
-  );
-}
-
-export function FlagPanel({ flags, state, changed }: { readonly flags: readonly Flag[]; readonly state: FlagState; readonly changed: ReadonlySet<string> }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <section className={p.flags} aria-label="Flags">
-      <button type="button" className={p.flagsHead} aria-expanded={open} onClick={() => setOpen((x) => !x)}>
-        flags <b>{flags.length}</b>
-        {changed.size > 0 && <span className={p.flagsChanged}>{changed.size} changed</span>}
-        <span className={p.caret} aria-hidden="true">
-          {open ? "−" : "+"}
-        </span>
-      </button>
-      {open && (
-        <dl className={p.flagList}>
-          {flags.map((f) => (
-            <div key={f.name} className={p.flag} data-changed={changed.has(f.name) ? "" : undefined} data-moved={state[f.name] !== f.initial ? "" : undefined}>
-              <dt>{f.name}</dt>
-              <dd>{String(state[f.name] ?? f.initial)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-    </section>
-  );
-}
-
-export function PathStrip({ walk, screens, elsewhere, onJump }: { readonly walk: Walk; readonly screens: ReadonlyMap<string, PlayScreen>; readonly elsewhere: string; readonly onJump: (at: number) => void }) {
-  return (
-    <ol className={p.path} aria-label="Path walked">
-      {walk.map((st, i) => {
-        const s = screens.get(st.screen);
-        const here = i === walk.length - 1;
-        return (
-          <li key={`${i}-${st.screen}`} className={p.step} data-here={here ? "" : undefined}>
-            <button type="button" className={p.stepBtn} disabled={here} onClick={() => onJump(i)} aria-label={`${i + 1}. ${s?.title ?? st.screen}${st.via === undefined ? "" : `, by ${st.via.label}`}`}>
-              {s?.picture !== undefined ? <Plate src={s.picture} alt="" width={160} lazy className={p.stepPic} /> : <PlateMissing label={s?.drawn === true ? elsewhere : "not drawn"} className={p.stepPic} />}
-              <span className={p.stepNo}>{i + 1}</span>
-            </button>
-            {st.via !== undefined && i > 0 && <span className={p.stepVia}>{st.via.label}</span>}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

@@ -26,6 +26,7 @@ export const GameColumn = memo(function GameColumn({ hereAct, onAct }: { readonl
     { lens: "voices", label: "Voices", glyph: "wave", count: `${cast}/${v.speakers.length}`, spoken: `${cast} of ${v.speakers.length} voices cast`, ...(cast < v.speakers.length ? { tone: "amber" as const } : {}) },
     { lens: "flags", label: "Flags", glyph: "ventures", count: fmt(d.flags), spoken: `${d.flags} flags` },
     { lens: "checks", label: "Checks", glyph: "contract", count: fmt(v.findings.length), spoken: `${v.findings.length} findings`, ...(v.findings.length === 0 ? { tone: "ok" as const } : {}) },
+    { lens: "look", label: "Look", glyph: "tokens", count: `${v.look.hud.length}·${v.look.art.length}`, spoken: `${v.look.hud.length} HUD styles, ${v.look.art.length} art styles` },
   ];
   const concept = v.game.concepts.find((x) => x.picked === true) ?? v.game.concepts[0];
   return (

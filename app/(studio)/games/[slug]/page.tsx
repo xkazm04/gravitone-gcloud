@@ -6,6 +6,8 @@
 // pictures this device holds) and handed whole to the room's client island; a game that does not exist is a 404,
 // and one whose game.json does not read draws the store's own sentence. Beside it (WP6a): the live read (./_live:
 // the relay, presence, the game's jobs and casting rounds) and the owner's acts as Server Action props (./_actions).
+// `?play=<screen>` (S3 P0) opens the player over the room on that screen, `?play` alone on the start; it is where
+// ./play (/games/<slug>/play?from=<screen>) redirects.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -39,9 +41,12 @@ const ACTS: RoomActs = {
   pickVoice: pickVoiceAction,
 };
 
-export default async function GamePage({ params }: { readonly params: Promise<{ readonly slug: string }> }) {
+type Search = Promise<{ readonly play?: string | readonly string[] }>;
+
+export default async function GamePage({ params, searchParams }: { readonly params: Promise<{ readonly slug: string }>; readonly searchParams: Search }) {
   await connection();
   const { slug } = await params;
+  const { play } = await searchParams;
   let view: RoomView | undefined;
   let failure: string | undefined;
   try {
@@ -58,5 +63,7 @@ export default async function GamePage({ params }: { readonly params: Promise<{ 
   }
   if (view === undefined) notFound();
   const live = roomLive(view.game, view.side);
-  return <Room view={view} live={live} keys={roomKeys(view, live)} acts={ACTS} />;
+  const asked = typeof play === "string" ? play : undefined;
+  const playFrom = asked === undefined ? undefined : asked !== "" && view.game.screens.some((s) => s.id === asked) ? asked : view.game.start;
+  return <Room view={view} live={live} keys={roomKeys(view, live)} acts={ACTS} {...(playFrom === undefined ? {} : { playFrom })} />;
 }

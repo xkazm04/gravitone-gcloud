@@ -5,7 +5,7 @@
 import { clampZoom, Z_STEP } from "./geometry.ts";
 import type { Filter } from "./model.ts";
 
-export const LENSES = ["story", "pictures", "voices", "flags", "checks"] as const;
+export const LENSES = ["story", "pictures", "voices", "flags", "checks", "look"] as const;
 export type Lens = (typeof LENSES)[number];
 
 export type RoomState = {

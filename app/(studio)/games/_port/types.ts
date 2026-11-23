@@ -8,6 +8,7 @@
 
 import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
+import type { ArtStyle, HudStyle } from "@gt/domain/gameLook";
 import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
 import type { Finding } from "@gt/domain/gameValidate";
 
@@ -46,6 +47,22 @@ export type RoomScreen = {
   readonly findings: number;
 };
 
+/** An art style with its sample's picture resolved on this device (present when a sample was drawn). */
+export type RoomArt = ArtStyle & { readonly sample?: RoomPicture };
+
+/**
+ * The HUD and art-style proposals the room shows, and the owner's picks. `source` says whose they are: `game` - held
+ * on the game; `fixture` - the fixture universe's stand-ins (./fixtureLook.ts), shown because the game holds none,
+ * and never to be read as the agent's answer.
+ */
+export type RoomLook = {
+  readonly source: "game" | "fixture";
+  readonly hud: readonly HudStyle[];
+  readonly art: readonly RoomArt[];
+  readonly pickedHud?: string;
+  readonly pickedArt?: string;
+};
+
 export type RoomReadOnly = { readonly owner: string; readonly ownerName?: string; readonly at: string };
 
 export type RoomView = {
@@ -65,6 +82,8 @@ export type RoomView = {
   readonly plates: Readonly<Record<string, RoomPicture>>;
   readonly sheets: Readonly<Record<string, RoomPicture>>;
   readonly findings: readonly Finding[];
+  /** The look proposals and picks (./look.ts). */
+  readonly look: RoomLook;
 };
 
 export type GameRow = {

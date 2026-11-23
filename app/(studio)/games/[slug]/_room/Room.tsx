@@ -4,6 +4,8 @@
 // production. The agent bar on top, the head, the ribbon of the whole game, the act stage beside its inspector, the
 // keys at the foot, and the production page over it all on Enter. This component holds the room's state (./state.ts)
 // and its one key map (the `games` and `gamepage` rows of @gt/ui's keymap); the parts read both through the context.
+// Over the floor, the Look department (S3 P0, ../_look); over everything, the player (S3 P0, ../_player), opened from a
+// screen card's menu or by the room's `?play=` address.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -13,6 +15,10 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
 import type { RoomLive } from "../_live/types.ts";
+import { LookHost } from "../_look/LookHost.tsx";
+import type { LookPicks } from "../_look/useLook.ts";
+import { PlayerHost } from "../_player/PlayerHost.tsx";
+import { useRoomPlayer } from "../_player/useRoomPlayer.ts";
 import type { RoomActs } from "./acts.ts";
 import { AgentBar } from "./AgentBar.tsx";
 import { Feed } from "./Feed.tsx";
@@ -33,7 +39,16 @@ import r from "./room.module.css";
 
 const ZOOM_KEY = "gt.games.room.z";
 
-export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: { readonly view: RoomView; readonly live: RoomLive; readonly keys: RoomKeys; readonly acts: RoomActs }) {
+export type RoomProps = {
+  readonly view: RoomView;
+  readonly live: RoomLive;
+  readonly keys: RoomKeys;
+  readonly acts: RoomActs;
+  /** Open the player on this screen as the room opens (the `?play=` address). */
+  readonly playFrom?: string;
+};
+
+export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, playFrom }: RoomProps) {
   const router = useRouter();
   // A re-read whose content is unchanged keeps the objects held (./steady.ts): the model, the ribbon and the stage
   // are rebuilt only when the game moved, and the live read reaches only the parts that draw it (LiveProvider).
@@ -128,6 +143,9 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: {
     }
   }, [s.z]);
 
+  const player = useRoomPlayer(view.game.slug, playFrom, select);
+  const [picks, setPicks] = useState<LookPicks>({ hud: null, art: null });
+
   const zoom = useCallback((dir: 1 | -1): void => dispatch({ type: "zoom", dir }), [dispatch]);
   const jumpAct = useCallback(
     (act: number): void => {
@@ -187,8 +205,8 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: {
   const locked = view.readOnly === undefined ? undefined : (view.readOnly.ownerName ?? view.readOnly.owner);
   const elsewhere = locked === undefined ? "not on this device" : `drawn on ${locked}`;
   const ctx = useMemo<RoomCtx>(
-    () => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, acts: roomActs, refresh, ...(locked === undefined ? {} : { locked }) }),
-    [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, roomActs, refresh, locked],
+    () => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, acts: roomActs, refresh, play: player.open, ...(locked === undefined ? {} : { locked }) }),
+    [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, roomActs, refresh, player.open, locked],
   );
   const sel = m.screen.has(s.sel) ? s.sel : m.start;
   const acts = m.view.acts.map((a) => String(a.act)).filter((k) => k.length === 1);
@@ -205,6 +223,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: {
             <div className={r.floor}>
               <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
               <Inspector />
+              {s.lens === "look" && <LookHost picks={picks} onPick={setPicks} />}
             </div>
             <footer className={r.keys}>
               <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
@@ -213,6 +232,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: {
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
+            {player.from !== null && <PlayerHost view={view} from={player.from} pickedHud={picks.hud} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

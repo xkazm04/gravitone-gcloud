@@ -25,6 +25,7 @@ import { Seg } from "@gt/ui/components/seg/Seg.tsx";
 import { TabRail } from "@gt/ui/components/tabrail/TabRail.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { TrackEditor } from "@gt/ui/components/track-editor/TrackEditor.tsx";
+import { ContextMenu } from "@gt/ui/components/context-menu/ContextMenu.tsx";
 import { trackItems } from "@gt/ui/components/track-menu/menu.ts";
 import { TrackMenu } from "@gt/ui/components/track-menu/TrackMenu.tsx";
 import { TrackUndo } from "@gt/ui/components/track-menu/TrackUndo.tsx";
@@ -150,6 +151,19 @@ export function ControlSections() {
             <Composer label="message to the agent" value={said} onChange={setSaid} onSend={() => setSaid("")} placeholder="why is kids / comedy drying up" lead={<Chip label="listening" tone="emerald" dot casing="lower" />} />
             <Composer label="message to the agent, sending" value="open the gallery on the seeds" onChange={() => undefined} onSend={() => undefined} sending />
           </div>
+        </Spec>
+        <Spec names={["ContextMenu"]} source="context-menu/ContextMenu.tsx · right press, ContextMenu, ⇧F10">
+          <ContextMenu
+            specimen
+            label="s-40 · Down the Tenement Stair"
+            at={{ x: 0, y: 0 }}
+            items={[
+              { id: "play", label: "Play from here", tone: "cyan", onSelect: () => undefined },
+              { id: "page", label: "Production page", onSelect: () => undefined },
+              { id: "look", label: "Look", onSelect: () => undefined },
+            ]}
+            onClose={() => undefined}
+          />
         </Spec>
         <Spec names={["TrackMenu"]} source="track-menu/TrackMenu.tsx · right press, ContextMenu, ⇧F10">
           <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={trackItems({ onEdit: () => undefined, onDelete: () => undefined, onMaster: () => undefined })} onClose={() => undefined} />

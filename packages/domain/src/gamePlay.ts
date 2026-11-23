@@ -104,3 +104,50 @@ export function changedFlags(w: Walk): ReadonlySet<string> {
   if (here === undefined || prev === undefined) return new Set();
   return new Set(Object.keys(here.flags).filter((k) => here.flags[k] !== prev.flags[k]));
 }
+
+/** A shortest walk to a screen and the flag state it arrives with. */
+export type ShortestPath = { readonly path: Walk; readonly flags: FlagState };
+
+/** States the search may hold before it gives up (a game with counters on a cycle has no bound of its own). */
+export const SHORTEST_PATH_STATES = 50_000;
+
+const stateKey = (st: Step): string => `${st.screen}\u0000${JSON.stringify(Object.entries(st.flags).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))}`;
+
+/**
+ * The fewest choices from the start to `screenId` that a player can actually make: a breadth-first search over
+ * (screen, flag state), offering at each step only what `offered` offers, so a screen behind a gate is reached the
+ * way that opens it - a search over screens alone would arrive first by a road that keeps the gate shut. Ties go to
+ * the earlier choice. Null for a game with no start, a screen it lacks, or one no play-through reaches (also when the
+ * search passes SHORTEST_PATH_STATES without arriving).
+ */
+export function flagsOnShortestPath(g: PlayGame, screenId: string): ShortestPath | null {
+  const first = startWalk(g)?.[0];
+  if (first === undefined || !g.screens.some((s) => s.id === screenId)) return null;
+  const byId = new Map(g.screens.map((s) => [s.id, s]));
+  const nodes: { readonly step: Step; readonly parent: number }[] = [{ step: first, parent: -1 }];
+  const seen = new Set([stateKey(first)]);
+  for (let at = 0; at < nodes.length && nodes.length <= SHORTEST_PATH_STATES; at += 1) {
+    const here = nodes[at];
+    if (here === undefined) break;
+    if (here.step.screen === screenId) {
+      const path: Step[] = [];
+      for (let k = at; k >= 0; k = nodes[k]?.parent ?? -1) {
+        const n = nodes[k];
+        if (n !== undefined) path.push(n.step);
+      }
+      path.reverse();
+      return { path, flags: here.step.flags };
+    }
+    const s = byId.get(here.step.screen);
+    if (s === undefined) continue;
+    for (const c of offered(s, here.step.flags)) {
+      if (!byId.has(c.to)) continue;
+      const step: Step = { screen: c.to, flags: applySets(here.step.flags, c.sets), via: { choice: c.id, label: c.label } };
+      const key = stateKey(step);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      nodes.push({ step, parent: at });
+    }
+  }
+  return null;
+}
