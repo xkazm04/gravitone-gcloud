@@ -23618,7 +23618,11 @@
           "revision": 2,
           "changedAt": "2026-09-26",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/ui/src/storage/useStored.ts:10 The only state this context holds is browser localStorage shared between tabs (no leader, no committed-write log, no standby nodes serving reads) plus a client-side freshness tracker for an SSE/poll edge. A case-insensitive search of all five directories for replica, leader, follower, standby and invalidat returned 0 hits, so no single-leader read-serving replica exists here for the subject to govern.",
+          "evaluatedAt": "2026-11-23",
+          "evaluatedAgainst": "sha256-b2:1c92d27744edd729",
+          "evaluatedRevision": 2
         },
         {
           "subject": "keyboard-shortcuts",

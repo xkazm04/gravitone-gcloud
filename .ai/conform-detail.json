@@ -27254,6 +27254,27 @@
           "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:15 The message is rendered as inert text. No model output becomes an operation or an identifier lookup here."
         }
       ]
+    },
+    "57aecc2d-d579-4f82-8772-3dc68bf0d2b5/read-serving-replicas": {
+      "context": "ui-keymap-layers-storage",
+      "subject": "read-serving-replicas",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-23",
+      "evaluatedTs": "2026-11-23T22:02:48.744Z",
+      "worker": "06180b53-82a7-4e1c-b922-01249e134f60",
+      "techniques": [
+        {
+          "technique": "forward-on-storage-error",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/storage/store.ts:40 The backing is browser localStorage (getItem/setItem/removeItem). There is no read-only replica shim and no authority to forward a refused write to."
+        },
+        {
+          "technique": "committed-write-invalidation-hook",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/freshness/core.ts:90 Freshness is a client tracking an edge's value, heartbeat or failure. It does not invalidate derivations on replicas from a committed-write stream."
+        }
+      ]
     }
   }
 }
