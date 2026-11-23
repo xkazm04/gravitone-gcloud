@@ -9,6 +9,7 @@ import { riverY } from "../scene/geometry.ts";
 import type { River, Scope, Town } from "../scene/types.ts";
 import { toS, toW } from "./camera.ts";
 import { ownerOf } from "../production/model.ts";
+import { gameRiverLine } from "../games.ts";
 import { busyUnder, font, isRef, pill, ringR, stageName, tag, text, Z, type Frame } from "./prims.ts";
 import { rs } from "./state.ts";
 
@@ -34,7 +35,8 @@ export function drawBasinLabels(f: Frame): void {
       const col = hov ? c.cyan : r.reach < 0 && !r.synthetic ? c.muted : r.rank > 0 ? c["ink-bright"] : c.text;
       const w = text(f, cut(r.name, 46) + (r.paused ? "  ‖ paused" : ""), px + 6, py - 6, font(pal, 13, "sans", r.chan !== null || r.rank > 0 ? "600" : ""), col);
       // another device's production: its owner beside its name (spark device-metadata-sync KS3)
-      const own = w > 0 && r.prod?.readOnly === true ? tag(f, ownerOf(r.prod), px + 14 + w, py - 6, c.violet) : 0;
+      const owner = r.prod?.readOnly === true ? ownerOf(r.prod) : (r.game?.owner ?? null);
+      const own = w > 0 && owner !== null ? tag(f, owner, px + 14 + w, py - 6, c.violet) : 0;
       if (w > 0) {
         lbl.set(r, [px, py - 22, w + 12 + (own > 0 ? own + 8 : 0), 36]);
         if (!sticky && r.h * z >= 30) second.push([r, px, py, w]);
@@ -43,7 +45,9 @@ export function drawBasinLabels(f: Frame): void {
     }
     ctx.globalAlpha = kRiv;
     for (const [r, px, py, w] of second) {
-      const t2 = r.synthetic
+      const t2 = r.game !== null
+        ? gameRiverLine(r.game)
+        : r.synthetic
         ? (FAMILIES.song.engine.split("(")[0] ?? "").trim()
         : r.reach < 0
           ? r.chan !== null
@@ -82,14 +86,19 @@ export function drawBasinLabels(f: Frame): void {
       if (px < -60 || px > W + 60 || py < -20 || py > H + 40) continue;
       const ex = sp.s.exists;
       const hov = isRef(f.hover, sp);
-      ctx.fillStyle = ex ? c["ink-1"] : c.ink;
-      ctx.strokeStyle = hov ? c.cyan : ex ? c.text : c.violet;
+      // a game's road: the stages it cleared filled, the one it is at lit and larger, the rest hollow and dashed
+      const on = sp.on;
+      const r5 = on === "now" ? 7 : 5;
+      const lit = sp.s.id === "playable" ? c.emerald : c.cyan;
+      ctx.fillStyle = on === "done" ? c.muted : on === "now" ? lit : ex ? c["ink-1"] : c.ink;
+      ctx.strokeStyle = hov ? c.cyan : on === "now" ? lit : on === "ahead" ? c.muted : ex ? c.text : c.violet;
       ctx.lineWidth = 1.6;
-      ctx.setLineDash(ex ? [] : [3, 2]);
-      ctx.fillRect(px - 5, py - 5, 10, 10);
-      ctx.strokeRect(px - 5, py - 5, 10, 10);
+      ctx.setLineDash(on === "ahead" || !ex ? [3, 2] : []);
+      ctx.fillRect(px - r5, py - r5, r5 * 2, r5 * 2);
+      ctx.strokeRect(px - r5, py - r5, r5 * 2, r5 * 2);
       ctx.setLineDash([]);
-      if (z >= 0.55) text(f, stationName(sp.s.name), px, py + 22, font(pal, 12, "sans"), ex ? c.muted : c.violet, { align: "center" });
+      const word = on === "now" ? lit : on === "done" ? c.text : ex ? c.muted : c.violet;
+      if (z >= 0.55) text(f, stationName(sp.s.name), px, py + 22, font(pal, 12, "sans", on === "now" ? "600" : ""), word, { align: "center" });
     }
   }
   if (z >= Z.basin) {

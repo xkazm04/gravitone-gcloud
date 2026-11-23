@@ -1,16 +1,18 @@
 // WHERE EVERYTHING SITS - pure. A town is one street per night with its lots along it (the night's name in the gutter);
 // a river is as tall as its tallest town; provinces stack inside a basin (channels first, then audiences, then the
-// night piles); basins stack north to south (Songs, Generated video, Data reels). Each channel's port sits on the coast
+// night piles); basins stack north to south (Songs, Generated video, Data reels, then Productions and Games while a side holds one). Each channel's port sits on the coast
 // at its river's height with its episodes moored beside it as ships. Port of the winner's model.js layout.
 
-import { FAMILIES, FAMILY_ORDER, WITH_PRODUCTIONS } from "../pipelines.ts";
+import { GAME_STAGES, type GameStage } from "@gt/domain/game";
+
+import { basinOrder, FAMILIES } from "../pipelines.ts";
 import { STATE } from "../tables.ts";
 import { clamp, coastX, COAST_X, GUT, hash, LH, LW, PX, PY, SEA_X, sx } from "./geo.ts";
 import type { Material } from "./build.ts";
-import type { Basin, Night, Port, Post, Province, ProvinceKey, River, Town, World } from "./types.ts";
+import type { Basin, Night, Port, Post, Province, ProvinceKey, River, StationPt, Town, World } from "./types.ts";
 
-const PROV_NAME: Readonly<Record<ProvinceKey, string>> = { songs: "Suno lane", chan: "Channels", adult: "Adult", family: "Family", kids: "Kids", early: "Early nights", archive: "Archive", prod: "Music clips" };
-const PROV_ORDER: Readonly<Record<Basin["key"], readonly ProvinceKey[]>> = { song: ["songs"], video: ["chan", "adult", "family", "kids", "early", "archive"], reel: ["chan", "adult", "family", "kids", "early"], production: ["prod"] };
+const PROV_NAME: Readonly<Record<ProvinceKey, string>> = { songs: "Suno lane", chan: "Channels", adult: "Adult", family: "Family", kids: "Kids", early: "Early nights", archive: "Archive", prod: "Music clips", game: "Decision stories" };
+const PROV_ORDER: Readonly<Record<Basin["key"], readonly ProvinceKey[]>> = { song: ["songs"], video: ["chan", "adult", "family", "kids", "early", "archive"], reel: ["chan", "adult", "family", "kids", "early"], production: ["prod"], games: ["game"] };
 
 export function layoutTown(t: Town): void {
   const its = t.items.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : STATE[a.state].ord - STATE[b.state].ord));
@@ -37,8 +39,8 @@ export function layoutTown(t: Town): void {
   t.nights = groups;
 }
 
-export const newBasins = (productions = false): Basin[] =>
-  (productions ? WITH_PRODUCTIONS : FAMILY_ORDER).map((key) => ({ key, name: FAMILIES[key].name, fam: FAMILIES[key], provs: [], rivers: [], blocks: { verdict: 0, seeds: 0, audio: 0, slot: 0, n: 0 }, live: 0, open: 0, failed: 0, pending: 0, kept: 0, outputs: 0, y0: 0, y1: 0 }));
+export const newBasins = (has: { readonly productions: boolean; readonly games: boolean } = { productions: false, games: false }): Basin[] =>
+  basinOrder(has).map((key) => ({ key, name: FAMILIES[key].name, fam: FAMILIES[key], provs: [], rivers: [], blocks: { verdict: 0, seeds: 0, audio: 0, slot: 0, n: 0 }, live: 0, open: 0, failed: 0, pending: 0, kept: 0, outputs: 0, y0: 0, y1: 0 }));
 
 const byOrder = (a: River, c: River): number =>
   (a.synthetic ? -1 : c.synthetic ? 1 : 0) || (a.dry ? 1 : 0) - (c.dry ? 1 : 0) || (a.chan !== null && c.chan !== null ? a.chan.id.localeCompare(c.chan.id) : 0) || c.reach - a.reach || c.live - a.live;
@@ -116,7 +118,15 @@ export function layoutPorts(m: Material): Port[] {
   ports.push({ chan: null, song: true, x: coastX(sr.cy), y: sr.cy, river: sr, ships: [] });
   sr.stationPts = FAMILIES.song.stations.map((s) => ({ s, x: s.id === "publish" ? coastX(sr.cy) : sx(s.x), y: sr.cy, fam: "song" as const }));
   for (const r of m.rivers) if (r.prod !== null) r.stationPts = FAMILIES.production.stations.map((s) => ({ s, x: sx(s.x), y: r.cy, fam: "production" as const }));
+  for (const r of m.rivers) if (r.game !== null) r.stationPts = gameStations(r.game.stage, r.cy);
   return ports;
+}
+
+/** A game's river's stations: every stage before its own cleared, its own lit, the rest ahead; a playable game stands
+ *  lit at the last. */
+export function gameStations(stage: GameStage, y: number): StationPt[] {
+  const at = GAME_STAGES.indexOf(stage);
+  return FAMILIES.games.stations.map((s, i) => ({ s, x: sx(s.x), y, fam: "games" as const, on: i < at ? "done" : i === at ? "now" : "ahead" }));
 }
 
 /** Milestone posts along each basin's top edge: the family's stations. */

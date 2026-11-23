@@ -9,7 +9,7 @@
 import type { GraphNode } from "@gt/domain/scoutGraph";
 import type { Episode } from "@gt/domain/channel";
 
-import type { CanvasChannel, CanvasMedia, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
+import type { CanvasChannel, CanvasGame, CanvasMedia, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
 import type { Production } from "@gt/domain/productionGraph";
 
 import type { Family, FamilyKey, Station } from "../pipelines.ts";
@@ -94,6 +94,8 @@ export type River = {
   readonly synthetic: boolean;
   /** A production's river (the production basin): the production as the store holds it now; a swap replaces it. */
   prod: Production | null;
+  /** A game's river (the games basin, spark games S2 WP7): the game's facts as the side read them. */
+  readonly game: CanvasGame | null;
   readonly items: Item[];
   towns: Town[];
   paused: boolean;
@@ -130,7 +132,7 @@ export type River = {
   stationPts: StationPt[];
 };
 
-export type ProvinceKey = "songs" | "chan" | "adult" | "family" | "kids" | "early" | "archive" | "prod";
+export type ProvinceKey = "songs" | "chan" | "adult" | "family" | "kids" | "early" | "archive" | "prod" | "game";
 
 export type Province = {
   readonly key: ProvinceKey;
@@ -174,7 +176,8 @@ export type Port = {
   readonly ships: Ship[];
 };
 
-export type StationPt = { readonly s: Station; readonly x: number; readonly y: number; readonly fam: FamilyKey };
+/** `on`: where a game's river stands against the station - cleared, the stage it is at, or still ahead (games only). */
+export type StationPt = { readonly s: Station; readonly x: number; readonly y: number; readonly fam: FamilyKey; readonly on?: "done" | "now" | "ahead" };
 export type Post = { readonly s: Station; readonly b: Basin; readonly x: number; readonly y: number; readonly fam: FamilyKey };
 
 /** A place on the map: what a click, a crumb, a search hit, a weir or a note anchors to. */

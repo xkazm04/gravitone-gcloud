@@ -8,10 +8,14 @@ import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGrap
 import type { Channel, Episode } from "@gt/domain/channel";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
+import type { GameFacts } from "../../../games/_list/facts.ts";
 import type { AnchorKind, Decision, Stance, Verdict } from "../_canvas/tables.ts";
 
 /** A publishing channel and its episodes, as the channel store holds them. */
 export type CanvasChannel = { readonly channel: Channel & { readonly look?: string }; readonly episodes: readonly Episode[] };
+
+/** A decision story as the games basin draws it: one river, its stage lit on the road (spark games S2 WP7). */
+export type CanvasGame = GameFacts;
 
 /** A picture or a film of a node, as a browser URL (the scout file door). */
 export type CanvasFile = {

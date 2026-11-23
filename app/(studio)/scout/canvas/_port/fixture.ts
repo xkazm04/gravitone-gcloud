@@ -14,6 +14,8 @@ import type { AudioState, CanvasChannel, CanvasView, RoundGoal, ScoutNote } from
 import type { ServerCanvas } from "./port.ts";
 import { step, type ReelInfo } from "./reelRoad.ts";
 import { fixtureProductions } from "./fixtureProduction.ts";
+import { fixtureGames } from "../../../games/_port/fixture.ts";
+import { canvasGames } from "./games.ts";
 
 const DAY0 = "2026-11-19";
 
@@ -137,4 +139,5 @@ export const fixtureCanvas: ServerCanvas = {
     return ok(road);
   },
   ...fixtureProductions,
+  games: () => canvasGames(fixtureGames),
 };

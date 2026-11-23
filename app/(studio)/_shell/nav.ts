@@ -17,7 +17,7 @@
 import { SCOUT_PILE_SOURCES } from "./facts.ts";
 
 export type Section = {
-  readonly id: "floor" | "projects" | "runs" | "scout" | "reels" | "library" | "audio" | "ledger" | "kit";
+  readonly id: "floor" | "projects" | "runs" | "scout" | "reels" | "games" | "library" | "audio" | "ledger" | "kit";
   readonly label: string;
   readonly href: string;
   readonly built: boolean;
@@ -37,6 +37,9 @@ export const SECTIONS: readonly Section[] = [
   // The reel studio (spark reel-studio, owner 2026-11-18: "new /reels route, own nav section"): a stat reel from a
   // question to its Calendar slot - the films, their review and the steps that move them (../reels/page.tsx).
   { id: "reels", label: "Reels", href: "/reels", built: true, group: "work" },
+  // The game studio (spark games, the operator: "new route /games with game project management"): a decision story
+  // from three concepts to a playable game - its screens, pictures, cast and lines (../games/page.tsx).
+  { id: "games", label: "Games", href: "/games", built: true, group: "work" },
   { id: "library", label: "Library", href: "/library", built: true, group: "record" },
   { id: "audio", label: "Audio", href: "/audio", built: true, group: "record" },
   { id: "ledger", label: "Ledger", href: "/ledger", built: true, group: "record" },

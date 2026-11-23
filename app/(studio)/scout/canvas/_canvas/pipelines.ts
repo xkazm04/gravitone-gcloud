@@ -4,7 +4,7 @@
 // in stage columns (0 = seed ... 5 = output, 6.5 = the publishing coast).
 
 export type Station = { readonly id: string; readonly name: string; readonly tool: string; readonly exists: boolean; readonly x: number };
-export type FamilyKey = "song" | "video" | "reel" | "production";
+export type FamilyKey = "song" | "video" | "reel" | "production" | "games";
 export type Family = { readonly key: FamilyKey; readonly name: string; readonly engine: string; readonly volume: string; readonly stations: readonly Station[] };
 
 const st = (id: string, name: string, tool: string, x: number, exists = true): Station => ({ id, name, tool, exists, x });
@@ -61,6 +61,23 @@ export const FAMILIES: Readonly<Record<FamilyKey, Family>> = {
       st("cut", "Cut", "assemble.mts", 5),
     ],
   },
+  // A decision story's road (spark games S2 WP7): @gt/domain/game GAME_STAGES, one station each, in that order - a
+  // game's stage is the first of them it has not cleared (gameStageOf).
+  games: {
+    key: "games",
+    name: "Games",
+    engine: "a decision story: the game agent's screens → Codex pictures → cast voices → ElevenLabs lines",
+    volume: "",
+    stations: [
+      st("concepts", "Concepts · one picked", "game agent · the owner picks", 0),
+      st("outline", "Outline · endings, flags", "game agent", 0.9),
+      st("screens", "Screens written", "game agent", 1.8),
+      st("art", "Pictures · picked", "Codex image_gen (game-art)", 2.7),
+      st("cast", "Cast · voices", "the owner casts", 3.6),
+      st("lines", "Lines voiced", "ElevenLabs (game-lines)", 4.5),
+      st("playable", "Playable", "play-through", 5.4, false),
+    ],
+  },
   reel: {
     key: "reel",
     name: "Data reels",
@@ -78,5 +95,11 @@ export const FAMILIES: Readonly<Record<FamilyKey, Family>> = {
 };
 
 export const FAMILY_ORDER: readonly FamilyKey[] = ["song", "video", "reel"];
-/** The production basin (spark character-cores S1) is drawn only while a side holds a production: south of the reels. */
-export const WITH_PRODUCTIONS: readonly FamilyKey[] = [...FAMILY_ORDER, "production"];
+
+/** The basins drawn, north to south. The production basin (spark character-cores S1) is drawn only while a side holds a
+ *  production, south of the reels; the games basin (spark games S2 WP7) only while it holds a game, southernmost. */
+export const basinOrder = (has: { readonly productions: boolean; readonly games: boolean }): readonly FamilyKey[] => [
+  ...FAMILY_ORDER,
+  ...(has.productions ? (["production"] as const) : []),
+  ...(has.games ? (["games"] as const) : []),
+];

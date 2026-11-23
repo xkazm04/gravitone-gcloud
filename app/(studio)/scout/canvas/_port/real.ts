@@ -26,6 +26,8 @@ import { serverBoard } from "../../../board/_port/port.ts";
 import { isScoutPacket } from "../../_scout/ScoutHead.tsx";
 import type { CanvasView, ScoutNote, VerdictInput } from "./contract.ts";
 import { mediaOf, type OpenCell } from "./media.ts";
+import { realGames } from "../../../games/_port/real.ts";
+import { canvasGames } from "./games.ts";
 import type { ServerCanvas } from "./port.ts";
 
 /** The production basin is S1 (fixture side only); the kernel production manifest is S2 (spark character-cores). */
@@ -185,4 +187,5 @@ export const realCanvas: ServerCanvas = {
   swapPreview: async () => err("refused", PRODUCTION_REFUSAL),
   swapAccept: async () => err("refused", PRODUCTION_REFUSAL),
   productionVerdict: async () => err("refused", PRODUCTION_REFUSAL),
+  games: () => canvasGames(realGames),
 };

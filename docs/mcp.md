@@ -442,7 +442,11 @@ the ops are `gt_games_<op>`.
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
   character.
-- `view` is `/games/<slug>` (the route lands in S2).
+- `view` is `/games/<slug>`, the game's Production Room (S2). `/games` lists every game the side holds - title,
+  stage on the road (`GAME_STAGES`), screens and how many are pictured, the owning device of a read-only import -
+  through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
+  canvas draws each game as a river of its stages (`docs/scout-canvas-port.md`, "Games basin"). cx screens: `games`,
+  `games-room`.
 - Tests: `tests/next-server/games-relay.test.ts` (say once, inbox and its long-poll, a turn through the door, a
   bad envelope refused whole, a retried turn once) and `tests/next-server/games-mcp.test.ts` (the family within
   the description limit, no owner op in either projection, the round trip create -> concepts -> the owner's pick

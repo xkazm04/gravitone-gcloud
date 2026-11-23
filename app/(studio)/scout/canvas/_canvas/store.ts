@@ -6,7 +6,8 @@
 
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 
-import type { CanvasPort, CanvasSlot, CanvasView, RoundGoal, ScoutNote } from "../_port/contract.ts";
+import { gameHref } from "../../../games/_list/facts.ts";
+import type { CanvasGame, CanvasPort, CanvasSlot, CanvasView, RoundGoal, ScoutNote } from "../_port/contract.ts";
 import { buildScene } from "./scene/index.ts";
 import type { Anchor } from "./scene/scopes.ts";
 import type { Hit, Item, Port, Scene, Scope } from "./scene/types.ts";
@@ -110,13 +111,26 @@ export class CanvasStore {
 
   readonly prod: Prods;
 
+  /** Leaves the canvas for another studio address (a game's room). The island hands in the router's push; a bare
+   *  store (a test) assigns the location. */
+  private goTo: (href: string) => void = (href) => window.location.assign(href);
+
+  go(href: string): void {
+    this.goTo(href);
+  }
+
+  routeWith(push: (href: string) => void): void {
+    this.goTo = push;
+  }
+
   constructor(
     readonly view: CanvasView,
     readonly port: CanvasPort,
     prod: { readonly productions: readonly Production[]; readonly cores: readonly CoreRef[] } = { productions: [], cores: [] },
+    games: readonly CanvasGame[] = [],
   ) {
     this.prod = { productions: [...prod.productions], cores: prod.cores };
-    this.scene = buildScene(view, prod.productions);
+    this.scene = buildScene(view, prod.productions, games);
     const split = view.split ?? { adult: audShare(view, "adult"), family: audShare(view, "family"), kids: audShare(view, "kids") };
     this.ui = {
       cam: { x: 0, y: 0, z: 1 }, W: 0, H: 0, dpr: 1, inset: { r: 0, b: 0 }, hover: null, sel: null, lens: null, reveal: 0, pulse: null,
@@ -170,6 +184,9 @@ export class CanvasStore {
     // A production's river, or a station on it, opens the production's street instead of a sheet.
     const prod = h.type === "river" ? h.ref.prod : h.type === "station" && h.ref.fam === "production" ? (this.scene.rivers.find((r) => r.prod !== null && r.cy === h.ref.y)?.prod ?? null) : null;
     if (prod !== null) return this.openSurface({ kind: "street", production: prod.id });
+    // A game's river, or a station on it, is the game's room (spark games S2 WP7).
+    const game = h.type === "river" ? h.ref.game : h.type === "station" && h.ref.fam === "games" ? (this.scene.rivers.find((r) => r.game !== null && r.cy === h.ref.y)?.game ?? null) : null;
+    if (game !== null) return this.go(gameHref(game.slug));
     this.ui.sel = h;
     this.ui.sheetOpen = true;
     this.changed("surface");

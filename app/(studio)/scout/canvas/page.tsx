@@ -10,6 +10,9 @@
 // The production basin (spark character-cores S1) is read here too: the productions and the cores a production can
 // cast. A link can arrive on a production's street (`?street=<id>`, `&tray=1` for the cores, `&swap=<core>`
 // for a swap's preview, asked here so the street opens on it).
+//
+// The games basin (spark games S2 WP7) too: every game the side holds, a river each. A games read that fails draws
+// its sentence above the map and no basin.
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
@@ -51,7 +54,7 @@ async function prodsOf(raw: Search): Promise<CanvasProds> {
 
 export default async function ScoutCanvasPage({ searchParams }: { readonly searchParams: Promise<Search> }) {
   await connection();
-  const [view, facts, prod] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), searchParams.then(prodsOf)]);
+  const [view, facts, prod, gs] = await Promise.all([serverCanvas().view(), scoutHeaderFacts(), searchParams.then(prodsOf), serverCanvas().games()]);
   const head = <ScoutHead facts={facts} />;
   if (!view.ok) {
     return (
@@ -64,7 +67,8 @@ export default async function ScoutCanvasPage({ searchParams }: { readonly searc
   return (
     <div className={s.page}>
       {head}
-      <Canvas view={view.value} port={CANVAS_PORT} prod={prod} />
+      {!gs.ok && <ErrorLine message={gs.error.message} />}
+      <Canvas view={view.value} port={CANVAS_PORT} prod={prod} games={gs.ok ? gs.value.games : []} />
     </div>
   );
 }

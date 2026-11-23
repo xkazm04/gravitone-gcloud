@@ -1,0 +1,23 @@
+/* /games, the list (./GameList.tsx). Tokens only. A stage's hue rides on `--tone` from `data-stage`: cyan on the road,
+   emerald when playable. Below 760px a row is one column. */
+.page{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.top{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-5) var(--sp-7);padding:var(--sp-8) var(--gutter) var(--sp-6)}
+.heading{margin:0;font:300 var(--fs-display)/1 var(--sans);letter-spacing:-.02em;color:var(--ink-bright)}
+.body{flex:1;padding:var(--sp-2) var(--gutter) var(--sp-9)}
+
+@keyframes enter{from{opacity:0;transform:translateY(var(--sp-3))}to{opacity:1;transform:none}}
+.item{--i:0;animation:enter var(--dur-slow) var(--ease) both;animation-delay:calc(var(--i) * var(--dur-fast) / 3)}
+@media (prefers-reduced-motion:reduce){.item{animation:none}}
+
+.rows{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-3)}
+.row{--tone:var(--cyan);position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,14rem);align-items:center;gap:var(--sp-7);padding:var(--sp-5) var(--sp-6) var(--sp-5) var(--sp-7);border-radius:var(--r-pane);background:var(--glass);box-shadow:var(--shine),inset 0 0 0 1px var(--hair);transition:background var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.row[data-stage=playable]{--tone:var(--emerald)}
+.row::before{content:"";position:absolute;left:var(--sp-3);top:var(--sp-5);bottom:var(--sp-5);width:var(--stroke-mark);border-radius:var(--r-pill);background:var(--tone);opacity:.85}
+.row:hover{background:var(--glass-hi);box-shadow:var(--shine),inset 0 0 0 1px var(--rim)}
+.row:focus-visible{outline:var(--stroke-mark) solid var(--focus-line);outline-offset:var(--sp-nudge)}
+.head{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.title{font:500 var(--fs-h3)/1.2 var(--sans);color:var(--ink-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.tallies{display:flex;flex-wrap:wrap;gap:var(--sp-5);justify-content:flex-end}
+
+@media (max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.tallies{justify-content:flex-start}}

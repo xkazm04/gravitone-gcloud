@@ -5,13 +5,14 @@
 // winner's map.js and chrome.js commands, registered BY VERB with the app's one dispatcher (keys live in
 // packages/ui/src/keymap/bindings.ts, modes `canvas`, `canvas.desk`, `canvas-gallery`).
 
-import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { useKeys, type KeyHit } from "@gt/ui/keymap/dispatch";
 
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 
-import type { CanvasPort, CanvasView } from "../../_port/contract.ts";
+import type { CanvasGame, CanvasPort, CanvasView } from "../../_port/contract.ts";
 import { pause } from "../acts.ts";
 import { openNode, setTray, streetBack, streetOf } from "../production/acts.ts";
 import { Street } from "../production/Street.tsx";
@@ -115,8 +116,8 @@ export type CanvasProds = {
   readonly open?: { readonly production: string; readonly tray: boolean; readonly preview: SwapPreview | null; readonly error: string | null };
 };
 
-function newStore(view: CanvasView, port: CanvasPort, prod: CanvasProds | undefined): CanvasStore {
-  const st = new CanvasStore(view, port, prod);
+function newStore(view: CanvasView, port: CanvasPort, prod: CanvasProds | undefined, games: readonly CanvasGame[]): CanvasStore {
+  const st = new CanvasStore(view, port, prod, games);
   const o = prod?.open;
   if (o !== undefined && st.prod.productions.some((p) => p.id === o.production)) {
     st.ui.surface = { kind: "street", production: o.production };
@@ -125,8 +126,11 @@ function newStore(view: CanvasView, port: CanvasPort, prod: CanvasProds | undefi
   return st;
 }
 
-export function Canvas({ view, port, prod }: { readonly view: CanvasView; readonly port: CanvasPort; readonly prod?: CanvasProds }) {
-  const [st] = useState(() => newStore(view, port, prod));
+/** `games`: the games basin (spark games S2 WP7) - a river per game; a click is the game's room. */
+export function Canvas({ view, port, prod, games = [] }: { readonly view: CanvasView; readonly port: CanvasPort; readonly prod?: CanvasProds; readonly games?: readonly CanvasGame[] }) {
+  const router = useRouter();
+  const [st] = useState(() => newStore(view, port, prod, games));
+  useEffect(() => st.routeWith((href) => router.push(href)), [st, router]);
   useMapKeys(st);
   return (
     <CanvasContext.Provider value={st}>

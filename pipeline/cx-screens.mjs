@@ -157,6 +157,11 @@ export const SCREENS = {
   "reels-posters": { url: "/reels?view=posters" },
   "reels-stages": { url: "/reels?view=stages" },
   "reels-review": { url: "/reels/towers-of-light" },
+  // games        the game studio's list (spark games S2 WP7) on the fixture side: The Tide Clock at its art stage, and
+  //              The Lantern Quarter beside it once its know-how record is committed (knowhow/games/).
+  // games-room   one game's Production Room (WP5): the fixture game, its two drawn pictures absent with their shas.
+  games: { url: "/games" },
+  "games-room": { url: "/games/the-tide-clock" },
   ledger: { url: "/ledger" },
   runs: { url: "/projects/runs" },
   "library-style": { url: "/library/style/painted-3d" },

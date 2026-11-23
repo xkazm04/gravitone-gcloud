@@ -167,7 +167,7 @@ basin is drawn only on the fixture side; nothing here spends or regenerates.
 
 | Zoom | What it draws | Where |
 |---|---|---|
-| Continent | a fourth basin, **Productions**, south of the reels, with each production's title, cast and state counts | `pipelines.ts` `FAMILIES.production`, `scene/layout.ts` `newBasins(true)`, `render/labels.ts` |
+| Continent | a fourth basin, **Productions**, south of the reels, with each production's title, cast and state counts | `pipelines.ts` `FAMILIES.production`, `scene/layout.ts` `newBasins({ productions: true })`, `render/labels.ts` |
 | Basin / town | one synthetic river per production (`prod:<id>`, province "Music clips") with its six station marks; a click on it or a station opens the street | `scene/build.ts` `River.prod`, `store.ts` `openSheet` |
 | Street | **the street**, docked under the map like the desk (the map's bottom inset), opened on arrival at street zoom over the river, on a click, or by a link | `_canvas/production/` |
 
@@ -202,3 +202,21 @@ Links (also the `cx-screens.mjs` ids `scout-canvas-street`, `-cores`, `-swap`, `
 
 Pure readings in `_canvas/production/model.ts` (lanes and ruler, overlay runs, receipt, drift words), tested on the
 fixture in `tests/next-server/scout-canvas-production.test.ts`.
+
+## Games basin (spark games S2 WP7)
+
+A decision story (`@gt/domain/game`, `/games`) drawn on the canvas as its road from concepts to playable. The page
+reads it through the canvas's server port (`_port/games.ts` `canvasGames`, `ServerCanvas.games`), which reads the
+`/games` port: the fixture universe's games on the fixture side, the games root (`GAMES_STORE_DIR`, else
+`foundry-out/games`) folder by folder on the real side. The figures are `app/(studio)/games/_list/facts.ts`
+`gameFacts`, the same ones the `/games` list prints. A games read that fails draws its sentence above the map and no
+basin; a side with no game draws no basin.
+
+| Zoom | What it draws | Where |
+|---|---|---|
+| Continent | the southernmost basin, **Games**, with each game's title, stage and figures (screens, pictured, cast, voiced, findings) | `pipelines.ts` `FAMILIES.games` `basinOrder`, `render/labels.ts`, `_canvas/games.ts` |
+| Basin / town | one synthetic river per game (`game:<slug>`, province "Decision stories") with the seven `GAME_STAGES` as stations: the stages it cleared filled, its own (`gameStageOf`) lit and larger (emerald when playable), the rest hollow and dashed; another device's game carries its owner's tag | `scene/layout.ts` `gameStations`, `render/basinLabels.ts` |
+| Any | a click on the river or a station leaves for the game's room, `/games/<slug>` (the router's push, handed to the store by the island) | `store.ts` `openSheet` / `routeWith` |
+
+Tested in `tests/next-server/scout-canvas-games.test.ts` (the basin only with a game, the lit stage, the fixture's
+figures, the click).

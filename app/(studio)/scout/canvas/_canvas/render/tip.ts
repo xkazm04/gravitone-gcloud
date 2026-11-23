@@ -3,6 +3,7 @@
 
 import { FAMILIES } from "../pipelines.ts";
 import { basinFacts } from "../production/model.ts";
+import { gameRiverLine, gameStageLine } from "../games.ts";
 import { blocksUnder, briefLine, scopeName } from "../scene/scopes.ts";
 import type { CanvasStore } from "../store.ts";
 import { BLOCK, CHAIN, STATE, isItemState } from "../tables.ts";
@@ -11,6 +12,9 @@ import type { MapHit } from "./state.ts";
 
 /** `k`: the canvas keymap verb whose cap the tip shows, and the word after it. */
 export type Tip = { readonly l: string; readonly m: string; readonly k: { readonly verb: string; readonly word: string } | null };
+
+/** A game's station, against where the game stands. */
+const STATION_ON = { done: "cleared", now: "current stage", ahead: "ahead" } as const;
 
 const stW = (s: string): string => (isItemState(s) ? STATE[s].word : s);
 
@@ -43,7 +47,7 @@ export function tipOf(st: CanvasStore, h: MapHit): Tip | null {
     case "river": {
       const r = h.ref;
       l = r.name + (r.paused ? " · paused" : "");
-      m = r.prod !== null ? basinFacts(r.prod).join(" · ") : r.synthetic ? FAMILIES.song.volume : `${r.kept}/${r.decided} decided kept · ${r.open} undecided · reach ${r.reach >= 0 ? stageName(r.reach) : "none"}`;
+      m = r.prod !== null ? basinFacts(r.prod).join(" · ") : r.game !== null ? `${gameStageLine(r.game)} · ${gameRiverLine(r.game)}` : r.synthetic ? FAMILIES.song.volume : `${r.kept}/${r.decided} decided kept · ${r.open} undecided · reach ${r.reach >= 0 ? stageName(r.reach) : "none"}`;
       break;
     }
     case "bundle":
@@ -83,7 +87,7 @@ export function tipOf(st: CanvasStore, h: MapHit): Tip | null {
     case "station": {
       const x = h.ref.s;
       l = x.name;
-      m = [x.tool, x.exists ? "" : "planned"].filter((y) => y !== "").join(" · ");
+      m = [x.tool, x.exists ? "" : "planned", "on" in h.ref && h.ref.on !== undefined ? STATION_ON[h.ref.on] : ""].filter((y) => y !== "").join(" · ");
       break;
     }
     case "night":
