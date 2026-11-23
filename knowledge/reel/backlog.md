@@ -28,6 +28,23 @@ entities, 10 on screen, 8 lead changes (Farina, Fangio, Ascari, Fangio, Clark 19
 1987, Schumacher 2001, Hamilton 2020), 96 overtakes, 12 events. Passes. Jolpica's terms were not confirmed
 for commercial use, so that table is a proof only; a published cut rebuilds it from f1db.
 
+## Measured 2026-11-23
+
+| # | Reel | Steps | What moves | Source and licence |
+|---|---|---|---|---|
+| 21 | World Cup goals by nation, match by match, 1930-2026 | 1,068 matches | Brazil lead from 1950 until Germany pass during the 7-1 of 2014; four more swaps to 2026 | openfootball/worldcup.json (CC0, read) |
+| 22 | Eurovision points in grand finals, final by final, 1957-2026 | 69 finals | UK leads 1968-2015 until Sweden pass; Italy returns to second, Ukraine climbs 22nd to 6th | EurovisionAPI dataset (no licence stated: proof only) |
+
+**21, measured 2026-11-23** (`foundry-out/reels/world-cup-goals`): 1,068 steps, 26 entities, 10 on screen, 10 lead
+changes (France, Yugoslavia, Argentina 1930; Italy 1938; Brazil/Italy/Brazil 1950; Germany 8 Jul 2014; Brazil
+2 Jul 2018; Germany 14 Jun 2026; Brazil 19 Jun 2026), 106 overtakes, 11 events. Passes. Publishable (CC0).
+West Germany is counted as Germany; ending totals match Wikipedia's records page as of 2026.
+
+**22, measured 2026-11-23** (`foundry-out/reels/eurovision-points`): 69 steps (1956 had no points, 2020 no
+contest), 22 entities, 10 on screen, 3 lead changes (Netherlands 1957, France 1958, UK 1968, Sweden 2015),
+111 overtakes, 9 events (rule changes as causes). Passes. Proof only until a licensed source is found; points
+are raw as awarded, so the post-2016 two-set era weighs heavily.
+
 ## Passes on paper, source terms to check first
 
 | # | Reel | Steps | What moves | Source to verify |

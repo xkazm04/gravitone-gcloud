@@ -64,6 +64,13 @@ npx tsx pipeline/reel.mts new <folder> --idea idea.json     # {title, hook, path
 - `hook` is a question, at most 90 characters. It never names who ends on top.
 - `path` says why someone keeps watching, with names and dates: the lead changes, the collapse, the
   comeback. A payoff that lives only in the last frame is not a path.
+- **An idea is a good race AND a trend.** When brainstorming, always pair a dataset shape that passes the gate
+  with a topic trending now, from which large traction can be expected (the owner, 2026-11-23: GTA VI, Hulu's
+  discontinuation). Read what is trending in Google Trends (https://trends.google.com/trending?geo=US&sort=search-volume)
+  and in other countries too (GB, DE, IN, BR, JP, MX...), aggregating for global traction, plus current news.
+  The trend is the hook; the race is the reason to keep watching: find the race inside the hot topic (GTA VI ->
+  best-selling games, month by month), and drop a hot topic that has no race rather than force it. Each idea
+  names its trend and the evidence that it is trending.
 - Take ideas from `knowledge/reel/backlog.md` (`/reel ideas` prints it) or bring one. Refuse the shapes that
   cannot hold a viewer whatever the topic: one record holder at a time, a list of yearly winners, a few
   decades of yearly points, a fill-in where things only switch on.
