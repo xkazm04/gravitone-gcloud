@@ -43,7 +43,7 @@ async function shelveReel(slug: string, fixture: boolean): Promise<FeedItem | { 
   const rejected = state.rejected !== undefined || (verdicts.stops.film?.verdict === "drop" && (film?.archived ?? []).some((a) => a.rule === "rejected"));
   if (!rejected && (film === undefined || !mastersGone(film, new Set()))) return undefined;
   const stage = filmStageOf(state, verdicts);
-  const recipe = await readFile(path.join(dir, RECIPE_DOC), "utf8").catch(() => undefined);
+  const recipe = await readFile(path.join(dir, RECIPE_DOC), "utf8").catch(() => undefined /* drop: no recipe is the skip reason below */);
   if (recipe === undefined) return { skip: `${RECIPE_DOC} is not there: the sweep writes it before it deletes, so this reel was archived by another hand` };
   const poster = path.join(dir, FILM_DIR, film?.thumbs?.poster ?? "poster.jpg");
   const last = [...(film?.archived ?? []), ...(state.rejected?.archived ?? [])].at(-1)?.at ?? state.rejected?.at;

@@ -56,6 +56,9 @@ function cli(...args: string[]): { status: number | null; doc: Json; stderr: str
   // The node lane points these at its own temp stores (playwright.config.ts); this probe's
   // universe is the temp directory's fixtures-out/, for the CLI and the predicates alike.
   for (const k of ["GRAVITONE_STORE_PATH", "GPU_LEASE_DIR", "SPEND_STORE"]) delete env[k];
+  // Any v1 store root a spec earlier in this worker left set (SOUND_STORE_DIR is exempt from the central list)
+  // would point the CLI past fixtures-out/ while the predicates read it: unset every one.
+  for (const k of Object.keys(env)) if (k.endsWith("_STORE_DIR")) delete env[k];
   const r = spawnSync(process.execPath, [CLI, ...args, "--json"], { cwd: dir, env, encoding: "utf8", timeout: 90_000 });
   const doc = r.stdout.trim() === "" ? {} : (JSON.parse(r.stdout) as Json);
   return { status: r.status, doc, stderr: r.stderr };

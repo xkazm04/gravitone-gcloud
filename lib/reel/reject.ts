@@ -75,7 +75,7 @@ async function walk(dir: string, rel = ""): Promise<ReelFile[]> {
   for (const e of entries) {
     const r = rel === "" ? e.name : `${rel}/${e.name}`;
     if (e.isDirectory()) out.push(...(await walk(dir, r)));
-    else if (e.isFile()) out.push({ rel: r, bytes: (await stat(path.join(dir, r)).catch(() => undefined))?.size ?? 0 });
+    else if (e.isFile()) out.push({ rel: r, bytes: (await stat(path.join(dir, r)).catch(() => undefined /* drop: a file gone mid-walk counts 0 bytes */))?.size ?? 0 });
   }
   return out;
 }
@@ -152,7 +152,7 @@ export async function rejectReel(slug: string, i: RejectInput): Promise<Result<R
     const plan = planReject(await walk(dir), film !== undefined);
     const exportNames = exportsOfReel(await readdir(exportsRoot()).catch(() => []), slug, slugs);
     const targets: RejectTarget[] = [...plan.targets];
-    for (const n of exportNames) targets.push({ rel: n, file: `exports:${n}`, bytes: (await stat(path.join(exportsRoot(), n)).catch(() => undefined))?.size ?? 0 });
+    for (const n of exportNames) targets.push({ rel: n, file: `exports:${n}`, bytes: (await stat(path.join(exportsRoot(), n)).catch(() => undefined /* drop: an export gone since the listing counts 0 bytes */))?.size ?? 0 });
     const planned = targets.map((t) => rowOf(t, at));
     const report = (deleted: readonly ArchivedFile[], cancelled: readonly string[], how: RejectReport["recorded"]): RejectReport => ({ slug, dry, recorded: how, deleted, bytes: deleted.reduce((n, d) => n + d.bytes, 0), slots: cancelled, kept: plan.kept.length });
     if (dry) return ok(report(planned, cancel, recorded));

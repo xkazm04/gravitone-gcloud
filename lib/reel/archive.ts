@@ -75,7 +75,7 @@ const sizeOf = (abs: string): Promise<number | undefined> => stat(abs).then((s) 
 
 /** A folder's bytes, every file under it; undefined when it is not a folder. */
 async function dirBytes(abs: string): Promise<number | undefined> {
-  const entries = await readdir(abs, { withFileTypes: true }).catch(() => undefined);
+  const entries = await readdir(abs, { withFileTypes: true }).catch(() => undefined /* drop: not a folder reads as undefined */);
   if (entries === undefined) return undefined;
   let n = 0;
   for (const e of entries) {
