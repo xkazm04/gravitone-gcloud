@@ -1,4 +1,4 @@
-// SONG TREES, PLACED - pure. The one rule every direction draws (wave 1, 2026-11-23): inside a
+// SONG TREES, PLACED - pure. The one rule the outline draws (wave 1, 2026-11-23): inside a
 // song the best-rated branch leads, a song's rating is its best track's mean, songs sort by it.
 // Deterministic: equal means break on createdAt (older first) then key, so the same input always
 // draws the same tree (canvas-graph: layout determinism including tie-breaking).
@@ -65,7 +65,9 @@ function placeSong(song: SongTree, tracks: (k: TrackKey) => TreeTrack | undefine
   walk(tree, (n) => {
     count++;
     if (n.track.rubric.scored === n.track.rubric.of) scored++;
-    const m = meanOf(n.track);
+    // Wave 2 (2026-11-23): only a FULLY scored track rates its song or can be its pick.
+    const full = n.track.rubric.scored === n.track.rubric.of;
+    const m = full ? meanOf(n.track) : null;
     if (m !== null && (top === null || m > top)) {
       top = m;
       pick = n.track.key;
