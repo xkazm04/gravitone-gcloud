@@ -410,3 +410,7 @@ async function main(): Promise<number> {
 }
 
 process.exitCode = await main();
+// A killed render browser can leave a handle that keeps the loop alive, so a failed `cut` printed its error and never
+// exited (measured 2026-11-24: a queued render chain stalled for an hour). An unref'd timer ends a process that would
+// otherwise hang, and never delays one that ends on its own.
+setTimeout(() => process.exit(process.exitCode), 5000).unref();
