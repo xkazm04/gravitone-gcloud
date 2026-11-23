@@ -6,6 +6,11 @@
 import type { ScoutGraph } from "@gt/domain/scoutGraph";
 import type { CoreRef, Production, SwapPreview } from "@gt/domain/productionGraph";
 import type { Channel, Episode } from "@gt/domain/channel";
+import type { TrackFacts, TrackFactsPatch } from "@gt/domain/track";
+
+import type { ReelRow } from "../../../reels/_port/types.ts";
+import type { RejectReport } from "../../../../../lib/reel/reject.ts";
+import type { SongAwaitingMaster } from "../../../../../lib/suno/types.ts";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { GameFacts } from "../../../games/_list/facts.ts";
@@ -14,7 +19,7 @@ import type { AnchorKind, Decision, Stance, Verdict } from "../_canvas/tables.ts
 /** A publishing channel and its episodes, as the channel store holds them. */
 export type CanvasChannel = { readonly channel: Channel & { readonly look?: string }; readonly episodes: readonly Episode[] };
 
-/** A decision story as the games basin draws it: one river, its stage lit on the road (spark games S2 WP7). */
+/** A decision story as the games basin draws it: one lane, its stage lit on the road (spark games S2 WP7). */
 export type CanvasGame = GameFacts;
 
 /** A picture or a film of a node, as a browser URL (the scout file door). */
@@ -96,7 +101,31 @@ export type CanvasView = {
   readonly caps: CanvasCaps;
   /** Why a capability is off, in the side's own words, by capability. */
   readonly refusals: Readonly<Partial<Record<keyof CanvasCaps, string>>>;
+  /** The data reels this device holds (the /reels store's rows, read through its port at the page). */
+  readonly reels?: readonly CanvasReel[];
+  /** Kept Suno songs waiting at Mastering (spark song-genre-and-mp3), read through the canvas port at the page. */
+  readonly songs?: readonly CanvasSong[];
+  /** The decision stories the side holds (spark games S2 WP7), read through the /games port at the page. */
+  readonly games?: readonly CanvasGame[];
 };
+
+/** A kept Suno song as the canvas files it: lib/suno/types.ts SongAwaitingMaster plus the house genre its lane holds
+ *  (null when the clip has no genre lane). `takeId` is non-null once an mp3 is attached. */
+export type CanvasSong = SongAwaitingMaster & { readonly genre: string | null; readonly lyrics?: string };
+
+/** Set a song's house genre (the canvas lane, free text, 1-40 chars) and its release genre (one of GENRES). */
+export type SongGenreInput = { readonly clipId: string; readonly genre: string; readonly releaseGenre: string };
+/** Copy a local audio file (mp3 | wav | flac) into the sound store as the song's take, measured, linked to the Suno song. */
+export type SongAttachInput = { readonly clipId: string; readonly path: string };
+/** Spark audio-compose-unify WP3b: a song as the shared Edit modal reads it (lib/sound/trackFacts.ts), with the house
+ *  genres in use to choose from. */
+export type SongFactsRead = { readonly facts: TrackFacts; readonly houseGenres: readonly string[] };
+/** A save answers the facts as they now read, and the song row as the canvas lays it (null: no longer waiting). */
+export type SongSaved = { readonly facts: TrackFacts; readonly song: CanvasSong | null };
+export type SongSaveInput = { readonly clipId: string; readonly patch: TrackFactsPatch };
+
+/** A data reel on this device as the canvas files it: the /reels row (stage, poster, the film's frames). */
+export type CanvasReel = Pick<ReelRow, "slug" | "title" | "hook" | "stage" | "poster" | "strip" | "seconds" | "updatedAt" | "last">;
 
 /** One verdict on one node; the server finds its packet and its cells. */
 export type VerdictInput = { readonly node: string; readonly verdict: Verdict | null; readonly reasons: readonly string[]; readonly note?: string };
@@ -132,6 +161,17 @@ export type CanvasPort = {
   readonly swapAccept: (input: SwapInput) => Promise<ActionResult<{ readonly production: Production }>>;
   /** A verdict on one node of a production's review round (timeline or gallery), with reasons and a note. */
   readonly productionVerdict: (input: ProductionVerdictInput) => Promise<ActionResult<{ readonly production: Production }>>;
+  /** A song's genres (spark song-genre-and-mp3): answers the song as it now stands. */
+  readonly songGenre: (input: SongGenreInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
+  /** Attach a local audio file as the song's take: answers the song with its `takeId`, or the sidecar's sentence. */
+  readonly songAttach: (input: SongAttachInput) => Promise<ActionResult<{ readonly song: CanvasSong }>>;
+  /** Spark audio-compose-unify WP3b - the shared track menu's acts on a song: its facts, a save, Delete and its Undo. */
+  readonly songFacts: (input: { readonly clipId: string }) => Promise<ActionResult<SongFactsRead>>;
+  readonly songSave: (input: SongSaveInput) => Promise<ActionResult<SongSaved>>;
+  readonly songArchive: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
+  readonly songRestore: (input: { readonly clipId: string }) => Promise<ActionResult<{ readonly clipId: string }>>;
+  /** Reject a device reel (/reels' own act, lib/reel/reject.ts): its prompts kept, its media freed; `dry` counts. */
+  readonly rejectReel: (input: { readonly slug: string; readonly reason?: string; readonly dry?: boolean }) => Promise<ActionResult<RejectReport>>;
 };
 
 export type SwapInput = { readonly production: string; readonly core: string };

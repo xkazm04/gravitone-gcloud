@@ -29,7 +29,7 @@ export function jobOf(jobs: readonly ReelJobView[], kind: ReelJobKind | undefine
   return mine.find(isOpenJob) ?? mine.at(-1);
 }
 
-/** The step a stage opens; undefined for a dropped reel (every step folds). */
+/** The step a stage opens; undefined for a dropped reel or an older cut (every step folds). */
 export function openStepOf(stage: FilmStage): StepKey | undefined {
   switch (stage) {
     case "idea":
@@ -47,6 +47,7 @@ export function openStepOf(stage: FilmStage): StepKey | undefined {
     case "released":
       return "release";
     case "dropped":
+    case "cut":
       return undefined;
   }
 }
@@ -67,8 +68,9 @@ const bothFaces = <T>(rec: Partial<Record<FilmFace, T>> | undefined): boolean =>
 function madeState(key: StepKey, d: ReelDetail): StepState {
   switch (key) {
     case "data": {
-      // A reel with a film is past its data (an imported one has no table of this pipeline's at all).
-      if (d.film !== undefined) return "done";
+      // A reel with a film is past its data (an imported one has no table of this pipeline's at all), and so is an
+      // older cut: the CLI planned and cut its table without this step's stop.
+      if (d.film !== undefined || d.stage === "cut") return "done";
       if (d.table === undefined) return "empty";
       const v = d.verdicts.data;
       return v?.verdict === "keep" && v.current ? "done" : "waiting";

@@ -94,6 +94,7 @@ export function ProduceSection() {
           <div className={k.col}>
             <Receipt receipt={RECEIPT} ceiling={ceiling} onCeiling={setCeiling} onConfirm={inert} busy={false} nowMs={NOW} />
             <Receipt receipt={STALE} changes={receiptChanges(RECEIPT, STALE)} ceiling="" onCeiling={inert} onConfirm={inert} busy={false} nowMs={NOW} />
+            <Receipt receipt={RECEIPT} onConfirm={inert} busy={false} nowMs={NOW} />
             <Receipt receipt={{ ...RECEIPT, mode: "live", totals: { ...RECEIPT.totals, usd: 69.5, usdRange: [47, 92] } }} ceiling="80" onCeiling={inert} onConfirm={inert} busy={false} error="produce launch run: the render box is unavailable (connect ECONNREFUSED 127.0.0.1:9222)" nowMs={NOW} />
           </div>
         </Spec>

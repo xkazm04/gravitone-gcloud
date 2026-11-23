@@ -1,0 +1,123 @@
+{
+ "schema": "conform-run/1",
+ "worker": "af244aa4-75ed-489e-9a67-48e03d209fdd",
+ "subject": "data-video-art-direction",
+ "evaluatedAt": "2026-11-19T22:02:53.733081+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-port-fixtures",
+   "subject": "data-video-art-direction",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/[id]/_part/fixtureExplainer.ts:19 These fixtures hold sample part records (the explainer's strip cards carry only id/section/title/caption and a narration line per card), and a search of the context's directory for statreel, bar race, lead change, evidence card and leaderboard found nothing, so no narration-free data-video frame is art-directed here.",
+   "techniques": [],
+   "absenceTerms": [
+    "statreel",
+    "bar race",
+    "lead change",
+    "leaderboard"
+   ]
+  },
+  {
+   "context": "floor-calendar-port",
+   "subject": "data-video-art-direction",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/floor/_calendar/actions.ts:12 The calendar port schedules any library export into channel slots with publishing metadata, and a search of its directory for statreel, bar race, lead change, evidence card and thumbnail found nothing, so it makes no data-video frame decisions.",
+   "techniques": [],
+   "absenceTerms": [
+    "statreel",
+    "bar race",
+    "lead change",
+    "thumbnail"
+   ]
+  },
+  {
+   "context": "studio-route-helpers",
+   "subject": "data-video-art-direction",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/runs/_runs/legend.ts:4 These helpers handle settling, the Board rail, verdicts, plan shelf and titles, and the Runs legend for job states, and a search of their directories for statreel, bar race, lead change, evidence card and leaderboard found nothing, so they never touch data-video art direction.",
+   "techniques": [],
+   "absenceTerms": [
+    "statreel",
+    "bar race",
+    "lead change",
+    "leaderboard"
+   ]
+  },
+  {
+   "context": "landing-cosmos-paper-raster",
+   "subject": "data-video-art-direction",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/_landing/cosmos/engine/palette.ts:1 The palette, ink and raster code paints the landing page's paper cosmos, not a data video, and a search of the engine directory for statreel, bar race, lead change, evidence card and leaderboard found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "statreel",
+    "bar race",
+    "lead change",
+    "leaderboard"
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "data-video-art-direction",
+   "context": "visual-producers",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-19T22:02:53.733081+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "data-video-art-direction"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "part-port-fixtures",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:02:53.733081+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "data-video-art-direction"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "floor-calendar-port",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:02:53.733081+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "data-video-art-direction"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "studio-route-helpers",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:02:53.733081+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "data-video-art-direction"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "landing-cosmos-paper-raster",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

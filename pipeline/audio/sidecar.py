@@ -7,7 +7,7 @@
           "key":{name,strength,correlation,runnerUp:{name,correlation},method}|null,"measure":{...measure's}}}
     python pipeline/audio/sidecar.py fx --in <wav> --chain <chain.json | inline JSON> --out <wav> --json
       -> {"ok":true,"durationS":n,"gainDb":g,"truePeakDb":tp,"rate":r,"channels":c,"notes":[...]}
-    python pipeline/audio/sidecar.py master --in <wav|mp3|...> --out <wav> --recipe uni-1 --json   (master.py: one recipe, no knobs)
+    python pipeline/audio/sidecar.py master --in <wav|mp3|...> --out <wav|flac> --recipe tone-1 [--reference-files <f>... [--reference-cache <json>]] --json   (master.py: one recipe, no knobs; the files are what tone-1 aims at)
       -> {"ok":true,"recipe":...,"input":...,"output":...,"before":{lufs,truePeakDb,lra},"after":{...},"ms":n,"limitDb":l,"passes":p}
     python pipeline/audio/sidecar.py triage --in <file> --context <context.json> --json
       -> {"ok":true,"triage":{"version":1,"findings":[{check,defect?,verdict,value,threshold,unit,atS?,note?}],"flagged":n}}
@@ -352,6 +352,8 @@ def main(argv):
     ms.add_argument("--in", dest="input", required=True)
     ms.add_argument("--out", required=True)
     ms.add_argument("--recipe", required=True)
+    ms.add_argument("--reference-files", dest="reference_files", nargs="+", default=None)
+    ms.add_argument("--reference-cache", dest="reference_cache", default=None)
     ms.add_argument("--json", action="store_true")
     t = sub.add_parser("triage")
     t.add_argument("--in", dest="input", required=True)

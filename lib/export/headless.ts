@@ -37,9 +37,66 @@ import { canSpawnLocalBinaries, describePosture, localPosture } from "../deploym
 export const run = promisify(execFile);
 
 export class ExportError extends Error {
-  constructor(message: string, readonly code: string) {
-    super(message);
+  constructor(message: string, readonly code: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "ExportError";
+  }
+}
+
+/** The code a tool that ran and failed (ffmpeg exiting non-zero on valid input, a spawn that
+ *  never started) carries: the job worker retries it, where a bad request or a refused posture
+ *  is the job's own sentence and retrying changes nothing. */
+export const TOOL_FAILED = "tool-failed";
+
+/** What a tool said last. Node's own message for a failed child is "Command failed: <file>
+ *  <every arg>" then stderr: the argument list comes first, so a bounded slice of it kept the
+ *  command and cut the reason away. The reason is the tail of stderr, bounded here. */
+export const TOOL_TAIL = { lines: 12, chars: 1200 } as const;
+
+export function tailOf(text: string): string {
+  const lines = text.split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l !== "");
+  const tail = lines.slice(-TOOL_TAIL.lines).join("\n");
+  return tail.length > TOOL_TAIL.chars ? tail.slice(tail.length - TOOL_TAIL.chars) : tail;
+}
+
+/** The last line a tool said: the one-line reason a canned sentence can carry. A tool failure
+ *  already is its own tail; any other error is read through its message. */
+export function saidOf(e: unknown): string {
+  const t = tailOf(e instanceof Error ? e.message : String(e));
+  return t.split("\n").at(-1) ?? "";
+}
+
+type Spawn = Error & { code?: number | string; signal?: string | null; stderr?: unknown };
+
+/** Run ffmpeg or ffprobe. A failure is an ExportError(TOOL_FAILED) whose message is what the
+ *  tool said (the tail of its stderr), never the argument list; the child's own error rides as
+ *  `cause`, so nothing is lost for the log. */
+export async function runTool(tool: "ffmpeg" | "ffprobe", args: string[], opts: { maxBuffer?: number } = {}): Promise<{ stdout: string; stderr: string }> {
+  try {
+    const { stdout, stderr } = await run(tool, args, { maxBuffer: opts.maxBuffer ?? 1 << 26 });
+    return { stdout: String(stdout), stderr: String(stderr) };
+  } catch (e) {
+    const x = e as Spawn;
+    const said = tailOf(typeof x.stderr === "string" ? x.stderr : "");
+    const how =
+      typeof x.code === "string"
+        ? `${tool} could not run (${x.code})`
+        : x.signal
+          ? `${tool} was killed by ${x.signal}`
+          : `${tool} exited ${String(x.code)}`;
+    throw new ExportError(said === "" ? how : `${how}:\n${said}`, TOOL_FAILED, { cause: e });
+  }
+}
+
+/** A media file's duration in seconds as ffprobe reads it, or null when it cannot: the length
+ *  of what was DELIVERED, set beside the length that was planned. */
+export async function probeDurationS(file: string): Promise<number | null> {
+  try {
+    const { stdout } = await runTool("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file]);
+    const n = Number.parseFloat(stdout.trim());
+    return Number.isFinite(n) ? n : null;
+  } catch {
+    return null;
   }
 }
 

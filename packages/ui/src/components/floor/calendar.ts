@@ -24,6 +24,11 @@ export type RailSlot = {
   /** A published slot whose publication was a dry run: nothing went out, so it holds nothing
    *  (@gt/kernel/slots/schema.ts `dry`, the holder index's own exception). */
   readonly dry?: true;
+  /** The channel account that publishes it (@gt/domain/slot `account`, `yt:<handle>`); OMITTED for
+   *  the legacy account the environment names. */
+  readonly account?: string;
+  /** The kind a reel draft was checked as (@gt/domain/slot YOUTUBE_KINDS); OMITTED otherwise. */
+  readonly youtubeKind?: "short" | "video";
 };
 
 const DAY_MS = 86_400_000;

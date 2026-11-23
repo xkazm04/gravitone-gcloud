@@ -1,0 +1,1064 @@
+{
+ "version": 1,
+ "model": "v6",
+ "asOf": "2026-11-21",
+ "settings": {
+  "variety": 0,
+  "note": "Variety 0 keeps the style verbatim (tested 52/54); instrumental recipes: Instrumental toggle on and the exclude list as given"
+ },
+ "genres": [
+  {
+   "genre": "Big Beat & Breakbeat",
+   "grounding": [
+    "d34653f4-b2f0-4429-96e5-0233a31635f4",
+    "02437460-df76-41da-80a0-2f9c9864ba43",
+    "d0fa1513-38ca-4772-a67d-3e3d1be8b557",
+    "6a6366c7-b882-47fd-9a68-d5120c3b745f",
+    "d46fc4a9-f1f0-4e1f-a169-fa2179e5ae75",
+    "71ea81df-f31a-4b98-b0f7-324ce4e365ab"
+   ],
+   "recipes": [
+    {
+     "id": "big-beat-breakbeat-a",
+     "angle": "canon: 90s big beat anthem",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "90s big beat, 128 BPM, E minor. Lead: one chopped funk breakbeat with a fat, slightly distorted snare and a two-note acid bassline hook that returns every section. Support: brass stab samples, a wailing siren synth, crowd-noise swells, scratched vinyl accents. Dense but punchy: four elements at a time, never more. Arena-sized drums, crunchy tape saturation, wide stab panning, mono low end. Instrumental, festival energy, cheeky and loud.",
+     "structure": "[Intro: filtered breakbeat alone, siren rising]\n[Build: bassline enters under the filter, snare roll]\n[Drop: full breakbeat, acid bass hook, brass stabs on the off-beat]\n[Break: drums cut, scratched vinyl and crowd swell]\n[Drop 2: hook doubled an octave up, stabs answer every bar]\n[Breakdown: bassline alone, filter closing]\n[Final Drop: everything, siren on top]\n[Outro: breakbeat alone, one hard stop]\n[End]",
+     "why": "The classic big beat form: one break, one bass hook, stabs that answer it. Tests whether v6 keeps the hook recurring."
+    },
+    {
+     "id": "big-beat-breakbeat-b",
+     "angle": "signature: acid chase cue",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Big beat and breakbeat hardcore, 135 BPM, D minor, instrumental chase music. Lead: a short screaming acid-synth riff, the signature hook, with a sharper filter sweep on each return. Support: chopped distorted breakbeats in a lurching syncopated groove, overdriven bass, rave stabs, rising sirens. Arrangement density: riff and break carry everything; stabs and sirens only at peaks. Raw gritty mix, tight transients, centered kick and bass, stabs wide.",
+     "structure": "[Intro: filtered break and a distant siren]\n[Riff Reveal: the acid riff in halves, then whole]\n[Hook: riff locked in, full break, overdriven bass]\n[Breakdown: drums and bass only, tension rising]\n[Hook: riff variation, rave stabs doubled]\n[Peak: sirens, stabs, riff screaming at full filter]\n[Outro: one decisive final hit]\n[End]",
+     "why": "Your four liked chase cues distilled to one riff-first plan. Tests whether a tighter density statement cleans the mix."
+    },
+    {
+     "id": "big-beat-breakbeat-c",
+     "angle": "lift: big beat with a shouted hook",
+     "instrumental": false,
+     "weirdness": 50,
+     "styleInfluence": 70,
+     "exclude": "singing, choir, ballad",
+     "style": "Big beat crossover, 130 BPM, E minor. Lead: a chanted, shouted two-word vocal hook from a gritty male crew, repeated like a sample. Support: chopped funk breakbeat, distorted acid bassline, brass stabs, siren rise. Few layers: hook, break, bass; stabs only on the drop. Loud, playful, rebellious; arena drums, saturated bus, mono low end.",
+     "structure": "[Intro: breakbeat and siren]\n[Hook: shouted, call and response]\nTurn it up\nTurn it up\n[Drop: full break, acid bass, stabs]\n[Verse: spoken, half-time, low and close]\nCity lights are running hot\nEvery wire is in the knot\n[Hook: shouted, crew doubles]\nTurn it up\nTurn it up\n[Break: drums out, bass alone]\n[Final Drop: hook chopped and repeated]\n[End]",
+     "why": "Big beat hits leaned on a chanted sample-like hook. Tests if v6 delivers a hook vocal without drifting into a pop song."
+    }
+   ]
+  },
+  {
+   "genre": "Boom Bap",
+   "grounding": [
+    "cde3e643-f65d-46ac-b4d1-b3e6c3f5d71b",
+    "c602df50-0fff-4a5b-bfdd-788d0ad3b4f1",
+    "c4afc5b9-fcc1-4a1f-9512-42913d2d5d99",
+    "61387977-6079-4747-9a60-38212b8b83d9",
+    "b478738e-2eff-46cd-b637-9448e6b62a24",
+    "6864fb4d-3c9f-46a2-8629-f8031251a7ce",
+    "fc8532f0-636a-4035-8d9e-a9784dc47515",
+    "8ce0ddc6-68ee-41ad-b9b7-9d458aaffe64"
+   ],
+   "recipes": [
+    {
+     "id": "boom-bap-a",
+     "angle": "canon: 90s head-nod classic",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "trap hi-hats, autotune, EDM drop",
+     "style": "90s East Coast boom bap, 92 BPM, A minor. Lead: a confident male rap, clear and on the beat, conversational but sharp. Support: dusty chopped soul sample loop, hard punchy kick, cracking snare on 2 and 4, upright bass line, sparse scratched hook. Three elements under the voice, never more. Vinyl warmth, mono-centered drums, vocal upfront and dry.",
+     "structure": "[Intro: sample loop alone, two bars of crackle]\n[Verse 1]\nI came up where the pavement hums\nCounting every beat before it comes\nKept my word when the word was thin\nNow the room knows where I been\n[Hook: scratched vocal cut, rap answer]\nHead nod, head nod, keep it plain\n[Verse 2]\nNo shortcuts in the way I write\nEvery bar gets its own light\nOld soul loop and a crate of dust\nBuilt on rhythm, built on trust\n[Hook: scratched vocal cut, rap answer]\nHead nod, head nod, keep it plain\n[Outro: loop filtered out]\n[End]",
+     "why": "The canon form: loop, drums, verse-hook-verse. Tests rap intelligibility at 92 BPM with short, singable bars."
+    },
+    {
+     "id": "boom-bap-b",
+     "angle": "signature: dark cinematic sci-fi boom bap",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "trap hi-hats, autotune, bright pop",
+     "style": "Dark cinematic sci-fi boom bap, 88 BPM, D minor. Lead: calm low male baritone rap, smooth and deliberate, with a subtle metallic vocoder double. Support: weighty pipe-organ chords, dusty chopped drums with a measured head-nod groove, deep controlled sub-bass, sparse ominous synth. Organ and voice lead; drums support; synth only between lines. Wide organ, dry centered vocal, controlled low end.",
+     "structure": "[Intro: pipe organ alone, low pedal tone]\n[Verse 1: drums enter, vocoder double low]\nThe machines keep the hours we lost\nCounting light at a quiet cost\nI walk slow where the signal fades\nEvery promise in the code we made\n[Hook: organ swells, voice steady]\nWe make it fair, we make it fair\n[Verse 2: drums half-time for four bars, then back]\nCold steel hums in the cathedral air\nNo one asks, but I'm still there\n[Hook: organ swells, robotic double-tracked]\nWe make it fair, we make it fair\n[Outro: organ and sub alone]\n[End]",
+     "why": "Your two liked 'We Make It Fair' versions, distilled. Tests whether the organ-led identity holds in one shot."
+    },
+    {
+     "id": "boom-bap-c",
+     "angle": "lift: jazz boom bap instrumental",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Jazzy boom bap instrumental, 90 BPM, F minor. Lead: a muted trumpet phrase answered by warm Rhodes chords. Support: dusty swung drums with a punchy kick and crisp snare, walking upright bass, light vinyl crackle. Trumpet leads, Rhodes answers, rhythm section supports; no pads. Late-night club warmth, tape saturation, centered kick and bass, trumpet slightly right, Rhodes slightly left.",
+     "structure": "[Intro: Rhodes chords alone, crackle]\n[Theme: trumpet melody over drums and bass]\n[Variation: trumpet answers itself, Rhodes fills]\n[Break: drums and bass only, four bars]\n[Theme: trumpet melody returns, a little higher]\n[Solo: trumpet improvises, drums stay steady]\n[Outro: Rhodes alone, fade]\n[End]",
+     "why": "An instrumental asset for projects. Tests whether a stated left/right placement opens the stereo field."
+    }
+   ]
+  },
+  {
+   "genre": "Cinematic Score",
+   "grounding": [
+    "0089b88d-03ce-4e4e-8f5e-53baca264cea",
+    "06cfd8e6-b496-4305-bcb1-8c7704e64de9",
+    "4d2b2812-9e7f-41f2-a0ca-ed94fbc82b92",
+    "b9413733-cdf3-4624-9a9a-41c183eaa16a",
+    "50923b9c-37a9-4e2d-950b-46ea7555a2ba",
+    "c7f4141e-68aa-48d2-a2f1-0c8f50bc0e67"
+   ],
+   "recipes": [
+    {
+     "id": "cinematic-score-a",
+     "angle": "canon: trailer three-act rise",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word, pop drums",
+     "style": "Epic trailer score, 100 BPM, C minor. Lead: a three-note brass motif that grows each act. Support: low string ostinato, taiko and orchestral percussion, braams on act changes, a choir pad only at the peak. Act one sparse, act two driving, act three everything. Huge hall reverb on strings, tight close percussion, deep sub on braams, wide orchestra, clear center for brass.",
+     "structure": "[Act 1: solo piano notes, low string drone, ticking pulse]\n[Motif: brass states the three notes, quietly]\n[Act 2: string ostinato, taiko enter, tension rising]\n[Riser: braam, silence, one breath]\n[Act 3: full orchestra, choir, motif in brass at full power]\n[Button: one final braam and silence]\n[End]",
+     "why": "Trailer music is the most formulaic score form; a clean three-act read is a usable asset in one shot."
+    },
+    {
+     "id": "cinematic-score-b",
+     "angle": "signature: minimal electronic action cue",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Minimal cinematic electronic action score, 110 BPM, E minor, cool machine-like suspense with a restrained chase pulse. Lead: a terse dissonant analog synth motif with slow filter movement. Support: dry clipped breakbeat, ticking metallic accents, deep controlled sub-bass, sparse percussive impacts. A small set of sharply defined sounds, never a dense stack. Gritty, focused, wide low end, tight transients.",
+     "structure": "[Intro: metallic ticks and sub alone]\n[Motif: the synth motif enters, filter closed]\n[Chase: dry breakbeat, motif opening up]\n[Tension Lift: one impact, ticks double]\n[Stripped Breakdown: bass and ticks only]\n[Return: heavier minimal beat, motif at full filter]\n[Final Hit: one decisive impact]\n[End]",
+     "why": "'Metallic Ticks' distilled. Tests whether 'small set of sharply defined sounds' keeps v6 from crowding the mix."
+    },
+    {
+     "id": "cinematic-score-c",
+     "angle": "lift: emotional piano and strings theme",
+     "instrumental": true,
+     "weirdness": 35,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word, drums",
+     "style": "Emotional film theme, 70 BPM, D major turning to B minor. Lead: a simple, memorable felt-piano melody. Support: warm string section in long lines, a solo cello answering the piano, soft horn swell at the climax. No drums. Intimate close piano, strings in a wide hall, cello slightly left, horns far back.",
+     "structure": "[Opening: solo piano states the melody]\n[Theme: strings enter beneath, cello answers]\n[Development: melody moves to the minor, strings rise]\n[Climax: full strings and horns carry the melody]\n[Resolution: piano alone again, melody softened]\n[End]",
+     "why": "A reusable emotional bed. Tests whether 'no drums' and a stated lead keep v6 from adding a beat."
+    }
+   ]
+  },
+  {
+   "genre": "Combat-Racing Score",
+   "grounding": [
+    "eacadadf-3869-4a0a-8c85-58636fda3e4e",
+    "b9718449-b09b-4b09-b388-f05e5f2ccf2a",
+    "7ff27ff8-c24f-4c5b-8a90-6e84998b5b90",
+    "d197ab67-71e7-46ef-8609-3b14b19ebd23"
+   ],
+   "recipes": [
+    {
+     "id": "combat-racing-score-a",
+     "angle": "canon: high-octane racing loop",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Combat racing game score, 140 BPM, E minor. Lead: a distorted baritone guitar riff that repeats as the race hook. Support: driving electronic drums with a punchy kick, pulsing synth bass, engine-like synth risers, metallic hits. Riff and drums carry; risers only before drops. Loop-friendly sections, tight compressed mix, mono low end, wide guitars.",
+     "structure": "[Start Grid: engine riser, kick pulse]\n[Lap 1: riff and full drums]\n[Overtake: synth riser into a double-time fill]\n[Lap 2: riff variation, metallic hits on the off-beat]\n[Crash: drums cut, riff alone]\n[Final Lap: everything, riff an octave higher]\n[Loop End: back to the Lap 1 groove]\n[End]",
+     "why": "Game loops need a repeatable core. Tests whether sections stay loop-aligned on the 8-bar grid."
+    },
+    {
+     "id": "combat-racing-score-b",
+     "angle": "signature: wasteland war-drum drive",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Combat-racing score, tense 96 BPM four-square drive in 4/4, A minor; raw analog grain and a dry spacious mix with short tape echoes. Lead: huge skin war drums with dry hard attacks. Support: low tom punctuation, rim knocks, dust-dry bass, distant baritone guitar fragments that widen only in the middle section. Broad silences between hits are part of the groove. Sparse, exposed, tense.",
+     "structure": "[Intro: one war drum, silence, rim knocks]\n[Drive: full drum pattern, dry bass]\n[Guitar Fragments: distant baritone guitar, short tape echo]\n[Middle: guitars widen, toms roll]\n[Silence Break: two bars of near silence]\n[Drive: drums return loop-aligned to the start]\n[End]",
+     "why": "Your three 'Wasteland Drive' takes distilled. Tests whether stated silences survive in a one-shot take."
+    },
+    {
+     "id": "combat-racing-score-c",
+     "angle": "lift: synthwave pursuit",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Dark synthwave pursuit theme, 118 BPM, F minor. Lead: a bold analog lead synth melody. Support: gated reverb drums, rolling octave synth bass, bright arpeggio, a power-chord guitar layer only in the last chorus. Lead and bass dominate; arp supports. Retro 80s polish, wide stereo synths, punchy centered kick and snare.",
+     "structure": "[Intro: arpeggio alone, filter opening]\n[Verse: octave bass and drums, lead melody quiet]\n[Chorus: lead melody full, gated snare]\n[Bridge: bass alone, arp pulsing]\n[Final Chorus: guitar layer joins the lead]\n[Outro: arpeggio fades]\n[End]",
+     "why": "A crossover asset: racing energy in a genre v6 renders strongly per practitioners."
+    }
+   ]
+  },
+  {
+   "genre": "Cyberpunk Punk-Hop",
+   "grounding": [
+    "a4846237-5a21-470e-814b-7c40b33c5463",
+    "fc0047f5-c35d-4870-a8ad-4085169b005e",
+    "cf552ce3-2b69-4587-a536-a63f0fdb7d18",
+    "174d0fc3-ff6d-407f-b9e8-45560e0ab0d4",
+    "7b0391f8-68b8-4016-b419-ed4234363fe8"
+   ],
+   "recipes": [
+    {
+     "id": "cyberpunk-punk-hop-a",
+     "angle": "canon: rap-rock anthem",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "pop ballad, autotune",
+     "style": "Rap rock anthem, 95 BPM, D minor. Lead: aggressive male rap verses and a shouted gang-vocal chorus. Support: heavy downtuned guitar riffs, live punk drums, distorted bass, scratched turntable accents. Verses: drums, bass, one guitar; chorus: everything. Raw garage energy with a clean low end, guitars wide, vocal centered and loud.",
+     "structure": "[Intro: guitar riff alone, turntable scratch]\n[Verse 1: rap over drums and bass]\nConcrete lungs and a neon bite\nWe don't sleep, we just switch the light\nEvery screen wants a piece of me\nI was born to be hard to read\n[Chorus: gang vocals, full band]\nStranger still, stranger still\n[Verse 2: guitar joins, rap harder]\nPaper crowns and a borrowed name\nBurn the map, we don't play the game\n[Chorus: gang vocals, full band]\nStranger still, stranger still\n[Bridge: drums and scratch only]\n[Final Chorus: doubled, louder]\n[End]",
+     "why": "The canon rap-rock hit shape. Tests whether v6 separates rap verse and shouted chorus cleanly."
+    },
+    {
+     "id": "cyberpunk-punk-hop-b",
+     "angle": "signature: cyberpunk punk-hop instrumental",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word, vinyl crackle",
+     "style": "Boom bap cyberpunk punk rock instrumental, slow 82 BPM, E minor. Lead: gritty distorted bass guitar riff with an anthem-style minor chord progression. Support: driving live drums, dark carnival synth organ, night-city ambience. Rebellious, melancholic, cinematic. Bass and drums lead; organ supports; no vocals. Clean, bold, punchy studio sound, no vinyl texture.",
+     "structure": "[Intro: night-city ambience, bass riff alone]\n[Theme: drums enter, chord progression]\n[Build: carnival organ joins, drums open up]\n[Peak: full band, riff doubled]\n[Break: drums and ambience only]\n[Theme: riff returns, heavier]\n[Outro: bass alone, fade into city noise]\n[End]",
+     "why": "'Stranger still' x3 distilled. Tests whether 'no vinyl texture' plus a clean statement lifts the mix quality."
+    },
+    {
+     "id": "cyberpunk-punk-hop-c",
+     "angle": "lift: grunge x trap club mix",
+     "instrumental": true,
+     "weirdness": 55,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "90s grunge rock meets trapwave, 140 BPM half-time feel, C# minor. Lead: a heavy grunge guitar riff, slightly detuned. Support: trap 808 bass, crisp half-time snare, rolling hi-hats, dark pad. Riff and 808 lead; hats support. Clean, bold, punchy, studio HD quality, mono 808, wide guitars, club-ready.",
+     "structure": "[Intro: guitar riff alone]\n[Drop: 808 and half-time drums under the riff]\n[Switch: guitar out, 808 and hats only]\n[Drop 2: riff returns with more distortion]\n[Bridge: pad and riff, drums sparse]\n[Final Drop: everything]\n[End]",
+     "why": "'Neon Alchemy' crossover idea, made explicit about lead and support."
+    }
+   ]
+  },
+  {
+   "genre": "Dark Pop",
+   "grounding": [
+    "9a198cfb-1545-4051-a0ef-e9734228a3d5",
+    "421716ca-c771-4771-a398-8778e1a4d763",
+    "2e13ed60-ce89-4c28-bc81-4ad7be7c14df",
+    "5eea73ca-9d77-4a4f-ba8d-68451187f064",
+    "9c897c9a-091e-4e9a-988a-bf503b805529",
+    "3b0143a1-3a6d-494a-b404-73c4edb4471c",
+    "2e856903-1f01-4e8f-b8f7-ccd4e47800bf",
+    "06ef6b9f-33de-47ba-af9e-4a604e548e3d"
+   ],
+   "recipes": [
+    {
+     "id": "dark-pop-a",
+     "angle": "canon: dark pop single",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM drop",
+     "style": "Dark pop single, 100 BPM, B minor. Lead: intimate breathy female vocal, close and clear, opening into a big chorus. Support: sparse piano chords, deep sub-bass, finger snaps and a minimal trap-inspired beat, swelling strings in the chorus. Verse: piano, snaps, voice. Chorus: everything. Polished modern pop mix, vocal upfront, wide strings, tight low end.",
+     "structure": "[Intro: piano alone]\n[Verse 1: snaps and sub enter]\nI keep the lights off when you call\nI know the shadows by the wall\n[Pre-Chorus: beat builds, voice rises]\nAnd it's getting closer\n[Chorus: full beat, strings, voice wide]\nShadows taking over, taking over me\n[Verse 2: sparse again]\nYou said the dark was only fear\nBut it's the only thing that's here\n[Chorus: full]\nShadows taking over, taking over me\n[Bridge: piano and voice only]\n[Final Chorus: higher harmony]\n[End]",
+     "why": "The canon sparse-verse big-chorus dark pop hit. Tests the verse/chorus contrast in one shot."
+    },
+    {
+     "id": "dark-pop-b",
+     "angle": "signature: cinematic cello dark pop",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap, EDM drop, bright synth leads",
+     "style": "Downtempo cinematic dark pop, 80 BPM, B minor. Lead: intimate female spoken-singing in the verses opening into a dramatic melodic chorus. Support: sparse acoustic piano pulse, deep sub-bass, restrained electronic drums, and lyrical upper-register cello lines that swell in the chorus. Piano and voice lead; cello answers; drums stay restrained. Close-miked vocal, wide cello, controlled low end.",
+     "structure": "[Intro: sparse piano pulse]\n[Verse 1: spoken-sung, close]\nThe blue coat hangs where you left it\nI don't touch it, I don't forget it\n[Chorus: dramatic, cello swells]\nAnd I wait, and I wait\n[Verse 2: drums enter, restrained]\nEvery window holds your name\nEvery winter looks the same\n[Chorus: cello doubles the melody]\nAnd I wait, and I wait\n[Bridge: cello solo over piano]\n[Final Chorus: full, then piano alone]\n[End]",
+     "why": "Your 'Blue Coat' and 'Cup Stays Blue' family distilled. Tests whether cello stays the counter-voice and does not bury the vocal."
+    },
+    {
+     "id": "dark-pop-c",
+     "angle": "lift: darkwave synth pop",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "rap, acoustic guitar",
+     "style": "Darkwave synth pop, 118 BPM, E minor. Lead: cool, detached female vocal with a catchy chorus hook. Support: pulsing analog bass sequence, cold drum machine, glassy synth arpeggio, a gothic choir pad only in the last chorus. Bass and voice lead; arp supports. 80s gloom with modern clarity, wide synths, punchy centered drums.",
+     "structure": "[Intro: bass sequence alone]\n[Verse: drum machine enters, voice low]\nStatic in the hallway light\nI forgot the sound of night\n[Chorus: arp opens, hook]\nWalls learn a different shape\n[Verse 2]\nEvery mirror keeps a ghost\nI keep the one I need the most\n[Chorus: hook]\nWalls learn a different shape\n[Bridge: bass and voice only]\n[Final Chorus: choir pad joins]\n[End]",
+     "why": "A danceable darkwave lift from the operator's darkwave pop takes."
+    }
+   ]
+  },
+  {
+   "genre": "Downtempo Electronica",
+   "grounding": [
+    "ade9a48d-4c60-46d9-9548-bb6ffc075140",
+    "e48b6273-9c6a-4ce1-b0ff-d65582a1aa1c",
+    "e71b497c-9d5c-4895-8989-6997039e456b",
+    "c356427a-6815-46bf-8f08-a6104a3a8d2f",
+    "cc0fc208-bdcf-4dac-a2e1-3a72360cb217"
+   ],
+   "recipes": [
+    {
+     "id": "downtempo-electronica-a",
+     "angle": "canon: chillout classic",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Downtempo chillout, 90 BPM, A minor. Lead: a warm plucked synth melody, memorable and simple. Support: soft broken beat, round sub-bass, airy pads, light hand percussion. Melody leads; pads and percussion support; plenty of space. Smooth, warm, spacious mix, wide pads, centered bass and kick.",
+     "structure": "[Intro: pads and hand percussion]\n[Theme: plucked melody enters]\n[Groove: broken beat and sub-bass join]\n[Breakdown: pads alone, melody fragments]\n[Theme: full groove, melody doubled]\n[Outro: pads fade]\n[End]",
+     "why": "The canon chillout form. A low-risk asset; tests v6's sense of space."
+    },
+    {
+     "id": "downtempo-electronica-b",
+     "angle": "signature: nordic folktronica with trip-hop break",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Nordic ambient folktronica fused with slow trip-hop, 82 BPM, A minor. Lead: plucked wooden harp melody. Support: restrained lurching dusty breakbeat, deep sub-bass, distant slide-guitar shimmer, filtered granular dust textures. Harp leads; break and sub support; textures stay far back. Wide airy stereo, close harp, controlled low end.",
+     "structure": "[Intro: granular textures and slide-guitar shimmer]\n[Theme: harp melody alone]\n[Groove: dusty breakbeat and sub-bass enter]\n[Widening: airy pads, harp answers itself]\n[Break: harp and textures only]\n[Groove: full, harp brighter]\n[Outro: textures alone]\n[End]",
+     "why": "'Past the Sleeping Moons' and 'Green Fields' distilled to an instrumental core."
+    },
+    {
+     "id": "downtempo-electronica-c",
+     "angle": "lift: melodic organic house",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Melodic organic house, 118 BPM, D minor. Lead: a memorable minor-key motif on plucked acoustic strings. Support: rounded deep-house kick, warm sub-bass, hand drums, soft pads. Motif leads; kick and bass support; percussion adds motion. Warm, spacious, sunset feel; wide percussion, centered kick and bass.",
+     "structure": "[Intro: hand drums and pads]\n[Motif: plucked strings enter]\n[Groove: kick and sub-bass]\n[Breakdown: motif alone, pads swell]\n[Drop: full groove, motif doubled]\n[Outro: hand drums alone]\n[End]",
+     "why": "'Minor Motivo' as a dancefloor lift."
+    }
+   ]
+  },
+  {
+   "genre": "Dream Pop",
+   "grounding": [
+    "065853ed-c9a8-4ed3-a5ea-17634f45ef56",
+    "eabada6c-b1bd-4b4a-ae5a-8e49f57ab312",
+    "34e65207-8dc6-4248-9548-0ca4160fad66",
+    "a65b2ad7-dc7c-4d4d-876e-6d47ef26483c"
+   ],
+   "recipes": [
+    {
+     "id": "dream-pop-a",
+     "angle": "canon: dream pop single",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "rap, harsh distortion",
+     "style": "Dream pop, 96 BPM, E major. Lead: soft, airy female vocal, melodic and gentle. Support: chorus-drenched clean electric guitars, warm synth pad, steady simple drums, round bass. Voice and guitar lead; pad supports. Hazy, reverberant, warm, wide guitars, vocal clear but soft.",
+     "structure": "[Intro: chorused guitar alone]\n[Verse 1: drums and bass enter]\nSummer stays inside the glass\nEvery hour is moving fast\n[Chorus: guitars widen, pad swells]\nLinger here, linger here\n[Verse 2]\nIn the quiet I can hear\nAll the colors coming near\n[Chorus]\nLinger here, linger here\n[Bridge: guitar solo, simple]\n[Final Chorus: vocal doubled]\n[End]",
+     "why": "The canon dream pop single; v6 should render it cleanly."
+    },
+    {
+     "id": "dream-pop-b",
+     "angle": "signature: shoegaze guitar haze instrumental",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Dream pop shoegaze with lo-fi grunge texture, mid-tempo 100 BPM, B major. Lead: distorted electric guitar riff that widens into a wall of sound in the chorus. Support: soft atmospheric synth pads, reversed cymbal swells, dusty restrained drums, thick bass. Verses spacious; choruses layered. Guitars wide, bass centered, drums soft.",
+     "structure": "[Intro: distant guitar shimmer, reversed cymbals]\n[Verse: dusty drums, bass, one guitar riff]\n[Chorus: wall-of-sound guitars]\n[Verse: stripped back]\n[Chorus: wall of sound, wider]\n[Bridge: pads and shimmer only]\n[Final Chorus: everything, then one guitar alone]\n[End]",
+     "why": "'Lingering Guitar Haze' x2 distilled."
+    },
+    {
+     "id": "dream-pop-c",
+     "angle": "lift: shoegaze with buried vocal",
+     "instrumental": false,
+     "weirdness": 55,
+     "styleInfluence": 70,
+     "exclude": "rap, clean pop production",
+     "style": "Shoegaze, 110 BPM, D major. Lead: walls of fuzzed, reverb-soaked guitars. Support: a breathy female vocal buried in the mix as another texture, driving drums, deep bass. Loud and dreamy; guitars dominate, vocal sits inside them. Huge wide guitars, punchy drums, warm low end.",
+     "structure": "[Intro: feedback swell]\n[Verse: driving drums, guitars]\nFloating under the sound\nNever touching the ground\n[Chorus: guitars at full fuzz]\nFade into you, fade into you\n[Instrumental: guitar wall]\n[Verse 2]\nEvery word becomes a light\nMelting into the night\n[Chorus]\nFade into you, fade into you\n[Outro: feedback fades]\n[End]",
+     "why": "Tests whether v6 can do the 'buried vocal' shoegaze aesthetic intentionally."
+    }
+   ]
+  },
+  {
+   "genre": "Folk & Country",
+   "grounding": [
+    "f8e79d2b-b828-41c0-8542-39a0ff8d0c36",
+    "31177bcd-7963-4e1f-9cf4-cf5ddb12852e"
+   ],
+   "recipes": [
+    {
+     "id": "folk-country-a",
+     "angle": "canon: country pop single",
+     "instrumental": false,
+     "weirdness": 35,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM drop, autotune",
+     "style": "Modern country pop, 104 BPM, G major. Lead: warm, clear male vocal with a singalong chorus. Support: strummed acoustic guitar, twangy electric guitar answers, steady live drums, bass, a pedal steel swell in the chorus. Voice leads; acoustic drives; steel only in the chorus. Bright, polished Nashville mix, vocal upfront, guitars wide.",
+     "structure": "[Intro: acoustic guitar riff]\n[Verse 1]\nScreen door swinging in the August heat\nGravel road and a two-step beat\n[Pre-Chorus: drums build]\nAnd the radio knows our song\n[Chorus: full band, steel swell]\nWe were young and the night was long\n[Verse 2]\nPorch light burning for the ones who stay\nEvery dusk feels like yesterday\n[Chorus]\nWe were young and the night was long\n[Bridge: acoustic and voice only]\n[Final Chorus: key lift]\n[End]",
+     "why": "The most proven country form; practitioners report country renders well on v6."
+    },
+    {
+     "id": "folk-country-b",
+     "angle": "signature: bluegrass chamber-folk instrumental",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Bluegrass chamber folk, brisk 140 BPM galloping two-step, A major. Lead: banjo rolls carrying a recurring opening melody. Support: responsive fiddle, acoustic guitar chop, warm upright bass, expressive cello. Each instrument takes one theme-shaped solo. Live-room warmth, crisp natural acoustics, each instrument in its own place in the stereo field.",
+     "structure": "[Intro: banjo states the melody]\n[Theme: full band]\n[Fiddle Solo: melody variation]\n[Cello Solo: lower, slower phrasing]\n[Theme: fuller harmonies]\n[Banjo Solo: rising intensity]\n[Final Theme: everyone, resolved ending]\n[End]",
+     "why": "'Brisk Gallop' distilled; tests whether 'each instrument its own place' gives clear stereo separation."
+    },
+    {
+     "id": "folk-country-c",
+     "angle": "lift: indie folk pop",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 70,
+     "exclude": "rap, EDM",
+     "style": "Indie folk pop, 120 BPM, D major, wistful and catchy. Lead: close, gentle female vocal. Support: fingerpicked acoustic guitar, stomp-clap percussion, soft banjo, warm upright bass, gang 'hey' vocals in the chorus. Voice and guitar lead; claps drive the chorus. Warm, intimate, roomy mix.",
+     "structure": "[Intro: fingerpicked guitar]\n[Verse 1]\nSmall town radio and a borrowed car\nWe were never sure of where we are\n[Chorus: stomps and claps]\nBut we sing it anyway, hey\n[Verse 2]\nPaper maps and a jar of light\nCounting fields on the drive tonight\n[Chorus]\nBut we sing it anyway, hey\n[Bridge: banjo and voice]\n[Final Chorus: gang vocals]\n[End]",
+     "why": "A singalong lift between your country pop and bluegrass takes."
+    }
+   ]
+  },
+  {
+   "genre": "Indie Pop",
+   "grounding": [
+    "f63f87dc-dbe9-406c-b344-13fba432280e"
+   ],
+   "recipes": [
+    {
+     "id": "indie-pop-a",
+     "angle": "canon: bedroom indie pop single",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM drop",
+     "style": "Bedroom indie pop, 112 BPM, C major. Lead: soft, slightly breathy vocal with a catchy chorus. Support: jangly clean electric guitar, warm synth bass, simple drum machine, light shaker. Voice and guitar lead; bass grooves. Lo-fi warmth with a clear vocal, wide guitars, centered bass.",
+     "structure": "[Intro: jangly guitar riff]\n[Verse 1]\nCoffee rings on a paper plan\nWe were kids with a rubber band\n[Chorus: drums full]\nTake it slow, take it slow\n[Verse 2]\nSunday light on the kitchen floor\nI don't need anything more\n[Chorus]\nTake it slow, take it slow\n[Bridge: bass and voice]\n[Final Chorus]\n[End]",
+     "why": "The canon bedroom pop single shape."
+    },
+    {
+     "id": "indie-pop-b",
+     "angle": "signature: elastic bass downtempo instrumental",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Mellow downtempo indie pop instrumental, 86 BPM, F major, spacious and restrained. Lead: an elastic, round electric bass playing a melodic solo, bending and syncopating against a relaxed steady pulse. Support: soft brushed percussion, muted guitar, warm sustained keys. Bass leads throughout; everything else stays out of its range. Warm, clean, spacious.",
+     "structure": "[Intro: keys alone]\n[Theme: bass melody over brushed percussion]\n[Development: muted guitar answers the bass]\n[Solo: bass bends and syncopates]\n[Opening: keys widen, percussion fuller]\n[Outro: bass and keys alone]\n[End]",
+     "why": "'Take It Slow' distilled; tests whether a bass-led arrangement stays bass-led."
+    },
+    {
+     "id": "indie-pop-c",
+     "angle": "lift: indie pop with synth hook",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "rap",
+     "style": "Synth-led indie pop, 118 BPM, A minor. Lead: a bright, simple synth hook and a warm male vocal. Support: punchy live drums, driving bass, chorused guitar. Hook and voice lead. Upbeat but bittersweet, polished, wide synths, vocal centered.",
+     "structure": "[Intro: synth hook alone]\n[Verse 1]\nNeon on the river wall\nWe were never scared at all\n[Chorus: hook returns]\nWe don't have to go home\n[Verse 2]\nEvery stranger knows our name\nEvery night we're not the same\n[Chorus]\nWe don't have to go home\n[Bridge: drums drop out]\n[Final Chorus: hook doubled]\n[End]",
+     "why": "A crossover single shape for asset use."
+    }
+   ]
+  },
+  {
+   "genre": "Liquid DnB",
+   "grounding": [
+    "65113477-1fa9-40d4-ac6e-55c3c780410f",
+    "4d0092a4-5a3c-43f0-b253-d04f6749dd29",
+    "34804b2f-8203-4596-95dc-8ec02f6f80d8"
+   ],
+   "recipes": [
+    {
+     "id": "liquid-dnb-a",
+     "angle": "canon: liquid roller",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Liquid drum and bass, 174 BPM, D minor. Lead: a lush Rhodes chord progression with a soaring pad. Support: rolling breakbeat with crisp snare and ghost notes, deep warm sub-bass with a reese only at the drop, soft vocal-like synth chops. Chords lead; drums roll underneath. Smooth, warm, spacious; sub mono and controlled, pads wide.",
+     "structure": "[Intro: Rhodes chords, pad]\n[Build: breakbeat filtered in]\n[Drop: full roller, sub-bass]\n[Breakdown: chords alone, pad swell]\n[Drop 2: reese bass joins, chops answer]\n[Outro: drums out, chords fade]\n[End]",
+     "why": "The canon roller. Research: DnB at 174 hit tempo, but the low end came out thin; tests 'deep warm sub' wording."
+    },
+    {
+     "id": "liquid-dnb-b",
+     "angle": "signature: euphoric vocal DnB",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap, dubstep wobble",
+     "style": "Liquid drum and bass, dancefloor DnB, euphoric and uplifting, 174 BPM, D minor. Lead: soaring, expressive female vocal. Support: tight breakbeat drums with crisp snare and rolling ghost notes, deep rounded sub-bass, wide sustained synth pads, bright melodic accents, chopped vocal textures between phrases. Vocal leads; pads under it; drums drive. Sub mono, pads wide, vocal centered and clear.",
+     "structure": "[Intro: pads and filtered vocal chop]\n[Verse 1: half-time drums]\nWide awake beneath the city light\nEvery heartbeat running through the night\n[Build: snare roll, vocal rising]\nHold on, hold on\n[Drop: full breakbeat, sub-bass, vocal chops]\n[Verse 2: drums rolling]\nRiver running where the rooftops end\nEvery stranger is a long lost friend\n[Build]\nHold on, hold on\n[Drop 2: brighter melody]\n[Outro: pads and vocal alone]\n[End]",
+     "why": "'Wide Awake' and 'Where the River Meets the Sea' distilled."
+    },
+    {
+     "id": "liquid-dnb-c",
+     "angle": "lift: half-time liquid atmos",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Atmospheric liquid drum and bass, 172 BPM with half-time sections, F minor. Lead: a melancholic piano motif. Support: rolling breakbeat that switches between half-time and full-time, deep sub, field-recording rain, wide string pad. Piano leads; drums change the energy, not the melody. Spacious, emotional, clean low end.",
+     "structure": "[Intro: rain and piano]\n[Half-time: slow kick and snare, piano motif]\n[Switch: full roll, sub enters]\n[Breakdown: strings and piano]\n[Full-time Drop: piano doubled]\n[Half-time Outro: rain returns]\n[End]",
+     "why": "Tests whether v6 honours a half-time/full-time switch stated in section tags."
+    }
+   ]
+  },
+  {
+   "genre": "Lo-Fi Grunge",
+   "grounding": [
+    "dd096676-7c4b-4ad7-bf7b-f096afb12dc8",
+    "72af5142-d372-4e5b-bb3b-842cf451ca20",
+    "ab4290ef-14f0-4608-a4a4-c33d20e93764"
+   ],
+   "recipes": [
+    {
+     "id": "lo-fi-grunge-a",
+     "angle": "canon: grunge instrumental riff",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Lo-fi grunge instrumental, 96 BPM, E minor. Lead: a catchy distorted electric guitar riff with warm reverb. Support: heavy, rounded bass, dusty relaxed-but-heavy drums. Riff leads; bass doubles it in the chorus. Raw garage warmth, guitars wide, bass and kick centered.",
+     "structure": "[Intro: guitar riff clean]\n[Verse: riff distorted, drums enter]\n[Pre-Chorus: drums build]\n[Chorus: riff doubled, bass locked in]\n[Break: drums alone]\n[Chorus: louder]\n[Outro: riff fades]\n[End]",
+     "why": "The canon grunge riff song, instrumental for asset use."
+    },
+    {
+     "id": "lo-fi-grunge-b",
+     "angle": "signature: wistful grunge lead",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental lo-fi grunge, mid-tempo 4/4, 88 BPM, D minor, nostalgic and moody. Lead: a warm, slightly detuned distorted electric guitar playing a memorable wistful melody with bends. Support: dusty slightly swung drum loops, heavy rounded bassline, muted chordal riffs. Lead melody alternates with riffs; never both at once. Warm, connected flow from intro to outro.",
+     "structure": "[Intro: filtered guitar texture, restrained drums]\n[Verse: bass and full kit, chordal riffs]\n[Pre-Chorus: lift]\n[Chorus: wistful lead melody]\n[Verse: riffs return]\n[Chorus: lead melody higher]\n[Outro: lead alone, decaying]\n[End]",
+     "why": "'Fire alarm', 'Decaying Guitar' and 'Detuned Memories' distilled; tests 'never both at once' as a clarity rule."
+    },
+    {
+     "id": "lo-fi-grunge-c",
+     "angle": "lift: grunge ballad with vocal",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "rap, pop polish",
+     "style": "90s grunge ballad, 76 BPM, C# minor. Lead: a weary, raspy male vocal, quiet in verses and howling in the chorus. Support: clean arpeggiated guitar in verses, heavy distorted guitars in the chorus, slow heavy drums, bass. Quiet-loud dynamics are the song. Raw, warm, live-room sound.",
+     "structure": "[Intro: clean arpeggio]\n[Verse 1: quiet]\nI left the window open wide\nTo let the rain come in inside\n[Chorus: loud, distorted]\nAnd I don't mind, I don't mind\n[Verse 2: quiet]\nThe radio is playing low\nA song that no one seems to know\n[Chorus: loud]\nAnd I don't mind, I don't mind\n[Solo: guitar, ragged]\n[Final Chorus]\n[Outro: clean arpeggio alone]\n[End]",
+     "why": "The quiet-loud grunge form, tested with a vocal."
+    }
+   ]
+  },
+  {
+   "genre": "Lo-Fi Hip Hop",
+   "grounding": [
+    "f9376942-de34-442e-89e2-8b8e249f79f8",
+    "8eaf2a2d-03b8-432b-af52-58f9a59e4476",
+    "c3457d2d-0f38-4a12-b326-fccc35833e97",
+    "fc7e79f7-a527-41eb-89ce-3c179f3066f1",
+    "af7e24fb-4a99-49ed-add3-2c779ffdea77",
+    "501ba676-b728-4efb-9bfc-48856ab677b9",
+    "61162e1a-471e-482b-8eb8-39994e80c528",
+    "234ba4e9-fc17-449f-a4fe-0de7aa15869e"
+   ],
+   "recipes": [
+    {
+     "id": "lo-fi-hip-hop-a",
+     "angle": "canon: study beat",
+     "instrumental": true,
+     "weirdness": 35,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Lofi hip hop instrumental, 84 BPM, F major 7th chords. Lead: warm Rhodes chords with a simple melody on top. Support: dusty boom bap drums with a soft kick, soft upright bass, vinyl crackle, subtle tape wow. Rhodes leads; drums and bass support; crackle sits far back. Mellow, focused mood, warm and mono-compatible.",
+     "structure": "[Intro: Rhodes and crackle alone]\n[Loop A: drums enter]\n[Loop B: upright bass walks, light percussion]\n[Melody: a simple top line over the chords]\n[Break: drums out, Rhodes alone]\n[Loop A: everything returns]\n[Outro: crackle fades]\n[End]",
+     "why": "'Vinyl Crackles & Rhodes' is already the canon; this is the one-shot test of it."
+    },
+    {
+     "id": "lo-fi-hip-hop-b",
+     "angle": "signature: single-instrument lead lo-fi",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Lo-fi hip hop built around one clearly preserved main melody, 80 BPM, D minor. Lead: a dominant accordion carrying the tune throughout, with a second accordion joining at the apex. Support: dusty boom bap groove with swung drums, warm bass, soft tape hiss. One lead instrument only; everything else stays underneath. Cozy, warm, centered.",
+     "structure": "[Intro: accordion melody alone]\n[Groove: drums and bass under the melody]\n[Variation: melody answered by a softer accordion]\n[Apex: layered accordions converge on the melody]\n[Break: drums alone, hiss]\n[Outro: melody alone, slowing]\n[End]",
+     "why": "'Accordion Apex' and 'Organ Warmth' distilled; one-lead-instrument rule."
+    },
+    {
+     "id": "lo-fi-hip-hop-c",
+     "angle": "lift: jazzy lo-fi with sax",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Jazzy lofi hip hop, 78 BPM, B flat minor. Lead: a breathy tenor sax melody. Support: dusty swung drums, warm Rhodes chords, upright bass, rain ambience. Sax leads; Rhodes answers. Late-night, warm, spacious mix with the sax slightly forward.",
+     "structure": "[Intro: rain and Rhodes]\n[Theme: sax melody over drums]\n[Answer: Rhodes takes the phrase]\n[Break: bass and rain]\n[Theme: sax returns, freer]\n[Outro: rain alone]\n[End]",
+     "why": "A lift into jazzy lo-fi for project beds."
+    }
+   ]
+  },
+  {
+   "genre": "Lo-Fi Trip-Hop Grunge",
+   "grounding": [
+    "405013de-d055-4755-9d96-c3987c9586fe",
+    "b29e01cd-d22e-4340-a32a-f6dad994f366",
+    "12abda4f-86b1-42b1-9660-34520c7a33c3",
+    "4a7dee8e-1a95-4290-84b4-08ea7ebfb1b1",
+    "9ca927f1-a6ae-4e97-982f-9724421b8557",
+    "36661ff1-db90-44cb-89f6-db6e2c167608",
+    "9a275d30-454c-4c78-8016-7b19b0dfa501",
+    "f0354f49-9be3-410c-a1ee-4138e2e8afd6",
+    "90fcd259-0080-437a-a626-6db39333b044",
+    "72801078-3953-4545-b194-5b1706285a8b",
+    "61e4bf28-5ad6-48eb-9b59-5b825441d5c5",
+    "81821032-b811-4359-9632-f00844a1f298",
+    "629deb11-9aaa-49ea-a84b-a839e442d690",
+    "2bb219e9-cdda-4804-b9e7-ebfa8d3e7432",
+    "b5dba4ce-9568-4cd6-ac07-fea52dc9004a",
+    "34af2839-6b1d-46e0-be2b-a6e303af061b",
+    "7bea79a2-24d7-4b23-a637-77ae5c8da9bf",
+    "350b0bf1-9de1-47f0-b593-29757c71e47b",
+    "eae4b275-1116-4f36-988f-9c8404a0f63c"
+   ],
+   "recipes": [
+    {
+     "id": "lo-fi-trip-hop-grunge-a",
+     "angle": "canon: trip-hop ballad",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM drop",
+     "style": "Lo-fi trip-hop, 82 BPM, E minor. Lead: a weary, close-miked male vocal, half-sung and intimate. Support: slow lurching breakbeat, reverberant electric guitar chords, deep warm bass, vinyl texture. Voice leads; guitar and break support. Smoky, melancholic, spacious mix, vocal dry and centered.",
+     "structure": "[Intro: guitar chords and crackle]\n[Verse 1: break enters]\nThe kettle ticks, the evening's thin\nI hear the street but not your skin\n[Chorus: guitar opens]\nStay till the room goes quiet\n[Verse 2]\nThe coat still hangs, the door is chained\nAnd every window holds the rain\n[Chorus]\nStay till the room goes quiet\n[Bridge: guitar alone]\n[Outro: break fades]\n[End]",
+     "why": "The trip-hop ballad core under your grunge variants."
+    },
+    {
+     "id": "lo-fi-trip-hop-grunge-b",
+     "angle": "signature: acidwave grunge build",
+     "instrumental": false,
+     "weirdness": 50,
+     "styleInfluence": 80,
+     "exclude": "rap, EDM drop, bright pop",
+     "style": "Lo-fi trip-hop grunge with industrial acidwave edges, 80 BPM, D minor. Lead: weary close-miked male vocal fragments. Support: slow lurching breakbeat with a restrained live-kit pulse, reverberant electric-guitar chords, squelching resonant acid-bass sequence, a live acoustic cello counter-melody. Build in layers from a sparse rain-soaked opening to one sustained apex. Voice and cello lead in turns; acid bass underneath.",
+     "structure": "[Intro: rain, one guitar chord]\n[Verse 1: break enters, acid bass low]\nDoor on the chain and a light in the hall\nI can hear you but you never call\n[Cello: counter-melody answers]\n[Verse 2: layers thicken]\nEvery night the house is still\nEvery night I say I will\n[Apex: guitars, cello and acid bass sustain together]\n[Outro: rain and one guitar chord]\n[End]",
+     "why": "Your largest family (19 liked takes) distilled to one plan with turn-taking leads."
+    },
+    {
+     "id": "lo-fi-trip-hop-grunge-c",
+     "angle": "lift: instrumental acidwave slow-burn",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental trip-hop with industrial acidwave textures, 78 BPM, A minor. Lead: a repeating plucked electric guitar figure that slowly gains distortion. Support: slow lurching breakbeat, resonant acid-bass pulse, tape-saturated industrial noise far back. A slow steady ascent from a sparse opening to one sustained apex. Guitar leads; acid supports; noise stays back.",
+     "structure": "[Opening: plucked guitar alone]\n[Ascent 1: break and acid bass enter]\n[Ascent 2: guitar distorts, noise rises]\n[Apex: one sustained chord, everything]\n[Release: guitar alone again]\n[End]",
+     "why": "'One Long Note' and 'Shape of You' instrumental idea, kept as a project asset."
+    }
+   ]
+  },
+  {
+   "genre": "Melodic Techno",
+   "grounding": [
+    "24510aa6-7101-4830-bd48-79ad6ae2aece",
+    "3cc9210c-70dc-43b9-a0cc-2b0745289888"
+   ],
+   "recipes": [
+    {
+     "id": "melodic-techno-a",
+     "angle": "canon: peak-time melodic techno",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Melodic techno, 124 BPM, A minor. Lead: a hypnotic minor-key arpeggio that evolves with slow filter movement. Support: driving four-on-the-floor kick, rolling off-beat bass, tight hats, wide dark pads, one big emotional chord break. Arp leads; kick and bass drive. Club-ready, punchy kick, mono low end, wide pads.",
+     "structure": "[Intro: kick and hats]\n[Groove: rolling bass]\n[Arp: arpeggio enters filtered]\n[Breakdown: pads and arp, no kick]\n[Build: riser, snare roll]\n[Drop: kick returns, arp at full filter]\n[Outro: kick and hats]\n[End]",
+     "why": "The canon peak-time form; research: v6 holds house/techno tempo well."
+    },
+    {
+     "id": "melodic-techno-b",
+     "angle": "signature: afro melodic techno",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Melodic techno fused with afro house and deep tech, 123 BPM, G minor. Lead: a tightly repeating minor-key arpeggio layered over wide shadowy pads. Support: four-on-the-floor kick, deep syncopated synth bassline, hand-drum accents. Evolve through patient filter movement and subtle percussion shifts. Arp leads; hand drums add motion; bass anchors.",
+     "structure": "[Intro: hand drums alone]\n[Groove: kick and syncopated bass]\n[Arp: filtered arpeggio]\n[Shift: percussion changes, arp opens]\n[Breakdown: pads and hand drums]\n[Drop: everything]\n[Outro: hand drums]\n[End]",
+     "why": "'Moyo Moyo' distilled."
+    },
+    {
+     "id": "melodic-techno-c",
+     "angle": "lift: melodic techno with vocal hook",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "rap, pop chorus",
+     "style": "Melodic techno, 122 BPM, F minor. Lead: a haunting, reverb-washed female vocal hook of a few words, repeated. Support: driving kick, rolling bass, minor-key arpeggio, wide pads. Vocal and arp alternate; kick never stops except in the breakdown. Hypnotic, emotional, club mix.",
+     "structure": "[Intro: kick and pads]\n[Groove: bass and arp]\n[Hook: vocal, wide reverb]\nWe are the night\n[Breakdown: vocal and pads only]\nWe are the night\n[Drop: arp and kick, vocal chopped]\n[Outro: kick alone]\n[End]",
+     "why": "Tests a minimal vocal hook in a club form."
+    }
+   ]
+  },
+  {
+   "genre": "Metal",
+   "grounding": [
+    "74d5ce92-cd30-4c24-bad0-3c40629e0a6b",
+    "35ee7614-52d3-4a65-ad3e-0d9c1fb0877c",
+    "890f67d3-a048-4fb7-a590-942c3863a974",
+    "2a09d85e-30c2-470f-a8bf-fa92d4889a9b",
+    "02f2d777-e4ee-40a1-9979-e6bd6dbc5167"
+   ],
+   "recipes": [
+    {
+     "id": "metal-a",
+     "angle": "canon: melodic metal anthem",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "rap, screamed vocals, pop",
+     "style": "Melodic heavy metal anthem, 150 BPM, E minor. Lead: powerful clean male vocal with a soaring chorus. Support: galloping double-kick drums, twin harmonized lead guitars, chugging rhythm guitars, driving bass. Guitars and voice share the lead; drums drive. Big, tight, modern metal production; guitars wide, kick and bass tight, vocal clear.",
+     "structure": "[Intro: twin guitar melody]\n[Verse 1: galloping drums]\nIron sky and a burning road\nWe were forged for the heavy load\n[Pre-Chorus: drums build]\nRise again\n[Chorus: soaring, full band]\nTriumph of steel, we never kneel\n[Verse 2]\nThunder calls from the mountain wall\nWe will stand when the giants fall\n[Chorus]\nTriumph of steel, we never kneel\n[Guitar Solo: harmonized]\n[Final Chorus: key lift]\n[End]",
+     "why": "The canon form; practitioners report clean-vocal metal renders well, extreme vocals poorly."
+    },
+    {
+     "id": "metal-b",
+     "angle": "signature: symphonic metal with mezzo-soprano",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap, growls, pop",
+     "style": "Symphonic metal fused with power metal, 140 BPM, D minor. Lead: a powerful clear female mezzo-soprano with theatrical intensity. Support: grand orchestral strings, choir-like pads, galloping double-kick drums, harmonized distorted guitars. Dramatic minor-key verses opening into soaring anthemic choruses. Voice leads; orchestra and guitars share the space by register: strings high, guitars mid.",
+     "structure": "[Intro: orchestra and choir]\n[Verse 1: guitars and drums enter]\nCross the iron water, cross the night\nCarry home the last of light\n[Chorus: soaring]\nThe promise homeward, the promise mine\n[Verse 2]\nShips of stone and sails of fire\nEvery star a funeral pyre\n[Chorus]\nThe promise homeward, the promise mine\n[Bridge: choir and strings alone]\n[Final Chorus: full orchestra]\n[End]",
+     "why": "'Cross the Iron Water' and 'The Promise Homeward' distilled; tests separation by register."
+    },
+    {
+     "id": "metal-c",
+     "angle": "lift: instrumental heavy riff asset",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental heavy metal, 120 BPM, drop D. Lead: a massive groove riff from downtuned guitars, then a melodic lead guitar theme. Support: tight double-kick drums, heavy bass locked to the kick, a cinematic string pad only in the final section. Riff leads; lead guitar takes over in the middle. Tight, modern, huge low end without mud.",
+     "structure": "[Intro: riff alone]\n[Groove: drums and bass lock in]\n[Lead Theme: melodic guitar]\n[Breakdown: half-time riff]\n[Lead Solo]\n[Final Groove: strings join]\n[End: one hit]\n[End]",
+     "why": "A usable metal asset without vocal risk."
+    }
+   ]
+  },
+  {
+   "genre": "Microhouse",
+   "grounding": [
+    "2751e79f-a114-4c2f-acdc-f65f5adf1113",
+    "79b30963-4d9f-4bc0-a54a-c4969e4b90a3",
+    "e7482c2f-9d0c-4c71-a424-3686d3027993",
+    "a25739b0-76ce-4d03-8f79-e763b43d9684",
+    "4ed66645-3fdc-4a5f-8fbc-6eed7fc7fbb5",
+    "445cea29-8a4a-42e5-90e8-da50981362b3"
+   ],
+   "recipes": [
+    {
+     "id": "microhouse-a",
+     "angle": "canon: microhouse groove",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Microhouse, 124 BPM, C minor. Lead: a tight syncopated bass line with clicky micro-percussion. Support: dry four-on-the-floor kick, clipped shuffled ticks, sparse minor-key stabs, a soft pad. Groove first; stabs are punctuation. Dry close underground mix, mono kick and bass, ticks panned wide.",
+     "structure": "[Intro: kick and ticks]\n[Groove: bass line enters]\n[Stabs: minor chords on the off-beat]\n[Break: ticks and pad only]\n[Groove: bass and stabs return]\n[Outro: kick and ticks]\n[End]",
+     "why": "The canon microhouse form."
+    },
+    {
+     "id": "microhouse-b",
+     "angle": "signature: nocturnal whisper microhouse",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap, belted vocals, pop chorus",
+     "style": "Microhouse with hypnotic nocturnal restraint and a gradual melodic arc, 122 BPM, C minor. Lead: a soft close-miked female near-whisper, delicate and intimate. Support: tight four-on-the-floor kick, clipped electronic percussion, shuffled ticks, rolling sub-bass, sparse minor-key stabs. Three waves of build. Voice sits close and dry; everything else is small and precise.",
+     "structure": "[Wave 1: kick, ticks, sub-bass]\n[Whisper]\nOne small turn\nOne small turn\n[Wave 2: stabs and a higher counterline]\n[Whisper]\nThe room keeps its own time\n[Wave 3: widening chords, brighter stabs]\n[Whisper]\nOne small turn\n[Outro: kick and ticks]\n[End]",
+     "why": "'One Small Turn' x2 and 'When We Are Ready' distilled to a three-wave plan."
+    },
+    {
+     "id": "microhouse-c",
+     "angle": "lift: microhouse with jazzy keys",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Deep microhouse, 120 BPM, D minor. Lead: jazzy electric piano chords with a short melodic phrase. Support: tight kick, crisp clicks, warm round bass, soft shakers. Keys lead; groove stays minimal. Warm, intimate, after-hours mix.",
+     "structure": "[Intro: kick and clicks]\n[Groove: bass]\n[Keys: electric piano phrase]\n[Break: keys alone]\n[Groove: everything]\n[Outro: clicks]\n[End]",
+     "why": "A warmer microhouse lift."
+    }
+   ]
+  },
+  {
+   "genre": "Minimal House",
+   "grounding": [
+    "f111f080-be50-4a2a-871a-0288bac70983",
+    "782208b7-1c87-42f7-bc07-ab5dc2e9c110",
+    "8b7468de-c4ee-484f-b625-e519b25ae6a1",
+    "34d1011e-637c-4e9e-a299-38a78bf070ba"
+   ],
+   "recipes": [
+    {
+     "id": "minimal-house-a",
+     "angle": "canon: deep minimal house",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Deep minimal house, 124 BPM, F minor. Lead: a rolling bass line with a two-note hook. Support: warm four-on-the-floor kick, crisp hats, a sparse chord stab, subtle percussion. Bass leads; stabs punctuate. Clean, warm, mono low end, hats wide.",
+     "structure": "[Intro: kick and hats]\n[Groove: bass hook]\n[Stab: chord on the off-beat]\n[Break: bass alone]\n[Groove: full]\n[Outro: kick]\n[End]",
+     "why": "The canon minimal house loop."
+    },
+    {
+     "id": "minimal-house-b",
+     "angle": "signature: shadow house with evolving guitar",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Dark minimal electronic house, 124 BPM, A minor. Lead: shadowy sustained synth tones and a subtle repeating motif. Support: restrained four-on-the-floor pulse, dry muted kick, clipped understated percussion, sparse deep sub-bass, and clean electric guitar notes that start distant and gain sustain and gentle overdrive. Guitar grows; synth stays. Tight controlled low end.",
+     "structure": "[Intro: muted kick, synth tones]\n[Groove: percussion and sub-bass]\n[Guitar 1: distant clean notes]\n[Guitar 2: sustain added]\n[Break: synth tones alone]\n[Guitar 3: gentle overdrive, motif repeated]\n[Outro: kick and synth]\n[End]",
+     "why": "'Shadowed Groove' and 'Shadowy Sustained Tones' distilled."
+    },
+    {
+     "id": "minimal-house-c",
+     "angle": "lift: melodic progressive house",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Melodic progressive house, 122 BPM, D major. Lead: flowing pluck arpeggios and broad emotional synth chords. Support: steady four-on-the-floor groove with a rounded kick, warm rolling bass, soft claps. Arps and chords lead; groove steady. Euphoric, polished, wide synths, mono kick and bass.",
+     "structure": "[Intro: kick and plucks]\n[Groove: bass]\n[Build: chords swell]\n[Breakdown: chords alone, emotional]\n[Drop: full groove, arps on top]\n[Outro: kick and plucks]\n[End]",
+     "why": "'Buant Melodic Drop' as a lift."
+    }
+   ]
+  },
+  {
+   "genre": "Neurofunk",
+   "grounding": [
+    "b97f3cc5-4e1c-409f-a39a-59cfe6e3fd88",
+    "4ef71654-d072-43dd-b237-23fcc9542192",
+    "9d6babee-21b6-4e9d-9bb2-6e675d842939",
+    "a575d4db-14d0-40c5-87a4-ccc905c5fb49",
+    "4a165a6b-8a0e-431b-a5ae-85873de40f80",
+    "f9c42ef8-cb8c-443f-b07d-94b6399edc44"
+   ],
+   "recipes": [
+    {
+     "id": "neurofunk-a",
+     "angle": "canon: neurofunk banger",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 75,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Neurofunk drum and bass, 174 BPM, F minor. Lead: a snarling, modulated reese bass with technical movement. Support: tight compressed breakbeat with sharp snare snaps and shuffled hats, metallic stabs, dark atmosphere. Bass leads; drums razor-sharp. Aggressive, precise, mono sub, wide mid-bass, punchy drums.",
+     "structure": "[Intro: atmosphere and filtered drums]\n[Build: snare roll, bass growl rising]\n[Drop: full reese bass, breakbeat]\n[Switch: bass pattern changes]\n[Breakdown: atmosphere, stabs]\n[Drop 2: harder bass, new pattern]\n[Outro: drums alone]\n[End]",
+     "why": "The canon instrumental banger."
+    },
+    {
+     "id": "neurofunk-b",
+     "angle": "signature: cinematic talk-sing neuro",
+     "instrumental": false,
+     "weirdness": 50,
+     "styleInfluence": 80,
+     "exclude": "rap, belted pop vocal",
+     "style": "Cinematic neurofunk drum and bass, 174 BPM, D minor. Lead: hushed, close-mic female low-register half-spoken talk-sing with octave doubles and whispered counter-lines. Support: tightly syncopated rolling breakbeat, aggressive modulated reese bass, glitch swarms, alarm synths. Lean verses; each chorus opens into a wide peak. Detailed punchy low end, controlled distortion, clear vocal intelligibility.",
+     "structure": "[Intro: alarm synth, glitches]\n[Verse 1: lean, voice close]\nWe are waking in the wire\nEvery signal set on fire\n[Chorus: wide peak, reese bass]\nRise through glass, rise through glass\n[Verse 2: lean]\nThe door stays mine when the circuits break\nI keep the code for the code's own sake\n[Chorus: wide peak]\nRise through glass, rise through glass\n[Bridge: atmosphere and whisper]\n[Final Chorus: harder]\n[End]",
+     "why": "Your six vocal neurofunk takes distilled; tests lean-verse/wide-chorus contrast."
+    },
+    {
+     "id": "neurofunk-c",
+     "angle": "lift: dark half-time neuro",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Dark half-time neurofunk, 170 BPM felt at 85, G minor. Lead: a heavy, slow-moving reese bass. Support: sparse heavy half-time drums, cinematic impacts, eerie pads. Space and weight over speed. Huge low end with clean sub, wide pads, hard drums.",
+     "structure": "[Intro: pads, impacts]\n[Half-time: heavy drums, bass]\n[Variation: bass pattern changes]\n[Break: pads alone]\n[Half-time 2: heavier]\n[End]",
+     "why": "Tests whether v6 renders half-time weight without clutter."
+    }
+   ]
+  },
+  {
+   "genre": "Psychedelic Rock",
+   "grounding": [
+    "d9d1808d-de81-45a2-9797-9aebc7cef83a",
+    "d7ac5bd8-8874-4c5f-a04f-518cb2c4b462",
+    "e2b431d7-d4d4-4e21-b70b-4469fd50f1c8"
+   ],
+   "recipes": [
+    {
+     "id": "psychedelic-rock-a",
+     "angle": "canon: psych rock jam",
+     "instrumental": false,
+     "weirdness": 50,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM",
+     "style": "Psychedelic rock, 104 BPM, A minor. Lead: a fuzzed, wah-drenched electric guitar riff and a dreamy male vocal. Support: swirling organ, loose live drums, melodic bass, tape echo. Riff leads; organ swirls around it. Warm, saturated, wide stereo with guitars and organ panned apart.",
+     "structure": "[Intro: fuzz riff]\n[Verse 1: drums and bass]\nThe walls unwind, the colors bleed\nI follow where the echoes lead\n[Chorus: organ swells]\nOh, let it go\n[Jam: guitar and organ trade phrases]\n[Verse 2]\nThe sun is melting through the floor\nI don't know what I came here for\n[Chorus]\nOh, let it go\n[Outro: long guitar solo, fade]\n[End]",
+     "why": "The canon late-60s psych form."
+    },
+    {
+     "id": "psychedelic-rock-b",
+     "angle": "signature: acid psych trip-hop instrumental",
+     "instrumental": true,
+     "weirdness": 55,
+     "styleInfluence": 80,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental acid psychedelia, slow-moving psychedelic rock fused with hypnotic trip-hop, 80 BPM, D minor. Lead: resonant liquid acid synth patterns that bend and evolve across the stereo image. Support: driving rhythmic live drums, warped electric guitar phrases, swirling tape-like modulation and long delays. Expansive spatial stereo field; acid and guitar move left and right, drums stay centered.",
+     "structure": "[Intro: acid pattern alone]\n[Groove: drums and bass]\n[Guitar: warped phrases answer the acid line]\n[Swirl: tape modulation, delays bloom]\n[Break: drums alone]\n[Groove: everything, acid at full resonance]\n[Outro: delays fade]\n[End]",
+     "why": "'Acid Bloom' and 'The Room Becomes Us All' distilled; tests stated stereo movement."
+    },
+    {
+     "id": "psychedelic-rock-c",
+     "angle": "lift: desert psych",
+     "instrumental": true,
+     "weirdness": 50,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Desert psych rock instrumental, 90 BPM, E minor. Lead: a heavy, slow fuzz guitar riff with a hypnotic repeated pattern. Support: thick bass, big loose drums, rotating organ tones, roomy delays. Riff is the song; organ adds color. Warm, heavy, roomy live sound.",
+     "structure": "[Intro: riff alone]\n[Groove: band enters]\n[Organ: rotating tones]\n[Build: drums intensify]\n[Peak: riff doubled]\n[Outro: feedback]\n[End]",
+     "why": "A heavier psych asset."
+    }
+   ]
+  },
+  {
+   "genre": "Psychedelic Synthpop",
+   "grounding": [
+    "044ff365-5aac-4339-8b40-a4981d1376c5",
+    "3de92e67-ae39-44c0-8ef5-0c777545e227",
+    "c74ba4cc-5aaa-4152-ad17-1690e77a9a9b",
+    "91cb6498-bd06-4e47-b48e-533ad2b6eb94"
+   ],
+   "recipes": [
+    {
+     "id": "psychedelic-synthpop-a",
+     "angle": "canon: synthpop single",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "rap, guitar solo",
+     "style": "Synthpop single, 112 BPM, D minor. Lead: a bright, catchy female vocal hook. Support: punchy electronic drums, warm analog bass, glassy synth arpeggios, lush pads. Voice and hook synth lead. Polished, wide synths, punchy centered drums.",
+     "structure": "[Intro: arp]\n[Verse 1]\nJust as you are, just as you are\nNeon on the dashboard of the car\n[Chorus: big]\nStay just as you are\n[Verse 2]\nEvery light is falling slow\nEvery song we used to know\n[Chorus]\nStay just as you are\n[Bridge: pads and voice]\n[Final Chorus]\n[End]",
+     "why": "The canon synthpop single."
+    },
+    {
+     "id": "psychedelic-synthpop-b",
+     "angle": "signature: acidic psychedelic synthpop",
+     "instrumental": false,
+     "weirdness": 55,
+     "styleInfluence": 80,
+     "exclude": "rap, guitar solo",
+     "style": "Acidic psychedelic synthpop, 96 BPM, E minor. Lead: an intimate female lead, restrained in verses, opening into broad layered harmonies in the chorus. Support: elastic resonant acid-bass movement, woozy analog synth sweeps, glassy arpeggios, soft tape wobble, slowly orbiting stereo delays. Bass and voice lead; sweeps orbit around them.",
+     "structure": "[Intro: acid bass and arpeggio]\n[Verse 1: restrained]\nLeave a little room for me\nIn the space where colors breathe\n[Chorus: layered harmonies, wide]\nJust as you are\n[Verse 2]\nOrbiting the quiet light\nWe are slower every night\n[Chorus]\nJust as you are\n[Bridge: sweeps and delays]\n[Final Chorus]\n[End]",
+     "why": "'Just As You Are' x2 and 'Leave a Little Room' distilled."
+    },
+    {
+     "id": "psychedelic-synthpop-c",
+     "angle": "lift: cathartic synth instrumental",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Cathartic downtempo synth-pop instrumental, 88 BPM, D minor. Lead: a glassy arpeggio and a soaring resonant lead synth. Support: rounded sub-bass, tight electronic kick, crisp spacious snare, stacked pad harmonies. Lead synth carries the melody; arp supports. Epic, resonant, wide.",
+     "structure": "[Intro: arpeggio and sub]\n[Build: kick and snare enter]\n[Theme: lead synth melody]\n[Break: pads alone]\n[Climax: everything, stacked harmonies]\n[Outro: arpeggio]\n[End]",
+     "why": "'Resonant Tails' as an asset."
+    }
+   ]
+  },
+  {
+   "genre": "Rock",
+   "grounding": [
+    "49b3abc8-7923-4f86-bfd4-6d716102effe",
+    "1b5094f1-b4bd-4a6c-9814-a2bf2d688ab5",
+    "0d357cea-3362-4b7a-8114-7d889a4a400a"
+   ],
+   "recipes": [
+    {
+     "id": "rock-a",
+     "angle": "canon: alt rock anthem",
+     "instrumental": false,
+     "weirdness": 40,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM",
+     "style": "Alternative rock anthem, 128 BPM, A major. Lead: a strong male vocal with a big singalong chorus. Support: gritty electric guitar riffs, power chords in the chorus, tight punchy live drums, melodic bass. Voice leads; guitars drive. Polished high-fidelity mix, guitars wide, drums punchy.",
+     "structure": "[Intro: guitar riff]\n[Verse 1: restrained]\nWe were sparks in a paper town\nNever learned how to settle down\n[Pre-Chorus: build]\nAnd now we're here\n[Chorus: power chords]\nClaim the debt, we won't forget\n[Verse 2]\nEvery word that we never said\nEvery fire that we left unfed\n[Chorus]\nClaim the debt, we won't forget\n[Bridge: drums and bass]\n[Final Chorus]\n[End]",
+     "why": "'Claim the Debt' is the canon form already."
+    },
+    {
+     "id": "rock-b",
+     "angle": "signature: cinematic electronic rock",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap",
+     "style": "Energetic cinematic electronic rock, 124 BPM four-on-the-floor pulse, D minor. Lead: an intimate male lead in the verses, bigger in the chorus. Support: grinding distorted cello and bass, sharp analog synths, rising orchestral strings, restrained choir pads. Verses with controlled grit; chorus with strings and choir. Voice leads; cello and synth share the mid; strings high.",
+     "structure": "[Intro: tense synth motif]\n[Verse 1: controlled grit]\nThe pulse remains when the lights go out\nI hear it under every doubt\n[Chorus: strings rise]\nIron pulse, iron pulse\n[Verse 2]\nSignal fading, signal clear\nEvery echo brings you near\n[Chorus]\nIron pulse, iron pulse\n[Bridge: cello alone]\n[Final Chorus: choir joins]\n[End]",
+     "why": "'The Pulse Remains' and 'Iron Pulse' distilled."
+    },
+    {
+     "id": "rock-c",
+     "angle": "lift: instrumental rock trailer",
+     "instrumental": true,
+     "weirdness": 40,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental hard rock trailer track, 130 BPM, E minor. Lead: a driving guitar riff and a melodic lead line. Support: pounding drums, heavy bass, string hits on the big moments. Riff leads; strings only at peaks. Loud, punchy, cinematic.",
+     "structure": "[Intro: riff]\n[Drive: full band]\n[Lift: lead guitar melody]\n[Break: drums alone]\n[Peak: riff and strings]\n[End: one hit]\n[End]",
+     "why": "A sync-ready rock asset."
+    }
+   ]
+  },
+  {
+   "genre": "Trip-Hop",
+   "grounding": [
+    "0d2c7538-241c-4e73-b062-67f8b49e62cc",
+    "f3533c85-298f-4476-8d34-4af1abe2d071",
+    "a625a267-f3c6-4b90-aa68-d1104de72361",
+    "aed1cc1b-be84-4f24-90ee-cf7d88c14cce",
+    "f2a2c498-01f0-47e9-a936-c899e26d4acb",
+    "1cd0af5d-d960-4295-b3ca-0f966b8d1545",
+    "028f961d-69de-4c62-9f3f-557ea409f20f",
+    "0ff48dba-e752-4f92-87fe-1abd2a75bf51",
+    "e67072c5-eb6f-494e-a2a9-f97f2083bb17",
+    "4efa71f7-cc6f-4f20-bf95-c31da494d113",
+    "63446a1c-3c1f-4fe0-8912-bf8f34f58f9d",
+    "621206cf-936a-4fa6-b9d8-417b96b9ba5c",
+    "2bba9c69-44b2-42ea-9ab5-1ff6d34e631a",
+    "de6129b7-fca3-431e-b1cd-e2d7e4f225b0",
+    "750de32f-3587-4405-9e22-cf8673970cd5",
+    "2874e661-8c05-4de8-af44-67adc2a42154",
+    "5ef63f22-1e02-4b12-b49f-d26f87b265c5",
+    "f7f5cad5-4c5b-456c-8451-13f7b118171e"
+   ],
+   "recipes": [
+    {
+     "id": "trip-hop-a",
+     "angle": "canon: 90s trip-hop classic",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 75,
+     "exclude": "rap, EDM drop",
+     "style": "90s trip-hop, 84 BPM, G minor. Lead: a smoky, intimate female vocal. Support: slow heavy breakbeat, deep dub bass, a sampled string loop, vinyl crackle, a touch of scratching. Voice leads; bass and break support; strings only in the chorus. Dark, cinematic, spacious; vocal dry and centered, strings wide.",
+     "structure": "[Intro: string loop and crackle]\n[Verse 1: break and bass]\nI kept the key beneath the stone\nI kept the house, I kept it alone\n[Chorus: strings swell]\nLeave the door unlatched\n[Verse 2]\nThe morning finds the door again\nThe morning knows the way you came\n[Chorus]\nLeave the door unlatched\n[Bridge: scratch and bass]\n[Outro: strings fade]\n[End]",
+     "why": "The canon trip-hop song shape under your 18 takes."
+    },
+    {
+     "id": "trip-hop-b",
+     "angle": "signature: electro-acoustic talk-sing trip-hop",
+     "instrumental": false,
+     "weirdness": 45,
+     "styleInfluence": 80,
+     "exclude": "rap, EDM drop",
+     "style": "Electro-acoustic trip-hop, 86 BPM half-time sway, E minor; light room ambience, rounded low end, spacious but grounded mix. Lead: close-mic clear female talk-sing, intimate. Support: lazy swung kick, soft brushed snare, sparse ticking percussion, warm rounded sub-bass, sliding fretless bass, staccato cello, vibrato Wurlitzer. Voice leads; cello and Wurlitzer answer between lines; backing-voice replies tucked low.",
+     "structure": "[Intro: Wurlitzer and room tone]\n[Verse 1: kick and sub enter]\nWe choose what becomes of the night\nWe choose what we carry to light\n[Answer: cello phrase]\n[Chorus: backing replies]\nWhen the grid goes dark\n[Verse 2]\nThe iron choir hums in the wall\nI don't answer, I don't call\n[Chorus]\nWhen the grid goes dark\n[Bridge: fretless bass alone]\n[Outro: Wurlitzer]\n[End]",
+     "why": "Your electro-acoustic trip-hop family distilled; tests answer-between-lines clarity."
+    },
+    {
+     "id": "trip-hop-c",
+     "angle": "lift: instrumental cinematic trip-hop",
+     "instrumental": true,
+     "weirdness": 45,
+     "styleInfluence": 70,
+     "exclude": "vocals, singing, humming, spoken word",
+     "style": "Instrumental cinematic trip-hop, 80 BPM, D minor. Lead: a repeating fingerpicked acoustic guitar motif. Support: lazy kick and brushed snare, deep sub, a muted trumpet answer, tape hiss. Guitar leads; trumpet answers once per section. Intimate dry-room recording, guitar centered, trumpet right.",
+     "structure": "[Intro: guitar motif alone]\n[Groove: kick, snare, sub]\n[Answer: trumpet phrase]\n[Break: guitar and hiss]\n[Groove: fuller]\n[Outro: guitar alone]\n[End]",
+     "why": "'Picked Motif' as a project bed."
+    }
+   ]
+  }
+ ]
+}

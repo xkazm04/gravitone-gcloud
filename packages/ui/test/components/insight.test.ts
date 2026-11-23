@@ -10,6 +10,7 @@ import { BATCH_LIMITS, batchBrief, batchProblem, batchSeconds, blankBatch, compo
 import { BatchForm } from "../../src/components/audio/BatchForm.tsx";
 import { briefCheck, briefWords } from "../../src/components/audio/brief.ts";
 import { BriefDelta } from "../../src/components/audio/BriefDelta.tsx";
+import { LessonList } from "../../src/components/audio/LessonList.tsx";
 import { RubricCard } from "../../src/components/audio/Rubric.tsx";
 import { checkRatings, dimsFor, isProven, readRubric, rubricMean, scoreOfKey } from "../../src/components/audio/rubric.ts";
 import { StrengthTable } from "../../src/components/audio/Strengths.tsx";
@@ -27,6 +28,20 @@ const ev = (id: string, p: Partial<EvidenceTake> = {}): EvidenceTake => ({
   ...p,
 });
 
+describe("a lesson row states the sample its mean stands on", () => {
+  const base = { id: "l", claim: "c, because z.", source: "triage" as const, provider: null, technique: [], n: 5, keepRate: 0.6, meanScore: 9, confirmedAt: "2026-10-17T10:00:00Z" };
+  const render = (scored: number | null) => renderToStaticMarkup(h(LessonList, { lessons: [{ ...base, scored }], huntHref: (id: string) => id }));
+  test("one scored take of five names its sample, not a mean", () => {
+    const thin = render(1);
+    expect(thin).toContain(`1 of ${MIN_N} scored`);
+    expect(thin).not.toContain("9.0");
+  });
+  test("at the floor the chip cites the count; an uncounted sample is flagged unknown", () => {
+    expect(render(4)).toContain("9.0 · 4 scored");
+    expect(render(null)).toContain("9.0 · scored ?");
+  });
+});
+
 describe("strengths: the evidence floor", () => {
   test("under n=3 a cell has no rate and no mean - its shape has nowhere to put one", () => {
     expect(cellView(null)).toEqual({ state: "empty" });
@@ -36,7 +51,7 @@ describe("strengths: the evidence floor", () => {
       expect(v).toEqual({ state: "insufficient", n, need: MIN_N - n });
       expect(Object.keys(v).sort()).toEqual(["n", "need", "state"]);
     }
-    expect(cellView(cell({ n: 3, kept: 2, rejected: 1, meanScore: 6.666, topDefect: "off-brief" }))).toMatchObject({ state: "measured", keepPct: "67%", mean: "6.7", heat: 1 });
+    expect(cellView(cell({ n: 3, kept: 2, rejected: 1, meanScore: 6.666, scored: 3, topDefect: "off-brief" }))).toMatchObject({ state: "measured", keepPct: "67%", mean: "6.7", heat: 1 });
     expect(cellView(cell({ n: 4, kept: 0 }))).toMatchObject({ keepPct: "0%", heat: -2 });
   });
 
@@ -68,16 +83,17 @@ describe("strengths: the evidence floor", () => {
       ev("open", { verdict: "unjudged" }),
       ev("demo", { origin: "fixture" }),
     ];
-    const c = cell({ provider: "suno", value: "lo-fi", n: 3, kept: 2, rejected: 1, meanScore: 7.5 });
-    // The unscored reject leaves the mean, it does not lower it.
-    expect(evidenceFor(takes, c)).toEqual({ n: 3, keepRate: 0.667, meanScore: 7.5, takeIds: ["k1", "k2", "r1"] });
-    expect(claimDraft(c)).toBe("When the brief's genre is lo-fi, send it to Suno, because it kept 2 of 3 (mean 7.5).");
+    const c = cell({ provider: "suno", value: "lo-fi", n: 3, kept: 2, rejected: 1, meanScore: 7.5, scored: 2 });
+    // The unscored reject leaves the mean, it does not lower it - and the draft says it is two scored takes.
+    expect(evidenceFor(takes, c)).toEqual({ n: 3, keepRate: 0.667, meanScore: 7.5, scored: 2, takeIds: ["k1", "k2", "r1"] });
+    expect(claimDraft(c)).toBe("When the brief's genre is lo-fi, send it to Suno, because it kept 2 of 3.");
+    expect(claimDraft({ ...c, scored: 3 })).toBe("When the brief's genre is lo-fi, send it to Suno, because it kept 2 of 3 (mean 7.5 over 3 scored).");
     expect(claimDraft(cell({ facet: "technique", value: "tag-list", n: 4, kept: 1, topDefect: "smeared-transients" }))).toMatch(/avoid the tag-list technique.*smeared transients/);
   });
 
   test("the table draws a waiting cell as pips and the word, never a figure", () => {
     const html = renderToStaticMarkup(
-      h(StrengthTable, { kind: "music", cells: [cell({ n: 2, kept: 2, meanScore: 9 }), cell({ value: "ambient", n: 4, kept: 3, meanScore: 7.25 })], facet: "genre", sort: { key: "keep", provider: "elevenlabs", dir: "desc" }, picked: null, onFacet: () => {}, onSort: () => {}, onPick: () => {} }),
+      h(StrengthTable, { kind: "music", cells: [cell({ n: 2, kept: 2, meanScore: 9 }), cell({ value: "ambient", n: 4, kept: 3, meanScore: 7.25, scored: 4 })], facet: "genre", sort: { key: "keep", provider: "elevenlabs", dir: "desc" }, picked: null, onFacet: () => {}, onSort: () => {}, onPick: () => {} }),
     );
     expect(html).toContain("waiting");
     expect(html).toContain("ElevenLabs on synthwave: 2 judged, 1 more before a rate");

@@ -25,7 +25,7 @@ import { err, ok, type Result } from "@gt/domain/errors";
 import { parseAt } from "@gt/domain/door";
 import { channelSchema, exportIdOf, slotMachine, slotSchema, type Slot, type SlotState } from "@gt/domain/slot";
 import type { RailSlot } from "@gt/ui/components/floor/calendar.ts";
-import { canSchedule, holds, type ChannelReady, type ScheduleItem } from "@gt/ui/components/floor/schedule.ts";
+import { canSchedule, holds, type AccountReady, type ChannelReady, type ScheduleItem } from "@gt/ui/components/floor/schedule.ts";
 import { canCancel, canPublishNow, moveProblem } from "@gt/ui/components/floor/slot.ts";
 import type { SlotView } from "@gt/ui/components/floor/SlotDetail.tsx";
 
@@ -33,7 +33,7 @@ import { ledgerFor } from "../../_shell/links.ts";
 import { ARTICLE_CLI, PUBLISH_CLI } from "./readiness.ts";
 import { exportOnly, notPublishedText, notSlotPart, railOfSlot, staleText } from "./real.ts";
 import type { CalendarFacts, ScheduleInput } from "./contract.ts";
-import { CHANNEL_SEED, ITEMS, PROJECTS, SLOTS, type FixtureMetric, type FixtureSlot } from "./fixtureData.ts";
+import { ACCOUNT_SEED, CHANNEL_SEED, ITEMS, PROJECTS, SLOTS, type FixtureMetric, type FixtureSlot } from "./fixtureData.ts";
 
 const MIN_MS = 60_000;
 const HOLDER = { bootId: "fixture", pid: 1, host: "fixture" } as const;
@@ -58,6 +58,8 @@ export function seedRow(f: FixtureSlot, anchorMs: number): Result<FixtureRow> {
     ...(f.state === "published" ? { publicationId: `pub-${f.id}` } : {}),
     ...(f.error === undefined ? {} : { error: f.error }),
     ...(f.drift === undefined ? {} : { drift: f.drift }),
+    ...(f.account === undefined ? {} : { account: f.account }),
+    ...(f.youtubeKind === undefined ? {} : { youtubeKind: f.youtubeKind }),
   };
   const slot = parseAt(`fixture slot ${f.id}`, slotSchema, raw);
   if (!slot.ok) return slot;
@@ -192,6 +194,7 @@ export function viewOf(row: FixtureRow): SlotView {
         }),
     ...(project === undefined || extra.project === undefined ? {} : { project: { title: project.title, href: `/projects/${encodeURIComponent(extra.project)}`, runs: `/projects/runs?project=${encodeURIComponent(extra.project)}`, steps: project.steps } }),
     ledger: ledgerFor(s.id),
+    ...(s.account === undefined ? {} : { accountHandle: ACCOUNT_SEED.find((a) => a.id === s.account)?.handle ?? s.account.slice(3) }),
     source: "fixture",
     mode: "dry",
   };
@@ -236,7 +239,7 @@ export function fixtureSchedule(d: ScheduleInput, nowMs: number): Result<SlotVie
   const t = rows(nowMs);
   if (!t.ok) return t;
   const channel = channelSchema.safeParse(d.channel);
-  const ch = fixtureChannels(t.value).find((c) => c.channel === d.channel);
+  const ch = fixtureChannels(t.value, nowMs).find((c) => c.channel === d.channel);
   if (!channel.success || ch === undefined) return err("invalid", `${d.channel} is not a channel`);
   if (ch.state === "act") return err("refused", "a blog slot is made by its article's approve on the Board, not here");
   if (exportIdOf(d.item) === undefined) return err("refused", exportOnly(d.item, d.channel));
@@ -262,7 +265,12 @@ export function fixtureItems(): readonly ScheduleItem[] {
   return Object.entries(ITEMS).flatMap(([id, x]) => ("video" in x ? [{ id, title: x.title, meta: x.meta, poster: x.poster }] : []));
 }
 
-function fixtureChannels(table: ReadonlyMap<string, FixtureRow>): ChannelReady[] {
+/** ACCOUNT_SEED as the youtube row carries it, each reading dated back from `nowMs`. */
+function fixtureAccounts(nowMs: number): AccountReady[] {
+  return ACCOUNT_SEED.map(({ statsAgo, ...a }) => ({ ...a, ...(statsAgo === undefined ? {} : { statsAt: new Date(nowMs - statsAgo * MIN_MS).toISOString() }) }));
+}
+
+function fixtureChannels(table: ReadonlyMap<string, FixtureRow>, nowMs: number): ChannelReady[] {
   return CHANNEL_SEED.map((c) => {
     const mine = [...table.values()].filter((r) => r.slot.channel === c.channel);
     const out = mine.filter((r) => r.slot.state === "published" && r.extra.publishedAt !== undefined).map((r) => r.extra.publishedAt ?? "").sort().at(-1);
@@ -277,6 +285,7 @@ function fixtureChannels(table: ReadonlyMap<string, FixtureRow>): ChannelReady[]
       command: c.channel === "blog" ? ARTICLE_CLI : PUBLISH_CLI,
       ...(out === undefined ? {} : { lastOut: out }),
       ...(fail?.slot.error === undefined ? {} : { lastFailure: { at: fail.slot.at, error: fail.slot.error, inARow: fails.length } }),
+      ...(c.channel === "youtube" ? { accounts: fixtureAccounts(nowMs) } : {}),
     };
   });
 }
@@ -285,5 +294,5 @@ export function fixtureFacts(nowMs: number): Result<CalendarFacts> {
   const t = rows(nowMs);
   // The fixture worker ticked half a minute ago and is due again: the timer as a healthy run shows it.
   const tick = { running: true, lastRunAt: new Date(nowMs - 30_000).toISOString(), nextDueAt: new Date(nowMs).toISOString() };
-  return t.ok ? ok({ channels: fixtureChannels(t.value), mode: "dry", lastChannel: null, tick }) : t;
+  return t.ok ? ok({ channels: fixtureChannels(t.value, nowMs), mode: "dry", lastChannel: null, tick }) : t;
 }

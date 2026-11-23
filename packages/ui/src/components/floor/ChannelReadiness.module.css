@@ -8,3 +8,8 @@
 .standing:empty{display:none}
 .note{font-size:var(--fs-meta);line-height:1.4;color:var(--text);overflow-wrap:anywhere}
 .cmd{font:500 var(--fs-micro)/1.4 var(--mono);color:var(--code-text);background:var(--code-ground);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);overflow-wrap:anywhere}
+.accounts{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-1)}
+.account{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-1) 0;border-top:1px solid color-mix(in srgb,var(--faint) 60%,transparent);min-width:0}
+.handle{display:flex;flex-direction:column;gap:var(--sp-1);font:500 var(--fs-meta)/1.2 var(--mono);color:var(--ink-bright);overflow-wrap:anywhere;margin-right:auto;min-width:0}
+.channelTitle{font:400 var(--fs-micro)/1.2 var(--sans);color:var(--text)}
+.counts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}

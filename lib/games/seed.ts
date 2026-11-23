@@ -119,7 +119,7 @@ async function writeAtomic(file: string, g: Game): Promise<void> {
     await writeFile(tmp, `${JSON.stringify(g, null, 2)}\n`, { encoding: "utf8", flag: "wx" });
     await rename(tmp, file);
   } catch (e) {
-    await rm(tmp, { force: true }).catch(() => undefined);
+    await rm(tmp, { force: true }).catch(() => undefined /* drop: the write's own error is the one thrown */);
     throw e;
   }
 }

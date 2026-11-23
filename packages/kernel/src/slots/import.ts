@@ -185,9 +185,9 @@ function run(r: Reader, t: Tx | null, v1: V1Calendar): ImportOutcome[] {
     }
     const slot = imported.get(p.slotId) ?? readSlotIn(r, p.slotId)?.slot;
     const pub = publicationFromV1(p);
-    const key = slot === undefined ? "" : JSON.stringify([slot.libraryItemId, slot.channel, p.dry]);
+    const key = slot === undefined ? "" : JSON.stringify([slot.libraryItemId, slot.channel, slot.account ?? "", p.dry]);
     // This run's own first (so a dry run and the write it rehearses name the same publication), then the store's.
-    const prior = slot === undefined ? undefined : (madeInMode.get(key) ?? priorPublicationIn(r, slot.libraryItemId, slot.channel, p.dry)?.id);
+    const prior = slot === undefined ? undefined : (madeInMode.get(key) ?? priorPublicationIn(r, slot.libraryItemId, slot.channel, p.dry, slot.account)?.id);
     const reason =
       slot === undefined
         ? `its slot ${p.slotId} is not in the store`
@@ -196,7 +196,7 @@ function run(r: Reader, t: Tx | null, v1: V1Calendar): ImportOutcome[] {
           : publicationOfIn(r, p.slotId) !== undefined
             ? `slot ${p.slotId} already has a publication`
             : prior !== undefined
-              ? publishedText(slot.libraryItemId, slot.channel, prior, p.dry)
+              ? publishedText(slot.libraryItemId, slot.channel, prior, p.dry, slot.account)
               : undefined;
     if (reason !== undefined || !pub.ok) {
       out.push({ kind: "publication", id: p.id, outcome: "refused", reason: reason ?? "unreadable" });
@@ -224,7 +224,7 @@ function run(r: Reader, t: Tx | null, v1: V1Calendar): ImportOutcome[] {
   }
   for (const m of mapped.sort(writeOrder)) {
     let slot = m.slot;
-    const clash = m.dry ? undefined : clashOf(holding, slot.libraryItemId, slot.channel, slot.id);
+    const clash = m.dry ? undefined : clashOf(holding, slot.libraryItemId, slot.channel, slot.id, slot.account);
     if (clash !== undefined && slot.state === "published") {
       // Two live publications of one item on one channel: v1's publisher refused the second, so
       // this calendar was edited by hand. Not a one-holder question; said, and left out.

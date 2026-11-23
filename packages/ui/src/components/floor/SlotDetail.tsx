@@ -67,10 +67,15 @@ export type SlotView = {
   readonly metrics?: SlotMetrics;
   readonly project?: { readonly title: string; readonly href: string; readonly runs: string; readonly steps: readonly Look[] };
   readonly ledger: string;
+  /** The handle of `slot.account` as the registry holds it now (a renamed channel keeps its id);
+   *  OMITTED where the slot names no account. */
+  readonly accountHandle?: string;
   readonly source: "fixture" | "real";
   /** How a publish-now would go out on this side. */
   readonly mode: "dry" | "live";
 };
+
+const KIND_WORDS = { short: "Short", video: "Video" } as const;
 
 export type SlotVerb = "move" | "cancel" | "publish-now";
 
@@ -180,6 +185,8 @@ export function SlotDetail({ view, nowMs, busy, error, asked, onMove, onCancel, 
             <StatusPill machine="slot" state={slot.status} />
             {slot.drift !== undefined && <Chip label={DRIFT_WORDS[slot.drift]} tone="amber" casing="lower" />}
             {missed !== null && <Chip label={missed} casing="lower" />}
+            {view.accountHandle !== undefined && <Chip label={`@${view.accountHandle}`} casing="lower" name={`account @${view.accountHandle}`} />}
+            {slot.youtubeKind !== undefined && <Chip label={KIND_WORDS[slot.youtubeKind]} casing="lower" />}
             <Chip label={view.source} ghost casing="lower" />
           </div>
           <h1 className={s.title}>{slot.title}</h1>

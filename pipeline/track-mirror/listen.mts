@@ -1,7 +1,12 @@
 /**
  * Three independent listens to a reference track, for the vocabulary a brief is written in.
  *
- *   node --env-file=.env.local pipeline/track-mirror/listen.mts <audio.mp3> <out.json> [--reads 3]
+ *   npx tsx --env-file=.env.local pipeline/track-mirror/listen.mts <audio.mp3> <out.json> [--reads 3] [--yes]
+ *
+ * Dry unless given --yes: each read is a paid audio call, so by default it prints what it would send
+ * and sends nothing. The reads go through lib/text's router as the `track-listen` turn (google alone,
+ * the listener's pinned model), so each is a [text] line and a booked text spend. tsx, not bare node:
+ * the engine's modules import each other without extensions.
  *
  * A listener's words are the only thing it is asked for. Its timeline drifts and it can invent order
  * (lib/music-clip/gemini.ts, suno-advisor's follow-up), so timing comes from analyze.py, and a claim
@@ -11,6 +16,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
+// lib/text/providers/google.ts SUNO_LISTEN_MODEL, which the track-listen turn is pinned to; shown, not sent.
 const MODEL = "gemini-3.8-flash";
 const MAX_BYTES = 20_000_000;
 
@@ -40,14 +46,9 @@ function arg(name: string, fallback: string): string {
 }
 
 async function main(): Promise<number> {
-  const [audio, out] = process.argv.slice(2);
-  const key = process.env.GOOGLE_AI_API_KEY ?? process.env.GOOGLE_API_KEY;
+  const [audio, out] = process.argv.slice(2).filter((a) => !a.startsWith("--") && a !== arg("--reads", ""));
   if (!audio || !out) {
-    console.error("usage: listen.mts <audio.mp3> <out.json> [--reads 3]");
-    return 2;
-  }
-  if (!key) {
-    console.error("GOOGLE_AI_API_KEY is not set");
+    console.error("usage: listen.mts <audio.mp3> <out.json> [--reads 3] [--yes]");
     return 2;
   }
   const bytes = readFileSync(audio);
@@ -56,22 +57,32 @@ async function main(): Promise<number> {
     return 2;
   }
   const reads = Number(arg("--reads", "3"));
-  const body = JSON.stringify({
-    contents: [{ parts: [{ text: PROMPT }, { inlineData: { mimeType: "audio/mpeg", data: bytes.toString("base64") } }] }],
-    generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
-  });
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+  // DRY IS THE DEFAULT: every read is a paid audio call, so without --yes this
+  // prints what would go and sends nothing - and does not even load the engine.
+  if (!process.argv.includes("--yes")) {
+    console.log(`dry: ${reads} parallel reads of ${audio} (${bytes.length} bytes, audio/mpeg) as turn track-listen on ${MODEL}, ${PROMPT.length} prompt chars each.`);
+    console.log(`dry: nothing sent, nothing written. Re-run with --yes to spend; the turns appear as [text] track-listen lines.`);
+    return 0;
+  }
+  // Loaded only now: the router is the one door every model call goes through.
+  const { reason } = await import("../../lib/text/router.ts");
   const answers = await Promise.all(
     Array.from({ length: reads }, async (_, read) => {
-      const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body });
-      const text = await res.text();
-      if (!res.ok) return { read, error: `${res.status}: ${text.slice(0, 400)}` };
-      const parsed = JSON.parse(text);
-      const answer = (parsed.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
       try {
-        return { read, usage: parsed.usageMetadata, answer: JSON.parse(answer.replace(/^```(?:json)?\s*|\s*```$/g, "")) };
-      } catch {
-        return { read, usage: parsed.usageMetadata, error: "unparsed", raw: answer };
+        const res = await reason({
+          turn: "track-listen",
+          prompt: PROMPT,
+          audio: { mimeType: "audio/mpeg", bytes },
+          temperature: 0.4,
+        });
+        const usage = { inputTokens: res.provenance.inputTokens, outputTokens: res.provenance.outputTokens };
+        try {
+          return { read, model: res.provenance.model, usage, answer: JSON.parse(res.text.replace(/^```(?:json)?\s*|\s*```$/g, "")) };
+        } catch {
+          return { read, model: res.provenance.model, usage, error: "unparsed", raw: res.text };
+        }
+      } catch (e) {
+        return { read, error: e instanceof Error ? e.message : String(e) };
       }
     }),
   );

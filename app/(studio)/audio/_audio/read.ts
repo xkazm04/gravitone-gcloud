@@ -8,6 +8,7 @@ import type { Seed, Term } from "@gt/ui/components/audio/recipe.ts";
 import type { ConceptTake } from "@gt/ui/components/audio/variations.ts";
 
 import { FIXTURE_MODE } from "../../../../lib/fixtures/mode.ts";
+import { isArchived } from "../../../../lib/sound/archive.ts";
 import { readHands } from "../../../../lib/sound/hands.ts";
 import { computeInsights } from "../../../../lib/sound/insights.ts";
 import { rubricMean } from "../../../../lib/sound/ledger.ts";
@@ -118,7 +119,7 @@ function readDrafts(): Promise<Read<DraftRow[]>> {
         const mine = jobs.filter((j) => j.proposalId === p.id).sort((a, b) => b.enqueuedAt - a.enqueuedAt);
         const last = mine[0];
         const state = draftState(last);
-        const clips = file.clips.filter((c) => mine.some((j) => j.id === c.jobId));
+        const clips = file.clips.filter((c) => !isArchived(c) && mine.some((j) => j.id === c.jobId));
         const detail = state === "failed" ? (last?.error ?? p.error) : state === "running" && last?.phase !== undefined ? `${SUNO_PHASE_WORD[last.phase]}${last.model === undefined ? "" : ` ${last.model}`}` : p.note;
         return {
           id: p.id,

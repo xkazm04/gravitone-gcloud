@@ -227,7 +227,7 @@ export interface BedPrompt {
   readonly note?: string;
 }
 
-/** The music bed under a film. One bed serves both faces: as-is on desktop, at atempo 2 on the phone. */
+/** The music bed under a film. One bed serves both faces, at its own speed: the phone takes its first half with a 5 s fade. */
 export interface BedRecord {
   /** Film-relative file name, `bed.<ext>`. */
   readonly file: string;
@@ -247,11 +247,27 @@ export interface BedRecord {
  * published, the bed with it, and the mixes as soon as the copies are encoded. What survives is the recipe
  * (`<slug>/recipe.json` + `RECIPE.md`), the page code, the table, the poster and the thumbnails.
  */
-export type ArchiveRule = "master-14d" | "mix-encoded" | "cut-3d-published" | "bed-with-cut";
+export type ArchiveRule =
+  | "master-14d"
+  | "mix-encoded"
+  | "cut-3d-published"
+  | "bed-with-cut"
+  // The owner's caps of 2026-11-22: a film idle in review 30 days loses its masters; a released face never really
+  // published loses its copies 30 days after the release keep; a dropped film's copies go at once; the working
+  // folders (stills, review/, sound/, _ws/) go with the masters; an exports-root reel copy whose slot is gone,
+  // missed or cancelled goes on its own.
+  | "master-30d-idle"
+  | "release-30d-unpublished"
+  | "dropped"
+  | "stray-with-masters"
+  | "export-orphaned"
+  // The owner's rule of 2026-11-22: a reel rejected from the canvas or /reels keeps its prompts as a rejected path and
+  // loses every media file at once (lib/reel/reject.ts).
+  | "rejected";
 
 /** A file that was deleted, and the record that says so (the record outlives the media). */
 export interface ArchivedFile {
-  /** Film-relative, or `exports:<name>` for the Calendar's copy in the exports root. */
+  /** Film-relative, `reel:<path>` for one under the reel's own folder, or `exports:<name>` for the Calendar's copy in the exports root. */
   readonly file: string;
   readonly bytes: number;
   readonly sha?: string;
@@ -281,6 +297,20 @@ export interface FilmRecord {
   readonly authoredAt?: string;
 }
 
+/**
+ * A reel rejected with no film stop to record the drop on (no film, an older cut, or a film whose stop already holds
+ * another verdict for these bytes): the mark that it left the walk, and what the reject deleted when it had no film.
+ */
+export interface ReelRejection {
+  readonly at: string;
+  readonly by: "operator";
+  /** The ledger id of whoever pressed it. */
+  readonly who?: string;
+  readonly reason?: string;
+  /** What the reject deleted, for a reel with no film record to hold it. */
+  readonly archived?: readonly ArchivedFile[];
+}
+
 export interface ReelState {
   readonly v: 1;
   readonly slug: string;
@@ -292,6 +322,8 @@ export interface ReelState {
   readonly cuts: Partial<Record<ReelCut, CutRecord>>;
   /** The film (one timeline, desktop and phone faces). Absent until a page pair was authored or imported. */
   readonly film?: FilmRecord;
+  /** Set by lib/reel/reject.ts when the reel was rejected without a film drop. Absent: not rejected that way. */
+  readonly rejected?: ReelRejection;
   readonly updatedAt: string;
 }
 

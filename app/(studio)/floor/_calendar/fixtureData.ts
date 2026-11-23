@@ -49,6 +49,9 @@ export type FixtureSlot = {
   readonly error?: string;
   readonly drift?: "export_missing" | "channel_not_wired";
   readonly metric?: FixtureMetric;
+  /** One of ACCOUNT_SEED's ids; omitted for the legacy account (every slot before the fleet). */
+  readonly account?: string;
+  readonly youtubeKind?: "short" | "video";
 };
 
 /** The Library items the slots publish: a preset clip and its poster, or an article run's post. */
@@ -78,10 +81,10 @@ const DESC_HARBOR = "A crew that never breaks in waits for the one door every ci
 export const SLOTS: readonly FixtureSlot[] = [
   // ── next ──
   { id: "sl-harbor-teaser-tt", item: "video:export:glass-harbor-teaser", channel: "tiktok", at: 2 * H, state: "scheduled", title: "Glass Harbor · teaser", description: "Four people, one tide table.", tags: ["heist", "teaser"], project: "glass-harbor-trailer" },
-  { id: "sl-bitcoin-yt", item: "video:export:why-bitcoin", channel: "youtube", at: 5 * H + 30, state: "scheduled", title: "Why the Bitcoin price does not rise", description: "The supply is fixed; the price is not. Eight minutes on why.", tags: ["economics", "explainer"], project: "why-bitcoin" },
+  { id: "sl-bitcoin-yt", item: "video:export:why-bitcoin", channel: "youtube", at: 5 * H + 30, state: "scheduled", title: "Why the Bitcoin price does not rise", description: "The supply is fixed; the price is not. Eight minutes on why.", tags: ["economics", "explainer"], project: "why-bitcoin", account: "yt:camefromnowhere", youtubeKind: "short" },
   { id: "sl-routing-blog", item: "article:run:art-2026-10-16-routing", channel: "blog", at: D + 3 * H, state: "scheduled", title: "Generative provider routing", description: "", tags: ["media-generation", "registry"], project: "provider-routing-explainer" },
   { id: "sl-harbor-ig", item: "video:export:glass-harbor-trailer", channel: "instagram", at: 2 * D + 6 * H, state: "scheduled", title: "Glass Harbor — trailer · square", description: DESC_HARBOR, tags: ["heist", "trailer"], project: "glass-harbor-trailer" },
-  { id: "sl-tariff-yt-later", item: "video:export:quiet-tariff", channel: "youtube", at: 9 * D + 2 * H, state: "scheduled", title: "The quiet tariff", description: "Who pays a tariff nobody announces.", tags: ["trade"], project: "the-quiet-tariff" },
+  { id: "sl-tariff-yt-later", item: "video:export:quiet-tariff", channel: "youtube", at: 9 * D + 2 * H, state: "scheduled", title: "The quiet tariff", description: "Who pays a tariff nobody announces.", tags: ["trade"], project: "the-quiet-tariff", account: "yt:camefromnowhere", youtubeKind: "video" },
   { id: "sl-signal-yt-next", item: "video:export:signal-room", channel: "youtube", at: 21 * D, state: "scheduled", title: "Signal Room · ad", description: "Thirty seconds, one room, every signal.", tags: ["ad"] },
   { id: "sl-harbor-yt-live", item: "video:export:glass-harbor-trailer", channel: "youtube", at: -4, state: "publishing", title: "Glass Harbor — official trailer", description: DESC_HARBOR, tags: ["heist", "trailer", "short film"], project: "glass-harbor-trailer" },
   // ── what the operator owes ──
@@ -116,3 +119,14 @@ export const CHANNEL_SEED: readonly { readonly channel: "youtube" | "tiktok" | "
   { channel: "blog", state: "act", env: [] },
 ];
 
+/**
+ * The YouTube channel accounts in the fixture universe (lib/publish/accounts.ts rows, with their
+ * last stats reading): one connected and read three days ago, one card never connected nor read,
+ * one revoked whose channel hides its subscriber count (null, drawn as a dash, never 0).
+ * `statsAgo` is minutes before the read; omitted is never read.
+ */
+export const ACCOUNT_SEED: readonly { readonly id: string; readonly handle: string; readonly title?: string; readonly standing: "connected" | "card" | "revoked"; readonly subscribers: number | null; readonly views: number | null; readonly videos: number | null; readonly statsAgo?: number }[] = [
+  { id: "yt:camefromnowhere", handle: "CameFromNowhere", title: "Came From Nowhere", standing: "connected", subscribers: 4_210, views: 318_904, videos: 27, statsAgo: 3 * D },
+  { id: "yt:smallnightstories", handle: "SmallNightStories", title: "Small Night Stories", standing: "card", subscribers: null, views: null, videos: null },
+  { id: "yt:whileitworks", handle: "WhileItWorks", title: "While It Works", standing: "revoked", subscribers: null, views: 12_045, videos: 9, statsAgo: 19 * D },
+];

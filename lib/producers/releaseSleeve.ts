@@ -197,7 +197,7 @@ async function drawTake(e: SleeveEngines, req: SleeveRequest, n: number, ctx: St
       live: async () => {
         const out = await e.generate(ask);
         const p = out.provenance;
-        return { value: { images: out.images, provenance: p }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the image` } : { usd: p.costUsd }) };
+        return { value: { images: out.images, provenance: p }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the image` } : { usd: p.costUsd, costBasis: p.costBasis }) };
       },
     });
     const img = got.images[0];

@@ -1,0 +1,126 @@
+{
+ "schema": "conform-run/1",
+ "worker": "08680900-13b5-45da-9a86-9c7c71acac71",
+ "subject": "agent-runtime-assembly",
+ "evaluatedAt": "2026-11-18T22:33:01.968646+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "foundry-strips-and-training",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/foundry/strips/steps.ts:170 Every agent turn that did not complete (timed-out, unavailable, seat-limit, errored) settles its card as author-failed, with the real outcome kept only in the error string (line 171), and the plan never re-runs an author-failed card, so a run that never happened reads as a failure of the work.",
+   "techniques": [
+    {
+     "technique": "indeterminate-closure-on-interruption",
+     "verdict": "deviation",
+     "evidence": "lib/foundry/strips/steps.ts:170 Killed (timed-out) and never-started (unavailable, seat-limit) turns get the failure status; CardStatus has no indeterminate member, and the outcome is encoded in c.error text."
+    },
+    {
+     "technique": "substituted-result-attribution",
+     "verdict": "conformant",
+     "evidence": "lib/foundry/strips/author.ts:141 The dry stand-in says in the result itself (and in style.json notes) that no seat was called."
+    },
+    {
+     "technique": "guard-input-custody",
+     "verdict": "conformant",
+     "evidence": "lib/foundry/strips/author.ts:111 The agent's tool allowlist lives in the orchestrator's argv, not in a file in the agent's workspace. The workspace is wiped each turn (line 71), and the fix-turn baseline hash is held outside it (line 102)."
+    }
+   ]
+  },
+  {
+   "context": "kit-design-system-specimens",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/kit/page.tsx:1 /kit only renders design-system specimens. A search of app/(studio)/kit/ found no checkpoint, mcp, plugin, registerTool or modelContext; 'hook' matches only React hooks and the Contract specimen's data-role Hook, and 'agent' only specimen copy, so no agent runtime is assembled here.",
+   "techniques": [],
+   "absenceTerms": [
+    "checkpoint",
+    "mcp",
+    "plugin",
+    "registerTool",
+    "modelContext"
+   ]
+  },
+  {
+   "context": "ledger-v1-sources",
+   "subject": "agent-runtime-assembly",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/ledger/v1/sources/strips.ts:42 A v1 strip run (and, by the same pattern, a training cycle at training.ts:169) whose driver died is drawn as running indefinitely, while turns.ts:186 and articles.ts:192 draw an ownerless record as interrupted; the operator sees live agent work that may be dead.",
+   "techniques": [
+    {
+     "technique": "indeterminate-closure-on-interruption",
+     "verdict": "deviation",
+     "evidence": "lib/ledger/v1/sources/strips.ts:42 Turns and articles are drawn interrupted when the holder is gone (turns.ts:186, articles.ts:192); strips v1 and training cycles have no liveness evidence and are drawn running instead of indeterminate."
+    },
+    {
+     "technique": "substituted-result-attribution",
+     "verdict": "conformant",
+     "evidence": "lib/ledger/v1/sources/strips.ts:173 A dry run's stand-in pages are kept off the Weir (the gate pile), so substituted output is never offered as real work for a verdict."
+    }
+   ],
+   "registryProposal": "indeterminate-closure-on-interruption is written for a recovery that writes a closure; it has no rule for a read-only projection over records that carry no liveness evidence (no lease, no heartbeat). It should say whether such a projection draws 'unknown' rather than the record's last 'running'."
+  }
+ ],
+ "declined": [
+  {
+   "subject": "agent-runtime-assembly",
+   "context": "audio-studio-host",
+   "reason": "the seat returned unknown"
+  },
+  {
+   "subject": "agent-runtime-assembly",
+   "context": "studio-routes-and-redirects",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-18T22:33:01.968646+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [
+    "guard-input-custody",
+    "indeterminate-closure-on-interruption",
+    "substituted-result-attribution"
+   ],
+   "deviations": 1,
+   "context": "foundry-strips-and-training",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:33:01.968646+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "kit-design-system-specimens",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:33:01.968646+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "agent-runtime-assembly"
+   ],
+   "techniques": [
+    "indeterminate-closure-on-interruption",
+    "substituted-result-attribution"
+   ],
+   "deviations": 1,
+   "context": "ledger-v1-sources",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

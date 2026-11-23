@@ -33,7 +33,7 @@ const saved = new Map(ARTICLE_ENV.map((k) => [k, process.env[k]]));
 let box: ArticleSandbox;
 beforeAll(() => {
   box = articleSandbox();
-});
+}, 30_000); // Spawns processes: under the full parallel gate it has timed out at the default (2026-11-23).
 afterAll(() => {
   box.cleanup();
   for (const [k, v] of saved) {

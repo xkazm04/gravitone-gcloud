@@ -10,6 +10,7 @@ import type { Store } from "@gt/kernel/store";
 
 import { launchCover } from "../../../../lib/producers/cover.ts";
 import { launchCoverBrief } from "../../../../lib/producers/coverBrief.ts";
+import { COVER_RESULTS, fileCoverTake, type ContinueDeps } from "../../../../lib/sound/cover/continue.ts";
 import { exportMp3 } from "../../../../lib/sound/cover/cut.ts";
 import { coverFileHref, WINNER_FILE } from "../../../../lib/sound/cover/href.ts";
 import { jobExistsIn, reconcileCover } from "../../../../lib/sound/cover/reconcile.ts";
@@ -112,6 +113,15 @@ export async function pickCoverBody(i: z.output<typeof pickInput>): Promise<Resu
   });
   if (!m.ok) return m;
   return ok({ winnerUrl: coverFileHref(i.id, "winner") });
+}
+
+export const continueInput = z.strictObject({ id: coverIdSchema, which: z.enum(COVER_RESULTS) });
+
+/** Spark audio-compose-unify S2: "Continue in Compose" - the picked winner or the filed remix filed as a take (once;
+ *  lib/sound/cover/continue.ts), whose id the client carries into a new conversation. */
+export async function continueCoverBody(i: z.output<typeof continueInput>, deps?: ContinueDeps): Promise<Result<{ readonly takeId: string }>> {
+  const r = await fileCoverTake(i.id, i.which, deps);
+  return r.ok ? ok({ takeId: r.value.takeId }) : r;
 }
 
 export async function saveCoverStylesBody(i: z.output<typeof stylesInput>): Promise<Result<void>> {

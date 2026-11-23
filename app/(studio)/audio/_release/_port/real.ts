@@ -10,18 +10,14 @@ import type { ChannelRow, ShelfTake } from "@gt/domain/release";
 import type { ReleaseRecord } from "@gt/domain/release.record";
 
 import { channelReadiness } from "../../../../../lib/publish/channels.ts";
-import { shelfTakeOf } from "../../../../../lib/release/shelf.ts";
+import { shelfOf } from "../../../../../lib/release/shelf.ts";
 import { listReleases } from "../../../../../lib/release/store.ts";
 import { listTakes } from "../../../../../lib/sound/takes.ts";
 import type { ReleasePort, ReleaseRead } from "./port.ts";
 
+/** Every take but the archived (listTakes' default), so a kept take reads whether a master version of it exists. */
 async function shelf(): Promise<ShelfTake[]> {
-  const kept = await listTakes({ verdict: "kept" });
-  const rank = (s: string | null) => (s === "finalized" ? 0 : 1);
-  return [...kept]
-    .filter((t) => t.kind === "music")
-    .sort((a, b) => rank(a.stage) - rank(b.stage))
-    .map(shelfTakeOf);
+  return shelfOf(await listTakes({}));
 }
 
 function channels(): ChannelRow[] {

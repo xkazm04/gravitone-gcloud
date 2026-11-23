@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { parseAt } from "@gt/domain/door";
 import { blobStore } from "@gt/kernel/blob";
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Actor, ActorKind } from "@gt/domain/event";
 import { jobIdSchema } from "@gt/domain/ids";
 import type { Job } from "@gt/domain/job";
@@ -45,7 +45,7 @@ const processStore = (): Result<Store> => {
 };
 
 function asResult(e: unknown, fallback: "refused" | "unavailable" = "refused"): Result<never> {
-  if (e instanceof AppError) return err(e.code, e.message);
+  if (isAppError(e)) return err(e.code, e.message);
   return err(fallback, errorMessage(e));
 }
 

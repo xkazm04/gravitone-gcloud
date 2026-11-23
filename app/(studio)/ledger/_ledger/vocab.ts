@@ -58,6 +58,28 @@ export const isFixture = (e: Pick<Event, "data">): boolean => e.data["src"] === 
 
 export type CostSplit = { readonly total: number; readonly priced: number; readonly bySrc: Readonly<Partial<Record<Cost["src"], number>>> };
 
+// A DOLLAR IS COUNTED ONCE. One priced job step leaves its figure on several events: the job's
+// `job.step-done` (the step's attribution), the kernel meter's `spend.booked` / `spend.settled`
+// (the booking itself) and, for a call through a v1 router, that router's own period row projected
+// as `spend.book`. Summing every cost on the page measured 0.08 for a step the job spent 0.04 on
+// (0.12 with the v1 row; tests/next-server/ledger-cost-once.test.ts).
+//
+// COUNTED: the kernel meter's booking (`spend.booked`, `spend.settled`) - every vendor job is booked
+//   there, so it equals the job's spend (spend/projection.ts reconcileJobSpend) - and
+//   `receipt.settled`: the two receipt scopes (suno-listen, suno-download: the only `claimReceipt`
+//   callers, lib/sound/suno/listen.ts and pull.ts) book no spend class, so the receipt is the ONLY
+//   record of what the call cost (the test greps for a third caller).
+// LEFT OUT: `job.step-done` / `job.step-failed` (a step's attribution of a booking already counted),
+//   `dryrun.would-call` (an estimate, nothing spent) and `spend.book` (the v1 router's period row for
+//   a call a job also booked on the meter).
+// KNOWN UNDERCOUNT: `spend.book` rows carry no job id (axes: cap/provider/model/price), so a v1-metered
+//   call made OUTSIDE a kernel job (scout nights, pipeline CLIs, text turns of lib/turns and
+//   lib/sound/suno/propose) is booked only there and is on the page but not in this sum.
+const ECHOES: ReadonlySet<string> = new Set(["job.step-done", "job.step-failed", "spend.book", "dryrun.would-call"]);
+
+/** The act carries a figure that another act of the page already holds (or that was never spent). */
+export const isEcho = (e: Partial<Pick<Event, "type">>): boolean => e.type !== undefined && ECHOES.has(e.type);
+
 /** The cost of a set of acts, split by where each figure came from (ledger.js renderTop). */
 export function costOf(events: readonly Pick<Event, "cost">[]): CostSplit {
   let total = 0;

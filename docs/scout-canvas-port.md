@@ -203,20 +203,31 @@ Links (also the `cx-screens.mjs` ids `scout-canvas-street`, `-cores`, `-swap`, `
 Pure readings in `_canvas/production/model.ts` (lanes and ruler, overlay runs, receipt, drift words), tested on the
 fixture in `tests/next-server/scout-canvas-production.test.ts`.
 
+## The conversation (spark canvas-agent, 2026-11-21)
+
+The legend left the right column: its lenses are a chip row with counts in the header (`ui/Lenses.tsx`), the
+projected toggle beside them. The right column is now the conversation with an outside agent (`ui/chat/`), and the
+bottom-left row is the composer with a compact ladder segment at its end; keys 1-4 / + / - / 0 are unchanged. The
+Sheet overlays the column; a desk lifts the composer and ends the column at its top edge. The wire, the door and
+the agent's rules are `docs/mcp.md` "The scout canvas"; `?chat=fixture` shows a scripted thread over the fixture
+scene (`_agent/fixtureThread.ts`), the specimen for cx (`scout-canvas-chat`).
+
 ## Games basin (spark games S2 WP7)
 
-A decision story (`@gt/domain/game`, `/games`) drawn on the canvas as its road from concepts to playable. The page
-reads it through the canvas's server port (`_port/games.ts` `canvasGames`, `ServerCanvas.games`), which reads the
-`/games` port: the fixture universe's games on the fixture side, the games root (`GAMES_STORE_DIR`, else
-`foundry-out/games`) folder by folder on the real side. The figures are `app/(studio)/games/_list/facts.ts`
-`gameFacts`, the same ones the `/games` list prints. A games read that fails draws its sentence above the map and no
-basin; a side with no game draws no basin.
+A decision story (`@gt/domain/game`, `/games`) on the canvas as one lane on the shared sections, its road the seven
+`GAME_STAGES`. The page reads the games through the canvas's server port (`_port/games.ts` `canvasGames`,
+`ServerCanvas.games`), which reads the `/games` port: the fixture universe's games on the fixture side, the games root
+(`GAMES_STORE_DIR`, else `foundry-out/games`) folder by folder on the real side, and hands them in as
+`CanvasView.games` the way the songs and the reels arrive. The figures are `app/(studio)/games/_list/facts.ts`
+`gameFacts`, the same ones the `/games` list prints. A games read that fails is a missed feed (`missed("games")` in the
+server log) and draws no basin; a side with no game draws no basin.
 
 | Zoom | What it draws | Where |
 |---|---|---|
-| Continent | the southernmost basin, **Games**, with each game's title, stage and figures (screens, pictured, cast, voiced, findings) | `pipelines.ts` `FAMILIES.games` `basinOrder`, `render/labels.ts`, `_canvas/games.ts` |
-| Basin / town | one synthetic river per game (`game:<slug>`, province "Decision stories") with the seven `GAME_STAGES` as stations: the stages it cleared filled, its own (`gameStageOf`) lit and larger (emerald when playable), the rest hollow and dashed; another device's game carries its owner's tag | `scene/layout.ts` `gameStations`, `render/basinLabels.ts` |
-| Any | a click on the river or a station leaves for the game's room, `/games/<slug>` (the router's push, handed to the store by the island) | `store.ts` `openSheet` / `routeWith` |
+| Continent | the southernmost family line, **Games**: its stations under the sections (Concepts in Idea, Outline in Ground, Screens in Plan, Pictures · Cast · Lines in Make, Playable in Cut) and one road summed over its lanes | `pipelines.ts` `FAMILIES.games` `basinOrder`, `render/continent.ts` |
+| Basin | one synthetic lane per game (`game:<slug>`, province "Decision stories"): the stations before its stage (`gameStageOf`) achieved, its own being made (all achieved when playable), the stage on the right; another device's game carries `on <device>` | `lanes/achieved.ts` `gameMarks`, `render/lanes.ts` |
+| Town | the lane's one row: title, figures (screens, pictured, cast, voiced, findings), `room ›` | `lanes/model.ts` `gamePipe`, `_canvas/games.ts` |
+| Town and closer | a click on the lane or its row leaves for the game's room, `/games/<slug>` (the router's push, handed to the store by the island); further out a click flies to the lane like any other | `render/mount.ts`, `lanes/acts.ts` `openGame`, `store.ts` `routeWith` |
 
 Tested in `tests/next-server/scout-canvas-games.test.ts` (the basin only with a game, the lit stage, the fixture's
 figures, the click).

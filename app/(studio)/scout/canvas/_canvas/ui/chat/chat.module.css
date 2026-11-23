@@ -1,0 +1,46 @@
+/* THE CONVERSATION (spark canvas-agent): the column on the right, at the sheet's width (sheet.module.css .sheet,
+   clamp(22.5rem, 30vw, 28.75rem)) and under it in the stack (the sheet is --z-docked, the column a dock's 20); and
+   the composer row along the bottom. Where they end is the minimap's measured box, so their bottom and right are
+   set inline by Column.tsx and Chat.tsx (chat/layout.ts), never guessed here. Over a desk both rise by the desk's
+   height (desk.module.css, min(60vh, 37.5rem)). The turns, the person's line, the agent's frame and a proposal are
+   the @gt/ui conversation shell's (packages/ui/src/components/conversation/conversation.module.css); what is here is
+   where the column and the row sit, and this map's pieces. Tokens only; the dock ground is docks.module.css .dock's. */
+
+.column { position: absolute; z-index: 20; top: 0; right: 0; width: clamp(22.5rem, 30vw, 28.75rem); display: flex; flex-direction: column; background: color-mix(in srgb, var(--ink-1) 94%, transparent); border-left: 1px solid var(--hair-2); border-bottom: 1px solid var(--hair-2); border-bottom-left-radius: var(--r); backdrop-filter: blur(0.375rem); animation: enter var(--dur) var(--ease); }
+.column.over { top: calc(var(--h-chip) + var(--sp-loose) * 2); width: min(clamp(22.5rem, 30vw, 28.75rem), calc(100% - var(--sp-loose) * 2)); right: var(--sp-loose); border: 1px solid var(--hair-2); border-radius: var(--r); }
+.column.folded { display: none; }
+@keyframes enter { from { opacity: 0; transform: translateX(var(--sp-5)); } }
+
+.fold { position: absolute; z-index: 20; top: var(--sp-loose); right: var(--sp-loose); }
+
+.head { flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-loose); border-bottom: 1px solid var(--hair); }
+.grow { flex: 1; }
+.err { flex: none; padding: var(--sp-3) var(--sp-loose); border-bottom: 1px solid var(--hair); }
+
+.prose { margin: 0; font: 400 var(--fs-read)/1.5 var(--serif); color: var(--reading); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.absent { display: inline-flex; color: var(--muted); text-decoration: line-through; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.skipped { font: var(--fs-micro) var(--mono); color: var(--muted); text-decoration: line-through; }
+.broken { margin: 0; font: var(--fs-meta) var(--mono); color: var(--rose); }
+
+.strip { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-1); }
+.frame { position: relative; flex: none; display: grid; place-items: center; width: 6.5rem; height: 4.5rem; padding: 0; border: 1px solid var(--hair-2); border-radius: var(--r-xs); background: var(--letterbox); overflow: hidden; cursor: zoom-in; }
+.frame img, .frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.frame.bare { border-style: dashed; border-color: var(--muted); background: var(--ink-3); }
+.frameLabel { padding: var(--sp-2); font: var(--fs-micro)/1.35 var(--mono); color: var(--text); text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.more { position: absolute; right: var(--sp-1); bottom: var(--sp-1); padding: 0 var(--sp-1); border-radius: var(--r-meter); background: var(--ink-veil); font: 600 var(--fs-micro) var(--mono); color: var(--text); }
+
+.tally { width: 100%; border-collapse: collapse; font: var(--fs-micro) var(--mono); color: var(--text); }
+.tally caption { caption-side: top; text-align: left; padding-bottom: var(--sp-2); color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.tally th, .tally td { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--hair); text-align: right; font-weight: 400; white-space: nowrap; }
+.tally th[scope=row] { text-align: left; color: var(--muted); }
+.tally thead th { color: var(--muted); }
+.tally td { color: var(--ink-bright); font-weight: 600; }
+.tally td.zero { color: var(--muted); font-weight: 400; }
+
+/* The composer row: the line in, then the ladder, from the left edge to the minimap. */
+.row { position: absolute; z-index: 20; left: var(--sp-loose); display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-1); background: color-mix(in srgb, var(--ink-1) 94%, transparent); border: 1px solid var(--hair-2); border-radius: var(--r-pill); backdrop-filter: blur(0.375rem); transition: bottom var(--dur) var(--ease), right var(--dur) var(--ease); }
+.line { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) { .column { animation: none !important; } .row { transition: none; } }

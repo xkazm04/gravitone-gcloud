@@ -158,7 +158,7 @@ export const PRICE_TABLE: readonly PriceRow[] = [
     unit: "image",
     per: 1,
     source:
-      "Billed in Leonardo STUDIO credits from the operator's prepaid plan (71 credits for one 1376x768 High image, read 2026-10-12 off the studio's button), a separate pool from the API's. No USD-per-studio-credit rate has been checked.",
+      "Billed in Leonardo STUDIO credits from the operator's prepaid plan (71 credits for one 1376x768 High image, read 2026-10-12 off the studio's button; driven at Medium since 2026-10-23, read at 20 credits - lib/imaging/pricing.ts), a separate pool from the API's. No USD-per-studio-credit rate has been checked.",
     checked: "2026-10-12",
   },
   {
@@ -173,6 +173,20 @@ export const PRICE_TABLE: readonly PriceRow[] = [
   },
 
   /* ── text (lib/text/pricing.ts), plus imaging's recognition row ──────── */
+  // The text router reasons on the same local model the recognizer reads with (lib/text/pricing.ts):
+  // without these rows a text quote for it read unpriced while the meter booked it at $0.
+  ...(["input-token", "output-token"] as const).map(
+    (unit): PriceRow => ({
+      provider: "ollama",
+      model: "qwen3.8:27b",
+      unit,
+      usd: 0,
+      per: M,
+      source:
+        "Local inference (Ollama on this box's own GPU), the same row as lib/text/pricing.ts. The electricity is real but nobody invoices it; $0 is the vendor-billed truth and the point of the provider. A different OLLAMA_TEXT_MODEL has no row and reads unpriced until one is added.",
+      checked: "2026-10-26",
+    }),
+  ),
   ...textUnpriced(
     "claude-cli",
     "claude-opus-5",
@@ -259,8 +273,8 @@ export const PRICE_TABLE: readonly PriceRow[] = [
     unit: "audio-second",
     per: 1,
     source:
-      "Same endpoint family as generate and presumed to bill alike, but it also stores the render for inpainting and whether storage bills separately is unchecked. Presumed-equal is not measured.",
-    checked: "2026-08-29",
+      "Unpriced in USD, measured in CREDITS (lib/music/pricing.ts): 13.75 credits per asked second, measured 2026-10-24 on a Creator-tier account (9 compose renders, 540 s, 7,425 credits; then 825 s, 11,344 credits). The dollar value of a credit depends on the plan and has not been read, so no USD figure; inpainting storage was not separated out.",
+    checked: "2026-10-24",
   },
   {
     provider: "elevenlabs",
@@ -268,8 +282,8 @@ export const PRICE_TABLE: readonly PriceRow[] = [
     unit: "audio-second",
     per: 1,
     source:
-      "Never measured here, and NOT assumed to match music: a different model on a different endpoint, 0.5..30 s per request where music runs 3..600 s. Fill it the same way: one call of known length, credit delta, divide.",
-    checked: "2026-08-29",
+      "Unpriced in USD, measured in CREDITS (lib/music/pricing.ts): 11 credits per asked second, measured 2026-10-24 (7 effects, 20 s, 220 credits; then 15 effects incl. 10 loops, 183 s, 2,013 credits) - not music's rate. The dollar value of a credit has not been read, so no USD figure.",
+    checked: "2026-10-24",
   },
 
   /* ── speech (lib/music/elevenlabs.ts `speak`): characters exact, and priced ── */

@@ -17,6 +17,7 @@
 // Events are read through the kernel's query API (@gt/kernel/events-query), never by SQL on its table.
 
 import { eventTime } from "@gt/domain/event";
+import { JOB_ENDING_EVENTS } from "@gt/domain/job.endings";
 import { ok, type Result } from "@gt/domain/errors";
 import type { GraphEffort } from "@gt/domain/scoutGraph";
 import { queryEvents } from "@gt/kernel/events-query";
@@ -27,7 +28,9 @@ import type { Night } from "./types";
 
 export const GPU_LANE = "gpu.local";
 const OPENS = "job.claimed";
-const CLOSES: readonly string[] = ["job.done", "job.failed", "job.stopped", "job.yielded", "job.interrupted"];
+// The lane is released by every ending and by a yield, which hands it back without ending the job -
+// the one place this reader's set is wider than the shared list, and why it is derived from it.
+const CLOSES: readonly string[] = [...JOB_ENDING_EVENTS, "job.yielded"];
 /** The query API's own caps: subject ids per query, events per page. */
 const IDS_PER_QUERY = 200;
 const PAGE = 1000;

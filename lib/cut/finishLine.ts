@@ -53,6 +53,13 @@ export function coveredS(spans: { startS: number; durS: number }[], totalS: numb
   return sum;
 }
 
+/** Does this cut carry a drift measurement at all? Only the fixture's timeline does (an `offsetMs`
+ *  or a `drift` status per clip); a derived cut has no instrument for it, and a row that counts
+ *  nothing has not passed - it has not been asked. */
+export function driftMeasured(cut: DerivedCut): boolean {
+  return cut.clips.some((c) => c.status === "drift" || c.offsetMs !== undefined);
+}
+
 /** A drifting clip that the bench has brought back to zero is on its mark. */
 export function isDrifting(c: CutClip, offsets: Offsets): boolean {
   return c.status === "drift" && offsetFrom(offsets, c) !== 0;
@@ -116,9 +123,9 @@ export function finishLine(cut: DerivedCut, offsets: Offsets = {}): FinishCheck[
   rows.push({
     id: "drift",
     label: "drift",
-    value: String(drifting),
+    value: driftMeasured(cut) ? String(drifting) : "—",
     target: "0",
-    verdict: cut.clips.length === 0 ? "unmeasured" : drifting === 0 ? "pass" : "fail",
+    verdict: !driftMeasured(cut) ? "unmeasured" : drifting === 0 ? "pass" : "fail",
     ...(drifting ? { deny: `${drifting} off the mark` } : {}),
   });
 

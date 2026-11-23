@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { readOnlyGameOf } from "@/lib/knowhow/games";
+import { AppError } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
 import { parseGame } from "@gt/domain/game.schema";
 import { knowhowPaths } from "@gt/domain/knowhow";
@@ -26,10 +27,10 @@ function knowhowGame(slug: string): Game | undefined {
     return undefined;
   }
   const k = parseKnowhowGame(raw);
-  if (!k.ok) throw new Error(`${knowhowPaths.game(slug)}: ${k.error.message}`);
+  if (!k.ok) throw new AppError(k.error.code, `${knowhowPaths.game(slug)}: ${k.error.message}`, { cause: k.error });
   const held = readOnlyGameOf(k.value);
   const g = parseGame({ ...held, ...(held.readOnly === undefined || k.value.ownerName === undefined ? {} : { readOnly: { ...held.readOnly, ownerName: k.value.ownerName } }) });
-  if (!g.ok) throw new Error(`${knowhowPaths.game(slug)}: ${g.error.message}`);
+  if (!g.ok) throw new AppError(g.error.code, `${knowhowPaths.game(slug)}: ${g.error.message}`, { cause: g.error });
   return g.value;
 }
 

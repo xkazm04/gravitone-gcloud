@@ -107,16 +107,35 @@ DROP INDEX slots_one_holder;
 CREATE UNIQUE INDEX slots_one_holder ON slots (item, channel) WHERE state IN ('scheduled', 'publishing') OR (state = 'published' AND dry = 0);
 CREATE UNIQUE INDEX slots_one_publication ON slots (item, channel, dry) WHERE state = 'published';`,
     },
+    {
+      // ONE ITEM PER ACCOUNT, NOT PER CHANNEL (spark youtube-channel-fleet WP1): the channel grew
+      // from one environment account to a fleet of channel accounts, and the same export may go
+      // out on two of them - once each. `account` mirrors the record's optional key (NULL = the
+      // legacy environment account, every row written before this step), and the CHECK holds
+      // the two together the way step 1 holds `state` and `at`. One step and not three, unlike
+      // dry's: there is no backfill (no existing record names an account) and the rebuilt indexes
+      // only LOOSEN - every row the old ones admitted has account NULL and is still admitted - so
+      // no store's history can fail it. `coalesce(account, '')` because a NULL is distinct from
+      // every other NULL in a unique index, and the legacy account must still hold its item.
+      version: 5,
+      sql: `
+ALTER TABLE slots ADD COLUMN account TEXT CHECK (account IS json_extract(record, '$.account'));
+DROP INDEX slots_one_holder;
+DROP INDEX slots_one_publication;
+CREATE UNIQUE INDEX slots_one_holder ON slots (item, channel, coalesce(account, '')) WHERE state IN ('scheduled', 'publishing') OR (state = 'published' AND dry = 0);
+CREATE UNIQUE INDEX slots_one_publication ON slots (item, channel, coalesce(account, ''), dry) WHERE state = 'published';`,
+    },
   ],
 };
 
-export const SLOT_COLUMNS = "id, rev, fence, dry, record, created_at, updated_at";
+export const SLOT_COLUMNS = "id, rev, fence, dry, account, record, created_at, updated_at";
 
 const slotRow = z.object({
   id: z.string().min(1),
   rev: z.number().int().positive(),
   fence: z.number().int().positive().nullable(),
   dry: z.union([z.literal(0), z.literal(1)]),
+  account: z.string().min(1).nullable(),
   record: z.string(),
   created_at: z.string().min(1),
   updated_at: z.string().min(1),
@@ -146,6 +165,8 @@ export function readSlotRow(row: Row): SlotRow {
   const r = must(parseAt("slot row", slotRow, row));
   const slot = must(parseJsonAt(`slot ${r.id}`, slotSchema, r.record));
   if (slot.id !== r.id) throw new AppError("internal", `slot row ${r.id} holds the record of ${slot.id}`);
+  // step 5's CHECK holds these together; read back, a disagreement is a store edited by hand
+  if ((slot.account ?? null) !== r.account) throw new AppError("internal", `slot row ${r.id} names account ${r.account ?? "none"}, its record ${slot.account ?? "none"}`);
   return { slot, rev: r.rev, ...(r.fence === null ? {} : { fence: r.fence }), ...(r.dry === 1 ? { dry: true as const } : {}), createdAt: r.created_at, updatedAt: r.updated_at };
 }
 

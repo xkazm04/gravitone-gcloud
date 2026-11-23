@@ -1,0 +1,11 @@
+/* ./ABStrip.tsx - the heard wave over the other, a playhead, the seek. Tokens only; `--at` is the playhead, 0..1. */
+.strip{--k:var(--cyan);--at:0;position:relative;height:calc(var(--h-wavebox) * 2.4);padding:var(--sp-5) var(--sp-6);border:1px solid var(--rim);border-radius:var(--r-pane);background:var(--wave-ground);box-shadow:var(--shine),var(--cast);cursor:pointer;transition:border-color var(--dur-fast) var(--ease)}
+.strip[data-side="after"]{--k:var(--emerald)}
+.strip:hover{border-color:var(--hair-3)}
+.strip:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:var(--stroke-mark)}
+.back,.front{position:absolute;inset:var(--sp-5) var(--sp-6);display:flex;align-items:center}
+.back{opacity:.28}
+.back > svg,.front > svg{width:100%;height:100%}
+.flat{width:100%;border-top:1px dashed var(--faint)}
+.head{position:absolute;top:var(--sp-3);bottom:var(--sp-3);left:calc(var(--sp-6) + (100% - 2 * var(--sp-6)) * var(--at));width:var(--stroke-mark);border-radius:var(--r-xs);background:var(--k);box-shadow:0 0 var(--sp-5) var(--k)}
+@media (prefers-reduced-motion:reduce){.strip{transition:none}}

@@ -23,7 +23,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { tokens } from "@gt/ui/tokens";
 
 import { CLOCK_ZOOM_OPTIONS, CutClock, useClockT, useTransport, zoomStep, type ClockLane, type ClockStore, type ClockZoom } from "./CutClock.tsx";
-import { CutFinish } from "./CutFinish.tsx";
+import { CutFinish, ExportGates } from "./CutFinish.tsx";
 import type { EditorProps, Send } from "./PartEditor.tsx";
 import s from "./Cut.module.css";
 
@@ -202,10 +202,13 @@ function Timeline(p: P & { readonly data: TimelineData }) {
                   </p>
                 ))}
                 {d.exports.map((e) => (
-                  <div key={e.id} className={s.row}>
-                    <span className={cx(s.grow, s.ell)}>{e.label}</span>
-                    {e.mode === "dry" && <Chip label="dry" casing="lower" />}
-                    {e.blob !== undefined && <Button label="mp4" size="sm" href={`/api/blob/${e.blob}`} />}
+                  <div key={e.id} className={s.sect}>
+                    <div className={s.row}>
+                      <span className={cx(s.grow, s.ell)}>{e.label}</span>
+                      {e.mode === "dry" && <Chip label="dry" casing="lower" />}
+                      {e.blob !== undefined && <Button label="mp4" size="sm" href={`/api/blob/${e.blob}`} />}
+                    </div>
+                    <ExportGates e={e} />
                   </div>
                 ))}
               </div>
@@ -238,7 +241,7 @@ function Timeline(p: P & { readonly data: TimelineData }) {
                     <Seg label="zoom" options={CLOCK_ZOOM_OPTIONS} value={zoom} onChange={setZoom} />
                   </div>
                 </div>
-                <CutClock label="lanes" totalS={d.totalS} scenes={d.scenes} lanes={lanes} zoom={Number(zoom)} clock={tr.clock} selected={sel} sceneLane={false} marks={d.turn === null ? [] : [{ atS: d.turn.atS, label: d.turn.label }]} onSeek={tr.seek} onSelect={setSel} />
+                <CutClock label="lanes" totalS={d.totalS} scenes={d.scenes} lanes={lanes} zoom={Number(zoom)} clock={tr.clock} selected={sel} sceneLane={false} marks={d.turn === null ? [] : [d.turn, ...(d.moreTurns ?? [])].map((t) => ({ atS: t.atS, label: t.label }))} onSeek={tr.seek} onSelect={setSel} />
               </>
             )}
           </>

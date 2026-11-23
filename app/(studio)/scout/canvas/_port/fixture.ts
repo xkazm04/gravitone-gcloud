@@ -14,6 +14,7 @@ import type { AudioState, CanvasChannel, CanvasView, RoundGoal, ScoutNote } from
 import type { ServerCanvas } from "./port.ts";
 import { step, type ReelInfo } from "./reelRoad.ts";
 import { fixtureProductions } from "./fixtureProduction.ts";
+import { fixtureSongs } from "./fixtureSongs.ts";
 import { fixtureGames } from "../../../games/_port/fixture.ts";
 import { canvasGames } from "./games.ts";
 
@@ -139,5 +140,6 @@ export const fixtureCanvas: ServerCanvas = {
     return ok(road);
   },
   ...fixtureProductions,
+  ...fixtureSongs,
   games: () => canvasGames(fixtureGames),
 };

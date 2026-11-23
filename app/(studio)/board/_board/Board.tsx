@@ -44,7 +44,7 @@ function beacon(id: string, rev: number, changes: readonly VerdictChange[]): voi
   const url = `${boardFor(id)}/keepalive`;
   const body = JSON.stringify({ rev, changes });
   if (navigator.sendBeacon(url, new Blob([body], { type: "application/json" }))) return;
-  void fetch(url, { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => undefined);
+  void fetch(url, { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => undefined /* drop: the page is leaving; nobody is left to tell */);
 }
 
 /** The keymap mode a packet's desk binds; a decided packet has no desk, only the board's keys. */

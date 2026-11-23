@@ -104,7 +104,7 @@ export function Room({ view, live: liveRead, acts: roomActs }: { readonly view: 
       const z = Number(window.localStorage.getItem(ZOOM_KEY));
       if (z >= 0.6 && z <= 1.45 && clampZoom(z) !== live.current.z) queueMicrotask(() => raw({ type: "scale", z }));
     } catch {
-      // storage off: the default scale
+      // drop: storage off, the default scale
     }
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
@@ -118,7 +118,7 @@ export function Room({ view, live: liveRead, acts: roomActs }: { readonly view: 
     try {
       window.localStorage.setItem(ZOOM_KEY, String(s.z));
     } catch {
-      // storage off: the scale lasts this visit
+      // drop: storage off, the scale lasts this visit
     }
   }, [s.z]);
 

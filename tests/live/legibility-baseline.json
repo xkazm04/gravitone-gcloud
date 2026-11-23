@@ -15,15 +15,27 @@
   ],
   "audio-hunt": [
     "mark div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
-    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
+    "mark section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
   "audio-hunt-open": [
     "mark div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
-    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
+    "mark section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
   "audio-hunt-sfx": [
     "mark div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
-    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
+    "mark section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.hunt-module__Q0VyqW__section > form.Hunt-module__64SjFq__idea > div.Hunt-module__64SjFq__ideaActs > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text section.bar-module__uf-3kW__dock > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "audio-master": [
+    "mark section.stage-module__YvbEna__stage > div.stage-module__YvbEna__decide > span.stage-module__YvbEna__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__lg.Button-module__jSUhYG__emerald[aria-disabled=true]",
+    "mark section.stage-module__YvbEna__stage > div.stage-module__YvbEna__decide > span.stage-module__YvbEna__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__lg[aria-disabled=true]",
+    "text section.stage-module__YvbEna__stage > div.stage-module__YvbEna__decide > span.stage-module__YvbEna__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__lg.Button-module__jSUhYG__emerald[aria-disabled=true]",
+    "text section.stage-module__YvbEna__stage > div.stage-module__YvbEna__decide > span.stage-module__YvbEna__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__lg[aria-disabled=true]"
   ],
   "audio-package": [
     "mark div.studio-module__u1svsW__studio > section.Dock-module__y_CUwa__dock > form.Dock-module__y_CUwa__send > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
@@ -157,7 +169,27 @@
     "mark main.audio-module__sKegKG__main > section.Composer-module__lWpjGq__composer > div.Composer-module__lWpjGq__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
     "text main.audio-module__sKegKG__main > section.Composer-module__lWpjGq__composer > div.Composer-module__lWpjGq__acts > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
-  "scout-canvas": [],
+  "route:/scout/canvas": [
+    "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas": [
+    "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-chat": [
+    "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-chat-sheet": [
+    "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "mark div.sheet-module__2M2OEW__sec > div.sheet-module__2M2OEW__pips > div.sheet-module__2M2OEW__pip.sheet-module__2M2OEW__planned > div.sheet-module__2M2OEW__bar",
+    "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
+  "scout-canvas-street": [
+    "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
+    "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
+  ],
   "studio-cut": [],
   "studio-frames": [],
   "studio-motion": [],

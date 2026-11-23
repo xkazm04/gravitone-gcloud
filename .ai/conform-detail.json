@@ -23552,30 +23552,40 @@
       "subject": "platform-format-adaptation",
       "bundle": "media-generation",
       "state": "unknown",
-      "evaluatedAt": "2026-11-11",
-      "evaluatedTs": "2026-11-11T23:24:34.663Z",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:09:50.514Z",
       "techniques": [
+        {
+          "technique": "derived-short-contract",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/boards.ts:141 The only sub-clip is the 4-8 s Board B hero loop. It is an internal look preview shown to the operator, not a derived short that gets published, so the four-rule contract has nothing to govern."
+        },
         {
           "technique": "format-as-measured-template",
           "verdict": "not-applicable",
-          "evidence": "lib/music-clip/gpuShot.ts:176 The output container is a wide, full-length music video, so there is no short or vertical format template to codify."
-        },
-        {
-          "technique": "hook-shape-selection",
-          "verdict": "not-applicable",
-          "evidence": "lib/music-clip/lyricsParse.ts:44 The only 'hook' in this code is a song's chorus tag, not a spoken opening sentence of a short."
+          "evidence": "lib/music-clip/gpuShot.ts:107 The canvas is a fixed 1920x1080 render default, not a platform format template with a duration band, hook deadline or occlusion map, so there is no format parameter to grade for provenance."
         },
         {
           "technique": "sound-off-first-design",
           "verdict": "not-applicable",
-          "evidence": "lib/music-clip/gpuShot.ts:177 This is a music-driven format whose audio is the content; the technique exempts that container by declaration."
+          "evidence": "lib/music-clip/gpuShot.ts:158 This is a music-driven container where the audio is the content. The technique carves out that case itself. No template exists here in which the exception could be declared."
+        },
+        {
+          "technique": "hook-shape-selection",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/lyricsParse.ts:44 'hook' here is a song-section tag that maps to chorus, not the opening sentence of a short. No spoken or text hook is authored."
+        },
+        {
+          "technique": "image-led-vs-narration-led",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/align.ts:18 The only voice is the sung lyric, timed against the track. No narration script or word budget exists that a delivery mode could set."
         }
       ],
       "withdrawn": {
-        "worker": "c0cf3373-f485-4504-b385-0c8e88aa93fa",
+        "worker": "b67e2d08-c7b8-470f-879c-828a94823580",
         "state": "not-applicable",
-        "at": "2026-11-11T23:26:30.954198+00:00",
-        "reason": "reviewer (sonnet): The cited code contradicts the claim: gpuShot.ts:176 is only `const fps = opts.fps ?? 30`, and the function is `renderSpan`, which renders a start-to-end span of the track rather than the whole master, with width and height as caller options (the 1920x1080 default is just a fallback), so the not-app"
+        "at": "2026-11-22T22:10:33.786497+00:00",
+        "reason": "reviewer (sonnet): The anchor boards.ts:36 only says a look-board page lays out to 16:9 in a 1280x720 shell. It doesn't show 'one full-length 1920x1080 video per track, no derived short', and gpuShot.ts has a renderSpan that cuts a span of the scene with the audio sliced to match, so the absence of derived clips was n"
       }
     },
     "033fc22c-e0c0-47fb-8668-5dbc8cb2ada6/short-form-narrative-structure": {
@@ -26819,6 +26829,431 @@
       "evaluatedTs": "2026-11-17T23:10:25.802Z",
       "worker": "2a9e42d5-f64a-4760-80e5-9a95c3c6d29e",
       "techniques": []
+    },
+    "492013a4-a2b2-4f74-b6e3-9dde233632a9/agent-runtime-assembly": {
+      "context": "article-trials-and-medium",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:05:11.252Z",
+      "worker": "d25523bd-dcde-4494-ae96-9bbc4b15a70f",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:199 On recovery the dead lease is broken silently. The interrupted exec is never closed with an indeterminate record. The timeout path is honest by contrast: it records exitCode null and timedOut."
+        },
+        {
+          "technique": "nested-run-is-not-its-parent",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:620 The harness env (the seat CLIs claude, codex and agy run under it, per the comment above) strips credentials and git-locating variables by family, but not the identifiers of the launching agent's session. A seat started inside a trial exec that the article-run subagent launched inherits the parent's CLAUDE_CODE_*/CLAUDECODE variables."
+        }
+      ]
+    },
+    "9508a262-9b09-4e7e-ab74-ff10c182a001/agent-runtime-assembly": {
+      "context": "board-decision-adapters",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:13:43.066Z",
+      "worker": "2b714385-21c0-4da2-b087-ae3234bcd367",
+      "techniques": []
+    },
+    "4801e7ab-d365-4c2d-8351-adcf188ba3c1/live-system-demo-film": {
+      "context": "music-clip-engine",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:08:08.014Z",
+      "worker": "5db20953-46f8-4793-bf67-799011069876",
+      "techniques": []
+    },
+    "928a52be-b8cd-42e6-bc4a-3d3149bd4609/live-system-demo-film": {
+      "context": "audio-local-score-and-listen",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:08:08.014Z",
+      "worker": "5db20953-46f8-4793-bf67-799011069876",
+      "techniques": []
+    },
+    "df7b69e1-8e03-4636-a7bc-91e117f32faa/agent-runtime-assembly": {
+      "context": "produce-compose-receipt",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:13:43.066Z",
+      "worker": "2b714385-21c0-4da2-b087-ae3234bcd367",
+      "techniques": []
+    },
+    "06a49bc3-5cc1-4701-9869-efbacdcf5f6c/data-video-art-direction": {
+      "context": "audio-text-producers",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:17:13.653Z",
+      "worker": "34672900-ddb6-4345-9fce-13d143c8b26a",
+      "techniques": []
+    },
+    "969da751-61f5-40a0-a5fc-dfca59f20636/trust-base": {
+      "context": "kernel-python-protocol",
+      "subject": "trust-base",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:24:35.215Z",
+      "worker": "ad697cbd-2e35-4d01-b510-66ea468b4209",
+      "techniques": [
+        {
+          "technique": "trusted-leaf-gets-an-outside-test",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/py/verify_events.py:13 The Node test checks a second implementation for drift. It is not a witness for a body a checker was told to trust, because no checker reads this code."
+        },
+        {
+          "technique": "assumptions-are-build-errors",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/py/lease_pid.py:15 The platform fork is a runtime branch with no proof resting on it. No proof or type-level argument states an environment fact that a build would need to repeat."
+        }
+      ]
+    },
+    "946b3fa8-75ef-47c1-94b1-40703a9401b1/agent-runtime-assembly": {
+      "context": "foundry-strips-and-training",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:33:01.968Z",
+      "worker": "08680900-13b5-45da-9a86-9c7c71acac71",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/foundry/strips/steps.ts:170 Killed (timed-out) and never-started (unavailable, seat-limit) turns get the failure status; CardStatus has no indeterminate member, and the outcome is encoded in c.error text."
+        },
+        {
+          "technique": "substituted-result-attribution",
+          "verdict": "conformant",
+          "evidence": "lib/foundry/strips/author.ts:141 The dry stand-in says in the result itself (and in style.json notes) that no seat was called."
+        },
+        {
+          "technique": "guard-input-custody",
+          "verdict": "conformant",
+          "evidence": "lib/foundry/strips/author.ts:111 The agent's tool allowlist lives in the orchestrator's argv, not in a file in the agent's workspace. The workspace is wiped each turn (line 71), and the fix-turn baseline hash is held outside it (line 102)."
+        }
+      ]
+    },
+    "b94edc9f-f1d4-4be0-99cb-4483648000eb/agent-runtime-assembly": {
+      "context": "ledger-v1-sources",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-18",
+      "evaluatedTs": "2026-11-18T22:33:01.968Z",
+      "worker": "08680900-13b5-45da-9a86-9c7c71acac71",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/ledger/v1/sources/strips.ts:42 Turns and articles are drawn interrupted when the holder is gone (turns.ts:186, articles.ts:192); strips v1 and training cycles have no liveness evidence and are drawn running instead of indeterminate."
+        },
+        {
+          "technique": "substituted-result-attribution",
+          "verdict": "conformant",
+          "evidence": "lib/ledger/v1/sources/strips.ts:173 A dry run's stand-in pages are kept off the Weir (the gate pile), so substituted output is never offered as real work for a verdict."
+        }
+      ],
+      "registryProposal": "indeterminate-closure-on-interruption is written for a recovery that writes a closure; it has no rule for a read-only projection over records that carry no liveness evidence (no lease, no heartbeat). It should say whether such a projection draws 'unknown' rather than the record's last 'running'."
+    },
+    "2ffc5528-1ffc-4179-bd6a-1a5f35e36da9/data-video-art-direction": {
+      "context": "landing-cosmos-paper-raster",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:02:53.733Z",
+      "worker": "af244aa4-75ed-489e-9a67-48e03d209fdd",
+      "techniques": []
+    },
+    "3ceb5985-07f1-4504-830b-fca7669a4404/live-system-demo-film": {
+      "context": "review-and-runs-history",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:05:51.495Z",
+      "worker": "5a071661-f9f2-49b1-bc1b-4fd885277ae9",
+      "techniques": []
+    },
+    "d627b5c0-0c27-4fd3-a621-4898fc4475cf/table": {
+      "context": "landing-cosmos-scenes",
+      "subject": "table",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:10:49.566Z",
+      "worker": "d46e8f6f-d16c-4817-9ae2-56c8db1bf348",
+      "techniques": []
+    },
+    "9256d898-a1aa-470e-86db-7f3a9dee0865/data-video-art-direction": {
+      "context": "domain-parts-projects-slots",
+      "subject": "data-video-art-direction",
+      "bundle": "media-generation",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:14:47.675Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "cc1b6140-ab84-4939-b027-90deca47f5de",
+        "state": "not-applicable",
+        "at": "2026-11-19T22:15:24.926910+00:00",
+        "reason": "reviewer (sonnet): partView.frames.ts, which is in this context, defines LayerView (bar, arrow, figure, caption), LookMiss, and the style the plates are drawn in, so the claim that these types carry no frame look is false."
+      }
+    },
+    "51e3f5c9-f984-40e7-9588-f8eab2b916f9/live-system-demo-film": {
+      "context": "score-and-ads",
+      "subject": "live-system-demo-film",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:18:59.676Z",
+      "worker": "fbf24471-5d05-465d-8b54-c26f7aec770a",
+      "techniques": []
+    },
+    "a0dd902a-5adc-4c0a-8b28-28239c18303e/table": {
+      "context": "floor-calendar-slots",
+      "subject": "table",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-19",
+      "evaluatedTs": "2026-11-19T22:25:50.478Z",
+      "worker": "04f9af9e-c98d-460c-b763-a073c3123c02",
+      "techniques": [
+        {
+          "technique": "sorting",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/floor/calendar.ts:164 No identity tiebreaker, although every slot has an id."
+        },
+        {
+          "technique": "grid-keyboard-model",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:160 Roving single tab stop, every day cell takes focus, and selection (violet .sel) is drawn apart from focus (cyan focus-visible). A structural gap outside the keyboard model: the weeks rowgroup (:147) holds gridcells with no role=row parents, so the columnheaders are not associated with the cells."
+        },
+        {
+          "technique": "filtering",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:77 The channel toggles are enumerated and commit on change (aria-pressed, :111). The days, state tallies and agenda all derive from the one applied set."
+        }
+      ]
+    },
+    "ea68a117-e84a-4b1b-bff1-c49133e939a9/agent-runtime-assembly": {
+      "context": "domain-decision-board-core",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-20",
+      "evaluatedTs": "2026-11-20T22:04:41.509Z",
+      "worker": "90fd1326-65d0-4081-a2cd-6f01ad23c02a",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/packet.machine.ts:18 A crash mid-commit leaves a human-decision packet open for an idempotent retry. No outstanding agent or tool call is closed here, so the technique's precondition is absent."
+        }
+      ]
+    },
+    "21a8a03c-bd42-4bad-a36e-a6e929a471e0/docs-sync": {
+      "context": "kit-screen-specimens",
+      "subject": "docs-sync",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-20",
+      "evaluatedTs": "2026-11-20T22:21:39.988Z",
+      "worker": "abbbc9e8-f39d-4f0c-bca9-b63ba7d86118",
+      "techniques": [
+        {
+          "technique": "source-doc-mapping",
+          "verdict": "conformant",
+          "evidence": "app/(studio)/kit/BoardKit.tsx:85 Each card declares the components it shows as data (`names` is written to data-specimen, per Spec.tsx:2-4). The population it is checked against is derived from the filesystem, not listed by hand, so the check covers the whole population as well as membership."
+        },
+        {
+          "technique": "same-change-enforcement",
+          "verdict": "conformant",
+          "evidence": "tests/live/kit.live.spec.ts:78 Reads the tree in the change, not a transcript. A new component with no card fails by name in the CI live lane on push and PR (repo-wide fact, see notes)."
+        },
+        {
+          "technique": "source-as-data-without-the-app",
+          "verdict": "deviation",
+          "evidence": "tests/live/kit.live.spec.ts:47 This is the pattern scrape the technique warns is silently partial. Measured today: 205 `export function` components were matched. LibraryRow and LibraryTile (export const ... = memo) and ModelStage (export default) were skipped without a message. The first two have cards anyway (LibraryKit.tsx:131, :150); ModelStage is named by no card."
+        },
+        {
+          "technique": "checked-vs-skipped-denominators",
+          "verdict": "deviation",
+          "evidence": "tests/live/kit.live.spec.ts:71 The floor is 25 against a real 205, the 'at least N' floor that cannot tell 30 from 205. No skipped count or reason is printed, so a walk that lost most of the population would still pass."
+        },
+        {
+          "technique": "coupled-surface-inventory",
+          "verdict": "conformant",
+          "evidence": "app/(studio)/kit/LibraryKit.tsx:9 The specimen names a second coupled surface (the style contract), next to the /kit card and the INVENTORY.md row. The /kit card and the INVENTORY row are each checked independently with their own miss message (kit.live.spec.ts for the card; packages/ui/test/components/inventory.test.ts for the row)."
+        },
+        {
+          "technique": "named-duplication-points",
+          "verdict": "conformant",
+          "evidence": "app/(studio)/kit/LibraryKit.tsx:86 The fact shown twice is one constant, and the comment names its authority (the screen's page.kindCounts). LedgerKit.tsx:57 likewise derives the range count from the same days the strip draws instead of restating it."
+        },
+        {
+          "technique": "dated-corrections",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/kit-sheet.test.ts:28 The specimen's false figure is kept visible next to the measured truth (127 events) and the instrument (case 7). This case has no date, while case 6 cites commit f03cf366. The record sits in the specimen's test, not in the kit file."
+        },
+        {
+          "technique": "rendered-surface-coupling",
+          "verdict": "not-applicable",
+          "evidence": "app/(studio)/kit/BoardKit.tsx:6 Specimens are live renders of the components themselves, not stored rasters. The pictures they draw are fixture inputs, held to git-tracked files by kit-sheet case 6, so no derived figure can go stale."
+        }
+      ],
+      "registryProposal": "source-as-data-without-the-app presents the scrape-vs-evaluate trade for registries in application source. It should also name the case met here: a population walk keyed on one declaration form (`export function`) is partial in a quieter way. The parse never fails; the population is simply defined too narrowly. Wrapped exports (memo/forwardRef) and default exports drop out with no record. A check could count the alternative forms and print them as skipped."
+    },
+    "8e1afe6e-41c9-41fe-b8c8-f01186dfa849/generative-provider-routing": {
+      "context": "suno-driver-queue",
+      "subject": "generative-provider-routing",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-20",
+      "evaluatedTs": "2026-11-20T22:27:15.995Z",
+      "worker": "f4a63f7e-34ba-4b70-8cae-5ef0fd5eb658",
+      "techniques": [
+        {
+          "technique": "capability-to-vendor-plan",
+          "verdict": "conformant",
+          "evidence": "lib/sound/suno/drivers.ts:86 One vendor, one seam. Every caller (queue, library, CLI) gets its driver from sunoDriver(), and selectedSunoDriver (line 90) shows the same choice to the doctor read-only."
+        },
+        {
+          "technique": "non-silent-elimination",
+          "verdict": "deviation",
+          "evidence": "lib/sound/suno/drivers.ts:53 A status error is swallowed as an empty reason and the API path drops out silently. The fallback to generic 'failed' at queue.ts:249 is the same catch-all the technique forbids, even at single-vendor scale."
+        },
+        {
+          "technique": "vendor-fact-ledger",
+          "verdict": "deviation",
+          "evidence": "lib/sound/suno/store.ts:108 Request caps that route requests are stated as fact with no source class and no check date. docs/concepts/suno/README.md uses the VERIFIED/date discipline but does not carry these caps."
+        },
+        {
+          "technique": "unspent-budget-is-a-defect",
+          "verdict": "not-applicable",
+          "evidence": "lib/sound/suno/cli.ts:65 The operator decides spend by reviewing the queue and pressing Start or passing --yes; no producer here picks its own spend. Every job also renders on every model (queue.ts:52, models: [...SUNO_MODELS]), so the top-of-plan entry cannot go uncalled."
+        },
+        {
+          "technique": "extraction-model-bake-off",
+          "verdict": "not-applicable",
+          "evidence": "lib/sound/suno/propose.ts:193 The one structured-output turn writes Suno prompts. It does not label or extract fields at corpus scale."
+        }
+      ],
+      "registryProposal": "The subject is written around image and video vendors and multi-vendor chains. It has no wording for one vendor reached through two transports with different billing visibility (Suno's API driver reports credits; the browser driver is unpriced). It could say whether a transport switch counts as an elimination that must reach provenance."
+    },
+    "d74a16c1-aca7-4dee-9935-c890f5785336/page-load-pipeline": {
+      "context": "resource-gates-and-gpu",
+      "subject": "page-load-pipeline",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:04:41.892Z",
+      "worker": "00ab703f-2588-4e13-b146-d239c77bc898",
+      "techniques": [
+        {
+          "technique": "discoverable-critical-resources",
+          "verdict": "not-applicable",
+          "evidence": "lib/resources/probe.ts:6 Reads the host machine, not a document; there are no first-render resources to discover."
+        },
+        {
+          "technique": "priority-is-declared-not-hoped",
+          "verdict": "not-applicable",
+          "evidence": "lib/gpu/lease.ts:1 This priority is GPU tenancy (FIFO lease), not browser fetch priority."
+        },
+        {
+          "technique": "script-cost-is-main-thread-time",
+          "verdict": "not-applicable",
+          "evidence": "lib/capabilities.ts:271 Only a flags module that the browser reads; it keeps route paths as strings so it stays light. The context owns no route's first load."
+        },
+        {
+          "technique": "render-blocking-budget",
+          "verdict": "not-applicable",
+          "evidence": "lib/serverCapabilities.ts:10 Server-only module; no stylesheet or head script."
+        }
+      ]
+    },
+    "14864630-7306-4708-b9a9-e557f4fa10de/priced-authority": {
+      "context": "server-seam",
+      "subject": "priced-authority",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:15:16.164Z",
+      "worker": "fe820235-1f29-4518-abce-32bf0b4c42e4",
+      "techniques": [
+        {
+          "technique": "never-persisted-token-class",
+          "verdict": "deviation",
+          "evidence": "app/_server/session.ts:30 The session is the stateless class: clock and key are its only levers. Every gate goes through verifyIdToken (lib/principal.ts:379 returns the principal without looking at any account or revocation state), so the source lever is pulled at no gate. The technique says not to use the class for an operator's own session. The trade is stated honestly in session.ts:27-34, but stating it does not make it conform."
+        },
+        {
+          "technique": "inline-auth-cannot-lease",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/session.ts:19 Every request carries its bearer, which is verified and then dropped. The seam mints no lease, child token or wrap under that authority, so there is nothing for a gate to refuse. CLI tokens are minted only by pipeline/token.mts, and a grep of app/ and lib/ found no mintToken call."
+        },
+        {
+          "technique": "secondary-index-before-primary",
+          "verdict": "not-applicable",
+          "evidence": "lib/principal.ts:459 The seam's only write to the token store is the advisory lastUsedAt touch. Token creation lives in packages/kernel/src/token.ts:278 as one INSERT inside one transaction, with the accessor embedded in the token, so it has no separate index write to order. That code is outside this context."
+        },
+        {
+          "technique": "write-ahead-revocation-marker",
+          "verdict": "not-applicable",
+          "evidence": "lib/principal.ts:455 The seam reads revocation as one flag on the row and refuses at once. A CLI token has no children or leases, so no deferred teardown exists that would need a marker."
+        }
+      ],
+      "registryProposal": "never-persisted-token-class is written only from the issuer's side: the server encrypts its own entry. A server that takes a third-party identity provider's stateless JWT (a Firebase ID token) as its session has adopted the same class, with the same forfeits and the same 'not for an operator's session' rule, without minting anything. The technique should say that taking an external IdP's bearer as the session brings in the class, and that the source lever then means calling the IdP's revocation or account check at every gate."
+    },
+    "eb037310-8dca-433e-81ce-73ebf2d545fa/prompt-safety": {
+      "context": "ui-marks-and-text",
+      "subject": "prompt-safety",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-22",
+      "evaluatedTs": "2026-11-22T22:18:49.519Z",
+      "worker": "2e7e3198-2f78-437d-a208-38fe36e5e536",
+      "techniques": [
+        {
+          "technique": "output-sanitization",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/chip/Chip.tsx:46 Chip passes href through with no scheme allowlist. Text is a React text node (line 33 `{label}`), so React escapes it. Some callers pass dynamic URLs (LinkSource url, SlotDetail m.pr), but none of them is model output inside this context. Checking link schemes is the caller's job, and React 19 blocks javascript: URLs."
+        },
+        {
+          "technique": "input-caps-and-clamps",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:2 The no-truncation rule applies to a display sink, not to a prompt slot. No prompt input class is capped here."
+        },
+        {
+          "technique": "cross-language-rule-parity",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/hint/words.ts:43 The twelve-word rule is stated twice (once as a compile-time type, once as a runtime counter), and the comments say the two were reconciled. But it is a narration rule, not a prompt-safety boundary rule."
+        },
+        {
+          "technique": "untrusted-span-fencing",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/hint/Hint.tsx:33 Hint text goes to a tooltip for a human reader. It is never put into a model prompt, so no fence is needed."
+        },
+        {
+          "technique": "model-output-as-untrusted",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:15 The message is rendered as inert text. No model output becomes an operation or an identifier lookup here."
+        }
+      ]
     }
   }
 }

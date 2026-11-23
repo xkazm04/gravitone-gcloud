@@ -54,10 +54,13 @@ export const MAX_AUTO_RESUMES = 2;
  *   profile             it runs an arbitrary argv; an orphan child inflates the new run's peaks.
  *   forge, dojo         Python drivers adopt "a PNG on disk" as finished, and a copy cut short is a torn PNG.
  */
-export const RESUMABLE_PRODUCERS: ReadonlySet<string> = new Set(["cut", "media-facts", "mesh", "scout-storyboard", "scout-piece", "production-take", "production-cut", "cover", "yue2-render", "yue2-score", "yue2-post", "reel-render", "reel-release"]);
+export const RESUMABLE_PRODUCERS: ReadonlySet<string> = new Set(["cut", "media-facts", "mesh", "scout-storyboard", "scout-piece", "production-take", "production-cut", "cover", "yue2-render", "yue2-score", "yue2-post", "reel-render", "reel-release", "audio-master"]);
 // reel-render / reel-release (spark reel-studio, 2026-11-18): local only, no vendor; every master, mix and copy is
 // written to a `.partial` name and renamed in, and a face already in reel.json is never drawn again. reel-data and
 // reel-author are seat.text and stay out by the lane rule above.
+// audio-master (spark audio-compose-unify S3, box.render, $0): the version it files has an id fixed by the job id
+// (lib/producers/audioMaster.ts masterTakeId), the take file is written tmp + rename, and the sound store answers a
+// second filing of that id with the take it holds - so a resumed step re-masters (local CPU) and files nothing new.
 
 export const AUTO_RESUMED = "job.auto-resumed";
 export const resumeActor = (by: Holder): Actor => ({ kind: "machine", id: `auto-resume:${by.host}/${by.pid}` });

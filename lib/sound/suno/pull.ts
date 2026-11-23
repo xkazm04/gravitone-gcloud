@@ -22,7 +22,7 @@ import { z } from "zod";
 import type { StudioTakeFacts, SunoDownloadQuote, SunoSong } from "@gt/domain/audio.suno";
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
-import { claimReceipt, releaseReceipt, settleReceipt, type ReceiptKey } from "@gt/kernel/pricing/receipts";
+import { claimReceipt, interruptStale, releaseReceipt, settleReceipt, type ReceiptKey } from "@gt/kernel/pricing/receipts";
 import type { Store } from "@gt/kernel/store";
 
 import type { SunoApi } from "../../suno/api/client.ts";
@@ -118,10 +118,14 @@ export async function paidUrl(id: string, format: DownloadFormat, title: string,
   const store = d.store();
   if (!store.ok) return store;
   const key: ReceiptKey = { scope: DOWNLOAD_SCOPE, key: `${id}:${format}`, mode: "live" };
+  // Its own transaction, ahead of the claim: the claim throws on what it names, and a throw would roll the naming back.
+  store.value.tx((t) => interruptStale(t, d.actor, DOWNLOAD_SCOPE));
   const claim = store.value.tx((t) => claimReceipt(t, key, `${id}:${format}`, paidSchema, d.actor));
   if (!claim.ok) return err(claim.error.code, `suno download of "${title}": ${claim.error.message}`);
   if (claim.value.kind === "replay") return ok(claim.value.value.url);
-  // A release that fails leaves a pending claim, which recovery names as interrupted (receipts.ts).
+  // A release that fails leaves a pending claim: the stale sweep above names it interrupted once
+  // it is past RECEIPT_STALE_PENDING_MS, or the operator does (`kernel.mts receipts interrupt
+  // suno-download --server-stopped`); `receipts release` frees it.
   const release = (why: string): void => void store.value.tx((t) => releaseReceipt(t, key, d.actor, why));
 
   const r = await downloadUntilReady(id, format, true, d);

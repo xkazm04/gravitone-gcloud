@@ -105,9 +105,9 @@ export async function publishClaimed(deps: PublishDeps, claimed: ClaimedSlot, pe
     return r.ok ? { kind: "failed", slotId: slot.id, error } : { kind: "lost", slotId: slot.id, error: `${error} (not recorded: ${r.error.message})` };
   };
   const dry = deps.mode.kind !== "live";
-  const prior = deps.store.read((r) => priorPublicationIn(r, slot.libraryItemId, slot.channel, dry));
+  const prior = deps.store.read((r) => priorPublicationIn(r, slot.libraryItemId, slot.channel, dry, slot.account));
   if (!prior.ok) return fail(prior.error.message);
-  if (prior.value !== undefined) return fail(publishedText(slot.libraryItemId, slot.channel, prior.value.id, dry));
+  if (prior.value !== undefined) return fail(publishedText(slot.libraryItemId, slot.channel, prior.value.id, dry, slot.account));
   const adapter = adapterFor(deps.adapters, slot.channel);
   if (!adapter.ok) return fail(adapter.error.message);
   const a = adapter.value;

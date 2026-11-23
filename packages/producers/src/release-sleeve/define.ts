@@ -1,4 +1,4 @@
-import { AppError, type Result } from "@gt/domain/errors";
+import { isAppError, type Result } from "@gt/domain/errors";
 import type { Job } from "@gt/domain/job";
 import type { ResourceLane } from "@gt/domain/lane";
 import type { SleeveRequest } from "@gt/domain/release.sleeve";
@@ -72,7 +72,7 @@ export function defineReleaseSleeve(lane: ResourceLane, ports: SleevePorts): Pro
       try {
         return await ports.draw(req.value, n, ctx);
       } catch (e) {
-        if (e instanceof AppError) return { kind: "fatal", code: e.code, message: e.message };
+        if (isAppError(e)) return { kind: "fatal", code: e.code, message: e.message };
         throw e;
       }
     },

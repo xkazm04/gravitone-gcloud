@@ -1,0 +1,143 @@
+{
+ "schema": "conform-run/1",
+ "worker": "5db20953-46f8-4793-bf67-799011069876",
+ "subject": "live-system-demo-film",
+ "evaluatedAt": "2026-11-18T22:08:08.014386+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-editor-media-cut-score",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/projects/[id]/[part]/_edit/Voice.tsx:3 These screens edit explainer and ad films built from generated frames, strips, voice takes and score cues, laid on the cut's clock (Cut.tsx:3-9, CutClock.tsx:3). Nothing drives or records a running software system. A search of this context's directory and of app/(studio)/projects for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing, so the subject's precondition does not hold.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "music-clip-engine",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "lib/music-clip/gpuShot.ts:1 The only browser this context drives is headless Chromium (Playwright). It photographs scene and board pages that a session authored, as a pure render(t) on a music track's clock (gpuShot.ts:13-21, boards.ts:19-24). That is generated picture for a music video, not a captured take of a live system whose claims could be asserted. A search of lib/music-clip for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "audio-cover-sleeve-and-routes",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/desk/sleeve/SleeveDesk.tsx:3 This is a desk for comparing and picking generated cover takes, plus file routes that serve audio. No film is produced and no system is captured. A search of app/(studio)/audio and app/api/sound for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "audio-cover-desk",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/audio/_cover/Cover.tsx:3 The cover desk renders a cover of an uploaded song as YuE2 takes and judges them. It makes music, not a narrated capture of a running system. A search of app/(studio)/audio/_cover for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  },
+  {
+   "context": "audio-local-score-and-listen",
+   "subject": "live-system-demo-film",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "lib/sound/localScore.ts:1 This context compiles and renders local scores, previews audio, runs listen prompts and proposes voice FX. No demo film is captured, narrated or asserted. A search of lib/audio, lib/sound and lib/producers for screencast, recordVideo, getDisplayMedia, gdigrab and 'demo film' found nothing. The Playwright hits in lib/sound/mv and lib/producers/reel render composed pages, and both sit outside this context's files.",
+   "techniques": [],
+   "absenceTerms": [
+    "screencast",
+    "recordVideo",
+    "getDisplayMedia",
+    "gdigrab"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-18T22:08:08.014386+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "part-editor-media-cut-score",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:08:08.014386+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "music-clip-engine",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:08:08.014386+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-sleeve-and-routes",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:08:08.014386+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-cover-desk",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-18T22:08:08.014386+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "live-system-demo-film"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "audio-local-score-and-listen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

@@ -14,20 +14,25 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 /** The fixture's release for the scripted sessions (../../_release/_port/fixture.ts, the draft single). */
 const FIXTURE_RELEASE = "rel-0000000000a1";
 
-function to(stage: "package", release: string): string {
-  const u = new URL(window.location.href);
-  u.searchParams.set("stage", stage);
+/** The Package stage of `release`, from the page at `href`. The master stage's `take=` stays behind: Package reads the
+ *  release, not a take (spark audio-compose-unify S3). */
+export function packageHref(href: string, release: string): string {
+  const u = new URL(href);
+  u.searchParams.set("stage", "package");
   u.searchParams.set("r", release);
+  u.searchParams.delete("take");
   return `${u.pathname}?${u.searchParams.toString()}`;
 }
 
-export function ReleaseThis({ takeId }: { readonly takeId: string }) {
+/** `size` matches the row it sits in (a card's chips: sm; the master stage's decision: lg); `label` names the act where
+ *  the take is not the one just made (the master stage's Skip releases the original). */
+export function ReleaseThis({ takeId, size = "sm", label = "Release this" }: { readonly takeId: string; readonly size?: "sm" | "md" | "lg"; readonly label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const press = async () => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("source") === "fixture") return router.push(to("package", FIXTURE_RELEASE));
+    if (q.get("source") === "fixture") return router.push(packageHref(window.location.href, FIXTURE_RELEASE));
     setBusy(true);
     setError(null);
     // Imported on press, not at the top: acts.ts reaches its zod door, which must stay out of this client chunk.
@@ -35,11 +40,11 @@ export function ReleaseThis({ takeId }: { readonly takeId: string }) {
     const r = await releaseThisAct({ takeId, sessionId: q.get("session") });
     setBusy(false);
     if (!r.ok) return setError(r.error.error);
-    router.push(to("package", r.value.record.release.id));
+    router.push(packageHref(window.location.href, r.value.record.release.id));
   };
   return (
     <>
-      <Button label="Release this" size="sm" tone="violet" pending={busy} onPress={() => void press()} />
+      <Button label={label} size={size} tone="violet" pending={busy} onPress={() => void press()} />
       {error !== null && <ErrorLine message={error} />}
     </>
   );

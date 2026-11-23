@@ -530,7 +530,12 @@ export async function describeTrial(id: string): Promise<TrialStatusView> {
   const dir = trialDir(id);
   const present = new Set(await readdir(dir).catch(() => [] as string[]));
   const execs = await readExecs(dir);
-  const tolerant = <T>(name: string) => readJsonFile<T | null>(path.join(dir, name), null).catch(() => null);
+  const tolerant = <T>(name: string) => readJsonFile<T | null>(path.join(dir, name), null).catch((e: unknown) => {
+      // readJsonFile answers null for an absent file itself; what lands here exists and did not
+      // read. The status view still renders, and the damaged file is named rather than shown as "not yet".
+      console.warn(`[articles] trial ${id}: ${name} did not read: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    });
   const prereg = await tolerant<TrialPrereg>(TRIAL_FILES.prereg);
   const verdict = await tolerant<TrialVerdict>(TRIAL_FILES.verdict);
   const drop = await tolerant<{ reason: string; at: string }>(TRIAL_FILES.drop);

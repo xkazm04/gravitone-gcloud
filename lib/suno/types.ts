@@ -111,7 +111,50 @@ export type SunoClip = SunoClipRef & {
   /** Set when the operator moves the clip to another lane; wins over the
    *  job's lane. A library clip without one is ungrouped. */
   lane?: SunoLane;
+  /** Spark suno-backfill: the words the song was asked for on suno.com (Suno's
+   *  `metadata.description`), verbatim. Omitted when Suno holds none. */
+  brief?: string;
+  /** Spark suno-backfill: the release genre a distributor takes (@gt/domain/release
+   *  GENRES); the `lane` carries the finer house genre. Omitted when unset. */
+  releaseGenre?: string;
+  /** Spark suno-backfill: sub-genre tags under the clip's genre lane
+   *  ("big beat", "breakbeat hardcore"). Omitted when none were given. */
+  tags?: string[];
+  /** Spark audio-compose-unify WP3a: the section structure a person recorded for it
+   *  (@gt/domain/track TrackFacts.structure). Omitted when none. */
+  structure?: string;
+  /** When a person archived it (ISO): hidden from every desk and list, the record kept
+   *  (lib/sound/archive.ts). Omitted while live. */
+  archivedAt?: string;
 };
+
+/** A kept Suno song no take has been mastered from yet: the "Take picked,
+ *  next: Mastering" row a production canvas draws. */
+export interface SongAwaitingMaster {
+  clipId: string;
+  songId: string;
+  title: string;
+  url: string;
+  imageUrl: string | null;
+  durationS: number | null;
+  model: string;
+  createdAt: number;
+  style: string;
+  releaseGenre?: string;
+  brief?: string;
+  tags?: string[];
+  /** The take pulled from it, when its mp3 is already in the store; null means
+   *  Mastering starts with the priced pull. */
+  takeId: string | null;
+}
+
+/** Songs waiting at Mastering, grouped by the clip's genre lane. Groups are
+ *  ordered by name; a clip with no genre lane is in `ungenred`. */
+export interface SongsAwaitingMaster {
+  groups: { genre: string; songs: SongAwaitingMaster[] }[];
+  ungenred: SongAwaitingMaster[];
+  total: number;
+}
 
 /** What the driver reads per clip of the operator's Suno library. */
 export interface SunoLibraryClip extends SunoClipRef {

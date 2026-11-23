@@ -1,0 +1,5 @@
+/* ./StateLine.tsx. Tokens only. */
+.line{display:inline-flex;align-items:baseline;gap:var(--sp-2);min-width:0;font:500 var(--fs-meta)/1.2 var(--mono);color:var(--muted)}
+.title{font:600 var(--fs-ui)/1.2 var(--sans);color:var(--ink-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{color:var(--muted);white-space:nowrap}
+.none{color:var(--faint)}

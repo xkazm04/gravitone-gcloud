@@ -387,13 +387,19 @@ async function parkedRender(file: string): Promise<Rendered | null> {
   let raw: string;
   try {
     raw = await readFile(file, "utf8");
-  } catch {
+  } catch (e) {
+    // Nothing parked is the usual answer. Anything else is a clip that was BILLED and cannot be
+    // read back: the caller renders again, so the operator is told which file held the first one.
+    if (!(e instanceof Error && Reflect.get(e, "code") === "ENOENT")) console.warn(`[music] the parked clip ${file} did not read (${errorMessage(e)}); this request renders again`);
     return null;
   }
   try {
     const v = JSON.parse(raw) as Partial<Rendered>;
-    return typeof v.b64 === "string" && typeof v.mime === "string" && typeof v.durationS === "number" && typeof v.prompt === "string" ? (v as Rendered) : null;
-  } catch {
+    if (typeof v.b64 === "string" && typeof v.mime === "string" && typeof v.durationS === "number" && typeof v.prompt === "string") return v as Rendered;
+    console.warn(`[music] the parked clip ${file} is not a render; this request renders again`);
+    return null;
+  } catch (e) {
+    console.warn(`[music] the parked clip ${file} does not parse (${errorMessage(e)}); this request renders again`);
     return null;
   }
 }

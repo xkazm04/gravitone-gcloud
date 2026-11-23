@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 
 import type { CoverRecord } from "@gt/domain/cover";
-import { AppError, errorMessage } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { CallIntent } from "@gt/kernel/dryrun";
 import type { StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -49,7 +49,7 @@ export const BRIEF_FILE = "brief/brief.json";
 const SEAT_NOTE = "a seat turn is priced by the seat's own report after it ends";
 const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
 const produced = (output: unknown, costUsd = 0): StepOutcome => ({ kind: "produced", output: data(output), costUsd });
-const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: e instanceof AppError ? e.code : "internal", message: errorMessage(e) });
+const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(e) ? e.code : "internal", message: errorMessage(e) });
 const secondsSince = (now: () => number, t0: number): number => Math.round((now() - t0) / 100) / 10;
 
 function fence(ctx: StepContext): void {

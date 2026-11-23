@@ -155,7 +155,7 @@ export async function applyPlan(plan: ImportPlan, o: ApplyOptions): Promise<Resu
       if (sha256(bytes) !== t.sha) throw new Error("the file changed between the plan and the filing");
       const createdAt = (await stat(t.abs)).mtime.toISOString();
       const filed = await fileYue2Take(metaOf(t, parentId, createdAt), { bytes, mime: audioMime(null, t.fileName), name: t.fileName }, facts, o.now);
-      if (!filed.ok) throw new Error(filed.error.message);
+      if (!filed.ok) throw filed.error;
       idOfRel.set(t.rel, filed.value.take.id);
       bySha.set(t.sha, filed.value.take.id);
       outcomes.push({ ...base, action: "file", takeId: filed.value.take.id, ...(t.sourceRel === undefined ? {} : { parentRel: t.sourceRel }) });

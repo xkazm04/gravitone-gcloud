@@ -147,7 +147,7 @@ async function ideaAct(e: IdeaEngines, req: IdeasRequest, k: number, ctx: StepCo
         const p = out.provenance;
         const credits = studioCreditsOf(p);
         const unpriced = p.provider === "codex" ? CODEX_SEAT : `${p.provider} bills studio credits, prepaid${credits === undefined ? "" : ` (${credits} for this artboard)`}`;
-        return { value: { images: out.images, provenance: p }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined || p.costUsd === 0 ? { unpriced } : { usd: p.costUsd }) };
+        return { value: { images: out.images, provenance: p }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined || p.costUsd === 0 ? { unpriced } : { usd: p.costUsd, costBasis: p.costBasis }) };
       },
     });
   } catch (x) {
@@ -222,7 +222,7 @@ function meteredEye(e: IdeaEngines, req: IdeasRequest, r: RecognizeRequest, ctx:
     live: async () => {
       const out = await (e.recognize ?? LIVE_RECOGNIZE)(r);
       const p = out.provenance;
-      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd }) };
+      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd, costBasis: p.costBasis }) };
     },
   });
 }

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
 import { COVER_TAKE_COUNT, type CoverRecord, type CoverTake } from "@gt/domain/cover";
-import { AppError, errorMessage, type Result } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import type { Ending, StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -40,7 +40,7 @@ const SECTION = "section.wav";
 const SCORE = "score.abc";
 const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
 const produced = (output: unknown): StepOutcome => ({ kind: "produced", output: data(output), costUsd: 0 });
-const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: e instanceof AppError ? e.code : "internal", message: errorMessage(e) });
+const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(e) ? e.code : "internal", message: errorMessage(e) });
 
 function fence(ctx: StepContext): void {
   const { slot, lease } = ctx.job;
@@ -85,7 +85,7 @@ async function transcribeAct(e: CoverActEngines, req: CoverRequest, ctx: StepCon
     try {
       abc = (await transcribeAbc(new Uint8Array(await readFile(wav)), c.id, e.comfy)).abc;
     } catch (x) {
-      if (x instanceof AppError && x.code === "unavailable") return { kind: "vendor-failure", message: x.message };
+      if (isAppError(x) && x.code === "unavailable") return { kind: "vendor-failure", message: x.message };
       throw x;
     }
     fence(ctx);
@@ -121,7 +121,7 @@ async function renderAct(e: CoverActEngines, req: CoverRequest, n: number, ctx: 
   try {
     ({ flac, promptId } = await renderTake({ abc, style: req.style, lyrics: lyrics.value, seed, prefix: `audio/gravitone-cover/${c.id}-s${seed}` }, e.comfy));
   } catch (x) {
-    if (!(x instanceof AppError) || x.code !== "unavailable") throw x;
+    if (!isAppError(x) || x.code !== "unavailable") throw x;
     fence(ctx);
     await mutateCover(c.id, (r) => withTake(r, { n, seed, state: "failed", error: x.message.slice(0, 2000) }));
     return { kind: "vendor-failure", message: x.message };

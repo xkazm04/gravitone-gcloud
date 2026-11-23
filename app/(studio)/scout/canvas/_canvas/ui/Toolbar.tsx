@@ -1,13 +1,15 @@
 "use client";
 
 // THE CANVAS'S HEADER - the winner's <header> (index.html + chrome.js) as an in-page bar across the top of the canvas
-// root, var(--hdr-h) tall: the brand, where the camera stands (Crumbs), what waits (Inbox), Find (Search), the keymap
+// root, var(--hdr-h) tall: the brand, where the camera stands (Crumbs), what waits (Inbox), the states as lenses with their counts
+// and the projection's toggle (Lenses), Find (Search), the keymap
 // sheet's toggle and the next night (the brief desk), with the count of notes it will carry.
 
 import { useCanvas } from "../useCanvas.ts";
 import { Crumbs } from "./Crumbs.tsx";
 import { Inbox } from "./Inbox.tsx";
 import { Gl } from "./kit.tsx";
+import { Lenses } from "./Lenses.tsx";
 import { setKeysOpen } from "./KeysSheet.tsx";
 import { Search } from "./Search.tsx";
 import t from "./toolbar.module.css";
@@ -31,14 +33,15 @@ export function Toolbar() {
       </div>
       <Crumbs />
       <Inbox />
+      <Lenses />
       <Search />
       <button type="button" className={t.iconbtn} aria-label="Keys" aria-pressed={st.ui.keysOpen} onClick={toggleKeys}>
         <Gl name="keys" size={16} />
       </button>
-      <button type="button" className={t.nightBtn} onClick={() => st.openSurface({ kind: "brief" })}>
+      <button type="button" className={t.nightBtn} aria-label={n > 0 ? `Next night, ${n} notes` : "Next night"} onClick={() => st.openSurface({ kind: "brief" })}>
         <span className={t.run} />
         <Gl name="moon" size={16} />
-        <span>Next night</span>
+        <span className={t.word}>Next night</span>
         <b>{n > 0 ? `${n} notes` : ""}</b>
       </button>
     </header>

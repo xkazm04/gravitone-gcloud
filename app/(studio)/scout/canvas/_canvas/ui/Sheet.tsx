@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { REEL_RIVER } from "../scene/reels.ts";
 import type { Hit } from "../scene/types.ts";
 import type { CanvasStore } from "../store.ts";
 import { useCanvas } from "../useCanvas.ts";
@@ -15,6 +16,7 @@ import { cx } from "./kit.tsx";
 import { ItemSheet } from "./sheet/ItemSheet.tsx";
 import { BasinSheet, ProvSheet, RiverSheet, TownSheet } from "./sheet/PlaceSheets.tsx";
 import { PortSheet, ShipSheet, StationSheet } from "./sheet/PortSheets.tsx";
+import { ReelRiverSheet, ReelTownSheet } from "./sheet/ReelSheets.tsx";
 import s from "./sheet.module.css";
 
 /** One key per place, so the view remounts when the place changes. */
@@ -49,9 +51,9 @@ function View({ h }: { readonly h: Hit }): ReactNode {
     case "item":
       return <ItemSheet it={h.ref} />;
     case "town":
-      return <TownSheet t={h.ref} />;
+      return h.ref.river.key === REEL_RIVER ? <ReelTownSheet t={h.ref} /> : <TownSheet t={h.ref} />;
     case "river":
-      return <RiverSheet rv={h.ref} />;
+      return h.ref.key === REEL_RIVER ? <ReelRiverSheet rv={h.ref} /> : <RiverSheet rv={h.ref} />;
     case "prov":
       return <ProvSheet p={h.ref} />;
     case "bundle":
@@ -72,9 +74,9 @@ function View({ h }: { readonly h: Hit }): ReactNode {
 
 const sheetable = (h: Hit | null): h is Hit => h !== null && h.type !== "block" && h.type !== "note";
 
-/** What the sheet covers of the map's right edge, for the camera. */
+/** What the sheet covers of the map's right edge, for the camera; closed, the conversation column's (when it shows). */
 function setInset(st: CanvasStore, r: number): void {
-  st.ui.inset.r = r;
+  st.ui.inset.r = Math.max(r, st.ui.chatR);
 }
 
 export function Sheet() {

@@ -24,6 +24,8 @@ export type LessonEvidence = {
   readonly n: number;
   readonly keepRate: number | null;
   readonly meanScore: number | null;
+  /** The takes the mean stands on; null when unknown (a lesson signed before it was counted). */
+  readonly scored: number | null;
   readonly takeIds: readonly string[];
 };
 
@@ -86,7 +88,7 @@ const rate = (num: number, den: number): number | null => (den === 0 ? null : Ma
  * box is more honest than a template pretending to be a finding. The engine's draft is this
  * with a claim (and its techniques, held to the kind's list) filled in.
  */
-export function handLesson(hunt: { readonly id: string; readonly kind: LessonKind; readonly nodes: readonly HuntNodeView[] }, meanScore: number | null = null): LessonProposal {
+export function handLesson(hunt: { readonly id: string; readonly kind: LessonKind; readonly nodes: readonly HuntNodeView[] }, meanScore: number | null = null, scored: number | null = null): LessonProposal {
   const e = evidenceOf(hunt.nodes);
   const providers = [...new Set(e.winners.map((w) => w.provider))];
   return {
@@ -96,7 +98,7 @@ export function handLesson(hunt: { readonly id: string; readonly kind: LessonKin
     huntId: hunt.id,
     claim: "",
     technique: e.techniques.filter((t) => t.won > 0).map((t) => t.technique),
-    evidence: { n: e.heard.length, keepRate: rate(e.winners.length, e.heard.length), meanScore, takeIds: e.takeIds },
+    evidence: { n: e.heard.length, keepRate: rate(e.winners.length, e.heard.length), meanScore, scored, takeIds: e.takeIds },
   };
 }
 
@@ -130,6 +132,7 @@ export type CellEvidence = {
   readonly n: number;
   readonly kept: number;
   readonly meanScore: number | null;
+  readonly scored?: number | null;
   readonly takeIds?: readonly string[];
 };
 
@@ -145,7 +148,7 @@ export function cellLesson(c: CellEvidence): { readonly ok: true; readonly value
       huntId: null,
       claim: "",
       technique: c.facet === "technique" ? [c.value] : [],
-      evidence: { n: c.n, keepRate: rate(c.kept, c.n), meanScore: c.meanScore, takeIds: [...(c.takeIds ?? [])] },
+      evidence: { n: c.n, keepRate: rate(c.kept, c.n), meanScore: c.meanScore, scored: c.scored ?? null, takeIds: [...(c.takeIds ?? [])] },
     },
   };
 }

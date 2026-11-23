@@ -11,6 +11,8 @@
 // Absent-value convention: `null` = unknown / not measured / not set. Never 0,
 // never an omitted key.
 
+import type { Genre } from "@gt/domain/release";
+
 import type { CueBrief } from "@/lib/music/types";
 
 export type SoundKind = "music" | "sfx";
@@ -20,7 +22,9 @@ export type ProviderId = "elevenlabs" | "suno" | "local";
  *  excluded from the ledger, the insights and the agents' default listing.
  *  `score` is a production cue rendered from the studio's Score step — a real
  *  take, judged and ledgered like any other (MUSIC-B, 2026-10-05). */
-export type TakeOrigin = "agent" | "lab" | "hunt" | "import" | "suno-return" | "fixture" | "score" | "library";
+/** Spark audio-compose-unify S2: `cover` - a cover desk's picked render or filed remix, continued in Compose;
+ *  `master` - a mastered version of a take (parentId = the source), written by the audio-master job. */
+export type TakeOrigin = "agent" | "lab" | "hunt" | "import" | "suno-return" | "fixture" | "score" | "library" | "cover" | "master";
 
 /** `proven` is never stored — it is read off a kept take's mean score (≥ 7). */
 export type Verdict = "unjudged" | "kept" | "rejected";
@@ -155,6 +159,8 @@ export interface SoundTake {
   huntId: string | null;
   nodeId: string | null;
   songId: string | null;
+  /** Spark audio-compose-unify S2: the cover (lib/sound/cover, `cov-` + 12 hex) this take was filed from. Absent: none. */
+  coverId?: string;
   /** The provider's composition plan, verbatim (lib/music WirePlan), when it gave one. */
   plan: unknown | null;
   /* ── the Library's facts (closeout r4, additive) — once kept per browser in
@@ -182,7 +188,27 @@ export interface SoundTake {
   createdAt: string;
   judgedAt: string | null;
   finalizedAt: string | null;
+  /* ── a track's recorded facts (spark audio-compose-unify WP3a, @gt/domain/track) - absent is omitted ── */
+  /** The section structure, as Suno's lyrics box takes it ("[Intro] ... [Drop]"). */
+  structure?: string;
+  /** The release genre a distributor takes; the house genre is `terms.genre[0]`. */
+  releaseGenre?: Genre;
+  /** When a person archived it (ISO): hidden from every desk and list, files kept (lib/sound/archive.ts). */
+  archivedAt?: string;
 }
+
+/** A track-facts write on a take (lib/sound/trackFacts.ts) and the patch route's new keys: `terms` carries only
+ *  `genre`; a null `structure` / `releaseGenre` / `archivedAt` deletes the key. */
+export type TakeFactsPatch = {
+  prompt?: string;
+  terms?: Pick<SoundTerms, "genre">;
+  structure?: string | null;
+  releaseGenre?: Genre | null;
+  archivedAt?: string | null;
+};
+
+/** Everything a take's patch may carry: the judgement and Library keys, and the track facts. */
+export type TakeWrite = TakePatch & TakeFactsPatch;
 
 export type TakePatch = Partial<
   Pick<
@@ -258,8 +284,10 @@ export interface InsightCell {
   n: number;
   kept: number;
   rejected: number;
-  /** Mean of rubric means over judged takes; null when none scored. */
+  /** Mean of rubric means over the takes that carried a score; null when none did. */
   meanScore: number | null;
+  /** How many of the n takes carried a score: the sample the mean stands on. */
+  scored: number;
   topDefect: DefectCode | null;
 }
 
@@ -272,7 +300,8 @@ export interface Lesson {
   /** One sentence: "when X, brief Y, because Z". */
   claim: string;
   technique: string[];
-  evidence: { n: number; keepRate: number | null; meanScore: number | null; takeIds: string[] };
+  /** `scored`: the takes the mean stands on; null on a lesson persisted before it was counted. */
+  evidence: { n: number; keepRate: number | null; meanScore: number | null; scored: number | null; takeIds: string[] };
   /** Who confirmed it — a lesson is never written without a human. */
   confirmedAt: string;
 }

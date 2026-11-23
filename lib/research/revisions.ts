@@ -45,8 +45,7 @@ export interface NotebookRevision {
   /** Per-effect decision, keyed by effect index. An index with no entry is
    *  PENDING and lands nothing: a returned effect never applies itself. */
   decided: Record<number, EffectDecision>;
-  /** ISO timestamp. Also the `asOf` of any fact the revision adds, which keeps
-   *  `applyRevisions` a function of its inputs alone (no clock read). */
+  /** ISO timestamp of the revision. (A fact it adds carries its own `asOf`: no clock is read.) */
   at: string;
 }
 
@@ -104,19 +103,21 @@ export function reviseNotebook(
       switch (e.kind) {
         case "adds-fact": {
           if (facts.some((f) => f.id === e.factId)) return note("already-there");
+          // A revision stored before adds-fact was graded carries one `source` string and no
+          // class. It is not given one: it lands nothing, and says so.
+          if (!Array.isArray(e.sources) || e.sources.length === 0 || !e.asOf) return note("rejected");
           const fact: Fact = {
             id: e.factId,
             claim: e.claim,
             loadBearing: false,
-            source: e.source,
-            // A follow-up names its source as a string and says nothing of its
-            // class, so the class is the conservative one: the ladder demotes an
-            // aggregator, and an invented "primary" would promote a claim nobody
-            // checked.
-            sources: [{ name: e.source, evidenceClass: "aggregator" }],
+            // The class and the date are the engine's own, graded at the follow-up's door
+            // (packages/producers/src/research/followUp.ts); nothing is defaulted here.
+            // `source` is the deprecated display line over the same names.
+            source: e.sources.map((s) => s.name).join("; "),
+            sources: e.sources.map((s) => ({ name: s.name, evidenceClass: s.evidenceClass })),
             confidence: e.confidence,
             confidenceNote: e.note,
-            asOf: rev.at.slice(0, 10),
+            asOf: e.asOf,
             note: e.note,
           };
           facts = [...facts, fact];

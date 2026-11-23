@@ -18,7 +18,14 @@ import sys
 from job_record import fence_loss, interrupt, job_event, load, ms, read_row
 from kernel_store import kernel_lease
 
+# STATES a settle can find a job in. A money stop is state `failed` (the machine has no `stopped`).
 ENDINGS = ("done", "failed", "interrupted")
+# EVENTS that end a job a producer is told about: @gt/domain/job.endings.ts SETTLED_ENDING_EVENTS,
+# compared whole by test/job.endings.test.ts. Node's money stop writes `job.stopped` beside state
+# `failed`; no Python path writes it, but a job Node stopped is owed its settle all the same.
+ENDING_EVENTS = ("job.done", "job.failed", "job.stopped", "job.interrupted")
+_EVENT_MARKS = ", ".join("'%s'" % e for e in ENDING_EVENTS)
+_STATE_MARKS = ", ".join("'%s'" % e for e in ENDINGS)
 _gone = kernel_lease().gone
 
 
@@ -28,14 +35,15 @@ def settle(jobs, job_id):
     producer's own files and can never undo it. Returns the ending settled, or None."""
     with jobs.tx() as t:
         job = load(t, job_id)
+        ending = ending_of(t, job)
     fn = jobs.settles.get(job["producer"])
     if fn is None or job["state"] not in ENDINGS or not owed(jobs, job_id):
         return None
     try:
-        fn(job, job["state"])
-        typ, data = "job.settled", {"ending": job["state"]}
+        fn(job, ending)
+        typ, data = "job.settled", {"ending": ending}
     except Exception as e:  # noqa: BLE001 - recorded on the job, Node's job.settle-failed; the ending stands
-        typ, data = "job.settle-failed", {"ending": job["state"], "message": str(e) or type(e).__name__}
+        typ, data = "job.settle-failed", {"ending": ending, "message": str(e) or type(e).__name__}
     try:
         with jobs.tx() as t:
             job_event(t, jobs.holder, load(t, job_id), typ, data)
@@ -43,13 +51,23 @@ def settle(jobs, job_id):
         # Node's settleAfter: the ending stands, and so does the call that made it (a finish, a
         # claim holding a granted run). Unrecorded, the ending is still owed: recover tells it again.
         print("job %s: %s was not recorded: %s" % (job_id, typ, e), file=sys.stderr)
-    return job["state"]
+    return ending
+
+
+def ending_of(t, job):
+    """How the job ended, as Node's settle names it: a failed job whose newest ending event is
+    `job.stopped` is "stopped" (a money stop), anything else is its state. The state stays what
+    the machine says; only the name told to the producer follows the ledger."""
+    if job["state"] != "failed":
+        return job["state"]
+    row = t.get("SELECT type FROM events WHERE subject_id = ? AND type IN (%s) ORDER BY seq DESC LIMIT 1" % _EVENT_MARKS, job["id"])
+    return "stopped" if row is not None and row[0] == "job.stopped" else "failed"
 
 
 def owed(jobs, job_id):
     """Whether the job's newest ending has no settle (or settle failure) recorded after it."""
     with jobs.tx() as t:
-        ended = t.get("SELECT max(seq) FROM events WHERE subject_id = ? AND type IN ('job.done', 'job.failed', 'job.interrupted')", job_id)[0]
+        ended = t.get("SELECT max(seq) FROM events WHERE subject_id = ? AND type IN (%s)" % _EVENT_MARKS, job_id)[0]
         told = t.get("SELECT max(seq) FROM events WHERE subject_id = ? AND type IN ('job.settled', 'job.settle-failed')", job_id)[0]
     return ended is not None and (told is None or told < ended)
 
@@ -77,8 +95,8 @@ def recover(jobs, producers):
         # Only the endings with no settle after them (`owed`, as one query): the sweep's cost follows
         # what is owed, not the store's whole history. settle() still re-checks each one it is handed.
         ended = [r[0] for r in t.conn.execute(
-            "SELECT id FROM jobs WHERE state IN ('done', 'failed', 'interrupted') AND json_extract(record, '$.producer') IN (%s) "
-            "AND (SELECT max(seq) FROM events WHERE subject_id = jobs.id AND type IN ('job.done', 'job.failed', 'job.interrupted')) "
+            "SELECT id FROM jobs WHERE state IN (%s) AND json_extract(record, '$.producer') IN (%s) "
+            "AND (SELECT max(seq) FROM events WHERE subject_id = jobs.id AND type IN (%s)) "
             "> coalesce((SELECT max(seq) FROM events WHERE subject_id = jobs.id AND type IN ('job.settled', 'job.settle-failed')), 0) "
-            "ORDER BY n" % marks, names).fetchall()]
+            "ORDER BY n" % (_STATE_MARKS, marks, _EVENT_MARKS), names).fetchall()]
     return [jid for jid in ended if settle(jobs, jid) is not None]

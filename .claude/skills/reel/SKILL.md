@@ -209,11 +209,15 @@ progress, the last error verbatim.
 | `reel-data` | seat.text | `data` | one seat turn (web) from `pipeline/REEL-DATA-PROMPT.md` and the idea (plus the operator's send-back note): `table.json`, `continuity.json`, `SOURCES.md`, `reel.json` `tableSha` |
 | `reel-author` | seat.text | `author` | one seat turn (no web) from `pipeline/REEL-FILM-PROMPT.md`, `knowledge/reel/look.md`, the table and the redo pins in time order, plus one fix turn on a failed check: `film/reel.html`, `film/reel-desktop.html`, `film/*.js`, `film/data/`; the declared `out/reel.json` frames become `film.frames`; the last pair moves to `film/history/` |
 | `reel-render` | box.render | `stills`, `render:desktop`, `render:phone`, `thumbs` | `film/stills/<face>-NN.png` (8 a face), `film/film-desktop.mp4`, `film/film-phone.mp4` (ffprobe, sha, `film.renders`), `film/progress.json` while drawing, `film/thumbs/{d,p}-NN.jpg`, `film/poster.jpg` |
-| `reel-release` | box.render | `mix:desktop`, `mix:phone`, `encode:desktop`, `encode:phone`, `vmaf` | `film/mix-*.mp4` (the bed; atempo 2 on the phone), `film/release-*.mp4` (2-pass x264 to 50 / 30 MB, `film.copies`), VMAF recorded on each copy (a reading, never a gate) |
+| `reel-release` | box.render | `mix:desktop`, `mix:phone`, `encode:desktop`, `encode:phone`, `vmaf` | `film/mix-*.mp4` (the bed at its own speed; a 5 s fade on the phone), `film/release-*.mp4` (2-pass x264 to 50 / 30 MB, `film.copies`), VMAF recorded on each copy (a reading, never a gate) |
 
 - A seat turn is the operator's seat: an unpriced receipt line, the seat's report booked after it. A dry job's turns
   are stand-ins (a stand-in table, a stand-in film) and never enter the seat; renders and releases are local and
   free, and run the same dry or live. `GRAVITONE_DRY_ONLY=1` refuses a live launch.
+- **Headless (no browser):** `npx tsx pipeline/reel-act.mts status <slug>` names the stage and the next act;
+  `verdict <slug> film|release keep|reject|drop --by operator|agent`, `launch <slug> <kind>` (a receipt) then
+  `--token <t> --drive` (launched and run on this process), `drive <jobId>`. A keep is the operator's word only:
+  pass `--by operator` when the operator said so in chat, never on an agent's own judgement.
 - A resumed job never redoes booked work: a paid turn's `out/` is collected, a face whose master is in the state is
   adopted, a render that crashed is drawn again from frame 0 (three crashes in a row fail the job).
 - The renderer is `pipeline/reel/film-render.mts` (the night tool as a module, on the GPU browser):

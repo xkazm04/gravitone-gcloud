@@ -16,8 +16,9 @@
 // carried in from an earlier answer folds to one line at the card's foot (./Suno.tsx).
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { sectionSpans } from "@gt/ui/components/audio/mix.ts";
+import { clockOf, sectionSpans } from "@gt/ui/components/audio/mix.ts";
 import { Button } from "@gt/ui/components/button/Button.tsx";
+import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { EarButton } from "@gt/ui/components/audio/EarButton.tsx";
 import { droppedWords } from "@gt/ui/components/dock/dock.ts";
 import { axisTemplate, deskAxis, fracAt } from "@gt/ui/components/studio-desk/desk.ts";
@@ -29,7 +30,7 @@ import { cardPieces, cardTitle, compactLanes, hasTimeline, nodeOf, type CardMode
 import { TransportBar } from "./Track.tsx";
 import { drawKind, extras } from "./registry.tsx";
 import { VerdictLine } from "./Suno.tsx";
-import { promptLeads, verdictChips, type VerdictChips } from "./thread.ts";
+import { promptLeads, takeChip, verdictChips, type TakeChip, type VerdictChips } from "./thread.ts";
 import { usePlayhead } from "./usePlayhead.ts";
 import lanes from "./lanes.module.css";
 import x from "./suno.module.css";
@@ -47,12 +48,38 @@ export type CardProps = {
 
 export function Card(p: CardProps) {
   const { card } = p;
-  if (card.answer === null) return <Pending ask={card.ask?.text ?? null} n={card.n} thinking={p.v.dock.state === "thinking"} verdict={card.ask === null ? null : verdictChips(card.ask, p.v.session.turns, p.v.suno.takes)} />;
+  if (card.answer === null)
+    return (
+      <Pending
+        ask={card.ask?.text ?? null}
+        n={card.n}
+        thinking={p.v.dock.state === "thinking"}
+        verdict={card.ask === null ? null : verdictChips(card.ask, p.v.session.turns, p.v.suno.takes)}
+        take={card.ask === null ? null : takeChip(card.ask, p.v.suno.takes)}
+        transport={p.v.transport}
+      />
+    );
   if (!p.open) return <Folded {...p} answer={card.answer} />;
   return <Answer {...p} answer={card.answer} />;
 }
 
-function Pending({ ask, n, thinking, verdict }: { readonly ask: string | null; readonly n: number; readonly thinking: boolean; readonly verdict: VerdictChips | null }) {
+type PendingProps = { readonly ask: string | null; readonly n: number; readonly thinking: boolean; readonly verdict: VerdictChips | null; readonly take: TakeChip | null; readonly transport: VariantProps["transport"] };
+
+/** Spark audio-compose-unify S2: the take the person's turn carries (a continued or remade take), heard before the
+ *  agent answers. A take this server does not hold is named by its id, with nothing to play. */
+function TakeLine({ take, transport }: { readonly take: TakeChip; readonly transport: VariantProps["transport"] }) {
+  const key = `take:${take.takeId}`;
+  const href = take.href;
+  return (
+    <div className={x.verdict} role="group" aria-label={`take ${take.name}`}>
+      {href !== null && <EarButton state={transport.stateOf(key)} name={take.name} onPress={() => transport.toggle(key, [{ id: "take", href }], { name: take.name })} />}
+      <Chip label="take" value={take.name} tone="cyan" casing="lower" />
+      {take.durationS !== null && <Chip label={clockOf(take.durationS)} casing="lower" name={`${clockOf(take.durationS)} long`} />}
+    </div>
+  );
+}
+
+function Pending({ ask, n, thinking, verdict, take, transport }: PendingProps) {
   return (
     <article className={s.card} data-pending="true" aria-busy={thinking} aria-label={`answer ${n}, on its way`}>
       <header className={s.cardHead}>
@@ -63,6 +90,7 @@ function Pending({ ask, n, thinking, verdict }: { readonly ask: string | null; r
             {ask ?? "your ask"}
           </p>
           {verdict !== null && <VerdictLine chips={verdict} />}
+          {take !== null && <TakeLine take={take} transport={transport} />}
         </div>
       </header>
       <p className={s.working}>{thinking ? "The agent is working on this..." : "Waiting for the agent."}</p>

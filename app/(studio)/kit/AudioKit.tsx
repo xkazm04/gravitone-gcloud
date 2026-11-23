@@ -35,6 +35,7 @@ import { LessonForm } from "@gt/ui/components/audio/LessonForm.tsx";
 import { LessonList, type LessonRow } from "@gt/ui/components/audio/LessonList.tsx";
 
 import { inert } from "./ContractHooks.tsx";
+import { ABSpecimen } from "./ABKit.tsx";
 import { RangePickSpec } from "./RangePickKit.tsx";
 import { BatchSpecimen, BRIEF_MISSED, BRIEF_MUSIC, BRIEF_SFX, RubricSpecimen, StrengthSpecimen } from "./LocalBandSpecimen.tsx";
 import { Row, Section, Spec } from "./Spec.tsx";
@@ -292,12 +293,12 @@ function HuntSpecimen() {
 
 const HUNT_EVIDENCE = evidenceOf(HUNT_NODES);
 const PROPOSAL = {
-  ...handLesson({ id: "hunt-a", kind: "music", nodes: HUNT_NODES }, 7.5),
+  ...handLesson({ id: "hunt-a", kind: "music", nodes: HUNT_NODES }, 7.5, 2),
   claim: "When an underscore sits under a narrator, brief the tempo at 90 bpm or below, because the 120 bpm take crowded the words.",
 };
 
 const LESSONS: readonly LessonRow[] = [
-  { id: "lesson-1", claim: "When the brief's genre is lo-fi, send it to Suno, because it kept 7 of 9 (mean 7.4).", source: "triage", provider: "suno", technique: ["tag-list"], n: 9, keepRate: 0.78, meanScore: 7.4, confirmedAt: "2026-10-15T11:20:00.000Z" },
+  { id: "lesson-1", claim: "When the brief's genre is lo-fi, send it to Suno, because it kept 7 of 9 (mean 7.4 over 6 scored).", source: "triage", provider: "suno", technique: ["tag-list"], n: 9, keepRate: 0.78, meanScore: 7.4, scored: 6, confirmedAt: "2026-10-15T11:20:00.000Z" },
   {
     id: "lesson-2",
     claim: "When a UI confirm must feel physical, brief the material before the event, because the glass tick won over the soft click.",
@@ -307,6 +308,7 @@ const LESSONS: readonly LessonRow[] = [
     n: 2,
     keepRate: 0.5,
     meanScore: null,
+    scored: null,
     confirmedAt: "2026-10-14T16:00:00.000Z",
     hunt: { id: "hunt-b", idea: "a satisfying UI confirm sound" },
   },
@@ -375,6 +377,7 @@ export function AudioSection() {
       <HuntSpecimen />
       <LessonSpecimen />
       <RangePickSpec />
+      <ABSpecimen />
     </Section>
   );
 }

@@ -21,6 +21,7 @@ import type { Store } from "@gt/kernel/store";
 import { FoundryError, readJson } from "../foundry/runStore.ts";
 import { kernel } from "../kernelProcess.ts";
 import { landReelFilm, reelScheduleOf } from "../producers/reelActs.ts";
+import { connectedAccount, type AccountsEnv } from "../publish/accounts.ts";
 import { filmSubjectSha } from "./film.ts";
 import { parseState } from "./state.ts";
 import { parsePublish, readVerdicts, recordVerdict, reelDir, roundOf, verdictClash, type Recorded, type ReelPublish, type ReelVerdict } from "./store.ts";
@@ -36,7 +37,13 @@ export type Decided = {
 };
 
 /** Who lands the slots and which store holds them. The /reels screen passes neither: the operator, in the process's kernel. */
-export type DecideOptions = { readonly store?: () => Result<Store>; readonly by?: Actor };
+export type DecideOptions = {
+  readonly store?: () => Result<Store>;
+  readonly by?: Actor;
+  /** A release keep's channel account (an id or @handle; it must be connected). Absent: the legacy account. */
+  readonly account?: string;
+  readonly accountsEnv?: AccountsEnv;
+};
 
 /** The film's own publish words, film-relative. Written once on first need, then the operator's to edit. */
 export const FILM_PUBLISH = `${FILM_DIR}/publish.json`;
@@ -129,10 +136,17 @@ export async function decideReelStop(slug: string, key: FilmStopKey, verdict: Re
       const store = (opts.store ?? liveStore)();
       if (!store.ok) return store;
       const by: Actor = opts.by ?? { kind: "operator", id: "reels" };
+      // Checked before any export lands: a keep naming a channel that cannot publish is refused whole.
+      let account: string | undefined;
+      if (opts.account !== undefined) {
+        const row = connectedAccount(opts.account, opts.accountsEnv);
+        if (!row.ok) return row;
+        account = row.value.id;
+      }
       for (const face of FILM_FACES) {
         const copy = film.copies[face];
         if (copy === undefined) return err("not-found", `reel ${slug}: the ${face} copy is gone`);
-        const slot = await landReelFilm(store.value, { slug, face, round: verdict.round, sha256: copy.sha, file: path.join(dir, FILM_DIR, copy.file), publish, schedule: schedule.value }, by);
+        const slot = await landReelFilm(store.value, { slug, face, round: verdict.round, sha256: copy.sha, file: path.join(dir, FILM_DIR, copy.file), publish, schedule: schedule.value, ...(account === undefined ? {} : { account }) }, by);
         if (!slot.ok) return slot;
         slots.push(slot.value.slot.id);
       }

@@ -1,0 +1,10 @@
+/* The composer: the line in as a capsule with Send lit inside it (the retired studio dock's .send, without the reply
+   above it). The line grows with what is written, up to three lines, then scrolls. Tokens only. */
+.composer{display:flex;gap:var(--sp-3);align-items:center;min-width:0;min-height:calc(var(--h-touch) + var(--sp-2));padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-5);border:1px solid var(--rim);border-radius:var(--r-pill);background:var(--ink-3);box-shadow:var(--shine);transition:border-color var(--dur-fast)}
+.composer:focus-within{border-color:var(--focus-line)}
+.lead{flex:none;display:inline-flex;align-items:center}
+.line{flex:1;min-width:0;field-sizing:content;min-height:var(--h-chip);max-height:calc(var(--h-touch) * 2);padding:0;border:0;background:none;resize:none;font:400 var(--fs-read)/1.4 var(--sans);color:var(--ink-bright)}
+.line::placeholder{color:var(--faint)}
+.line:focus-visible{outline:none}
+.line[aria-disabled=true]{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.composer{transition:none}}

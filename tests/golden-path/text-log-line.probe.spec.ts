@@ -20,7 +20,8 @@ import { resolve } from "node:path";
 
 import { test, expect } from "@playwright/test";
 
-import { formatTurn, scrub } from "@/lib/text/log";
+import { formatTurn, promptDigest, scrub } from "@/lib/text/log";
+import { __resetTurnStats, recordTurn, turnStats } from "@/lib/text/stats";
 
 import { keepEnv, stripComments } from "./_helpers";
 
@@ -83,18 +84,50 @@ test("log: the three example lines in lib/text/log.ts's header are what formatTu
     .filter((l): l is string => Boolean(l));
   expect(header, "the header's examples were not found").toHaveLength(3);
   const printed = [
-    formatTurn({ turn: "edit-plan", env: "local", ms: 184320, promptChars: 40384, provider: "claude-cli", model: "claude-opus-5", rung: "preferred", costUsd: 0.8412, schema: "prompted" }),
+    formatTurn({ turn: "edit-plan", env: "local", ms: 184320, promptChars: 40384, promptSha: "3f9a1c07be52", provider: "claude-cli", model: "claude-opus-5", rung: "preferred", costUsd: 0.8412, schema: "prompted" }),
     formatTurn({
-      turn: "scene-direction", env: "local", ms: 41100, promptChars: 31207, provider: "google", model: "gemini-3.6-flash", rung: "alternate",
+      turn: "scene-direction", env: "local", ms: 41100, promptChars: 31207, promptSha: "c81d5e20a4f7", provider: "google", model: "gemini-3.6-flash", rung: "alternate",
       schema: "native", tried: [{ provider: "claude-cli", why: "managed-platform" }],
     }),
     formatTurn({
-      turn: "edit-plan", env: "local", ms: 8, promptChars: 40384, kind: "not-installed",
+      turn: "edit-plan", env: "local", ms: 8, promptChars: 40384, promptSha: "3f9a1c07be52", kind: "not-installed",
       tried: [{ provider: "claude-cli", why: "not-installed" }, { provider: "google", why: "no-key" }],
       message: "No reasoning engine could serve this edit-plan turn.",
     }),
   ];
   expect(header).toEqual(printed);
+});
+
+test("digest: ok and err lines alike carry sha=, and only when the turn has one", () => {
+  const sha = promptDigest("the notebook");
+  expect(sha).toMatch(/^[0-9a-f]{12}$/);
+  expect(formatTurn({ ...base, promptSha: sha, provider: "google" })).toContain(` in=1180c sha=${sha} `);
+  expect(formatTurn({ ...base, promptSha: sha, kind: "timeout" })).toContain(` in=1180c sha=${sha}`);
+  expect(formatTurn({ ...base, provider: "google" })).not.toContain("sha=");
+});
+
+test("digest: same bytes, same digest; any change, or a different audio file, is a new one; no content travels", () => {
+  const secret = "UNPUBLISHED-CHAPTER-SENTINEL";
+  const prompt = `notes: ${secret}`;
+  const a = { mimeType: "audio/mp3", bytes: new Uint8Array([1, 2, 3, 4]) };
+  const b = { mimeType: "audio/mp3", bytes: new Uint8Array([1, 2, 3, 5]) };
+  expect(promptDigest(prompt)).toBe(promptDigest(prompt));
+  expect(promptDigest(prompt)).not.toBe(promptDigest(prompt + " "));
+  expect(promptDigest(prompt, a)).not.toBe(promptDigest(prompt));
+  expect(promptDigest(prompt, a)).not.toBe(promptDigest(prompt, b));
+  expect(promptDigest(prompt, a)).toBe(promptDigest(prompt, { ...a, bytes: new Uint8Array(a.bytes) }));
+  const line = formatTurn({ ...base, promptSha: promptDigest(prompt, a), provider: "google" });
+  console.log(`[text-log] digest -> ${line}`);
+  expect(line).not.toContain(secret);
+});
+
+test("digest: the recorded turn carries it, and still no prompt", () => {
+  __resetTurnStats();
+  recordTurn({ ...base, promptSha: "3f9a1c07be52", provider: "google", rung: "alternate" });
+  const [r] = turnStats();
+  expect(r!.promptSha).toBe("3f9a1c07be52");
+  expect(JSON.stringify(turnStats())).not.toContain("promptChars");
+  __resetTurnStats();
 });
 
 test("scrub: a live key is removed BY VALUE, wherever it appears", () => {

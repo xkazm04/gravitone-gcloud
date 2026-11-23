@@ -104,6 +104,12 @@ export const PRODUCERS = [
   "reel-author",
   "reel-render",
   "reel-release",
+  // A new reel's moodboard (WP-C, 2026-11-22): three concept images for the /reels/new draft, Codex image turns on the
+  // operator's ChatGPT seat (seat.text), filed into the conversation (lib/producers/reelMoodboard.ts).
+  "reel-moodboard",
+  // A take mastered into a new version (spark audio-compose-unify S2): tone-1 aimed at its house genre's average or the
+  // Misu Vol 2 shape, by the local audio sidecar on box.render, $0; the FLAC version filed on the source (lib/producers/audioMaster.ts).
+  "audio-master",
   // A decision-story game's pictures and spoken lines (spark games WP3): Codex stills on the seat (seat.text) and
   // eleven_v3 takes in the roles' cast voices (cloud.elevenlabs) (lib/producers/gameArt.ts, gameLines.ts).
   "game-art",

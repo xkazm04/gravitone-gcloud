@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { parseAt } from "@gt/domain/door";
 import { AppError, err, ok, type Result } from "@gt/domain/errors";
 import type { Actor, EventData, Subject } from "@gt/domain/event";
-import { slotSchema, type Channel, type Slot, type SlotDrift } from "@gt/domain/slot";
+import { slotSchema, type Channel, type Slot, type SlotDrift, type YoutubeKind } from "@gt/domain/slot";
 import { append } from "../events.ts";
 import type { Store, Tx } from "../store.ts";
 import { clashOf, clashText, planCancel, planMove, planPublishNow } from "./core.ts";
@@ -43,11 +43,13 @@ export function putSlotIn(t: Tx, before: SlotRow | null, draft: Slot, fence: num
   const rev = before === null ? 1 : before.rev + 1;
   if (before === null) {
     t.run(
-      "INSERT INTO slots (id, item, channel, at, state, part_id, rev, fence, dry, record, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)",
-      slot.id, slot.libraryItemId, slot.channel, slot.at, slot.state, slot.partId ?? null, fence, dry ? 1 : 0, record, t.at, t.at,
+      "INSERT INTO slots (id, item, channel, at, state, part_id, rev, fence, dry, account, record, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)",
+      slot.id, slot.libraryItemId, slot.channel, slot.at, slot.state, slot.partId ?? null, fence, dry ? 1 : 0, slot.account ?? null, record, t.at, t.at,
     );
   } else {
     if (before.slot.id !== slot.id) throw new AppError("internal", `a write planned on ${before.slot.id} produced ${slot.id}`);
+    // the account is the slot's for life (the holding rule is per account), so an update never sets it
+    if (before.slot.account !== slot.account) throw new AppError("internal", `a write on ${slot.id} moved it from account ${before.slot.account ?? "none"} to ${slot.account ?? "none"}`);
     const n = t.run(
       "UPDATE slots SET at = ?, state = ?, part_id = ?, rev = ?, fence = ?, dry = ?, record = ?, updated_at = ? WHERE id = ? AND rev = ?",
       slot.at, slot.state, slot.partId ?? null, rev, fence, dry ? 1 : 0, record, t.at, slot.id, before.rev,
@@ -67,7 +69,7 @@ export function putSlotIn(t: Tx, before: SlotRow | null, draft: Slot, fence: num
 
 function guardClash(t: Tx, s: Slot): void {
   const held = listSlotsIn(t, { item: s.libraryItemId, channel: s.channel, states: ["scheduled", "publishing", "published"] });
-  const c = clashOf(held, s.libraryItemId, s.channel, s.id);
+  const c = clashOf(held, s.libraryItemId, s.channel, s.id, s.account);
   if (c !== undefined) throw new AppError("conflict", clashText(s.libraryItemId, s.channel, c));
 }
 
@@ -79,6 +81,12 @@ export type SlotDraft = {
   readonly description: string;
   readonly tags: readonly string[];
   readonly partId?: string;
+  /** The channel account that publishes it (`@gt/domain/slot` accountIdSchema); absent = the
+   *  legacy environment account. */
+  readonly account?: string;
+  /** A reel draft's kind (`@gt/domain/slot` YOUTUBE_KINDS); absent for every other slot. Record-only: no column
+   *  and no index reads it (two kinds of one reel are two exports, so the holding rule never needs it). */
+  readonly youtubeKind?: YoutubeKind;
   /** Minted here when absent (`sl-<8 hex>`, v1's shape). */
   readonly id?: string;
 };
@@ -101,7 +109,7 @@ export function createSlot(store: Store, draft: SlotDraft, by: Actor, ready?: Re
   return store.tx((t) => {
     if (readSlotIn(t, id) !== undefined) throw new AppError("conflict", `a slot ${id} already exists`);
     guardClash(t, slot);
-    return putSlotIn(t, null, slot, null, { by, type: "slot.create", data: { title: slot.title, ...(slot.partId === undefined ? {} : { partId: slot.partId }) } });
+    return putSlotIn(t, null, slot, null, { by, type: "slot.create", data: { title: slot.title, ...(slot.partId === undefined ? {} : { partId: slot.partId }), ...(slot.account === undefined ? {} : { account: slot.account }), ...(slot.youtubeKind === undefined ? {} : { youtubeKind: slot.youtubeKind }) } });
   });
 }
 

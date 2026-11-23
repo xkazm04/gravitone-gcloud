@@ -150,7 +150,7 @@ async function plate(e: StyleEngines, store: Store, req: ProofRequest, trialId: 
         const references = await refImages(blobStore(blobRootOf(store)), refs);
         const out = await e.generate({ prompt, negativePrompt, aspect: "16:9", count: 1, prefer: "google", ...(references.length ? { references } : {}) });
         const p = out.provenance;
-        return { value: { images: out.images, provenance: p }, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the plate` } : { usd: p.costUsd }) };
+        return { value: { images: out.images, provenance: p }, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the plate` } : { usd: p.costUsd, costBasis: p.costBasis }) };
       },
     });
     const img = got.images[0];
@@ -203,7 +203,7 @@ function adoptIO(e: StyleEngines, ctx: StepContext, req: AdoptRequest, dry: { va
         live: async () => {
           const r = await e.recognize({ image, instruction, schema });
           const p = r.provenance;
-          return { value: r.json, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the palette read` } : { usd: p.costUsd }) };
+          return { value: r.json, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for the palette read` } : { usd: p.costUsd, costBasis: p.costBasis }) };
         },
       }),
   };

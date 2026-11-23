@@ -33,7 +33,7 @@ const DANGLING: Record<Effect["kind"], Effect> = {
   downgrades: { kind: "downgrades", targetId: ABSENT, note: "n/a" },
   kills: { kind: "kills", targetId: ABSENT, note: "n/a" },
   "resolves-unknown": { kind: "resolves-unknown", targetId: ABSENT, note: "n/a" },
-  "adds-fact": { kind: "adds-fact", factId: ABSENT, claim: "n/a", confidence: "low", source: "n/a" },
+  "adds-fact": { kind: "adds-fact", factId: ABSENT, claim: "n/a", confidence: "low", sources: [{ name: "n/a", evidenceClass: "secondary" }], asOf: "2026-11-01" },
 };
 
 test("the probe is reading a real notebook, not an empty one", () => {

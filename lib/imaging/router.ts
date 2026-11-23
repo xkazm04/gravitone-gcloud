@@ -219,6 +219,10 @@ export function orderFor(
   steer: ProviderSteer = {},
   env: ImagingEnv = currentEnv(),
 ): ProviderId[] {
+  // A pin is a chain of one whatever the plan holds: the caller quoted this vendor's price.
+  // `avoid` naming the same vendor cancels it, as it does a preference.
+  if (steer.pin && steer.pin !== steer.avoid) return [steer.pin];
+
   // A prefer-only provider is its own one-entry chain, configured or not: an
   // unconfigured one must still land in `trail` as `no-key` (its sentence names
   // the variable to set) rather than drop the preference and bill the plan.

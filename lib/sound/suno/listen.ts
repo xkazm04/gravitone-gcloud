@@ -24,7 +24,7 @@ import type { StudioListen, StudioTakeFacts } from "@gt/domain/audio.suno";
 import { studioListenSchema } from "@gt/domain/audio.suno.schema";
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
-import { claimReceipt, releaseReceipt, settleReceipt, type ReceiptKey, type ReceiptMode } from "@gt/kernel/pricing/receipts";
+import { claimReceipt, interruptStale, releaseReceipt, settleReceipt, type ReceiptKey, type ReceiptMode } from "@gt/kernel/pricing/receipts";
 import type { Quote } from "@gt/kernel/pricing/quote";
 import type { Store } from "@gt/kernel/store";
 
@@ -120,12 +120,17 @@ export async function listenWith(takeId: string, d: ListenDeps): Promise<Result<
   const mode: ReceiptMode = d.dryOnly ? "dry" : "live";
   const key: ReceiptKey = { scope: LISTEN_SCOPE, key: takeId, mode };
   const hash = bodyHash(takeId, audio.value, prompt);
+  // Its own transaction, ahead of the claim: the claim throws on what it names, and a throw would roll the naming back.
+  store.value.tx((t) => interruptStale(t, d.actor, LISTEN_SCOPE));
   const claim = store.value.tx((t) => claimReceipt(t, key, hash, studioListenSchema, d.actor));
   if (!claim.ok) return err(claim.error.code, `listen ${takeId}: ${claim.error.message}`);
   if (claim.value.kind === "replay") return d.save(takeId, claim.value.value as StudioListen);
 
-  // The refusal is the press's answer; a release that fails leaves a pending claim, which recovery
-  // names as interrupted and never re-runs (receipts.ts) - so its own failure is not raised over it.
+  // The refusal is the press's answer; a release that fails leaves a pending claim. This door is
+  // a server action, so a pending claim may belong to a call still running: it is named interrupted
+  // only once it is older than RECEIPT_STALE_PENDING_MS (the sweep above), or by the operator with
+  // `kernel.mts receipts interrupt suno-listen --server-stopped`; `receipts release` frees it. A
+  // release's own failure is not raised over the refusal it was releasing for.
   const release = (why: string): void => void store.value.tx((t) => releaseReceipt(t, key, d.actor, why));
 
   let read: StudioListen;

@@ -4,7 +4,7 @@
 // screen and the store can never disagree about what an edit does. It lives in lib/ because the store is here and
 // lib/ may not import app/; app/(studio)/audio/_release/draft.ts re-exports it. Pure and zod-free (client components
 // import it): ids and clocks come in on the event.
-import type { MasterRef, Release, ReleaseChannelId, ReleaseTrack, ShelfTake, Sleeve, Split } from "@gt/domain/release";
+import type { MasterRef, Release, ReleaseChannelId, ReleaseTrack, RightsRecord, ShelfTake, Sleeve, Split } from "@gt/domain/release";
 
 export interface DraftState {
   readonly releases: readonly Release[];
@@ -19,7 +19,7 @@ export type DraftEvent =
   | { readonly type: "create"; readonly id: string; readonly artist: string; readonly takes: readonly ShelfTake[] }
   | { readonly type: "patch"; readonly id: string; readonly fields: ReleaseFields }
   | { readonly type: "patchTrack"; readonly id: string; readonly index: number; readonly fields: TrackFields }
-  | { readonly type: "addTrack"; readonly id: string; readonly take: ShelfTake }
+  | { readonly type: "addTrack"; readonly id: string; readonly take: ShelfTrackTake }
   | { readonly type: "removeTrack"; readonly id: string; readonly index: number }
   | { readonly type: "moveTrack"; readonly id: string; readonly from: number; readonly to: number }
   | { readonly type: "sleeve"; readonly id: string; readonly sleeve: Sleeve | null }
@@ -34,8 +34,30 @@ export const initialDraft = (releases: readonly Release[], openId: string | null
 
 const NO_MASTER: MasterRef = { state: "none", recipe: null, takeId: null, audioHref: null, before: null, after: null, error: null };
 
+/** Spark audio-compose-unify S2: a take filed from a cover (origin `cover`, lib/sound/cover/continue.ts) - the cover
+ *  it came from, and whether that cover's source song is a third party's, uncleared. */
+export type ShelfCover = { readonly coverId: string; readonly thirdParty?: boolean };
+
+/**
+ * A cover take's rights, seeded (spark audio-compose-unify S2). Every cover descends from the YuE2 weights, licensed
+ * CC BY-NC 4.0 (lib/sound/cover/rights.ts), so the licence is `cc-by-nc` and the release review warns
+ * `rights-nc-licence` - a warning, never a refusal (the owner's warn-only ruling, 2026-11-07). The winner is YuE2's
+ * own render on this machine; a remix keeps its vendor (suno). The reference names the cover, and an uncleared
+ * third-party source says so in it: the record holds the facts, not a clearance.
+ */
+export function coverTrackRights(rights: RightsRecord, provider: string, cover: ShelfCover): RightsRecord {
+  const local = provider === "local";
+  const reference = `cover:${cover.coverId}${cover.thirdParty === true ? " (third-party source, uncleared)" : ""}`;
+  return { ...rights, vendor: local ? "yue2" : rights.vendor, model: local ? "YuE2" : rights.model, reference, licence: "cc-by-nc" };
+}
+
+/** A shelf take as a track is made from it: the card, and its cover when it was filed from one. The page sends the card
+ *  alone; the store reads the take again and adds the cover (./store.ts). */
+export type ShelfTrackTake = ShelfTake & { readonly cover?: ShelfCover };
+
 /** A shelf take as a release track: nothing about it is known beyond what the take carries. */
-export function trackOf(take: ShelfTake): ReleaseTrack {
+export function trackOf(take: ShelfTrackTake): ReleaseTrack {
+  const rights: RightsRecord = { vendor: take.provider === "local" ? null : take.provider, model: null, planTier: null, generatedAt: null, briefDigest: null, reference: null, licence: "unknown" };
   return {
     takeId: take.takeId,
     title: take.title,
@@ -48,7 +70,7 @@ export function trackOf(take: ShelfTake): ReleaseTrack {
     songwriters: [],
     credits: [],
     ai: { lyrics: false, music: true, audio: "all", persona: null },
-    rights: { vendor: take.provider === "local" ? null : take.provider, model: null, planTier: null, generatedAt: null, briefDigest: null, reference: null, licence: "unknown" },
+    rights: take.cover === undefined ? rights : coverTrackRights(rights, take.provider, take.cover),
     master: NO_MASTER,
   };
 }
@@ -122,4 +144,15 @@ export function reduceDraft(s: DraftState, e: DraftEvent): DraftState {
     case "schedule":
       return edit(s, e.id, (r) => ({ ...r, status: "scheduled" }));
   }
+}
+
+/**
+ * A track's take swapped for another version of it (spark audio-compose-unify S2: the master the person kept, from the
+ * release wizard's Tracks step). The track keeps its place and everything a person wrote on it - title, version, ISRC,
+ * credits, rights - and takes the new version's audio, length and take id. Unchanged when `from` is not on the release
+ * or `to` already is (a track is on a release once).
+ */
+export function swapTrack(r: Release, from: string, to: ShelfTake): Release {
+  if (!r.tracks.some((t) => t.takeId === from) || r.tracks.some((t) => t.takeId === to.takeId)) return r;
+  return { ...r, tracks: r.tracks.map((t) => (t.takeId === from ? { ...t, takeId: to.takeId, audioHref: to.audioHref, durationS: to.durationS } : t)) };
 }

@@ -1,0 +1,8 @@
+/* ./startParts.tsx. Tokens only. */
+.example{display:flex;align-items:baseline;gap:var(--sp-3);width:100%;padding:var(--sp-3) var(--sp-4);border:1px solid var(--hair-2);border-radius:var(--r-control);background:var(--ink-2);color:var(--text);font:400 var(--fs-body)/1.35 var(--sans);text-align:left;cursor:pointer;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.example:hover,.example:focus-visible{border-color:var(--cyan);background:var(--glass-hi);color:var(--ink-bright)}
+.example:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:var(--stroke-mark)}
+.num{flex:none;font:700 var(--fs-meta)/1 var(--mono);color:var(--cyan)}
+.text{min-width:0}
+.bring{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2)}
+@media (prefers-reduced-motion:reduce){.example{transition:none}}

@@ -5,7 +5,7 @@ import path from "node:path";
 
 import type { BlobRef } from "@gt/domain/blob";
 import { parseAt } from "@gt/domain/door";
-import { AppError, err, ok, type Result } from "@gt/domain/errors";
+import { AppError, err, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Actor, EventData } from "@gt/domain/event";
 import { jobIdSchema } from "@gt/domain/ids";
 import type { Job } from "@gt/domain/job";
@@ -50,7 +50,7 @@ import { blobRootOf, kernel } from "../kernelProcess.ts";
 import { afterWrite } from "../knowhow/hook.ts";
 import { blobRoute } from "../library/media.ts";
 import { isMusicConfigured } from "../music/elevenlabs";
-import { MusicError } from "../music/errors";
+import { MUSIC_CODE, MusicError, musicRetryOf } from "../music/errors";
 import { VOICE_CREDITS_REASON } from "../music/pricing";
 import { AUDITION_MAX, AUDITION_MIN, createVoice, designVoices, DESIGN_MODEL, levelPreview, PREVIEW_LEVEL, previewsOfCall, type CreditReading, type VoiceDeps } from "../music/voiceDesign";
 import { silentWav } from "./voice.ts";
@@ -95,8 +95,15 @@ const processStore = (): Result<Store> => {
 /** A failure the vendor's answer may change feeds the breaker; anything else is the job's sentence. A fence lost, or a crash, stays the kernel's. */
 function stepFailure(e: unknown): StepOutcome {
   if (!(e instanceof Error)) throw e;
-  if (e instanceof AppError && e.code === "unavailable") return { kind: "vendor-failure", message: e.message };
-  return failureOf(e, (x) => (x instanceof MusicError ? "fatal" : undefined));
+  if (isAppError(e)) {
+    // The retry answer is the vendor failure's own (lib/music/errors.ts), not the code's: a billed timeout is
+    // `unavailable` and is still never run again. A failure that is not the vendor's keeps the old reading.
+    const retry = musicRetryOf(e, "design");
+    if (retry ?? e.code === "unavailable") return { kind: "vendor-failure", message: e.message };
+    return failureOf(e);
+  }
+  // A MusicError that reached here unwrapped was never retried, and still is not; it now keeps its kind's code.
+  return e instanceof MusicError ? { kind: "fatal", code: MUSIC_CODE[e.kind], message: e.message } : failureOf(e);
 }
 
 /** The bought audio could not be stored: fatal, because a retry would pay for it again. */

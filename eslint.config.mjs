@@ -227,6 +227,47 @@ const config = [
       "@typescript-eslint/no-floating-promises": "warn",
     },
   },
+  {
+    // --- THE SOLE ENTRY POINT, as a negative-space rule ---------------------
+    //
+    // Every call to a reasoning model goes through lib/text's router, so that
+    // every call is a [text] line, a recorded turn and a booked text spend
+    // (text-reasoning-engine/quality-gates). Two paid Gemini audio calls once
+    // went around it as bare POSTs and were in none of them; this rule is what
+    // keeps a third from doing the same. It fails the lint gate (errors are held
+    // at zero) on a string or template that NAMES a vendor LLM host, anywhere
+    // outside the two places allowed to:
+    //
+    //   lib/text/**, lib/imaging/**   the engines themselves (keyProbe.ts is lib/imaging's)
+    //   pipeline/verify-text-engine.mts   the text engine's own live verifier: it builds the
+    //                                 same base URL the adapter does, to reach the engine's wire
+    //   pipeline/integration-imaging.mts  the imaging engine's live integration check: it names the
+    //                                 google host to tell the imaging adapter's calls from others
+    //   tests/**                      a stand-in matches the vendor URL it replaces; it sends nothing
+    //
+    // Seeded and proved red in tests/golden-path/sole-entry-lint.probe.spec.ts.
+    files: ["**/*.{js,mjs,jsx,ts,tsx,mts}"],
+    ignores: [
+      "lib/text/**",
+      "lib/imaging/**",
+      "pipeline/verify-text-engine.mts",
+      "pipeline/integration-imaging.mts",
+      "tests/**",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/generativelanguage\\.googleapis\\.com|api\\.anthropic\\.com|api\\.openai\\.com/]",
+          message: "A vendor LLM endpoint outside lib/text and lib/imaging. Reason through lib/text/router.ts (a named turn class) so the call is a [text] line, a recorded turn and a booked spend.",
+        },
+        {
+          selector: "TemplateElement[value.raw=/generativelanguage\\.googleapis\\.com|api\\.anthropic\\.com|api\\.openai\\.com/]",
+          message: "A vendor LLM endpoint outside lib/text and lib/imaging. Reason through lib/text/router.ts (a named turn class) so the call is a [text] line, a recorded turn and a booked spend.",
+        },
+      ],
+    },
+  },
 ];
 
 export default config;

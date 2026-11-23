@@ -1,15 +1,15 @@
 // WHERE EVERYTHING SITS - pure. A town is one street per night with its lots along it (the night's name in the gutter);
 // a river is as tall as its tallest town; provinces stack inside a basin (channels first, then audiences, then the
-// night piles); basins stack north to south (Songs, Generated video, Data reels, then Productions and Games while a side holds one). Each channel's port sits on the coast
-// at its river's height with its episodes moored beside it as ships. Port of the winner's model.js layout.
-
-import { GAME_STAGES, type GameStage } from "@gt/domain/game";
+// night piles); basins stack north to south (Songs, Generated video, Data reels, then Productions and Games while a side
+// holds one). Each channel's port sits on the coast at its river's height with its episodes moored beside it as ships.
+// Port of the winner's model.js layout.
 
 import { basinOrder, FAMILIES } from "../pipelines.ts";
 import { STATE } from "../tables.ts";
 import { clamp, coastX, COAST_X, GUT, hash, LH, LW, PX, PY, SEA_X, sx } from "./geo.ts";
 import type { Material } from "./build.ts";
-import type { Basin, Night, Port, Post, Province, ProvinceKey, River, StationPt, Town, World } from "./types.ts";
+import { laneHeight, numberRows } from "./lanes.ts";
+import type { Basin, Night, Port, Post, Province, ProvinceKey, River, Town, World } from "./types.ts";
 
 const PROV_NAME: Readonly<Record<ProvinceKey, string>> = { songs: "Suno lane", chan: "Channels", adult: "Adult", family: "Family", kids: "Kids", early: "Early nights", archive: "Archive", prod: "Music clips", game: "Decision stories" };
 const PROV_ORDER: Readonly<Record<Basin["key"], readonly ProvinceKey[]>> = { song: ["songs"], video: ["chan", "adult", "family", "kids", "early", "archive"], reel: ["chan", "adult", "family", "kids", "early"], production: ["prod"], games: ["game"] };
@@ -63,6 +63,9 @@ export function layoutWorld(m: Material, basins: Basin[]): number {
         for (const t of r.towns) h = Math.max(h, t.bh + 30);
         if (r.chan !== null) h = Math.max(h, r.chan.shipRows * PY + 34, 60);
         if (r.synthetic) h = 92;
+        // below the continent a river is a lane: as tall as its pipelines' rows (./lanes.ts)
+        h = Math.max(h, laneHeight(r));
+        numberRows(r);
         r.province = p;
         r.y0 = Y;
         r.h = h;
@@ -118,15 +121,8 @@ export function layoutPorts(m: Material): Port[] {
   ports.push({ chan: null, song: true, x: coastX(sr.cy), y: sr.cy, river: sr, ships: [] });
   sr.stationPts = FAMILIES.song.stations.map((s) => ({ s, x: s.id === "publish" ? coastX(sr.cy) : sx(s.x), y: sr.cy, fam: "song" as const }));
   for (const r of m.rivers) if (r.prod !== null) r.stationPts = FAMILIES.production.stations.map((s) => ({ s, x: sx(s.x), y: r.cy, fam: "production" as const }));
-  for (const r of m.rivers) if (r.game !== null) r.stationPts = gameStations(r.game.stage, r.cy);
+  for (const r of m.rivers) if (r.game !== null) r.stationPts = FAMILIES.games.stations.map((s) => ({ s, x: sx(s.x), y: r.cy, fam: "games" as const }));
   return ports;
-}
-
-/** A game's river's stations: every stage before its own cleared, its own lit, the rest ahead; a playable game stands
- *  lit at the last. */
-export function gameStations(stage: GameStage, y: number): StationPt[] {
-  const at = GAME_STAGES.indexOf(stage);
-  return FAMILIES.games.stations.map((s, i) => ({ s, x: sx(s.x), y, fam: "games" as const, on: i < at ? "done" : i === at ? "now" : "ahead" }));
 }
 
 /** Milestone posts along each basin's top edge: the family's stations. */

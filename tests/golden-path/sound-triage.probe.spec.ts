@@ -87,7 +87,7 @@ test("cell: under n=3 there is no rate and no mean — only how much evidence is
     // The shape itself has nowhere to put a figure.
     expect(Object.keys(v).sort()).toEqual(["n", "need", "state"]);
   }
-  const m = cellView(cell({ n: 3, kept: 2, rejected: 1, meanScore: 6.666, topDefect: "off-brief" }));
+  const m = cellView(cell({ n: 3, kept: 2, rejected: 1, meanScore: 6.666, scored: 3, topDefect: "off-brief" }));
   expect(m).toMatchObject({ state: "measured", n: 3, keepPct: "67%", mean: "6.7", topDefect: "off-brief", heat: 1 });
   expect(cellView(cell({ n: 4, kept: 4, meanScore: null }))).toMatchObject({ keepPct: "100%", mean: null, heat: 2 });
   expect(cellView(cell({ n: 4, kept: 0 }))).toMatchObject({ keepPct: "0%", heat: -2 });
@@ -123,8 +123,8 @@ test("cell: a lesson's evidence is computed from the takes behind the cell, and 
     ev("open", { verdict: "unjudged" }),
     ev("demo", { origin: "fixture" }),
   ];
-  const c = cell({ provider: "suno", value: "lo-fi", n: 3, kept: 2, rejected: 1, meanScore: 7.5 });
-  expect(evidenceFor(ts, c)).toEqual({ n: 3, keepRate: 0.667, meanScore: 7.5, takeIds: ["k1", "k2", "r1"] });
+  const c = cell({ provider: "suno", value: "lo-fi", n: 3, kept: 2, rejected: 1, meanScore: 7.5, scored: 3 });
+  expect(evidenceFor(ts, c)).toEqual({ n: 3, keepRate: 0.667, meanScore: 7.5, scored: 2, takeIds: ["k1", "k2", "r1"] });
   const draft = claimDraft(c);
   expect(draft).toContain("Suno");
   expect(draft).toContain("kept 2 of 3");

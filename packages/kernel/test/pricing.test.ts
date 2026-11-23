@@ -88,6 +88,9 @@ describe("quote (lib/imaging/pricing.ts priceCall + lib/text/pricing.ts priceTur
   it("the pre-call gate's figure is the dearest priced rate, erring high", () => {
     expect(dearestRate("image", ON)).toMatchObject({ usdPerUnit: 0.045, row: { provider: "google" } });
     expect(dearestRate("clip-5s", ON)).toBeUndefined();
-    expect(dearestRate("input-token", "2027-02-01")).toBeUndefined();
+    // An ended rate stops competing (gemini-3.8-flash's ends 2026-12-31); the local $0 row that
+    // remains is not a dearest anyone gates text on (the router's text gate does not read this).
+    expect(dearestRate("input-token", ON)?.row.model).toBe("gemini-3.8-flash");
+    expect(dearestRate("input-token", "2027-02-01")?.row.model).not.toBe("gemini-3.8-flash");
   });
 });

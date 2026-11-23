@@ -2,9 +2,10 @@
 
 // FIND - basins, rivers, channels' ports, moored episodes and every lot with a node, matched token by token, the
 // nearer kinds first (the winner's chrome.js Search). Enter or a click flies there and opens its sheet. `/` (the
-// keymap's `find`, dispatched elsewhere) calls openFind(st), which focuses the mounted field.
+// keymap's `find`, dispatched elsewhere) calls openFind(st), which focuses the mounted field; the
+// agent's `find` op calls openFind(st, q), which types its query in first.
 
-import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { locate } from "../render/camera.ts";
 import { clamp } from "../scene/geo.ts";
@@ -49,10 +50,13 @@ function indexOf(sc: Scene): Entry[] {
   return out;
 }
 
-/** The mounted field, for `/`. */
+/** The mounted field, for `/`, and its query's setter, for the agent's `find` op. */
 let field: HTMLInputElement | null = null;
+let ask: ((q: string) => void) | null = null;
 
-export function openFind(_st: CanvasStore): void {
+/** Focus Find; with `q`, the query is typed in and its matches open. */
+export function openFind(_st: CanvasStore, q?: string): void {
+  if (q !== undefined) ask?.(q);
   field?.focus();
   field?.select();
 }
@@ -64,6 +68,16 @@ export function Search() {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ask = (v: string): void => {
+      setQ(v);
+      setSel(0);
+      setOpen(v.trim() !== "");
+    };
+    return () => {
+      ask = null;
+    };
+  }, []);
 
   const hits = useMemo(() => {
     const qq = q.trim().toLowerCase();

@@ -42,7 +42,7 @@ function sourceFor(nb: Notebook) {
 
 const KILL: Effect = { kind: "kills", targetId: "f-m2-divergence", note: "single-sourced" };
 const ADD: Effect = {
-  kind: "adds-fact", factId: "f-new", claim: "A new claim", confidence: "medium", source: "Example Research", note: "why",
+  kind: "adds-fact", factId: "f-new", claim: "A new claim", confidence: "medium", sources: [{ name: "Example Research", evidenceClass: "secondary" }], asOf: "2026-11-01", note: "why",
 };
 
 test("1. a kill removes the fact, keeps a tombstone, and the wound names it", () => {

@@ -20,7 +20,7 @@ import { foldStudioEvents, readLedger, titleOf, type StudioLedgerEvent } from ".
 import { appendSay, mintSessionId } from "../../app/(studio)/audio/studio/_live/say.ts";
 import { agentTokenName, PRESENCE_WINDOW_MS, presenceOf } from "../../app/(studio)/audio/studio/_live/presence.ts";
 import { askOf, keptMix, mixChanges, mixText, newestStems, newTurnId, userTurn } from "../../app/(studio)/audio/studio/_host/turns.ts";
-import { dockStateOf, refusedLines } from "../../app/(studio)/audio/studio/_host/live.ts";
+import { conversationOptions, dockStateOf, refusedLines, shownSession } from "../../app/(studio)/audio/studio/_host/live.ts";
 
 const OPERATOR: Actor = { kind: "operator", id: "operator" };
 const AGENT: Actor = { kind: "agent", id: "token:studio" };
@@ -203,5 +203,32 @@ describe("the user turns the host composes", () => {
     expect(mixChanges(node, keptMix(node, (_id, base) => ({ ...base })))).toEqual([]);
     const r = parseStudioEvent(STUDIO_EVENTS.say, { session: "calm-bed", turn: userTurn({ text: mixText(words), mix: kept }, "u-mix", 2, AT) });
     expect(r.ok && r.value.parsed.turn.mix).toEqual(kept);
+  });
+});
+
+describe("the conversation picker: each conversation once", () => {
+  const listed = [
+    { id: "song-b", title: "a softer bass", turns: [] },
+    { id: "song-a", title: "a night drive", turns: [] },
+  ];
+
+  it("unnamed, the newest is shown and listed once (it was drawn twice: React's duplicate-key warning)", () => {
+    const shown = shownSession(listed, null, true, "A new song");
+    expect(shown?.id).toBe("song-b");
+    expect(conversationOptions(listed, shown).map((o) => o.value)).toEqual(["song-b", "song-a"]);
+  });
+
+  it("a named conversation the ledger has not heard of is a new song, listed after the rest", () => {
+    const shown = shownSession(listed, "song-new", true, "A new song");
+    expect(shown).toEqual({ id: "song-new", title: "A new song", turns: [] });
+    expect(conversationOptions(listed, shown).map((o) => o.value)).toEqual(["song-b", "song-a", "song-new"]);
+  });
+
+  it("a fresh studio has nothing to pick; the scripted side names nothing it does not hold", () => {
+    const fresh = shownSession([], null, true, "A new song");
+    expect(fresh?.id).toBe("");
+    expect(conversationOptions([], fresh)).toEqual([]);
+    expect(shownSession([], "night-drive", false, "A new song")).toBeUndefined();
+    expect(shownSession(listed, "song-a", false, "A new song")?.id).toBe("song-a");
   });
 });

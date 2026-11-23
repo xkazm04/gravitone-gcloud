@@ -34,6 +34,7 @@ const shelfTake = z.strictObject({
   label: z.string().max(200).nullable(),
   lufs: z.number().nullable(),
   truePeakDb: z.number().nullable(),
+  master: z.enum(["is", "has"]).optional(),
 });
 const splits = releaseSchema.shape.splits;
 

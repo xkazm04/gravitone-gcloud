@@ -164,8 +164,12 @@ export const TURN_CLASSES = [
   "voice-fx",
   "draft",
   "suno-listen",
+  "lyric-times",
+  "track-listen",
   "probe",
 ] as const;
+/** The turns that carry audio: only google hears, pinned to the one priced listener model. */
+const LISTEN_TURNS: ReadonlySet<string> = new Set(["suno-listen", "lyric-times", "track-listen"]);
 export type TurnClass = (typeof TURN_CLASSES)[number];
 
 /** lib/text/providers/google.ts MODEL_FOR_TURN: the pro model where a turn
@@ -194,7 +198,7 @@ export const TEXT_TABLE: MediumTable = {
       transport: "cloud",
       honours: [],
       // `suno-listen` is pinned to the one priced model that hears (providers/google.ts SUNO_LISTEN_MODEL).
-      models: Object.fromEntries(TURN_CLASSES.map((turn) => [`reason/${turn}`, turn === "suno-listen" ? "gemini-3.8-flash" : PLAN_CLASS.has(turn) ? "gemini-3.1-pro-preview" : "gemini-3.6-flash"])),
+      models: Object.fromEntries(TURN_CLASSES.map((turn) => [`reason/${turn}`, LISTEN_TURNS.has(turn) ? "gemini-3.8-flash" : PLAN_CLASS.has(turn) ? "gemini-3.1-pro-preview" : "gemini-3.6-flash"])),
       credential: "GOOGLE_AI_API_KEY",
     },
     {
@@ -221,7 +225,7 @@ export const TEXT_TABLE: MediumTable = {
   plans: {
     local: {
       // `suno-listen` carries audio, which only google hears (lib/text/router.ts PLAN).
-      ...perTurn((turn) => (turn === "probe" ? ["claude-cli"] : turn === "draft" ? ["ollama", "claude-cli"] : turn === "suno-listen" ? ["google"] : ["claude-cli", "google"])),
+      ...perTurn((turn) => (turn === "probe" ? ["claude-cli"] : turn === "draft" ? ["ollama", "claude-cli"] : LISTEN_TURNS.has(turn) ? ["google"] : ["claude-cli", "google"])),
       "retrieve/research": ["claude-cli-retrieve"],
     },
     cloud: perTurn((turn) => (turn === "draft" ? ["ollama"] : ["google"])),

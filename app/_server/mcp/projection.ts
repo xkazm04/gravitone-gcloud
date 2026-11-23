@@ -9,7 +9,8 @@ import { familyAnnotations, opsOf, REGISTRY } from "./registry.ts";
 
 // THE PROJECTION - how the one registry (./registry.ts) is published (catalog-projection-modes).
 //
-//   family     seven routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_games`, each taking
+//   family     eight routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`,
+//              `gt_games`, each taking
 //              `{op, ...args}`; its inputSchema is the ops' doors as one JSON-Schema `oneOf`
 //              discriminated by `op`, its annotations the most severe of its ops'. The default:
 //              a model choosing among five tools reads five descriptions.
@@ -44,13 +45,15 @@ export type PublishedTool = {
 
 const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; readonly lead: string } } = {
   // Trimmed for the audio studio's ops (spark audio-agent-studio S2): lead + op names fit DESCRIPTION_MAX.
-  read: { title: "Read the studio", lead: "Studio, Ledger and audio reads." },
-  launch: { title: "Compose and launch", lead: "Compose, launch, render; paid live asks to spend." },
+  read: { title: "Read the studio", lead: "Reads." },
+  launch: { title: "Compose and launch", lead: "Launches; paid live asks to spend." },
   job: { title: "Act on jobs", lead: "Pause, resume, retry, reorder, re-route or cancel a job; acknowledge a held lane." },
   spend: { title: "Spend requests", lead: "Spend requests this token filed, and the operator's verdicts." },
   // The YuE2 song lab (spark yue2-song-lab): renders, scores, post-chains and blind pairs; never a verdict.
   // A release's packaging (spark studio-to-release): read it with what the session knows, propose field values.
   release: { title: "Releases", lead: "A release's packaging: read it with what the conversation knows; propose field values the operator accepts or dismisses." },
+  // The scout canvas conversation (spark canvas-agent): the person's turns, the map projected small, an answer.
+  canvas: { title: "Scout canvas", lead: "The scout canvas conversation: read the person's turns and the map, answer with places, media, tallies and proposals they accept." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
   // Decision-story games (spark games): an outside agent writes the graph and prices art and lines; the owner picks and pays.
   games: { title: "Games", lead: "Decision-story games: concepts, screens, flags and findings, branch proposals, art and line receipts." },

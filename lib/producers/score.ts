@@ -15,6 +15,7 @@ import { bindTake, cueTakeRequest, revisionRequest, sectionsOf } from "@/lib/sco
 import type { AdBrief } from "@/lib/ads/types";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
 import { MusicError } from "@/lib/music/errors";
+import { musicOutcome } from "@/lib/music/outcome";
 import { pictureFromUnits } from "@/lib/score/picture";
 import { toCueSpots, type ScoreSpot } from "@/lib/score/spots";
 import { generateTake } from "@/lib/sound/generate";
@@ -99,8 +100,7 @@ export const scoreUnits: UnitsFn = withRecords((s: PartSnapshot, f: PartFacts, a
 
 /** A music engine's failure, classed: the meter's 402 is money, a vendor that may answer next
  *  time feeds the breaker, a missing key or a refusal is the job's sentence. */
-export const musicFailure = (e: unknown): StepOutcome =>
-  failureOf(e, (x) => (x instanceof MusicError ? (x.kind === "over-budget" ? "money" : x.kind === "rate-limited" || x.kind === "timeout" || x.kind === "failed" ? "retry" : "fatal") : undefined));
+export const musicFailure = (e: unknown): StepOutcome => (e instanceof MusicError ? musicOutcome(e) : failureOf(e));
 
 /** One render through the meter; dry files the stand-in take under an id derived from the unit. */
 async function renderTake(ctx: StepContext, unit: ActUnit, req: GenerateRequest, eng: ScoreEngines): Promise<StepOutcome> {

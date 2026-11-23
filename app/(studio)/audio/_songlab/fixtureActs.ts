@@ -8,11 +8,12 @@ import { z } from "zod";
 
 import { abVoteSchema } from "@gt/domain/audio.yue2.schema";
 import type { LabSay } from "@gt/domain/audio.yue2.lab";
-import type { Result } from "@gt/domain/errors";
+import { ok, type Result } from "@gt/domain/errors";
 
 import type { ActionResult } from "../../../_server/actionCore.ts";
 import { action } from "../../../_server/action.ts";
-import { fixtureDrop, fixtureKeep, fixtureSay, fixtureVote } from "./_port/fixture.ts";
+import { fixtureDrop, fixtureKeep, fixtureSay, fixtureThread, fixtureVote } from "./_port/fixture.ts";
+import type { LabThreadView } from "./_port/port.ts";
 
 const voteAction = action("song lab fixture vote", abVoteSchema, (i): Result<{ readonly pairId: string }> => fixtureVote(i));
 
@@ -37,4 +38,11 @@ export async function fixtureKeepAct(input: z.input<typeof decisionInput>): Prom
 
 export async function fixtureDropAct(input: z.input<typeof decisionInput>): Promise<ActionResult<{ readonly proposalId: string }>> {
   return dropAction(input);
+}
+
+const threadInput = z.strictObject({ listening: z.boolean() });
+const threadAction = action("song lab fixture thread", threadInput, (i): Result<LabThreadView> => ok(fixtureThread(i.listening ? "listening" : "nobody")));
+
+export async function fixtureThreadAct(input: z.input<typeof threadInput>): Promise<ActionResult<LabThreadView>> {
+  return threadAction(input);
 }

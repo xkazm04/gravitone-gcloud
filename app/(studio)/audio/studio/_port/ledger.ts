@@ -25,7 +25,7 @@ import { queryEvents } from "@gt/kernel/events-query";
 import type { Store } from "@gt/kernel/store";
 
 import { kernel } from "../../../../../lib/kernelStore.ts";
-import { readTakeFacts, readTaste, tasteNote } from "../../../../../lib/sound/suno/facts.ts";
+import { readSessionTakeFacts, readTaste, tasteNote } from "../../../../../lib/sound/suno/facts.ts";
 import type { RefusedTurn, StudioPort, StudioPortSession, StudioRead } from "./port.ts";
 
 /** What the fold needs of a ledger row. */
@@ -130,7 +130,7 @@ export async function readLedgerFacts(store: Store): Promise<StudioRead> {
   const base = readLedger(store);
   const ids = uploadedTakeIds(base.sessions);
   if (ids.length === 0) return { ...base, takes: {} };
-  const facts = await readTakeFacts(ids);
+  const facts = await readSessionTakeFacts(ids);
   const notes = base.note === undefined ? [] : [base.note];
   if (!facts.ok) notes.push(`The uploaded takes could not be read: ${facts.error.message}`);
   const gone = facts.ok ? ids.filter((id) => facts.value[id] === undefined) : [];

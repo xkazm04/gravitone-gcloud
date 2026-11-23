@@ -1,0 +1,155 @@
+{
+ "schema": "conform-run/1",
+ "worker": "04f9af9e-c98d-460c-b763-a073c3123c02",
+ "subject": "table",
+ "evaluatedAt": "2026-11-19T22:25:50.478353+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "library-browser-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 The Library is all-server (every query change is a server render, as the file's own header says), yet free text commits on a 220 ms typing pause; the filtering technique names that debounce as a guess at when the user stopped, firing renders against a predicate the user has not finished, instead of a commit on an explicit act.",
+   "techniques": [
+    {
+     "technique": "filtering",
+     "verdict": "deviation",
+     "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 Free text auto-commits on a debounce in the server regime. Enter does submit too (form onSubmit), and facets commit on click, which is correct. Also Library.tsx:8 keeps the old rows (aria-busy) while a new query is in flight, which the technique's 'the rows clear on a filter change' rule forbids."
+    },
+    {
+     "technique": "client-server-split",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/blocks.ts:83 All-server regime: filter, sort and window all go to the port; the client never reorders or filters held blocks."
+    },
+    {
+     "technique": "sorting",
+     "verdict": "conformant",
+     "evidence": "packages/kernel/src/library/query.ts:31 The sort runs in the kernel (outside this context), and every ORDER entry ends in the row identity seq as tiebreaker. There is always a named default (url.ts DEFAULT_URL sort newest), and the sort is in the URL."
+    },
+    {
+     "technique": "pagination",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/blocks.ts:55 Offset blocks; when a live re-read moves the total, the shifted blocks are dropped under a new generation rather than kept as skipped or duplicated rows."
+    },
+    {
+     "technique": "performance",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:48 Windowed rendering with overscan; option handlers are kept stable through a ref so the memoized rows do not re-render."
+    },
+    {
+     "technique": "loading-and-empty-states",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:84 Unfetched rows are drawn as same-size slots. Empty is asserted only from the server-settled total, and a block error goes to a separate ErrorLine (Library.tsx:309)."
+    },
+    {
+     "technique": "grid-keyboard-model",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:98 One tab stop through a composite with aria-activedescendant; arrows go through the keymap; Blocks.ensure fetches the block before a jump lands. It is a listbox, not a grid, and the read-only options justify that."
+    }
+   ]
+  },
+  {
+   "context": "floor-calendar-slots",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "packages/ui/src/components/floor/calendar.ts:164 Slots are ordered by publish time alone with no identity tiebreaker (railOf at :86, :91 and :97 do the same), and MonthCalendar cuts each day to MAX_PER_DAY=3, so when several channels publish at the same hour, which slots are drawn and which fold into '+N' (and which one the calendar's Enter opens) depends on the input order rather than on a total order.",
+   "techniques": [
+    {
+     "technique": "sorting",
+     "verdict": "deviation",
+     "evidence": "packages/ui/src/components/floor/calendar.ts:164 No identity tiebreaker, although every slot has an id."
+    },
+    {
+     "technique": "grid-keyboard-model",
+     "verdict": "conformant",
+     "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:160 Roving single tab stop, every day cell takes focus, and selection (violet .sel) is drawn apart from focus (cyan focus-visible). A structural gap outside the keyboard model: the weeks rowgroup (:147) holds gridcells with no role=row parents, so the columnheaders are not associated with the cells."
+    },
+    {
+     "technique": "filtering",
+     "verdict": "conformant",
+     "evidence": "packages/ui/src/components/floor/MonthCalendar.tsx:77 The channel toggles are enumerated and commit on change (aria-pressed, :111). The days, state tallies and agenda all derive from the one applied set."
+    }
+   ]
+  },
+  {
+   "context": "scout-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/scout/runs/page.tsx:22 The Runs route draws no list. It redirects to one packet, rendered by the Board island from another context, and the rest of the screen is graph bands and panels; a search of app/(studio)/scout (including productions/ and ventures/) for <table, aria-sort, columnheader, role=\"grid\" and onPaste found no hit.",
+   "techniques": [],
+   "absenceTerms": [
+    "<table",
+    "aria-sort",
+    "columnheader",
+    "role=\"grid\"",
+    "onPaste"
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "table",
+   "context": "floor-hub-screen",
+   "reason": "the seat returned unknown"
+  },
+  {
+   "subject": "table",
+   "context": "ui-audio-ear-and-mix",
+   "reason": "None of the context's own 23 files holds a table: searching them for <table, role=grid/row/columnheader, aria-sort, onPaste and csv found nothing; they are pure models (mix gain, dock states, lexicon data rows) and controls. But its directory packages/ui/src/components/audio/ also holds table surfaces from other contexts (ArrangeBoard.tsx role=grid with columnheaders, Strengths.tsx aria-sort, LessonForm.tsx <table>), so a not-applicable absence search over the directory would be contradicted. The honest verdict, not-applicable for these files, cannot pass that check."
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-19T22:25:50.478353+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [
+    "client-server-split",
+    "filtering",
+    "grid-keyboard-model",
+    "loading-and-empty-states",
+    "pagination",
+    "performance",
+    "sorting"
+   ],
+   "deviations": 1,
+   "context": "library-browser-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:25:50.478353+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [
+    "filtering",
+    "grid-keyboard-model",
+    "sorting"
+   ],
+   "deviations": 1,
+   "context": "floor-calendar-slots",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:25:50.478353+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "scout-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

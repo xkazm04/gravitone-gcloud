@@ -145,7 +145,8 @@ test("finish line on a derived cut: rows, values, verdicts", () => {
   expect([rows.voice.value, rows.voice.verdict]).toEqual(["0/2", "fail"]);
   expect([rows.coverage.value, rows.coverage.target, rows.coverage.verdict]).toEqual(["14s", "20s", "fail"]);
   expect([rows.takes.value, rows.takes.verdict]).toEqual(["0/1", "fail"]);
-  expect([rows.drift.value, rows.drift.verdict]).toEqual(["0", "pass"]);
+  // A derived cut carries no drift measurement: the row has not been asked, so it is not a pass.
+  expect([rows.drift.value, rows.drift.verdict]).toEqual(["—", "unmeasured"]);
   expect(rows.runtime.verdict).toBe("pass"); // 20s against 20s
   expect([rows.unplaced.value, rows.unplaced.verdict]).toEqual(["2", "fail"]);
 });

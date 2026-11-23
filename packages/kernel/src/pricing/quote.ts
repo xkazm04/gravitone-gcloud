@@ -63,6 +63,18 @@ const unpriced = (note: string): Quote => ({ usd: null, basis: "unpriced", note 
  *  would keep an introductory rate pricing after it ended. */
 const dayOf = (on: string): string | undefined => (/^\d{4}-\d{2}-\d{2}/.test(on) ? on.slice(0, 10) : undefined);
 
+/** How close to its end a dated rate must be before every quote it prices says so. */
+export const RATE_ENDING_DAYS = 30;
+
+/** Whole days from `day` to the rate's last day, when that is within RATE_ENDING_DAYS. A cliff
+ *  named only in a row's `validUntil` is read by nobody until the morning the quote goes unpriced
+ *  and the call it priced refuses to run; a month of receipts saying so is the warning. */
+export function rateEnding(row: Pick<PriceRow, "validUntil">, day: string): number | undefined {
+  if (row.validUntil === undefined) return undefined;
+  const left = Math.round((Date.parse(`${row.validUntil}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+  return Number.isFinite(left) && left >= 0 && left <= RATE_ENDING_DAYS ? left : undefined;
+}
+
 function billed(usage: Usage): [PriceUnit, number][] {
   const out: [PriceUnit, number][] = [];
   for (const [unit, n] of Object.entries(usage) as [PriceUnit, number | undefined][]) {
@@ -102,7 +114,8 @@ export function quote(q: QuoteInput, table: readonly PriceRow[] = PRICE_TABLE): 
     const gap = rowGap(row, q.size, day);
     if (gap !== undefined || row.usd === undefined) return unpriced(gap ?? row.source);
     usd += (n / row.per) * row.usd;
-    parts.push(`${n} ${unit} at $${row.usd}/${row.per === 1 ? "" : row.per.toLocaleString("en-US") + " "}${unit} (checked ${row.checked})`);
+    const ending = rateEnding(row, day);
+    parts.push(`${n} ${unit} at ${row.usd}/${row.per === 1 ? "" : row.per.toLocaleString("en-US") + " "}${unit} (checked ${row.checked}${ending === undefined ? "" : `; the rate ends ${row.validUntil}, ${ending} days out`})`);
   }
   return { usd, basis: "estimated", note: `estimated: ${parts.join(" + ")}` };
 }

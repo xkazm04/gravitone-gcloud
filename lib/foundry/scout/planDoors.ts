@@ -145,10 +145,10 @@ export function planDoors(o: { readonly draftText?: DraftText; readonly signal?:
       lanes: () => [SCOUT_ASSET_LANE],
       async launch(ctx, id, item) {
         const from = await briefFromIdea(item.payload);
-        if (!from.ok) throw new Error(from.error.message);
+        if (!from.ok) throw from.error;
         const { brief, ...idea } = from.value;
         const origin = await originWith(idea, undefined);
-        if (!origin.ok) throw new Error(origin.error.message);
+        if (!origin.ok) throw origin.error;
         const r = await assetAct(ctx, id, brief);
         if (origin.value.fromIdea !== undefined || origin.value.fromSeed !== undefined) await markOrigin(id, r.candidate.id, origin.value);
         failedUnless(r.outcome, r.candidate.status === "failed" ? (r.candidate.error ?? `${r.candidate.id} failed`) : undefined);
@@ -179,7 +179,7 @@ export function planDoors(o: { readonly draftText?: DraftText; readonly signal?:
       lanes: () => [DRAFT_LANE],
       async launch(ctx, id, item) {
         const d = draftOf(item.payload);
-        if (!d.ok) throw new Error(d.error.message);
+        if (!d.ok) throw d.error;
         await writeDraft(id, item.id, d.value, { ...(o.draftText === undefined ? {} : { text: o.draftText }), ...(o.signal === undefined ? {} : { signal: o.signal }), now: ctx.now?.() ?? new Date() });
         return {};
       },

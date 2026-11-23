@@ -41,7 +41,7 @@ describe("lifecycle", () => {
     const row = (sha: string) => normalizeLedgerRow({ ...base, human: "approve", reflected: sha });
     expect(lifecycleState(row(unmerged), { isAncestor, pinPasses: () => true })).toBe("proposed");
     expect(lifecycleState(row(merged), { isAncestor, pinPasses: () => true })).toBe("merged");
-  });
+  }, 20_000); // Spawns processes: under the full parallel gate it has timed out at the default (2026-11-23).
 
   it("walks owed → proposed → merged → pinned → live", () => {
     const pins = [{ surface: "a.ts", pattern: "x" }, { surface: "b.ts", pattern: "y" }];

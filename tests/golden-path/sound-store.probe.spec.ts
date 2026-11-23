@@ -364,7 +364,7 @@ test("knowledge: empty is an honest absence; nothing below n=3 is claimed; lesso
         huntId: "hn-1",
         claim: "When a bed must sit under voice, brief a tag list with an explicit instrumental fence, because prose drifted to vocals.",
         technique: ["tag-list", "negative-styles"],
-        evidence: { n: 4, keepRate: 0.5, meanScore: 6.5, takeIds: ["st-a", "st-b"] },
+        evidence: { n: 4, keepRate: 0.5, meanScore: 6.5, scored: 3, takeIds: ["st-a", "st-b"] },
         confirmedAt: "2026-10-05T11:00:00.000Z",
       },
     ],

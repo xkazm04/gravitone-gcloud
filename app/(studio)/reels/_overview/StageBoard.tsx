@@ -7,9 +7,10 @@ import { Still } from "@gt/ui/components/filmstrip/Filmstrip.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 
 import { FILM_STAGES } from "@/lib/reel/film";
+import { STAGE_LOOK } from "@/lib/reel/stageLook";
 
 import type { ReelRow } from "../_port/types.ts";
-import { lengths, reelHref, STAGE_LOOK } from "./facts.ts";
+import { lengths, reelHref } from "./facts.ts";
 import { HookFace, RenderReach, VerdictChip } from "./Marks.tsx";
 import o from "./overview.module.css";
 

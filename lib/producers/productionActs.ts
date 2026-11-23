@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { blobStore } from "@gt/kernel/blob";
 import type { BlobRef } from "@gt/domain/blob";
-import { AppError, errorMessage, type Result } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import type { Ending, StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -121,9 +121,9 @@ async function clipAct(e: TakeEngines, root: string, req: TakeRequest, k: number
     if (req.kind === "hero") settled(ctx, req, { state: "ready", video: served(blob.value), ...(posterOf(req) === undefined ? {} : { poster: posterOf(req) as string }), durationS: got.durationS, gpuSeconds: out.gpuSeconds ?? 0 });
     return madePaid(data({ ...out, seed: req.seed, provider: "comfyui", model: got.model, dry: got.model === "dry stand-in", costUsd: 0 }), ctx);
   } catch (x) {
-    if (x instanceof AppError && x.code === "conflict") throw x;
+    if (isAppError(x) && x.code === "conflict") throw x;
     const why = errorMessage(x);
-    if (req.kind === "hero") return { kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: why };
+    if (req.kind === "hero") return { kind: "fatal", code: isAppError(x) ? x.code : "internal", message: why };
     return madePaid(data({ clip: k, failed: why } satisfies ClipOut), ctx);
   }
 }
@@ -183,7 +183,7 @@ async function ended(store: () => Result<Store>, req: TakeRequest, job: Job, end
 }
 
 /** A thrown act (a store write that lost its slot, a disk that refused the file): the job's. */
-const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) });
+const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(x) ? x.code : "internal", message: errorMessage(x) });
 
 export function takeActs(store: () => Result<Store>, e: TakeEngines): Pick<TakePorts, "clip" | "cut" | "ended"> {
   const rootOf = (): string => {

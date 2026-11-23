@@ -1,0 +1,72 @@
+{
+ "schema": "conform-run/1",
+ "worker": "2e7e3198-2f78-437d-a208-38fe36e5e536",
+ "subject": "prompt-safety",
+ "evaluatedAt": "2026-11-22T22:18:49.519598+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "ui-marks-and-text",
+   "subject": "prompt-safety",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:10 These are presentational React primitives that take plain string props and render them as text nodes; nothing in them builds a prompt, calls a model or parses model output into operations, and a case-insensitive grep of all ten component directories for prompt, llm, untrusted, sanitiz and canary found no hit, so the subject's trust-boundary precondition does not hold here.",
+   "techniques": [
+    {
+     "technique": "output-sanitization",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/components/chip/Chip.tsx:46 Chip passes href through with no scheme allowlist. Text is a React text node (line 33 `{label}`), so React escapes it. Some callers pass dynamic URLs (LinkSource url, SlotDetail m.pr), but none of them is model output inside this context. Checking link schemes is the caller's job, and React 19 blocks javascript: URLs."
+    },
+    {
+     "technique": "input-caps-and-clamps",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:2 The no-truncation rule applies to a display sink, not to a prompt slot. No prompt input class is capped here."
+    },
+    {
+     "technique": "cross-language-rule-parity",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/components/hint/words.ts:43 The twelve-word rule is stated twice (once as a compile-time type, once as a runtime counter), and the comments say the two were reconciled. But it is a narration rule, not a prompt-safety boundary rule."
+    },
+    {
+     "technique": "untrusted-span-fencing",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/components/hint/Hint.tsx:33 Hint text goes to a tooltip for a human reader. It is never put into a model prompt, so no fence is needed."
+    },
+    {
+     "technique": "model-output-as-untrusted",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:15 The message is rendered as inert text. No model output becomes an operation or an identifier lookup here."
+    }
+   ],
+   "absenceTerms": [
+    "prompt",
+    "llm",
+    "untrusted",
+    "sanitiz",
+    "canary"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-22T22:18:49.519598+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "prompt-safety"
+   ],
+   "techniques": [
+    "cross-language-rule-parity",
+    "input-caps-and-clamps",
+    "model-output-as-untrusted",
+    "output-sanitization",
+    "untrusted-span-fencing"
+   ],
+   "deviations": 0,
+   "context": "ui-marks-and-text",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

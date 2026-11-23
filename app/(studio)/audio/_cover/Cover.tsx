@@ -9,8 +9,9 @@ import { SleeveDesk } from "./desk/sleeve/SleeveDesk.tsx";
 import { useDesk } from "./desk/useDesk.ts";
 import s from "./desk/cover.module.css";
 
-export function CoverDesk({ view, acts }: { readonly view: CoverDeskView; readonly acts: CoverActs }) {
-  const desk = useDesk(view, acts);
+/** `hostPolls`: drawn under compose's live conversation, whose host already re-reads the page (./desk/useDesk.ts). */
+export function CoverDesk({ view, acts, hostPolls = false }: { readonly view: CoverDeskView; readonly acts: CoverActs; readonly hostPolls?: boolean }) {
+  const desk = useDesk(view, acts, hostPolls);
   return (
     <div className={s.section}>
       <SleeveDesk desk={desk} />

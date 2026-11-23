@@ -17,19 +17,21 @@ import type { FilmStage } from "@/lib/reel/film";
 
 import { ContextColumn } from "../../_shell/ContextColumn.tsx";
 import { decideAction } from "../_actions/decide.ts";
+import { rejectReelAction } from "../_actions/reject.ts";
 import { lengths, sizes } from "../_overview/facts.ts";
 import { RenderReach, StageChip, VerdictChip } from "../_overview/Marks.tsx";
 import { reelsRooms } from "../_overview/rooms.ts";
 import o from "../_overview/overview.module.css";
 import { serverReels } from "../_port/port.ts";
 import type { ReelDetail } from "../_port/types.ts";
+import { OlderCut } from "../_review/OlderCut.tsx";
 import { Review } from "../_review/Review.tsx";
 import r from "../_review/review.module.css";
 import { Steps } from "./_steps/Steps.tsx";
 
 export const metadata: Metadata = { title: "Gravitone · Reel" };
 
-const LIGHT: Readonly<Record<FilmStage, RoomKind>> = { idea: "neutral", data: "agent", authoring: "agent", rendering: "clear", review: "warn", redo: "block", sound: "warn", release: "warn", released: "ready", dropped: "neutral" };
+const LIGHT: Readonly<Record<FilmStage, RoomKind>> = { idea: "neutral", data: "agent", authoring: "agent", rendering: "clear", review: "warn", redo: "block", sound: "warn", release: "warn", released: "ready", dropped: "neutral", cut: "neutral" };
 
 export default async function ReelPage({ params }: { readonly params: Promise<{ readonly slug: string }> }) {
   await connection();
@@ -63,7 +65,15 @@ export default async function ReelPage({ params }: { readonly params: Promise<{ 
           <Head d={d} />
           <div className={r.layout}>
             <section id="review" className={r.main} aria-label="review">
-              {hasFilm ? <Review detail={d} actions={{ decide: decideAction }} /> : d.archivedBytes !== undefined && d.strip.length > 0 ? <Archived d={d} /> : <BeforeFilm d={d} />}
+              {hasFilm ? (
+                <Review detail={d} actions={{ decide: decideAction, reject: rejectReelAction }} />
+              ) : d.media.cut !== undefined ? (
+                <OlderCut title={d.title} media={d.media.cut} />
+              ) : d.archivedBytes !== undefined ? (
+                <Archived d={d} />
+              ) : (
+                <BeforeFilm d={d} />
+              )}
             </section>
             <aside id="steps" className={r.steps} aria-label="steps">
               <Steps detail={d} />
@@ -112,14 +122,15 @@ function Head({ d }: { readonly d: ReelDetail }) {
 }
 
 /** Before a film: the reel's path to its answer, set large, the empty strip it will fill, a render's reach. */
-/** A reel whose films the retention sweep deleted: what survives is its frames, its recipe and its records. */
+/** A reel whose films the retention sweep or a reject deleted: what survives is its frames (a reject takes those
+ *  too), its recipe and its records. */
 function Archived({ d }: { readonly d: ReelDetail }) {
   return (
     <div className={r.before}>
       <div className={r.stage}>
         <p className={r.path}>{d.idea.path}</p>
       </div>
-      <Filmstrip frames={d.strip} label={`${d.title}, twelve frames`} size="rail" />
+      <Filmstrip frames={d.strip} label={d.strip.length > 0 ? `${d.title}, twelve frames` : `${d.title}, frames deleted`} size="rail" />
     </div>
   );
 }

@@ -7,6 +7,7 @@
 // returns, imports. Within an origin, OLDEST first: a batch is heard in the order it was made and
 // a take that has waited longest is not buried by a fresh one. A fixture never waits - it is a
 // design sample the ledger refuses, so judging it would teach nothing.
+import { isArchived } from "./archive.ts";
 import type { SoundTake, TakeOrigin } from "./types.ts";
 
 export const ORIGIN_RANK: { readonly [O in TakeOrigin]: number } = {
@@ -16,13 +17,16 @@ export const ORIGIN_RANK: { readonly [O in TakeOrigin]: number } = {
   hunt: 2,
   score: 2,
   "suno-return": 3,
+  cover: 3,
   import: 4,
+  // A mastered version is the same song judged once already; it queues behind every first take.
+  master: 5,
   fixture: 9,
 };
 
-/** The judging queue: unjudged, non-fixture takes, by origin rank, then oldest, then id. */
-export function judgingOrder<T extends Pick<SoundTake, "id" | "origin" | "verdict" | "createdAt">>(takes: readonly T[]): T[] {
+/** The judging queue: unjudged, non-fixture, unarchived takes, by origin rank, then oldest, then id. */
+export function judgingOrder<T extends Pick<SoundTake, "id" | "origin" | "verdict" | "createdAt" | "archivedAt">>(takes: readonly T[]): T[] {
   return takes
-    .filter((t) => t.verdict === "unjudged" && t.origin !== "fixture")
+    .filter((t) => t.verdict === "unjudged" && t.origin !== "fixture" && !isArchived(t))
     .sort((a, b) => ORIGIN_RANK[a.origin] - ORIGIN_RANK[b.origin] || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
 }

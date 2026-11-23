@@ -1,0 +1,80 @@
+{
+  "schema": "conform-run/1",
+  "worker": "d25523bd-dcde-4494-ae96-9bbc4b15a70f",
+  "subject": "agent-runtime-assembly",
+  "evaluatedAt": "2026-11-18T22:05:11.252597+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "article-trials-and-medium",
+      "subject": "agent-runtime-assembly",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evidence": "lib/articles/trial/store.ts:199 When a trial exec's CLI was killed, the next exec deletes the dead lease and writes nothing about the run it interrupted, so that measured exec has no record, its wall time is not charged to the sealed budget (lines 716-717 count recorded execs only), and its partial output is appended into the next exec's log, which reuses the same `${before.length + 1}.log` name.",
+      "techniques": [
+        {
+          "technique": "indeterminate-closure-on-interruption",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:199 On recovery the dead lease is broken silently. The interrupted exec is never closed with an indeterminate record. The timeout path is honest by contrast: it records exitCode null and timedOut."
+        },
+        {
+          "technique": "nested-run-is-not-its-parent",
+          "verdict": "deviation",
+          "evidence": "lib/articles/trial/store.ts:620 The harness env (the seat CLIs claude, codex and agy run under it, per the comment above) strips credentials and git-locating variables by family, but not the identifiers of the launching agent's session. A seat started inside a trial exec that the article-run subagent launched inherits the parent's CLAUDE_CODE_*/CLAUDECODE variables."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "agent-runtime-assembly",
+      "context": "audio-studio-host",
+      "reason": "the seat returned unknown"
+    },
+    {
+      "subject": "agent-runtime-assembly",
+      "context": "foundry-strips-and-training",
+      "reason": "the seat returned unknown"
+    },
+    {
+      "subject": "agent-runtime-assembly",
+      "context": "studio-routes-and-redirects",
+      "reason": "the seat returned unknown"
+    },
+    {
+      "subject": "agent-runtime-assembly",
+      "context": "board-decision-adapters",
+      "reason": "withdrawn after review: reviewer (sonnet): The anchor registry.ts:68 is an incidental line in the adapter table and does not show the precondition is absent. Elsewhere in the context, sources/article.ts accepts an `EngineDeps` with an injectable stub agent and a `launch` hook that starts `continueArticle` after an approve or rework. So the c"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-11-18T22:05:11.252597+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "agent-runtime-assembly"
+      ],
+      "techniques": [
+        "indeterminate-closure-on-interruption",
+        "nested-run-is-not-its-parent"
+      ],
+      "deviations": 1,
+      "context": "article-trials-and-medium",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-11-18T22:05:11.252597+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "agent-runtime-assembly"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "board-decision-adapters",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

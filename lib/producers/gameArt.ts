@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Game, ImageVariant, Location, Role, Screen } from "@gt/domain/game";
 import type { Drift } from "@gt/domain/productionGraph";
@@ -238,8 +238,8 @@ async function guarded(store: () => Result<Store>, e: ArtEngines, req: ArtReques
     if (!s.ok) throw s.error;
     return await act({ e, blobs: blobStore(blobRootOf(s.value)), ctx, req });
   } catch (x) {
-    if (x instanceof AppError && x.code === "conflict" && (x.detail === "taken-over" || x.detail === "released" || x.detail === "expired")) throw x;
-    return { kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) };
+    if (isAppError(x) && x.code === "conflict" && (x.detail === "taken-over" || x.detail === "released" || x.detail === "expired")) throw x;
+    return { kind: "fatal", code: isAppError(x) ? x.code : "internal", message: errorMessage(x) };
   }
 }
 

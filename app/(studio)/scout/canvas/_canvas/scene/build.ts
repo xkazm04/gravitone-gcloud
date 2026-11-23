@@ -12,6 +12,8 @@ import type { FamilyKey } from "../pipelines.ts";
 import { isItemState, STAGES, STATE, zeroBlocks, type ItemState, type Stage } from "../tables.ts";
 import { sx, SRC_X } from "./geo.ts";
 import type { Item, ItemAudio, ProvinceKey, River, Town } from "./types.ts";
+import { REEL_PLACE, REEL_RIVER, REEL_RIVER_NAME, reelItemId } from "./reels.ts";
+import { SONG_PLACE, songDay, songItemId, songRiverKey, songRiverName } from "./songs.ts";
 
 export type Chan = NonNullable<River["chan"]>;
 
@@ -59,7 +61,7 @@ function audioOf(view: CanvasView, id: string): ItemAudio {
   return { step: a?.step ?? 0, brief: a?.brief ?? null, decision: a?.decision ?? null, channel: a?.channel ?? null, slot, run: null, queue: [] };
 }
 
-export function material(view: CanvasView, productions: readonly Production[] = [], games: readonly CanvasGame[] = []): Material {
+export function material(view: CanvasView, productions: readonly Production[] = []): Material {
   const g = view.graph;
   const byId = new Map(g.nodes.map((n) => [n.id, n]));
   const up = new Map<string, string[]>();
@@ -103,8 +105,8 @@ export function material(view: CanvasView, productions: readonly Production[] = 
   };
   const items: Item[] = [];
   const itemBy = new Map<string, Item>();
-  const add = (r: River, it: Omit<Item, "river" | "town" | "block" | "rx" | "ry" | "x" | "y">): void => {
-    const full: Item = { ...it, river: r, town: unplaced(r), block: null, rx: 0, ry: 0, x: 0, y: 0 };
+  const add = (r: River, it: Omit<Item, "river" | "town" | "block" | "lane" | "rx" | "ry" | "x" | "y">): void => {
+    const full: Item = { ...it, river: r, town: unplaced(r), block: null, lane: 0, rx: 0, ry: 0, x: 0, y: 0 };
     r.items.push(full);
     items.push(full);
     itemBy.set(full.id, full);
@@ -141,6 +143,21 @@ export function material(view: CanvasView, productions: readonly Production[] = 
       add(chanRiver(c), { id: `ep:${e.id}`, node: null, label: `${e.title} — ${e.logline}`, short: null, state: stateOf(e.state), at: e.at.slice(0, 10), si: 2, ep: e, media: null, chanId: c.id, outline: true, audio: null });
     }
   }
+  // The device's data reels (/reels' rows): one river, each reel a lot in the column its film stage reached.
+  for (const rl of view.reels ?? []) {
+    const p = REEL_PLACE[rl.stage];
+    add(river(REEL_RIVER, { basin: "reel", prov: "chan", name: REEL_RIVER_NAME }), {
+      id: reelItemId(rl), node: null, label: rl.title, short: null, state: p.state, at: rl.updatedAt.slice(0, 10), si: p.si, ep: null,
+      media: rl.poster === undefined ? null : { files: [{ type: "image", src: rl.poster, from: "poster" }] }, chanId: null, outline: false, audio: null, reel: rl,
+    });
+  }
+  // The kept Suno songs (spark song-genre-and-mp3): one river per house genre, each song at Mastering, waiting.
+  for (const sg of view.songs ?? []) {
+    add(river(songRiverKey(sg.genre), { basin: "song", prov: "songs", name: songRiverName(sg.genre), ...(sg.genre === null ? {} : { genre: sg.genre }) }), {
+      id: songItemId(sg), node: null, label: sg.title, short: null, state: SONG_PLACE.state, at: songDay(sg), si: SONG_PLACE.si, ep: null,
+      media: null, chanId: null, outline: false, audio: null, song: sg,
+    });
+  }
   // Rivers that never held a live node merge into one dry bed per audience.
   for (const r of rivers.slice()) {
     if (r.basin === "video" && r.aud !== null && !r.items.some(isLive)) {
@@ -158,7 +175,7 @@ export function material(view: CanvasView, productions: readonly Production[] = 
   // A production is one river of stations from the track to the cut (spark character-cores S1).
   for (const p of productions) river(`prod:${p.id}`, { basin: "production", prov: "prod", name: p.title, synthetic: true, prod: p });
   // A game is one river of its stages from the concepts to playable (spark games S2 WP7).
-  for (const gm of games) river(`game:${gm.slug}`, { basin: "games", prov: "game", name: gm.title, synthetic: true, game: gm });
+  for (const gm of view.games ?? []) river(`game:${gm.slug}`, { basin: "games", prov: "game", name: gm.title, synthetic: true, game: gm });
   for (const r of rivers) {
     if (r.group !== null) {
       const grp = g.groups.find((x) => x.key === r.group);

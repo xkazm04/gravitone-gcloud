@@ -20,21 +20,26 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Ghost } from "@gt/ui/components/ghost/Ghost.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 import { StrengthHead, StrengthTable } from "@gt/ui/components/audio/Strengths.tsx";
-import { cellKey, cellView, claimDraft, evidenceFor, FACETS, MIN_N, type Facet, type Sort, type StrengthCell } from "@gt/ui/components/audio/strengths.ts";
+import { cellKey, cellView, claimDraft, evidenceFor, FACETS, meanView, MIN_N, thinMeanLabel, type Facet, type Sort, type StrengthCell } from "@gt/ui/components/audio/strengths.ts";
 
 import { useShell } from "../../_shell/Providers.tsx";
 import { settled } from "../_hunt/settled.ts";
 import type { LessonDoor } from "./lesson.ts";
-import type { StrengthsView } from "./read.ts";
+import type { LessonRow, StrengthsView } from "./read.ts";
 import s from "./insight.module.css";
 
 const opId = (): string => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+const meanText = (l: LessonRow): string | null => {
+  const m = meanView(l.meanScore, l.scored);
+  return m.state === "measured" ? `${m.mean} over ${m.scored} scored` : m.state === "unknown" ? `${m.mean} (scored ?)` : m.state === "thin" ? thinMeanLabel(m.scored) : null;
+};
 const pct = (r: number | null): string => (r === null ? "—" : `${Math.round(r * 100)}%`);
 
 function Detail({ cell, view, door }: { readonly cell: StrengthCell; readonly view: StrengthsView; readonly door: LessonDoor }) {
   const router = useRouter();
   const { toast } = useShell();
   const ev = useMemo(() => evidenceFor(view.evidence.ok ? view.evidence.value : [], cell), [view.evidence, cell]);
+  const mean = meanView(ev.meanScore, ev.scored);
   const [claim, setClaim] = useState(() => claimDraft(cell));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +55,7 @@ function Detail({ cell, view, door }: { readonly cell: StrengthCell; readonly vi
       huntId: null,
       claim: claim.trim(),
       technique: cell.facet === "technique" ? [cell.value] : [],
-      evidence: { n: ev.n, keepRate: ev.keepRate, meanScore: ev.meanScore, takeIds: [...ev.takeIds] },
+      evidence: { n: ev.n, keepRate: ev.keepRate, meanScore: ev.meanScore, scored: ev.scored, takeIds: [...ev.takeIds] },
       opId: opId(),
     }));
     setBusy(false);
@@ -72,7 +77,7 @@ function Detail({ cell, view, door }: { readonly cell: StrengthCell; readonly vi
           <span className={s.figs}>
             <Tally value={ev.n} label="takes" />
             <Tally value={pct(ev.keepRate)} label="kept" />
-            <Tally value={ev.meanScore === null ? "—" : ev.meanScore.toFixed(1)} label="mean" />
+            {mean.state === "measured" ? <Tally value={mean.mean} label={`mean of ${mean.scored} scored`} /> : mean.state === "thin" ? <Ghost count={1} label={thinMeanLabel(mean.scored)} /> : <Tally value="—" label="mean" />}
           </span>
           {enough ? (
             <>
@@ -128,7 +133,7 @@ export function StrengthsDesk({ view, lessonDoor }: { readonly view: StrengthsVi
                 <li key={l.id} className={s.lesson}>
                   <p className={s.lessonClaim}>{l.claim}</p>
                   <span className={s.lessonMeta}>
-                    {[l.provider, l.source, `n ${l.n}`, pct(l.keepRate), l.meanScore === null ? null : l.meanScore.toFixed(1), l.at.slice(0, 10)].filter((x): x is string => x !== null).join(" · ")}
+                    {[l.provider, l.source, `n ${l.n}`, pct(l.keepRate), meanText(l), l.at.slice(0, 10)].filter((x): x is string => x !== null).join(" · ")}
                   </span>
                 </li>
               ))}

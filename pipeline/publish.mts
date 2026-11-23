@@ -6,11 +6,25 @@
 //   npx tsx pipeline/publish.mts list                     # the calendar (a read: never sweeps)
 //   npx tsx pipeline/publish.mts schedule --export <id> --channel youtube --at <ISO>
 //        --title "..." [--description "..."] [--tags a,b] [--part <partId>] [--project <id>]
+//        [--account <yt:handle>]                       # a connected channel account; absent = the legacy one
 //   npx tsx pipeline/publish.mts tick [--now <ISO>]       # fire due slots, mark missed (one tick)
 //   npx tsx pipeline/publish.mts publish <slotId>         # publish one slot now
 //   npx tsx pipeline/publish.mts reschedule <slotId> --at <ISO>
 //   npx tsx pipeline/publish.mts cancel <slotId>
 //   npx tsx pipeline/publish.mts metrics                  # refresh, then the totals
+//   npx tsx pipeline/publish.mts accounts                 # the channel accounts (never a token)
+//   npx tsx pipeline/publish.mts account-add <handle> [--title "..."] [--niche "..."] [--description "..."]
+//        [--keywords "a b"] [--banner <png|jpg>] [--avatar <png|jpg>]   # a card: planned, not connected
+//   npx tsx pipeline/publish.mts card-set <id> [the same flags]   # while the status is card
+//   npx tsx pipeline/publish.mts connect <handle|id>      # consent in the browser, prove the channel, save
+//   npx tsx pipeline/publish.mts disconnect <id>          # drop the account's token (status revoked)
+//   npx tsx pipeline/publish.mts draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]
+//   npx tsx pipeline/publish.mts stats [--account <id>] [--live]
+//   npx tsx pipeline/publish.mts channel-set <id> [--description t] [--keywords "a b"] [--country CC] [--live]
+//   npx tsx pipeline/publish.mts banner <id> --file <png|jpg> [--live]
+//   npx tsx pipeline/publish.mts apply-card <id> [--live]  # the card onto its connected channel
+//        the fleet verbs (WP2) live in ./publish/fleet.mts, the card verbs (WP3) in ./publish/cards.mts;
+//        DRY unless --live, as their headers say. docs/publish.md is the operator's doc.
 //
 //   --json on any command: one JSON document on stdout, nothing else.
 //   Exit 0 ok · 1 the operation failed (a refused schedule, a failed publish) · 2 usage.
@@ -30,8 +44,15 @@
 //
 // DRY BY DEFAULT. PUBLISH_MODE unset = dry: a publish keeps its plan as a blob (its path is
 // `planFile`), records `dry: true`, and books a would-call on the ledger. Nothing here contacts a
-// platform unless PUBLISH_MODE=live AND the three YOUTUBE_* variables are set AND the process is
-// not GRAVITONE_DRY_ONLY=1.
+// platform unless PUBLISH_MODE=live AND the YouTube OAuth client is set with a token to spend (the
+// legacy YOUTUBE_REFRESH_TOKEN, or the slot's connected account) AND the process is not
+// GRAVITONE_DRY_ONLY=1.
+//
+// THE CHANNEL ACCOUNTS (spark youtube-channel-fleet WP1) live beside the calendar, not in it:
+// lib/publish/accounts.ts, under YOUTUBE_ACCOUNTS_DIR (else <foundry-out>/youtube/). `connect` is
+// the one verb here that talks to Google outside a publish - a consent in the operator's browser
+// and one `channels.list` that proves the token controls the account's channel - so it is run by
+// a person, never by a test or a timer. No verb prints a token, `--json` included.
 
 // Runs under plain `node` too (`node pipeline/publish.mts ...`): the hooks give this process what
 // Next gives the server - `@/` paths, bare .ts imports, `server-only` - as pipeline/ledger-sync.mts
@@ -73,6 +94,10 @@ const { refreshMetrics } = await import("@gt/producers/publish/metrics");
 const { standingIn } = await import("@gt/producers/publish/standing");
 const { wireSlot, wirePublication } = await import("@gt/producers/publish/wire");
 const { cancelSlot, createSlot, moveSlot } = await import("@gt/kernel/slots/write");
+const { connectedAccount, getAccount, listAccounts, revoke } = await import("../lib/publish/accounts.ts");
+const { connectAccount } = await import("../lib/publish/connect.ts");
+const { FLEET_VERBS, fleetVerb } = await import("./publish/fleet.mts");
+const { CARD_VERBS, cardVerb } = await import("./publish/cards.mts");
 const { getSlot, listPublicationsIn, listSlotsIn, snapshotsIn } = await import("@gt/kernel/slots/read");
 const { AppError, errorMessage, isAppError } = await import("@gt/domain/errors");
 const { channelSchema, slotItemId } = await import("@gt/domain/slot");
@@ -102,9 +127,13 @@ function usage(msg?: string): never {
   else {
     if (msg) console.error(`publish: ${msg}\n`);
     console.error(
-      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics> [--json]\n" +
-        "  schedule --export <id> --channel youtube --at <ISO> --title <t> [--description <d>] [--tags a,b] [--part <partId>]\n" +
-        "  tick [--now <ISO>]   publish <slotId>   reschedule <slotId> --at <ISO>   cancel <slotId>",
+      "usage: npx tsx pipeline/publish.mts <channels|exports|list|schedule|tick|publish|reschedule|cancel|metrics|accounts|account-add|card-set|connect|disconnect|apply-card|draft|stats|channel-set|banner> [--json]\n" +
+        "  schedule --export <id> --channel youtube --at <ISO> --title <t> [--description <d>] [--tags a,b] [--part <partId>] [--account <yt:handle>]\n" +
+        "  tick [--now <ISO>]   publish <slotId>   reschedule <slotId> --at <ISO>   cancel <slotId>\n" +
+        "  account-add <handle> [--title <t>] [--niche <n>] [--description <t>] [--keywords <k>] [--banner <file>] [--avatar <file>]\n" +
+        "  card-set <id> [the account-add flags]   connect <handle|id>   apply-card <id> [--live]   disconnect <id>\n" +
+        "  draft --reel <slug> --kind short|video --account <id> [--at <ISO>] [--silent]   stats [--account <id>] [--live]\n" +
+        "  channel-set <id> [--description <t>] [--keywords <k>] [--country <CC>] [--live]   banner <id> --file <png|jpg> [--live]",
     );
   }
   closeKernel();
@@ -126,12 +155,15 @@ const pad = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` 
 const dash = (v: string | number | null | undefined) => (v === null || v === undefined || v === "" ? "—" : String(v));
 const isoAt = (raw: string, what: string): string => (Number.isNaN(Date.parse(raw)) ? usage(`${what} is not a date: ${raw}`) : new Date(raw).toISOString());
 const slotArg = (verb: string): string => (args[1] && !args[1].startsWith("--") ? args[1] : usage(`${verb} needs a slot id`));
+const accountArg = (verb: string): string => (args[1] && !args[1].startsWith("--") ? args[1] : usage(`${verb} needs an account handle or id`));
+type AccountRow = import("../lib/publish/accounts.ts").AccountRow;
+const accountLine = (a: AccountRow) => `  ${pad(a.id, 26)} ${pad(a.status, 10)} @${pad(a.handle, 24)} ${pad(a.channelId ?? "—", 26)} ${dash(a.title)}${a.niche ? ` · ${a.niche}` : ""}`;
 
 function printSlots(slots: readonly WireSlot[]) {
   if (!slots.length) return console.log("  (no slots)");
   for (const s of slots)
     console.log(
-      `  ${pad(s.id, 12)} ${pad(s.status, 10)} ${pad(s.publishAt, 24)} ${pad(s.channelId, 9)} ${pad(s.exportId ?? s.libraryItemId, 38)} ${pad(s.title, 30)}${s.error ? `  ! ${s.error}` : ""}`,
+      `  ${pad(s.id, 12)} ${pad(s.status, 10)} ${pad(s.publishAt, 24)} ${pad(s.channelId, 9)} ${pad(s.exportId ?? s.libraryItemId, 38)} ${pad(s.title, 30)}${s.account ? ` as ${s.account}` : ""}${s.error ? `  ! ${s.error}` : ""}`,
     );
 }
 
@@ -152,6 +184,10 @@ function outcomeLine(o: ReturnType<typeof wireOutcome>): string {
 }
 
 async function main() {
+  const deps = (s: Store) => must(publishDeps({ store: s }));
+  const ctx = { args, json: JSON_OUT, flag, usage, fail, must, out, store, deps, actor: ACTOR, isoAt };
+  if ((FLEET_VERBS as readonly string[]).includes(cmd ?? "")) return fleetVerb(cmd as string, ctx);
+  if ((CARD_VERBS as readonly string[]).includes(cmd ?? "")) return cardVerb(cmd as string, { ...ctx, line: accountLine });
   switch (cmd) {
     case "channels": {
       const r = channelReadiness();
@@ -164,7 +200,7 @@ async function main() {
         console.log(`\n  ${pad(c.name, 10)} ${c.status}${c.note ? `  — ${c.note}` : ""}`);
         for (const e of c.env) console.log(`    env ${pad(e.name, 24)} ${e.present ? "set" : "unset"}`);
         const st = c.standing;
-        if (st && st.attempts > 0) console.log(`    last ok ${dash(st.lastSuccessAt)} · ${st.failuresSinceSuccess} failure(s) since${st.lastError ? `  ! ${st.lastError}` : ""}`);
+        if (st && st.attempts > 0) console.log(`    last ok ${st.truncated ? "not in the last " + st.attempts : dash(st.lastSuccessAt)} · ${st.truncated ? "≥" : ""}${st.failuresSinceSuccess} failure(s) since${st.lastError ? `  ! ${st.lastError}` : ""}`);
       }
       const cli = r.channels[0]?.cli ?? [];
       console.log(`\n  cli ${cli.map((c) => `${c.name}:${c.present ? "on PATH" : c.forbidden ? "forbidden here" : "missing"}`).join("  ")}`);
@@ -192,17 +228,20 @@ async function main() {
       const description = flag("description") ?? "";
       const tags = (flag("tags") ?? "").split(",").map((t) => t.trim()).filter(Boolean);
       const part = flag("part");
+      const accountRaw = flag("account");
       flag("project"); // v1's, accepted for the callers that still pass it
+      // a slot names an account that can publish: a card or a revoked account would schedule a slot that can only fail
+      const account = accountRaw === undefined ? undefined : must(connectedAccount(accountRaw));
       // the platform's own limits, checked when the slot is made rather than when it fires at 3 a.m.
       const problem = channel.data === "blog" ? null : snippetProblem({ title, description, tags });
       if (problem) fail(new AppError("invalid", problem));
       const s = store();
       const deps = must(publishDeps({ store: s }));
       const ready = must(await deps.facts(Date.now()));
-      const row = must(createSlot(s, { libraryItemId: slotItemId.export(exportId), channel: channel.data, at, title, description, tags, ...(part === undefined ? {} : { partId: part }) }, ACTOR, ready));
+      const row = must(createSlot(s, { libraryItemId: slotItemId.export(exportId), channel: channel.data, at, title, description, tags, ...(part === undefined ? {} : { partId: part }), ...(account === undefined ? {} : { account: account.id }) }, ACTOR, ready));
       const slot = wireSlot(row);
       if (JSON_OUT) return out({ slot });
-      console.log(`scheduled ${slot.id} · ${slot.channelId} · ${slot.publishAt}`);
+      console.log(`scheduled ${slot.id} · ${slot.channelId}${slot.account ? ` as ${slot.account}` : ""} · ${slot.publishAt}`);
       return;
     }
     case "tick": {
@@ -259,6 +298,24 @@ async function main() {
       }
       return;
     }
+    case "accounts": {
+      const accounts = must(listAccounts());
+      if (JSON_OUT) return out({ accounts });
+      if (!accounts.length) return console.log("  (no accounts)");
+      for (const a of accounts) console.log(accountLine(a));
+      return;
+    }
+    case "connect": {
+      // LIVE: a browser consent and one channels.list. The answer is the row; the token stays in secrets.json.
+      const account = must(await connectAccount(accountArg("connect")));
+      if (JSON_OUT) return out({ account });
+      return console.log(accountLine(account));
+    }
+    case "disconnect": {
+      const account = must(revoke(must(getAccount(accountArg("disconnect"))).id));
+      if (JSON_OUT) return out({ account });
+      return console.log(accountLine(account));
+    }
     default:
       usage(cmd ? `unknown command: ${cmd}` : undefined);
   }
@@ -269,7 +326,7 @@ try {
 } catch (e) {
   fail(e);
 }
-if (!JSON_OUT && cmd && ["list", "schedule", "tick", "publish"].includes(cmd)) {
+if (!JSON_OUT && cmd && ["list", "schedule", "tick", "publish", "draft"].includes(cmd)) {
   const rel = path.relative(ROOT, storeLocation());
   console.error(`(store: ${rel === "" || rel.startsWith("..") ? storeLocation() : rel})`);
 }

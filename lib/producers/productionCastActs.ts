@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import type { BlobRef } from "@gt/domain/blob";
 import { parseAt } from "@gt/domain/door";
-import { AppError, errorMessage, type Result } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import { blobStore } from "@gt/kernel/blob";
@@ -68,8 +68,8 @@ function fence(ctx: StepContext): void {
   if (!r.ok) throw r.error;
 }
 
-const conflict = (x: unknown): boolean => x instanceof AppError && x.code === "conflict";
-const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: x instanceof AppError ? x.code : "internal", message: errorMessage(x) });
+const conflict = (x: unknown): boolean => isAppError(x) && x.code === "conflict";
+const jobFailure = (x: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(x) ? x.code : "internal", message: errorMessage(x) });
 
 /* ── The prompt file and the seat ─────────────────────────────────────────── */
 
@@ -221,7 +221,7 @@ function meteredEye(e: CastEngines, req: CastRoundRequest, slot: number, r: Reco
     live: async () => {
       const out = await (e.recognize ?? LIVE_RECOGNIZE)(r);
       const p = out.provenance;
-      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd }) };
+      return { value: { json: out.json }, served: `${p.provider}/${p.model}`, ...(p.costUsd === undefined ? { unpriced: `${p.provider} reported no cost for a judge read` } : { usd: p.costUsd, costBasis: p.costBasis }) };
     },
   });
 }

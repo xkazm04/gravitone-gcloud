@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import type { BlobRef } from "@gt/domain/blob";
-import { AppError, errorMessage, type Result } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import { blobStore } from "@gt/kernel/blob";
@@ -270,8 +270,8 @@ async function assembleAct(store: Store, e: CutEngines, req: CutRequest, ctx: St
       : await render();
     return madePaid(data(got), ctx);
   } catch (x) {
-    if (x instanceof AppError && x.code === "conflict") throw x;
-    return fatal(x instanceof AppError && x.code === "unavailable" ? "unavailable" : "internal", `the ${req.format} assembly failed: ${errorMessage(x)}`);
+    if (isAppError(x) && x.code === "conflict") throw x;
+    return fatal(isAppError(x) && x.code === "unavailable" ? "unavailable" : "internal", `the ${req.format} assembly failed: ${errorMessage(x)}`);
   }
 }
 
@@ -326,8 +326,8 @@ async function layAct(store: Store, e: CutEngines, req: CutRequest, ctx: StepCon
     const note = [...(assembled.note === undefined ? [] : [assembled.note]), ...(over.length === 0 ? [] : [`${over.join(", ")}'s line runs past the picture's end and was cut there`]), ...once].join("; ");
     return madePaid(data({ blob: blob.value, durationS: assembled.durationS, ...(note === "" ? {} : { note }) } satisfies StepOut), ctx);
   } catch (x) {
-    if (x instanceof AppError && x.code === "conflict") throw x;
-    return fatal(x instanceof AppError && x.code === "unavailable" ? "unavailable" : "internal", `the dub lay failed: ${errorMessage(x)}`);
+    if (isAppError(x) && x.code === "conflict") throw x;
+    return fatal(isAppError(x) && x.code === "unavailable" ? "unavailable" : "internal", `the dub lay failed: ${errorMessage(x)}`);
   } finally {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);
   }

@@ -33,6 +33,8 @@ export type StrengthCell = {
   readonly kept: number;
   readonly rejected: number;
   readonly meanScore: number | null;
+  /** How many of the n takes carried a score. Absent is unknown, and an unknown sample is not a measured mean. */
+  readonly scored?: number;
   readonly topDefect: string | null;
 };
 
@@ -51,6 +53,26 @@ export const MIN_N = 3;
 
 export type Heat = -2 | -1 | 0 | 1 | 2;
 
+/** What a mean may say about itself (measurement-honesty minimum-sample-floors): it is averaged over
+ *  the takes that carried a score, so it is measured only when that count clears the floor. */
+export type MeanView =
+  | { readonly state: "none" }
+  /** Scored takes below the floor: no mean, only how many of the floor are in. */
+  | { readonly state: "thin"; readonly scored: number }
+  /** A mean whose sample was never counted (a lesson signed before `scored` existed). */
+  | { readonly state: "unknown"; readonly mean: string }
+  | { readonly state: "measured"; readonly mean: string; readonly scored: number };
+
+export function meanView(meanScore: number | null, scored: number | null | undefined, digits = 1): MeanView {
+  if (meanScore === null) return { state: "none" };
+  if (scored === null || scored === undefined) return { state: "unknown", mean: meanScore.toFixed(digits) };
+  if (scored < MIN_N) return { state: "thin", scored };
+  return { state: "measured", mean: meanScore.toFixed(digits), scored };
+}
+
+/** The ghost's accessible name for a mean that has not reached the floor. */
+export const thinMeanLabel = (scored: number): string => `${scored} of ${MIN_N} scored`;
+
 export type CellView =
   | { readonly state: "empty" }
   | { readonly state: "insufficient"; readonly n: number; readonly need: number }
@@ -60,6 +82,8 @@ export type CellView =
       readonly keepRate: number;
       readonly keepPct: string;
       readonly mean: string | null;
+      /** The mean's standing: measured only over at least MIN_N scored takes. */
+      readonly meanView: MeanView;
       readonly topDefect: string | null;
       /** How far the keep rate sits from a coin toss, and which way. */
       readonly heat: Heat;
@@ -71,7 +95,8 @@ export function cellView(c: StrengthCell | null | undefined): CellView {
   if (c.n < MIN_N) return { state: "insufficient", n: c.n, need: MIN_N - c.n };
   const keepRate = c.kept / c.n;
   const heat: Heat = keepRate >= 0.75 ? 2 : keepRate >= 0.55 ? 1 : keepRate > 0.4 ? 0 : keepRate > 0.2 ? -1 : -2;
-  return { state: "measured", n: c.n, keepRate, keepPct: `${Math.round(keepRate * 100)}%`, mean: c.meanScore === null ? null : c.meanScore.toFixed(1), topDefect: c.topDefect, heat };
+  const mv = meanView(c.meanScore, c.scored);
+  return { state: "measured", n: c.n, keepRate, keepPct: `${Math.round(keepRate * 100)}%`, mean: mv.state === "measured" ? mv.mean : null, meanView: mv, topDefect: c.topDefect, heat };
 }
 
 export type StrengthRow = {
@@ -119,7 +144,7 @@ export function sortRows(rows: readonly StrengthRow[], s: Sort): StrengthRow[] {
     const c = r.cells[s.provider ?? "elevenlabs"];
     const v = cellView(c);
     if (v.state !== "measured") return null;
-    return s.key === "keep" ? v.keepRate : (c?.meanScore ?? null);
+    return s.key === "keep" ? v.keepRate : v.mean === null ? null : (c?.meanScore ?? null);
   };
   const sign = s.dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
@@ -162,7 +187,7 @@ export function inCell(t: EvidenceTake, c: Pick<StrengthCell, "provider" | "face
   }
 }
 
-export type Evidence = { readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly takeIds: readonly string[] };
+export type Evidence = { readonly n: number; readonly keepRate: number | null; readonly meanScore: number | null; readonly scored: number; readonly takeIds: readonly string[] };
 
 /** A lesson's evidence, from the takes themselves. The mean renormalises over the scored takes
  *  (measurement-honesty renormalize-over-present): an unscored take is not a zero. */
@@ -174,6 +199,7 @@ export function evidenceFor(takes: readonly EvidenceTake[], c: Pick<StrengthCell
     n: ts.length,
     keepRate: ts.length === 0 ? null : Math.round((kept / ts.length) * 1000) / 1000,
     meanScore: means.length === 0 ? null : Math.round((means.reduce((a, b) => a + b, 0) / means.length) * 10) / 10,
+    scored: means.length,
     takeIds: ts.map((t) => t.id),
   };
 }
@@ -185,7 +211,7 @@ export function claimDraft(c: StrengthCell): string {
   const who = PROVIDER_NAME[c.provider];
   const what = c.kind === "sfx" ? "effects" : "music";
   const good = v.state === "measured" ? v.keepRate >= 0.5 : true;
-  const fig = v.state === "measured" ? `it kept ${c.kept} of ${c.n}${v.mean === null ? "" : ` (mean ${v.mean})`}` : `n=${c.n}`;
+  const fig = v.state === "measured" ? `it kept ${c.kept} of ${c.n}${v.mean === null || v.meanView.state !== "measured" ? "" : ` (mean ${v.mean} over ${v.meanView.scored} scored)`}` : `n=${c.n}`;
   const defect = c.topDefect !== null && !good ? `; the usual defect is ${c.topDefect.replace(/-/g, " ")}` : "";
   if (c.facet === "technique") return `When briefing ${who} for ${what}, ${good ? "use" : "avoid"} the ${c.value} technique, because ${fig}${defect}.`;
   return `When the brief's ${FACET_WORD[c.facet]} is ${c.value}, ${good ? "send it to" : "do not send it to"} ${who}, because ${fig}${defect}.`;

@@ -127,6 +127,11 @@ export const SCREENS = {
   scout: { url: "/scout" },
   // scout-canvas   the same graph as a map (docs/scout-canvas-port.md): basins, rivers, weirs, the toolbar and docks.
   "scout-canvas": { url: "/scout/canvas" },
+  // the conversation with an outside agent (spark canvas-agent): the scripted thread over the fixture's keys (every piece
+  // kind, a dismissed proposal, an absent place, a message still waiting), and the same with the item sheet slid over
+  // the column (a place chip pressed: the map flies there and opens its sheet).
+  "scout-canvas-chat": { url: "/scout/canvas?chat=fixture" },
+  "scout-canvas-chat-sheet": { url: "/scout/canvas?chat=fixture", open: "river comedy" },
   // the production basin's street (spark character-cores S1, fixture side): Unlatched's first minute on the timeline
   // street (the production's only street since 2026-11-20; the river and film-strip ids retired with them), its core
   // picker, a swap's preview (elif: frames drawn by the experiment; kaori: none drawn yet, pending), and the stale state
@@ -150,13 +155,19 @@ export const SCREENS = {
   // (scout-muse, the muse wing's graph, retired with the wing - spark scout-vision S3: the archive's nodes are in `scout`.)
   // scout-runs   the Runs tab: every scout night and seed batch on the rail, the newest open one on the Board desk.
   "scout-runs": { url: "/scout/runs" },
-  // reels          the reel studio's overview (spark reel-studio) on the fixture side: ten reels, one per film stage,
+  // reels          the reel studio's overview (spark reel-studio) on the fixture side: eleven reels, one per film stage,
   //                in each of the three views behind its switch (filmstrip rows, poster grid, stage board).
   // reels-review   one reel at its film stop: the two linked players, the strip, the verdict bar, a past round.
   reels: { url: "/reels" },
   "reels-posters": { url: "/reels?view=posters" },
   "reels-stages": { url: "/reels?view=stages" },
   "reels-review": { url: "/reels/towers-of-light" },
+  // reels-cut      a reel the older CLI cut path made: a table and a cut record, no film, every step folded.
+  "reels-cut": { url: "/reels/orbital-launches" },
+  // reels-new      a reel talked through before it exists (WP-C): the scripted thread on the fixture side - a draft
+  //                accepted, a moodboard's three concepts with one picked, a create proposal open, a line still waiting -
+  //                beside the draft card it filled.
+  "reels-new": { url: "/reels/new" },
   // games        the game studio's list (spark games S2 WP7) on the fixture side: The Tide Clock at its art stage, and
   //              The Lantern Quarter beside it once its know-how record is committed (knowhow/games/).
   // games-room   one game's Production Room (WP5): the fixture game, its two drawn pictures absent with their shas.
@@ -180,9 +191,9 @@ export const SCREENS = {
   "audio-arrange": { url: "/audio?s=arrange" },
   "audio-arrange-sfx": { url: "/audio?s=arrange&kind=sfx" },
   "audio-effects": { url: "/audio?kind=sfx" },
-  "audio-hunt": { url: "/audio?s=hunt" },
-  "audio-hunt-open": { url: "/audio?s=hunt&h=hn-c24d408353" },
-  "audio-hunt-sfx": { url: "/audio?s=hunt&kind=sfx&h=hn-efdbee99ac" },
+  "audio-hunt": { url: "/audio?s=compose&start=hunt" },
+  "audio-hunt-open": { url: "/audio?s=compose&start=hunt&h=hn-c24d408353" },
+  "audio-hunt-sfx": { url: "/audio?s=compose&start=hunt&kind=sfx&h=hn-efdbee99ac" },
   "audio-lessons": { url: "/audio?s=lessons" },
   "audio-strengths": { url: "/audio?s=strengths" },
   "audio-rubric": { url: "/audio?s=rubric" },
@@ -190,12 +201,12 @@ export const SCREENS = {
   "audio-batch-sfx": { url: "/audio?s=batch&kind=sfx" },
   // the cover desk (spark track-mirror-studio) over the dev-only fixture (_cover/desk/fixture.ts), one cover per
   // state among a history; a store with no covers draws the upload instead. One row per station a state opens on.
-  "audio-cover": { url: "/audio?s=cover&fixture=judging" },
-  "audio-cover-empty": { url: "/audio?s=cover&fixture=empty" },
-  "audio-cover-draft": { url: "/audio?s=cover&fixture=draft" },
-  "audio-cover-failed": { url: "/audio?s=cover&fixture=failed" },
-  "audio-cover-picked": { url: "/audio?s=cover&fixture=picked" },
-  "audio-cover-remixed": { url: "/audio?s=cover&fixture=remixed" },
+  "audio-cover": { url: "/audio?s=compose&start=cover&fixture=judging" },
+  "audio-cover-empty": { url: "/audio?s=compose&start=cover&fixture=empty" },
+  "audio-cover-draft": { url: "/audio?s=compose&start=cover&fixture=draft" },
+  "audio-cover-failed": { url: "/audio?s=compose&start=cover&fixture=failed" },
+  "audio-cover-picked": { url: "/audio?s=compose&start=cover&fixture=picked" },
+  "audio-cover-remixed": { url: "/audio?s=compose&start=cover&fixture=remixed" },
   // Spark suno-advisor: the scripted Suno conversation, and its kit pieces.
   "audio-suno": { url: "/audio?s=studio&source=fixture&session=night-drive" },
   "kit-suno": { url: "/kit/audio#suno" },
@@ -209,6 +220,7 @@ export const SCREENS = {
   "audio-release": { url: "/audio?s=release&source=fixture" },
   "audio-release-open": { url: "/audio?s=release&source=fixture&r=rel-0000000000b2" },
   // Spark studio-to-release: the studio's package stage (the dock layout) and its release stage, on the fixture.
+  "audio-master": { url: "/audio?s=studio&stage=master&take=done-genre&source=fixture" },
   "audio-package": { url: "/audio?s=studio&source=fixture&session=night-drive&stage=package&r=rel-0000000000a1" },
   "audio-release-stage": { url: "/audio?s=studio&source=fixture&session=night-drive&stage=release&r=rel-0000000000b2" },
   "kit-songlab": { url: "/kit/audio#songlab" },

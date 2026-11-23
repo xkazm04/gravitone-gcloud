@@ -32,6 +32,7 @@ import path from "node:path";
 import type { SunoClearRequest, SunoClearResult, SunoClip, SunoFields, SunoJob, SunoLane, SunoProposal, SunoQueueState } from "@/lib/suno/types";
 
 import { SoundError, safeId, storeRoot, withStore, writeJsonAtomic } from "../store";
+import { STRUCTURE_MAX } from "./atlas";
 
 export interface SunoFile {
   version: 1;
@@ -105,9 +106,11 @@ export function mintSunoId(prefix: "sp" | "sj" | "sc"): string {
 
 /* ── validation: Suno's own form limits ───────────────────────────────────── */
 
-/** Suno's style box takes 200 characters on the custom form; the title 80. A
- *  longer line is cut at its last separator so a tag is never halved. */
-export const STYLE_MAX = 200;
+/** Suno v6's style box takes 1000 characters on the custom form (was 200 before v6; measured
+ *  2026-11-21 on the operator's own library, where styles of 600+ characters were accepted, and
+ *  on the v6 form's own counter); the title 80. A longer line is cut at its last separator so a
+ *  tag is never halved. */
+export const STYLE_MAX = 1000;
 export const TITLE_MAX = 80;
 const LYRICS_MAX = 3000;
 export const EXCLUDE_MAX = 200;
@@ -220,6 +223,69 @@ export interface ClipPatch {
   /** A lane wins over the job's; null clears it (a library clip goes back to
    *  ungrouped, a queue clip back to its job's lane). */
   lane?: SunoLane | null;
+  /** The release genre a distributor takes (@gt/domain/release GENRES); null deletes it. */
+  releaseGenre?: string | null;
+  /* a track's recorded facts (spark audio-compose-unify WP3a; lib/sound/trackFacts.ts writes them) */
+  title?: string;
+  /** `prompt.style`; null empties it (Suno's own "no style" is ""). */
+  style?: string | null;
+  /** null deletes it. */
+  structure?: string | null;
+  /** null restores the clip. */
+  archivedAt?: string | null;
+}
+
+const CLIP_PATCHABLE = new Set(["verdict", "lane", "releaseGenre", "title", "style", "structure", "archivedAt"]);
+
+/** Hold a clip patch from the wire. Unknown keys are refused by name, as lib/sound/takes.ts parseTakePatch does. */
+export function parseClipPatch(body: unknown): ClipPatch {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new SoundError("a clip patch must be a JSON object", 400);
+  const b = body as Record<string, unknown>;
+  const extra = Object.keys(b).filter((k) => !CLIP_PATCHABLE.has(k));
+  if (extra.length) throw new SoundError(`not patchable: ${extra.join(", ")}`, 400);
+  const p: ClipPatch = {};
+  const optText = (k: string, max: number): string | null => {
+    const v = b[k];
+    if (v === null || v === "") return null;
+    if (typeof v !== "string") throw new SoundError(`${k} must be a string, or null to clear it`, 400);
+    const t = v.trim();
+    if (t.length > max) throw new SoundError(`${k} is ${t.length} characters; a clip holds ${max}`, 400);
+    return t === "" ? null : t;
+  };
+  if ("verdict" in b) {
+    if (b.verdict !== null && b.verdict !== "keep" && b.verdict !== "drop") throw new SoundError(`unknown verdict ${JSON.stringify(b.verdict)} (keep, drop or null)`, 400);
+    p.verdict = b.verdict as SunoClip["verdict"];
+  }
+  if ("lane" in b) p.lane = b.lane === null ? null : parseLane(b.lane);
+  if ("releaseGenre" in b) p.releaseGenre = optText("releaseGenre", 60);
+  if ("title" in b) {
+    const t = optText("title", TITLE_MAX);
+    if (t === null) throw new SoundError("a title cannot be empty", 400);
+    p.title = t;
+  }
+  if ("style" in b) p.style = optText("style", STYLE_MAX);
+  if ("structure" in b) p.structure = optText("structure", STRUCTURE_MAX);
+  if ("archivedAt" in b) {
+    const v = b.archivedAt;
+    if (v !== null && (typeof v !== "string" || !Number.isFinite(Date.parse(v)))) throw new SoundError(`archivedAt must be an ISO time, or null to restore; got ${JSON.stringify(v)}`, 400);
+    p.archivedAt = v === null ? null : new Date(v).toISOString();
+  }
+  return p;
+}
+
+/** Apply a patch to a clip in place - patchClip's step, and lib/sound/trackFacts.ts's inside its own lock. */
+export function applyClipPatch(c: SunoClip, patch: ClipPatch): void {
+  if (patch.verdict !== undefined) c.verdict = patch.verdict;
+  if (patch.lane === null) delete c.lane;
+  else if (patch.lane) c.lane = { ...patch.lane };
+  if (patch.releaseGenre === null) delete c.releaseGenre;
+  else if (patch.releaseGenre !== undefined) c.releaseGenre = patch.releaseGenre;
+  if (patch.title !== undefined) c.title = patch.title;
+  if (patch.style !== undefined) c.prompt = { ...(c.prompt ?? { style: "" }), style: patch.style ?? "" };
+  if (patch.structure === null) delete c.structure;
+  else if (patch.structure !== undefined) c.structure = patch.structure;
+  if (patch.archivedAt === null) delete c.archivedAt;
+  else if (patch.archivedAt !== undefined) c.archivedAt = patch.archivedAt;
 }
 
 /** The gate's writes on one clip: its verdict, its lane, or both at once. */
@@ -229,9 +295,7 @@ export async function patchClip(id: string, patch: ClipPatch): Promise<SunoClip>
   return withSuno((f) => {
     const c = f.clips.find((x) => x.id === id);
     if (!c) throw new SoundError(`no Suno clip ${id}`, 404);
-    if (patch.verdict !== undefined) c.verdict = patch.verdict;
-    if (patch.lane === null) delete c.lane;
-    else if (patch.lane) c.lane = { ...patch.lane };
+    applyClipPatch(c, patch);
     return { ...c };
   });
 }

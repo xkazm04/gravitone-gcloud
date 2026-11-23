@@ -125,6 +125,26 @@
       "owner": "gravity"
     },
     {
+      "key": "text.lyric-times",
+      "name": "Hear when each lyric line is sung",
+      "description": "One finished track's mp3 (inline audio) and its lyric lines in, a start and end time per line out; trusted for none of them until validateLineTimes and the onset snap in align.ts pass; runs only under music-clip analyze --yes.",
+      "kind": "generation",
+      "status": "active",
+      "component": "lib/music-clip/gemini.ts::askGeminiForLineTimes -> lib/text/router.ts::reason()",
+      "expected_models": ["gemini-3.8-flash"],
+      "owner": "gravity"
+    },
+    {
+      "key": "text.track-listen",
+      "name": "Listen to a reference track for a mirror brief",
+      "description": "One reference recording in, three independent reads of its sound in a producer's vocabulary out; no melody and no lyric transcript; a claim counts only when reads agree; dry unless --yes.",
+      "kind": "generation",
+      "status": "active",
+      "component": "pipeline/track-mirror/listen.mts -> lib/text/router.ts::reason()",
+      "expected_models": ["gemini-3.8-flash"],
+      "owner": "gravity"
+    },
+    {
       "key": "text.draft",
       "name": "Draft a night's markdown on the local model",
       "description": "A night-fill draft item's prompt in, one markdown draft out (foundry-out/scout/<night>/drafts/), never a candidate and never on the Board; served by the local Ollama model first (qwen3.8:27b, $0) and the claude CLI behind it, never a metered key.",

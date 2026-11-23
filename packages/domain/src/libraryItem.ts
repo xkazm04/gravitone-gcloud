@@ -69,7 +69,7 @@ const audioVocabulary = z.object({
 });
 
 const videoVocabulary = z.object({
-  format: z.enum(["music-video", "ad", "film"]),
+  format: z.enum(["music-video", "ad", "film", "reel"]),
   captions: z.enum(["vtt", "srt", "none"]),
 });
 

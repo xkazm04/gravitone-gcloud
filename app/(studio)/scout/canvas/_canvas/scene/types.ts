@@ -9,7 +9,7 @@
 import type { GraphNode } from "@gt/domain/scoutGraph";
 import type { Episode } from "@gt/domain/channel";
 
-import type { CanvasChannel, CanvasGame, CanvasMedia, CanvasSlot, ReelAudio } from "../../_port/contract.ts";
+import type { CanvasChannel, CanvasGame, CanvasMedia, CanvasReel, CanvasSlot, CanvasSong, ReelAudio } from "../../_port/contract.ts";
 import type { Production } from "@gt/domain/productionGraph";
 
 import type { Family, FamilyKey, Station } from "../pipelines.ts";
@@ -43,6 +43,12 @@ export type Item = {
   readonly outline: boolean;
   /** Set on a reel or a reel cut: its road to the calendar. */
   audio: ItemAudio | null;
+  /** Its row in its river's lane (./lanes.ts), waiting work first. */
+  lane: number;
+  /** A data reel this device holds (the /reels store), filed in the Data reels basin. */
+  readonly reel?: CanvasReel;
+  /** A kept Suno song waiting at Mastering (spark song-genre-and-mp3), filed in the Songs basin. */
+  readonly song?: CanvasSong;
   river: River;
   town: Town;
   /** The blocking point it is, recounted on every change. */
@@ -176,8 +182,7 @@ export type Port = {
   readonly ships: Ship[];
 };
 
-/** `on`: where a game's river stands against the station - cleared, the stage it is at, or still ahead (games only). */
-export type StationPt = { readonly s: Station; readonly x: number; readonly y: number; readonly fam: FamilyKey; readonly on?: "done" | "now" | "ahead" };
+export type StationPt = { readonly s: Station; readonly x: number; readonly y: number; readonly fam: FamilyKey };
 export type Post = { readonly s: Station; readonly b: Basin; readonly x: number; readonly y: number; readonly fam: FamilyKey };
 
 /** A place on the map: what a click, a crumb, a search hit, a weir or a note anchors to. */

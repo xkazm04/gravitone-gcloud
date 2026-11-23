@@ -16,9 +16,12 @@ import { packetIdOf } from "./links.ts";
 // THE HEADERS' FACTS, read on the server (prototype shell.js `header({next, spend})`):
 //
 //   spend  every priced ledger act in the last 24 hours, drawn by the studio header on every
-//          (studio) page AND by the Scout header. Only the spend projection prices acts
-//          (lib/ledger/v1/sources/spend.ts books a `cost`), so the read is that source's acts
-//          in the window, paged by time; past SPEND_PAGES pages the sum is reported as a floor.
+//          (studio) page AND by the Scout header. The kernel prices acts too (job.step-done,
+//          spend.booked, receipt.settled), so the header reads ONE family, the v1 spend
+//          projection's `spend.book` (lib/ledger/v1/sources/spend.ts books a `cost`) - the
+//          operator's period meters, in or out of a job - and counts no dollar twice. It is
+//          not the Ledger toolbar's family (the kernel meter's booking; ledger/_ledger/vocab.ts).
+//          The read is that source's acts in the window, paged by time; past SPEND_PAGES pages the sum is reported as a floor.
 //          React's request cache makes the second header in one render take the first's read.
 //   next   the Scout header's NEXT (spark scout-storyboards WP2): the oldest scout or seeds pile
 //          waiting on the operator (./facts.ts nextScoutPile) and the packet it opens as; the

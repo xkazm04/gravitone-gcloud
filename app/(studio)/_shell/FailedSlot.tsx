@@ -20,7 +20,7 @@
 // A server render arriving later (a navigation, a page's refresh) replaces whatever it holds.
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { usePollBackstop } from "@gt/ui/freshness/useFreshness";
@@ -54,7 +54,11 @@ export function FailedSlot({ facts, reread: ask, readout = false }: { readonly f
   usePollBackstop(reread, BACKSTOP_MS);
   // The stream opens once, from the first render's seq; with no seq (the kernel unread) the backstop alone re-reads.
   const [head] = useState(facts.head);
-  useEffect(() => (head === null ? undefined : openFeed({ head, families: ["job"], refresh: () => void reread(), fail: () => undefined })), [head, reread]);
+  // `reread` is new on every server render (a page's router.refresh hands down a fresh action reference), so the
+  // stream hears it through an effect event: as a dependency it reopened the stream on every refresh (measured
+  // 2026-11-22 on /audio?s=compose: 41 opens in 60 s while a message waited, the 1.5 s backstop's pace).
+  const onJob = useEffectEvent(() => void reread());
+  useEffect(() => (head === null ? undefined : openFeed({ head, families: ["job"], refresh: () => onJob(), fail: () => undefined })), [head]);
 
   const chip = needsChip(held);
   if (chip === null) return null;

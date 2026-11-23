@@ -4,6 +4,7 @@
 // answers by level, right-click or a long press opens the menu, a double click zooms in) and the hover. It writes the
 // store's camera and UI state directly; React hears through st.changed(). Answers the unmount.
 
+import { flyBasin, flyLane, openGame, openPipe, openProd } from "../lanes/acts.ts";
 import { tick } from "../acts.ts";
 import { anchorOf, anchorPoint } from "../scene/scopes.ts";
 import { LH, LW } from "../scene/geo.ts";
@@ -99,20 +100,37 @@ function activate(st: CanvasStore, pick: Pick | null, rect: DOMRect): void {
     }
     return st.closeSheet();
   }
+  // The canvas is lanes at every level (prototype scout-canvas-nesting): a basin's title flies to its lanes, a lane
+  // to its pipelines' rows, a row to street zoom with its timeline docked; a production's row opens its street, a
+  // game's its room.
+  if (h.type === "basin" && !pick.soft) return flyBasin(st, h.ref);
+  if (h.type === "river") {
+    if (z >= Z.town && h.ref.prod !== null) return openProd(st, h.ref.prod.id);
+    if (z >= Z.town && h.ref.game !== null) return openGame(st, h.ref.game.slug);
+    return flyLane(st, h.ref);
+  }
+  if (h.type === "item") return openPipe(st, h.ref);
   if (h.type === "basin" || h.type === "prov" || h.type === "bundle") {
     locate(st, h);
     return st.openSheet(h.type === "bundle" ? { type: "prov", ref: h.ref.prov } : h);
-  }
-  if (h.type === "river" && z < Z.basin) {
-    const basin = h.ref.province?.basin ?? null;
-    if (basin !== null) locate(st, { type: "basin", ref: basin });
-    return st.openSheet(h);
   }
   if (h.type === "town" && z < 1.25) {
     locate(st, h);
     return st.openSheet(h);
   }
   st.openSheet(h);
+}
+
+/** The continent's rows are fitted to the view, not placed in the world, so a zoom about the pointer there would grow
+ *  out of whatever world point the camera last sat on. Over a family's row the world under the pointer becomes that
+ *  basin's top, and the zoom opens into its lanes. */
+function anchorBasin(st: CanvasStore, hot: readonly Hot[], px: [number, number]): void {
+  if (st.ui.cam.z >= Z.basin * 0.95) return;
+  const h = pickAt(st, hot, px[0], px[1])?.hit;
+  if (h === undefined || h.type !== "basin") return;
+  const [wx, wy] = toW(st, px[0], px[1]);
+  st.ui.cam.x += (st.scene.world.x0 + st.scene.world.x1) / 2 - wx;
+  st.ui.cam.y += h.ref.y0 - wy;
 }
 
 export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView): () => void {
@@ -211,6 +229,7 @@ export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView):
       const [mx, my] = at(e);
       const h = pickAt(st, hot, mx, my)?.hit ?? null;
       if (h !== null && h.type === "block") return;
+      if (h !== null && h.type === "basin") return flyBasin(st, h.ref);
       if (h !== null && h.type === "item") return flyTo(st, h.ref.x + LW / 2, h.ref.y + LH / 2, Math.max(5.6, st.ui.cam.z));
       const [wx, wy] = toW(st, mx, my);
       flyTo(st, wx, wy, st.ui.cam.z * 2.2, 450);
@@ -218,7 +237,9 @@ export function mountMap(st: CanvasStore, cv: HTMLCanvasElement, view: MapView):
     const wheel = (e: WheelEvent): void => {
       e.preventDefault();
       st.closeMenu();
-      zoomBy(st, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), at(e));
+      const px = at(e);
+      if (e.deltaY < 0) anchorBasin(st, hot, px);
+      zoomBy(st, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), px);
     };
     cv.addEventListener("pointerdown", down);
     cv.addEventListener("pointermove", move);

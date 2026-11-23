@@ -61,7 +61,9 @@ import {
   landExport,
   makeWorkDir,
   partialPath,
-  run,
+  probeDurationS,
+  runTool,
+  saidOf,
   videoArgs,
   withEncoderFallback,
   type Encoder,
@@ -95,6 +97,8 @@ export interface CutLoudness {
   integratedLufs: number | null;
   truePeakDb: number | null;
   acceptance: Acceptance;
+  /** Why it could not be measured, when it could not: what ffmpeg said. Absent on a measured file. */
+  unmeasured?: string;
 }
 
 export interface CutSidecar {
@@ -116,11 +120,14 @@ export interface CutExportResult {
   width: number;
   height: number;
   fps: number;
+  /** The planned length: the document's own total. */
   durationS: number;
+  /** The delivered file's length as ffprobe reads it; null when it could not be read. */
+  measuredS?: number | null;
   /** Which layers are on the picture. */
   drawn: "plates";
   /** Segments the document held that the server could not reach, by ref. */
-  unreachable: { unitRef?: string; takeId?: string; clipId?: string; sha256?: string; why: string }[];
+  unreachable: { unitRef?: string; takeId?: string; clipId?: string; sha256?: string; why: string; /** The underlying error behind a canned `why`. */ detail?: string }[];
   /** Voice lines in the soundtrack, and whether music was ducked under them. */
   narration: { lines: number; ducked: boolean };
   /** Null when no narration was mixed: the soundtrack is the pre-narration one, not normalised. */
@@ -276,14 +283,15 @@ function defaultBlobs(): CutBlobs {
  *  volumedetect reports as -91 dB at 16 bits). */
 const SILENT_PEAK_DB = -60;
 
-/** The file's peak in dB (volumedetect), or null when ffmpeg could not say. */
-async function peakDb(file: string): Promise<number | null> {
+/** The file's peak in dB (volumedetect). `db` is null when ffmpeg could not say, and `said` then
+ *  carries why: what ffmpeg said, or that it said no peak at all. */
+async function peakDb(file: string): Promise<{ db: number | null; said?: string }> {
   try {
-    const { stderr } = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vn", "-af", "volumedetect", "-f", "null", "-"], { maxBuffer: 1 << 26 });
+    const { stderr } = await runTool("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vn", "-af", "volumedetect", "-f", "null", "-"]);
     const m = /max_volume:\s*(-?inf|-?[\d.]+) dB/.exec(stderr);
-    return m === null ? null : m[1].endsWith("inf") ? -Infinity : Number(m[1]);
-  } catch {
-    return null;
+    return m === null ? { db: null, said: "volumedetect reported no peak" } : { db: m[1].endsWith("inf") ? -Infinity : Number(m[1]) };
+  } catch (e) {
+    return { db: null, said: saidOf(e) };
   }
 }
 
@@ -300,8 +308,8 @@ async function resolveVoices(doc: CutDocument, blobs: CutBlobs, workDir: string,
       else {
         const file = path.join(workDir, `voice-${a.sha256.slice(0, 16)}.audio`);
         await writeFile(file, bytes.value);
-        const peak = await peakDb(file);
-        if (peak === null) why.set(a.sha256, "take is not audio ffmpeg can read");
+        const { db: peak, said } = await peakDb(file);
+        if (peak === null) why.set(a.sha256, `take is not audio ffmpeg can read: ${said ?? "no reason given"}`);
         else if (peak <= SILENT_PEAK_DB) why.set(a.sha256, "take is silence: a stand-in, not narration");
         else voices[a.sha256] = file;
       }
@@ -319,21 +327,25 @@ async function resolveVoices(doc: CutDocument, blobs: CutBlobs, workDir: string,
  *  judged (0): a closing card with no line is a cut, not a broken ending. */
 async function measureDelivered(file: string, durationS: number): Promise<CutLoudness> {
   let m: ReturnType<typeof parseEbur128> = null;
+  let unmeasured: string | undefined;
   try {
-    const { stderr } = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"], { maxBuffer: 1 << 26 });
+    const { stderr } = await runTool("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"]);
     m = parseEbur128(stderr);
-  } catch {
-    // Unmeasured is not pass: the verdict below says "loudness not measured".
+    if (m === null) unmeasured = "ebur128 reported no loudness";
+  } catch (e) {
+    // Unmeasured is not pass: the verdict below says "loudness not measured". The cause rides along.
+    unmeasured = saidOf(e);
   }
   const integratedLufs = m?.integratedLufs ?? null;
   const truePeakDb = m?.truePeakDb ?? null;
   const acceptance = judgeAcceptance({ integratedLufs, truePeakDb, lra: null, clippedSamples: 0, leadSilenceS: 0, tailSilenceS: 0, durationS }, "youtube", null);
-  return { integratedLufs, truePeakDb, acceptance };
+  return { integratedLufs, truePeakDb, acceptance, ...(unmeasured === undefined ? {} : { unmeasured }) };
 }
 
 /**
  * Run one animatic export, end to end. Throws `ExportError` for every refusal
- * it can name; an unexpected ffmpeg failure is left to the route's 500.
+ * it can name; an ffmpeg that fails on a valid document is an ExportError("tool-failed")
+ * carrying what ffmpeg said.
  */
 export async function runCutExport(req: CutExportRequest): Promise<CutExportResult> {
   assertCanSpawn("The animatic export needs to spawn ffmpeg on this machine");
@@ -362,9 +374,9 @@ export async function runCutExport(req: CutExportRequest): Promise<CutExportResu
         const take = await getTake(a.takeId);
         if (take.file) takes[a.takeId] = filePathAbs(take.file.path);
         else unreachable.push({ takeId: a.takeId, why: "take has no audio" });
-      } catch {
-        // Gone since the document was compiled: rendered as silence, and said.
-        unreachable.push({ takeId: a.takeId, why: "take gone from the store" });
+      } catch (e) {
+        // Gone since the document was compiled: rendered as silence, and said - with the store's own words.
+        unreachable.push({ takeId: a.takeId, why: "take gone from the store", detail: e instanceof Error ? e.message : String(e) });
       }
     }
     const voices = await resolveVoices(doc, blobs, workDir, unreachable);
@@ -373,7 +385,7 @@ export async function runCutExport(req: CutExportRequest): Promise<CutExportResu
     await mkdir(root, { recursive: true });
     const outPath = partialPath(root, id);
     const encoder = await withEncoderFallback("cut/export", (enc) =>
-      run("ffmpeg", cutExportArgs(doc, { stills, takes, voices }, outPath, enc), { maxBuffer: 1 << 26 }).then(() => undefined),
+      runTool("ffmpeg", cutExportArgs(doc, { stills, takes, voices }, outPath, enc)).then(() => undefined),
     );
     const loudness = sound.narrated > 0 ? await measureDelivered(outPath, doc.totalS) : null;
 
@@ -386,6 +398,7 @@ export async function runCutExport(req: CutExportRequest): Promise<CutExportResu
       height: H,
       fps: CUT_FPS,
       durationS: doc.totalS,
+      measuredS: await probeDurationS(path.join(root, `${id}.mp4`)),
       drawn: "plates",
       unreachable,
       narration: { lines: sound.narrated, ducked: sound.ducked },

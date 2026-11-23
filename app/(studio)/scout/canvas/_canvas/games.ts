@@ -1,5 +1,5 @@
-// THE GAMES BASIN'S WORDS (spark games S2 WP7) - pure: what the map prints under the basin's name, beside a game's
-// river and in its tip, so the three never say a game two ways. The figures are ../../../games/_list/facts.ts's.
+// THE GAMES BASIN'S WORDS (spark games S2 WP7) - pure: what a game's lane prints beside its name, under it on its row
+// and in its tip, so the three never say a game two ways. The figures are ../../../games/_list/facts.ts's.
 
 import type { CanvasGame } from "../_port/contract.ts";
 
@@ -16,5 +16,5 @@ export function gameLines(g: CanvasGame): string[] {
   ];
 }
 
-/** The second line beside a game's river: its figures without its name. */
+/** The line under a game's row: its figures without its name. */
 export const gameRiverLine = (g: CanvasGame): string => gameLines(g)[1] ?? "";

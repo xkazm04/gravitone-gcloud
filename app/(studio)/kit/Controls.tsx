@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { TONES } from "@gt/ui/components/chip/tone.ts";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
+import { Composer } from "@gt/ui/components/composer/Composer.tsx";
 import { Crumbs } from "@gt/ui/components/crumbs/Crumbs.tsx";
 import { FacetRow } from "@gt/ui/components/facet/FacetRow.tsx";
 import { Field, Search, Select } from "@gt/ui/components/field/Field.tsx";
@@ -23,6 +24,12 @@ import { KeySheet } from "@gt/ui/components/jump/KeySheet.tsx";
 import { Seg } from "@gt/ui/components/seg/Seg.tsx";
 import { TabRail } from "@gt/ui/components/tabrail/TabRail.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
+import { TrackEditor } from "@gt/ui/components/track-editor/TrackEditor.tsx";
+import { trackItems } from "@gt/ui/components/track-menu/menu.ts";
+import { TrackMenu } from "@gt/ui/components/track-menu/TrackMenu.tsx";
+import { TrackUndo } from "@gt/ui/components/track-menu/TrackUndo.tsx";
+import { showUndo } from "@gt/ui/components/track-menu/undo.ts";
+import { GENRES } from "@gt/domain/release";
 
 import { destinations } from "../_shell/jump/resolve.ts";
 import { SECTIONS } from "../_shell/nav.ts";
@@ -58,6 +65,7 @@ export function ControlSections() {
   const [win, setWin] = useState<(typeof WINDOWS)[number]["value"]>("24h");
   const [title, setTitle] = useState("Untitled film");
   const [query, setQuery] = useState("");
+  const [said, setSaid] = useState("");
   const [model, setModel] = useState<(typeof MODELS)[number]["value"]>("codex");
   const [facets, setFacets] = useState<ReadonlySet<string>>(new Set(["music"]));
   const [rails, setRails] = useState<ReadonlySet<string>>(new Set());
@@ -136,6 +144,32 @@ export function ControlSections() {
             <Field label="title" value={title} onChange={setTitle} keyfield="title" />
             <Select label="model" options={MODELS} value={model} onChange={setModel} />
           </div>
+        </Spec>
+        <Spec names={["Composer"]} source="composer/Composer.tsx" wide>
+          <div className={k.col}>
+            <Composer label="message to the agent" value={said} onChange={setSaid} onSend={() => setSaid("")} placeholder="why is kids / comedy drying up" lead={<Chip label="listening" tone="emerald" dot casing="lower" />} />
+            <Composer label="message to the agent, sending" value="open the gallery on the seeds" onChange={() => undefined} onSend={() => undefined} sending />
+          </div>
+        </Spec>
+        <Spec names={["TrackMenu"]} source="track-menu/TrackMenu.tsx · right press, ContextMenu, ⇧F10">
+          <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={trackItems({ onEdit: () => undefined, onDelete: () => undefined, onMaster: () => undefined })} onClose={() => undefined} />
+        </Spec>
+        <Spec names={["TrackEditor"]} source="track-editor/TrackEditor.tsx" wide>
+          <TrackEditor
+            specimen
+            facts={{ title: "Night Drive", style: "warm tape synths, gated reverb drums, 96 bpm", structure: "[Intro]\n[Verse]\n[Drop]", houseGenre: "synthwave", releaseGenre: "Electronic" }}
+            houseGenres={["ambient", "synthwave", "Trip-Hop"]}
+            releaseGenres={GENRES}
+            onSave={async () => null}
+            onRemake={async () => null}
+            onClose={() => undefined}
+          />
+        </Spec>
+        <Spec names={["TrackUndo"]} source="track-menu/TrackUndo.tsx · toast/Toast.tsx act">
+          <Row>
+            <Button label="Archive a track" size="sm" onPress={() => showUndo("Night Drive · archived", async () => null)} />
+          </Row>
+          <TrackUndo />
         </Spec>
         <Spec names={["FacetRow"]} source="facet/FacetRow.tsx">
           <div className={k.col}>

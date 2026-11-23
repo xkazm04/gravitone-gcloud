@@ -61,8 +61,39 @@ export type ChannelReady = {
    *  a dead claimant, a stop before upload - is not the channel's and is not counted). */
   readonly lastOut?: string;
   /** The newest failure while it still stands (no success since), and how many in a row. */
-  readonly lastFailure?: { readonly at: string; readonly error: string; readonly inARow: number };
+  readonly lastFailure?: { readonly at: string; readonly error: string; readonly inARow: number; readonly atLeast?: boolean };
+  /** The channel's accounts (spark youtube-channel-fleet): youtube's alone, and OMITTED while the
+   *  registry holds none, so a deployment with no fleet draws the row it always drew. */
+  readonly accounts?: readonly AccountReady[];
 };
+
+/**
+ * One channel account as the month draws it (lib/publish/accounts.ts AccountRow, its last stats
+ * reading from lib/publish/stats.ts beside it). A count nobody read, or one the channel hides, is
+ * null and drawn as a dash - never 0. `statsAt` is OMITTED for an account never read.
+ */
+export type AccountReady = {
+  readonly id: string;
+  readonly handle: string;
+  readonly title?: string;
+  readonly standing: "connected" | "card" | "revoked";
+  readonly subscribers: number | null;
+  readonly views: number | null;
+  readonly videos: number | null;
+  readonly statsAt?: string;
+};
+
+const HOUR_MS = 3_600_000;
+
+/** How old a stats reading is, coarse: `40 min`, `5 h`, `3 d` (a reading is daily at best). */
+export function statsAge(at: string, nowMs: number): string | null {
+  const t = Date.parse(at);
+  if (Number.isNaN(t)) return null;
+  const ms = Math.max(0, nowMs - t);
+  if (ms < HOUR_MS) return `${Math.max(1, Math.round(ms / MIN_MS))} min`;
+  if (ms < 48 * HOUR_MS) return `${Math.round(ms / HOUR_MS)} h`;
+  return `${Math.round(ms / (24 * HOUR_MS))} d`;
+}
 
 /**
  * The worker's publish timer as the store has it (@gt/producers/publish/timers timerStatusIn):

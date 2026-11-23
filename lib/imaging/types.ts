@@ -70,6 +70,13 @@ export interface ProviderSteer {
   prefer?: ProviderId;
   /** Never send this request to this vendor. */
   avoid?: ProviderId;
+  /**
+   * Send this request to this vendor and no other: a chain of one. Where `prefer` lets the router
+   * walk to the next vendor on a refusal or a missing key, `pin` is for a caller that already
+   * quoted ONE vendor's price (a part's receipt) - a walk would bill a vendor nobody priced. The
+   * vendor's own failure comes back as that vendor's failure.
+   */
+  pin?: ProviderId;
 }
 
 export interface GenerateRequest extends ProviderSteer {

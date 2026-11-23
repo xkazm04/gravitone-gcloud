@@ -22,7 +22,7 @@
 .thread[data-open="false"] > * > :not([data-dock]):not([role="status"]){display:none}
 /* Folded, the composer is the agent's line and the line in; the verdict waits in the open conversation (the
    fold's tally says what is proposed, PLAN.md R6). */
-.thread[data-open="false"] [data-dock] > [role="group"][aria-label^="verdict on"]{display:none}
+.thread[data-open="false"] [data-dock] [role="group"][aria-label^="verdict on"]{display:none}
 .thread[data-open="false"] [role="status"]{padding-bottom:var(--sp-2)}
 
 @media (prefers-reduced-motion:reduce){.grip::after{transition:none}}

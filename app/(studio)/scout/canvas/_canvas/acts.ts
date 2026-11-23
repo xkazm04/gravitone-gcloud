@@ -4,7 +4,10 @@
 // reel now stands, and the screen plays the steps out (tables.ts CHAIN `ms`, motion only) before it lands there.
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
-import type { AudioState, CanvasSlot, ReelAudio, RoundGoal } from "../_port/contract.ts";
+import type { RejectReport } from "@/lib/reel/reject";
+
+import type { AudioState, CanvasReel, CanvasSlot, ReelAudio, RoundGoal } from "../_port/contract.ts";
+import { REEL_PLACE } from "./scene/reels.ts";
 import { rescene } from "./scene/index.ts";
 import type { Anchor } from "./scene/scopes.ts";
 import type { Item, River } from "./scene/types.ts";
@@ -256,4 +259,25 @@ export async function slotAct(st: CanvasStore, verb: "move" | "cancel" | "publis
   }
   st.ui.slots = s.slots.filter((x) => x.state !== "cancelled");
   redraw(st, it === undefined ? [] : [it.river], "audio");
+}
+
+/* ---------- a device reel's reject ---------- */
+
+/**
+ * Reject a device reel through /reels' own act: `dry` answers the count the confirm states, and touches nothing. A
+ * real reject answers what it deleted; the lot then stands where /reels files it (dropped: out of the walk, `thrown`
+ * here) with its pictures gone, as a reload would read it. Not undone by U: the media is gone.
+ */
+export async function rejectReel(st: CanvasStore, it: Item, dry: boolean): Promise<RejectReport | null> {
+  const rl = it.reel;
+  if (rl === undefined) return null;
+  const r = await ask(st, () => st.port.rejectReel({ slug: rl.slug, ...(dry ? { dry } : {}) }));
+  if (r === null || dry) return r;
+  const { poster: _poster, ...rest } = rl;
+  void _poster;
+  Object.assign(it as { reel?: CanvasReel; media: Item["media"] }, { reel: { ...rest, stage: "dropped", strip: [] }, media: null });
+  it.state = REEL_PLACE.dropped.state;
+  redraw(st, [it.river], "verdict");
+  st.say(`rejected · ${rl.slug}`);
+  return r;
 }

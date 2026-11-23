@@ -4,7 +4,7 @@
 
 import type { Production } from "@gt/domain/productionGraph";
 
-import type { CanvasGame, CanvasView } from "../../_port/contract.ts";
+import type { CanvasView } from "../../_port/contract.ts";
 import { material } from "./build.ts";
 import { buildLand, buildRiver } from "./geometry.ts";
 import { layoutPorts, layoutPosts, layoutWorld, newBasins, worldOf } from "./layout.ts";
@@ -19,9 +19,9 @@ const recentFrom = (latest: string): string => {
   return d.toISOString().slice(0, 10);
 };
 
-export function buildScene(view: CanvasView, productions: readonly Production[] = [], games: readonly CanvasGame[] = []): Scene {
-  const m = material(view, productions, games);
-  const basins = newBasins({ productions: productions.length > 0, games: games.length > 0 });
+export function buildScene(view: CanvasView, productions: readonly Production[] = []): Scene {
+  const m = material(view, productions);
+  const basins = newBasins({ productions: productions.length > 0, games: (view.games ?? []).length > 0 });
   const ctx = { down: m.down, itemBy: m.itemBy };
   const recent = recentFrom(m.latest);
   // Counted before the layout (a province orders its rivers by reach) and again after it.

@@ -21,7 +21,7 @@ import { crossCheckBoundaries, deriveVoice, lineSections, sectionOnly, snapLyric
 import { assignBars, bpmFromBeats, refineBeatTimes, trackBeatFrames } from "./beats";
 import { ANALYSIS_RATE, decodeMono, readTrack } from "./decode";
 import { pickOnsets, spectrum } from "./dsp";
-import { askGeminiForLineTimes, DEFAULT_GEMINI_MODEL, validateLineTimes, type FetchLike } from "./gemini";
+import { askGeminiForLineTimes, validateLineTimes, type ReasonFn } from "./gemini";
 import { intensityCurve } from "./intensity";
 import { parseLyrics } from "./lyricsParse";
 import { buildSections, sectionsWanted } from "./sections";
@@ -31,10 +31,10 @@ import { estimateTempo, parseBpmPrior, tempoCurve } from "./tempo";
 import type { AnalyzeInput, TimelineLyric, TimelineV1 } from "./types";
 import { CLIP_FPS } from "./types";
 
-/** Seams for tests and the CLI: the vendor's fetch and key. Optional, so the
- *  committed signature `analyzeTrack(input)` is unchanged. */
+/** Seams for tests and the CLI: the reasoning engine's entry and the key's presence.
+ *  Optional, so the committed signature `analyzeTrack(input)` is unchanged. */
 export interface AnalyzeSeams {
-  fetch?: FetchLike;
+  reason?: ReasonFn;
   apiKey?: string;
   /** Suno's grid for a song id; the live client by default. */
   sunoGrid?: (id: string) => Promise<SunoGrid>;
@@ -157,9 +157,7 @@ export async function analyzeTrack(input: AnalyzeInput, seams: AnalyzeSeams = {}
         mimeType: MIME[ext] ?? "audio/mp3",
         lines: parsed.lines.map((l) => (l.tagIndex >= 0 ? { id: l.id, text: l.text, tag: parsed.tags[l.tagIndex].tag } : { id: l.id, text: l.text })),
         durationS: track.durationS,
-        apiKey,
-        model: process.env.MUSIC_CLIP_GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
-        ...(seams.fetch ? { fetch: seams.fetch } : {}),
+        ...(seams.reason ? { reason: seams.reason } : {}),
       });
       if (!answer.ok) warnings.push(`lyrics: the Gemini call failed, every line is section-only - ${answer.error}`);
       else {

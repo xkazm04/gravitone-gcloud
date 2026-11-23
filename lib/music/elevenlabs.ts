@@ -15,7 +15,7 @@
 
 import { errorMessage } from "@gt/domain/errors";
 import { releaseMusic, reserveMusic, settleMusic } from "./budget";
-import { MusicError } from "./errors";
+import { BILLED_KINDS, MusicError } from "./errors";
 import { logCall } from "./log";
 import { priceCall, type MusicOp } from "./pricing";
 import { releaseTts, reserveTts, settleTts } from "./ttsBudget";
@@ -96,7 +96,7 @@ export function isMusicConfigured(): boolean {
  *
  * Exported so the budget probe asserts on the real set rather than a copy.
  */
-export const BILLED_ON_FAILURE: ReadonlySet<string> = new Set(["timeout", "bad-response"]);
+export const BILLED_ON_FAILURE: ReadonlySet<string> = BILLED_KINDS;
 
 async function metered<T>(
   op: MusicOp,

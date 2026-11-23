@@ -1,11 +1,11 @@
-// THE /reels FIXTURE UNIVERSE: ten reels, one per film stage, titled from the 2026-11 night set. The stills are real
+// THE /reels FIXTURE UNIVERSE: eleven reels, one per film stage, titled from the 2026-11 night set. The stills are real
 // frames of those films (public/fixtures/reels/<slug>/, 240 px strips and a 480 px poster); the two players share one
 // pair of short clips cut from Towers of Light on ONE timeline - desktop 40-46 s at 1x, phone 20-23 s (the same
 // moments at 2x) - so the linked players can be judged against frames that really line up. A record's own lengths
 // and sizes are the night's measured ones; the clips are only a few seconds of them.
 //
 // Not flattered: a render is caught mid-face, a redo carries pinned notes, a release has VMAF under its mean, a table
-// fails a continuity floor, a reel was dropped.
+// fails a continuity floor, a reel was dropped, and one is a cut of the older CLI path with no film, which plays the shot it has.
 import type { FilmStage } from "@/lib/reel/film";
 import type { ReelPin } from "@/lib/reel/store";
 import type { FilmFace, FilmRecord } from "@/lib/reel/types";
@@ -201,6 +201,17 @@ export const FIXTURE_REELS: readonly ReelDetail[] = [
     last: { stop: "film", verdict: "drop", at: "2026-11-18T07:20:00Z" },
     subjectSha: { film: sha("4e4f") },
     updatedAt: "2026-11-18T07:20:00Z",
+  }),
+  reel({
+    slug: "orbital-launches",
+    title: "Every orbital launch since Sputnik, by who launched it",
+    hook: "Who has launched the most rockets into orbit?",
+    stage: "cut",
+    idea: { title: "Every orbital launch since Sputnik, by who launched it", hook: "Who has launched the most rockets into orbit?", path: "The Soviet Union launches first in October 1957, passes the United States in May 1972 and stops dead in December 1991; China climbs past Japan and France" },
+    table: { unit: "orbital launch attempts", granularity: "month", periods: 829, entities: 14, source: { name: "GCAT (J. McDowell, planet4589.org/space/gcat)", url: "https://planet4589.org/space/gcat/", licence: "CC-BY-4.0", fetchedAt: "2026-11-17" }, continuity: { ok: true, steps: 829, leadChanges: 3, movements: 27, events: 10, failures: [] } },
+    // The look the older path's `shot` drew (4 s of its 6 s, 360 px): the one film this reel has.
+    media: { cut: { src: `${ROOT}/orbital-launches/short.mp4`, cut: "short", kind: "shot", poster: `${ROOT}/orbital-launches/short.jpg` } },
+    updatedAt: "2026-11-17T11:40:52Z",
   }),
 ];
 

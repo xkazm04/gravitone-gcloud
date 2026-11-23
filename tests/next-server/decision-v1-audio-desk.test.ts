@@ -32,6 +32,7 @@ import { batchConfirm, batchReceipt, scoreTake } from "../../app/(studio)/audio/
 import { confirmLessonAct } from "../../app/(studio)/audio/_lessons/acts.ts";
 import { readBatch, readRubricPile, readStrengths } from "../../app/(studio)/audio/_insight/read.ts";
 import { RubricDesk } from "../../app/(studio)/audio/_insight/Rubric.tsx";
+import type { TrackDeskActs } from "../../app/(studio)/audio/_audio/trackClient.ts";
 import { StrengthsDesk } from "../../app/(studio)/audio/_insight/Strengths.tsx";
 import { closeKernel } from "../../lib/kernelStore.ts";
 import { engineRegistry } from "../../lib/sound/engines.ts";
@@ -109,7 +110,7 @@ describe("the insight sections' first render", () => {
   });
 
   it("rubric: the judged takes only, unscored, the asked tempo's miss beside the take that missed it", async () => {
-    const html = renderToStaticMarkup(h(RubricDesk, { view: await readRubricPile("music"), acts: { scoreTake } }));
+    const html = renderToStaticMarkup(h(RubricDesk, { view: await readRubricPile("music"), acts: { scoreTake, track: {} as TrackDeskActs } }));
     expect(html).toContain('data-take="a1"');
     expect(html).not.toContain('data-take="u1"');
     expect(html).toContain("tempo asked 120 bpm, measured 96 bpm, −24 bpm");

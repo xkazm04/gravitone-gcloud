@@ -53,8 +53,10 @@ export type ChannelAdapter = {
   /** The publication is recorded: drop what was kept to resume this slot's upload (v1 removed
    *  sessions/<slotId>.json only once the video was recorded, so a lost record can still resume). */
   forget?(slotId: string): Promise<Result<void>>;
-  /** Lifetime statistics for live publications; absent on a channel that has none to read. */
-  stats?(platformIds: readonly string[]): Promise<Result<readonly LifetimeStats[]>>;
+  /** Lifetime statistics for live publications; absent on a channel that has none to read.
+   *  `account` is the slots' channel account (absent = the legacy one): the caller groups by it,
+   *  because a token reads only its own channel's private videos. */
+  stats?(platformIds: readonly string[], account?: string): Promise<Result<readonly LifetimeStats[]>>;
 };
 
 export type Adapters = ReadonlyMap<Channel, ChannelAdapter>;

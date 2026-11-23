@@ -134,6 +134,8 @@ export function useFixture(state: FixtureState): FixtureDesk {
         change(id, (r) => ({ ...r, state: "picked", winnerSeed: seed, exportFile: "winner.mp3" }));
         return ok({ winnerUrl: sounds?.takes[1] ?? "" });
       },
+      // The fixture's covers live in this tab: there is no sound store to file a take into.
+      continueInCompose: async () => err("a fixture cover files no take; continue from a real cover"),
       saveStyles: async (id, styles) => {
         change(id, (r) => ({ ...r, ...(styles.sourceStyle === undefined ? {} : { sourceStyle: styles.sourceStyle }), ...(styles.remixStyle === undefined || r.remix === undefined ? {} : { remix: { ...r.remix, style: styles.remixStyle } }) }));
         return ok(undefined);

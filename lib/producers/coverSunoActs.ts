@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import type { CoverRecord } from "@gt/domain/cover";
 import { coverSunoJobId, type CoverSunoSend, type CoverSunoTake, type SunoCoverControls, type SunoCoverTakeN } from "@gt/domain/cover.suno";
-import { AppError, errorMessage } from "@gt/domain/errors";
+import { AppError, errorMessage, isAppError } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Job } from "@gt/domain/job";
 import type { CallIntent } from "@gt/kernel/dryrun";
@@ -58,7 +58,7 @@ const WINNER_MIME = "audio/mpeg";
 
 const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
 const produced = (output: unknown): StepOutcome => ({ kind: "produced", output: data(output), costUsd: 0 });
-const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: e instanceof AppError ? e.code : "internal", message: errorMessage(e) });
+const fatal = (e: unknown): StepOutcome => ({ kind: "fatal", code: isAppError(e) ? e.code : "internal", message: errorMessage(e) });
 const NOT_LIVE = "a cover goes to Suno live; a dry job sends none";
 
 /** A refusal as an outcome: only `unavailable` (a 5xx, a 429, a timeout) is a vendor failure; the rest is fatal. */

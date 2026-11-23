@@ -32,6 +32,16 @@ export const EXEMPT: Record<string, string> = {
   // The scout canvas port: reads the CanvasStore a mounted <CanvasContext.Provider> holds (useSyncExternalStore over
   // it); the store and its reducers are unit-tested in tests/next-server/scout-canvas-*.test.ts.
   "app/(studio)/scout/canvas/_canvas/useCanvas.ts": "reads the canvas store through a React context only a mounted canvas provides, which this DOM-less lane has none of",
+  // spark canvas-agent: the conversation's thread client. It reads through Server Actions, opens the ledger's
+  // EventSource (liveFeed openFeed) and applies view ops to a mounted CanvasStore; its folding rules are the door's
+  // (tests/next-server/mcp-canvas*.test.ts) and the view ops' are tests/next-server/scout-canvas-chat.test.ts.
+  "app/(studio)/scout/canvas/_canvas/ui/chat/useThread.ts": "opens an EventSource on the ledger stream and drives a mounted CanvasStore through Server Actions, which this DOM-less lane has none of",
+  // WP-C (2026-11-22): the shared chat's thread client, lifted from the canvas's, and /reels/new's over it. Their pure
+  // rules (waiting, merge, answers) and the relay are tests/next-server/chat-relay.test.ts; the reel's door and card are
+  // tests/next-server/reel-chat.test.ts.
+  "app/(studio)/_chat/useChatThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
+  "app/(studio)/audio/_songlab/useLabThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
+  "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,
   "app/(studio)/audio/_audio/useTransport.ts": NEEDS_DOM,
   // spark reel-studio: two <video> elements on one clock (the phone at half rate, pulled back on drift), read per frame.

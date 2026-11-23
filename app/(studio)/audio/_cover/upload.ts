@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 
 import { probeDurationS } from "../../../../lib/sound/cover/cut.ts";
 import { SoundError, soundFailure } from "../../../../lib/sound/store.ts";
@@ -28,7 +28,7 @@ export async function coverForm(req: Request, fields: string): Promise<Result<Fo
   try {
     return ok(await req.formData());
   } catch (e) {
-    return e instanceof AppError && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with ${fields}: ${errorMessage(e)}`);
+    return isAppError(e) && e.detail === "body-too-large" ? err("invalid", over) : err("invalid", `expected multipart/form-data with ${fields}: ${errorMessage(e)}`);
   }
 }
 

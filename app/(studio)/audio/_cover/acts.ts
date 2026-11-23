@@ -17,7 +17,7 @@ import { action } from "../../../_server/action.ts";
 import { kernel } from "../../../../lib/kernelStore.ts";
 import { actorOf } from "../../../../lib/principal.ts";
 import { storesDisagree } from "../../../../lib/sound/cover/reconcile.ts";
-import { briefCoverBody, briefInput, launchCoverBody, launchInput, pickCoverBody, pickInput, saveCoverStylesBody, stylesInput } from "./actsCore.ts";
+import { briefCoverBody, briefInput, continueCoverBody, continueInput, launchCoverBody, launchInput, pickCoverBody, pickInput, saveCoverStylesBody, stylesInput } from "./actsCore.ts";
 import type { CoverLaunch, CoverPlan } from "./contract.ts";
 
 const launchAction = action("audio cover launch", launchInput, async (i, who): Promise<Result<CoverLaunch>> => {
@@ -36,6 +36,7 @@ const briefAction = action("audio cover brief", briefInput, async (i, who): Prom
 });
 const pickAction = action("audio cover pick", pickInput, async (i) => pickCoverBody(i));
 const stylesAction = action("audio cover styles", stylesInput, async (i) => saveCoverStylesBody(i));
+const continueAction = action("audio cover continue", continueInput, async (i) => continueCoverBody(i));
 
 
 export async function launchCoverAct(plan: CoverPlan, token?: string): Promise<ActionResult<CoverLaunch>> {
@@ -46,6 +47,10 @@ export async function briefCoverAct(id: string, token?: string): Promise<ActionR
 }
 export async function pickCoverAct(id: string, seed: number): Promise<ActionResult<{ readonly winnerUrl: string }>> {
   return pickAction({ id, seed });
+}
+/** Spark audio-compose-unify S2: the cover's winner or remix as a take, for "Continue in Compose". */
+export async function continueCoverAct(id: string, which: "winner" | "remix"): Promise<ActionResult<{ readonly takeId: string }>> {
+  return continueAction({ id, which });
 }
 export async function saveCoverStylesAct(id: string, styles: { readonly sourceStyle?: string; readonly remixStyle?: string }): Promise<ActionResult<void>> {
   return stylesAction({ id, styles });

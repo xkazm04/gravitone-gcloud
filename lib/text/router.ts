@@ -57,7 +57,7 @@ import { canSpawnLocalBinaries, describePosture, localPosture } from "../deploym
 import { currentTextEnv, isConfigured, KEY_VAR, RETRIEVE_FLAG, retrievalEnabled, type TextEnv } from "./env";
 import { noAlternative, noEngine, TextError, unsupported } from "./errors";
 import { parseAgainstSchema, schemaInstruction } from "./json";
-import { logTurn, type TurnLog } from "./log";
+import { logTurn, promptDigest, type TurnLog } from "./log";
 import { bookFailedTurn, bookServedTurn } from "./spend";
 import { emitLightTrack } from "./lighttrack";
 import { claudeCliProvider } from "./providers/claudeCli";
@@ -116,6 +116,8 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // it, so it is google alone in both postures. Listing the CLI would put a
     // guaranteed `invalid-request` at the head of every trail.
     "suno-listen": ["google"],
+    "lyric-times": ["google"],
+    "track-listen": ["google"],
     probe: ["claude-cli"],
   },
   cloud: {
@@ -138,6 +140,8 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // daemon where OLLAMA_HOST names one, an honest no-key refusal where not.
     draft: ["ollama"],
     "suno-listen": ["google"],
+    "lyric-times": ["google"],
+    "track-listen": ["google"],
     probe: ["google"],
   },
 };
@@ -246,6 +250,8 @@ const DEFAULT_TIMEOUT_MS: Record<TurnClass, number> = {
   // One take of a few minutes in, one small read out; the few MB sent inline
   // are the slow half. The sound turns' ceiling.
   "suno-listen": 300_000,
+  "lyric-times": 300_000,
+  "track-listen": 300_000,
   probe: 30_000,
 };
 
@@ -325,6 +331,7 @@ export async function reason(req: TextRequest): Promise<TextResult> {
   const env = currentTextEnv();
   const timeoutMs = resolveTimeout(req);
   const steer = { prefer: req.prefer, avoid: req.avoid };
+  const promptSha = promptDigest(req.prompt, req.audio);
   /** Every candidate that dropped out, and why. The same record twice over: it
    *  settles into `provenance.reroutedFrom` when a later engine served, and into
    *  the settle log either way. */
@@ -337,6 +344,7 @@ export async function reason(req: TextRequest): Promise<TextResult> {
       env,
       ms: Date.now() - started,
       promptChars: out.provenance.promptChars,
+      promptSha,
       steer,
       tried: trail,
       provider: out.provenance.provider,
@@ -361,6 +369,7 @@ export async function reason(req: TextRequest): Promise<TextResult> {
       env,
       ms: Date.now() - started,
       promptChars: req.prompt.length,
+      promptSha,
       steer,
       tried: trail,
       kind: err?.kind ?? "failed",
@@ -528,6 +537,7 @@ export async function retrieve(req: TextRequest): Promise<TextResult> {
   const env = currentTextEnv();
   const timeoutMs = resolveTimeout(req);
   const steer = { prefer: req.prefer, avoid: req.avoid };
+  const promptSha = promptDigest(req.prompt, req.audio);
   const trail: RerouteStep[] = [];
 
   try {
@@ -537,6 +547,7 @@ export async function retrieve(req: TextRequest): Promise<TextResult> {
       env,
       ms: Date.now() - started,
       promptChars: out.provenance.promptChars,
+      promptSha,
       steer,
       tried: trail,
       provider: out.provenance.provider,
@@ -556,6 +567,7 @@ export async function retrieve(req: TextRequest): Promise<TextResult> {
       env,
       ms: Date.now() - started,
       promptChars: req.prompt.length,
+      promptSha,
       steer,
       tried: trail,
       kind: err?.kind ?? "failed",

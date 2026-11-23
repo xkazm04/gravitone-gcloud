@@ -152,7 +152,7 @@ describe("song lab: the blind holds in the payload", () => {
     const after = await fixturePort.read({ source: "fixture", field: false, match: m.matchId });
     expect(after.reveal?.matchId).toBe(m.matchId);
     expect(after.bracket?.decided).toBe(1);
-    expect(after.director.line?.text).toMatch(/^(Upset in the R16|Seed \d+ holds)/);
+    expect(after.thread.turns.at(-1)?.text).toMatch(/^(Upset in the R16|Seed \d+ holds)/);
     expect(after.glow).not.toBe(m.matchId);
     const again = fixtureVote({ pairId: m.pairId, answers: { lyrics: "a", vocal: "a", release: "a" } });
     expect(!again.ok && again.error.code).toBe("conflict");

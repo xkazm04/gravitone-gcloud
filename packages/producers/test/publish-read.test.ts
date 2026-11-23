@@ -17,7 +17,7 @@ const win = (h: number): Attempt => ({ at: T(h), ok: true, notTheChannel: false 
 describe("a channel's standing", () => {
   it("counts failures since the last success, names the newest one verbatim, and says when it last worked", () => {
     const s = standingOf("youtube", [fail(9, "token request failed: invalid_grant"), fail(8, "quotaExceeded"), win(7), fail(6, "old")]);
-    expect(s).toEqual({ channel: "youtube", attempts: 4, lastAttemptAt: T(9), lastSuccessAt: T(7), lastError: "token request failed: invalid_grant", failuresSinceSuccess: 2 });
+    expect(s).toEqual({ channel: "youtube", attempts: 4, lastAttemptAt: T(9), lastSuccessAt: T(7), lastError: "token request failed: invalid_grant", failuresSinceSuccess: 2, truncated: false });
   });
   it("tells 'nothing was attempted' from 'every attempt failed'", () => {
     expect(standingOf("youtube", [])).toMatchObject({ attempts: 0, lastAttemptAt: null, failuresSinceSuccess: 0, lastSuccessAt: null });

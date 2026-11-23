@@ -29,9 +29,9 @@ function fromKernel(): LessonWorld {
   const moved = (process.env["SCOUT_CHANNELS_DIR"]?.trim() ?? "") !== "" || (process.env["SCOUT_STORE_DIR"]?.trim() ?? "") !== "";
   if (moved && (process.env["GRAVITONE_STORE_PATH"]?.trim() ?? "") === "") return NOTHING;
   const k = kernel();
-  if (!k.ok) throw new Error(k.error.message);
+  if (!k.ok) throw k.error;
   const r = k.value.store.read((x) => ({ rows: acceptedLessons(x), ventures: listVentures(x) }));
-  if (!r.ok) throw new Error(errorMessage(r.error));
+  if (!r.ok) throw r.error;
   return r.value;
 }
 

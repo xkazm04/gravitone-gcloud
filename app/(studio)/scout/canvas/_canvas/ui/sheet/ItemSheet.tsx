@@ -1,11 +1,12 @@
 "use client";
 
 // WALKING INTO A LOT - its pictures, its own words, its road to the calendar (a kept reel), where it was decided, the
-// episode it serves, the notes pinned on it, what it grew from and into, and its night's street. The winner's
+// episode it serves, the notes pinned on it, a device reel's reject, what it grew from and into, and its night's street. The winner's
 // sheet.js SHEETS.item.
 
 import { isArchiveNode } from "@gt/domain/scoutGraph";
 
+import { reelLook } from "../../scene/reels.ts";
 import type { Item } from "../../scene/types.ts";
 import { CHAIN_DONE } from "../../tables.ts";
 import { useCanvas } from "../../useCanvas.ts";
@@ -13,6 +14,7 @@ import { ChainSteps } from "../ChainPips.tsx";
 import { Chip, StateChip } from "../kit.tsx";
 import s from "../sheet.module.css";
 import { crumbsFor, Head } from "./Head.tsx";
+import { ReelReject } from "./ReelReject.tsx";
 import { dayLabel, EpCard, MediaStrip, NotesSec, Rows, Sec, stageName } from "./shared.tsx";
 
 export function ItemSheet({ it }: { readonly it: Item }) {
@@ -42,17 +44,18 @@ export function ItemSheet({ it }: { readonly it: Item }) {
   }
   const sib = n === null ? [] : it.town.items.filter((x) => x !== it && x.at === it.at);
   const facets = n === null ? "" : [n.audience, n.genre].filter((x) => x !== undefined).join(" · ");
+  const rl = reelLook(it);
 
   return (
     <>
       <Head
         sel={sel}
         crumbs={crumbsFor(st, sel)}
-        title={n !== null ? n.kind.charAt(0).toUpperCase() + n.kind.slice(1) : "Episode outline"}
+        title={n !== null ? n.kind.charAt(0).toUpperCase() + n.kind.slice(1) : rl !== null ? "Data reel" : "Episode outline"}
         small
         chips={
           <>
-            <StateChip state={it.state} />
+            {rl !== null ? <Chip tone={rl.tone}>{rl.word}</Chip> : <StateChip state={it.state} />}
             <Chip>{stageName(it.si)}</Chip>
             {n?.audience !== undefined && <Chip>{facets}</Chip>}
             {n?.subgenre !== undefined && <Chip>{n.subgenre}</Chip>}
@@ -109,6 +112,11 @@ export function ItemSheet({ it }: { readonly it: Item }) {
           </Sec>
         )}
         <NotesSec sel={sel} />
+        {it.reel !== undefined && it.reel.stage !== "dropped" && (
+          <Sec>
+            <ReelReject it={it} />
+          </Sec>
+        )}
         {ups.length > 0 && (
           <Sec title="Grew from" n={ups.length}>
             <Rows its={ups} />

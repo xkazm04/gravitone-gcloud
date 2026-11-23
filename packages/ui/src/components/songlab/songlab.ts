@@ -142,22 +142,6 @@ export type ProposalView = { readonly turnId: string; readonly id: string; reado
 /** One RAN or LEARNED item: its act or source, the line, and the figure behind it. */
 export type DetailItem = { readonly k: string; readonly line: string; readonly detail?: string };
 
-export type DirectorView = {
-  readonly presence: "listening" | "nobody";
-  /** The agent's newest line and when it was said (HH:MM). Absent before its first turn. */
-  readonly line?: { readonly at: string; readonly text: string };
-  /** The owner's newest direction when no turn answers it yet. */
-  readonly waiting?: string;
-  readonly proposals: readonly ProposalView[];
-  readonly ran: readonly DetailItem[];
-  readonly learned: readonly DetailItem[];
-  /** The one-line sums the RAN and LEARNED chips carry. */
-  readonly ranSum: string;
-  readonly learnedSum: string;
-  /** Directions sent while nobody listened. */
-  readonly inbox: number;
-};
-
 /** One take of the field sheet. */
 export type FieldTakeView = {
   readonly key: string;

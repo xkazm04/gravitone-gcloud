@@ -8,6 +8,7 @@
 // arrows walk dimensions (the island binds them, mode `audio.rubric`). A step pressed again
 // clears its dimension. A dimension whose write is in flight is aria-busy.
 import { Chip } from "../chip/Chip.tsx";
+import type { TrackMenuBind } from "../track-menu/useTrackMenu.tsx";
 import { cx } from "../cx.ts";
 import { Tally } from "../tally/Tally.tsx";
 import { PlayMark } from "./AudioPreview.tsx";
@@ -37,14 +38,16 @@ export type RubricCardProps = {
   readonly onFocus: () => void;
   readonly onPlay: () => void;
   readonly onScore: (dim: string, value: number | null) => void;
+  /** The track menu's seam (../track-menu/useTrackMenu.tsx): a right press, or ContextMenu / Shift+F10 on the take. */
+  readonly menu?: TrackMenuBind;
 };
 
 const STEPS = Array.from({ length: SCORE_MAX }, (_, i) => i + 1);
 
-export function RubricCard({ take, focused, dim, playing, busy, onFocus, onPlay, onScore }: RubricCardProps) {
+export function RubricCard({ take, focused, dim, playing, busy, onFocus, onPlay, onScore, menu }: RubricCardProps) {
   const r = take.rubric;
   return (
-    <article className={cx(s.take, focused && s.focused)} tabIndex={0} data-take={take.id} aria-label={take.title} onFocus={onFocus}>
+    <article className={cx(s.take, focused && s.focused)} tabIndex={0} data-take={take.id} aria-label={take.title} onFocus={onFocus} {...menu}>
       <div className={s.head}>
         {take.src !== null && (
           <button type="button" className={cx(s.play, playing && s.playOn)} aria-label={`${playing ? "pause" : "play"} ${take.title}`} onClick={onPlay}>

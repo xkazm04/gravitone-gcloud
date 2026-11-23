@@ -13,6 +13,9 @@
 // component.
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { MODEL } from "./model";
 
@@ -284,7 +287,29 @@ export function cliArgs(usesShell: boolean = USES_SHELL): string[] {
     "--effort", "high",
     "--allowed-tools", usesShell ? '""' : "",
     "--max-turns", "1",
+    // No `--safe-mode` here, though the retrieval door carries it and it was
+    // measured to run under this argv: the engine cassettes fingerprint this
+    // array (tests/_engine/marker.mjs), so a flag is a re-record of all of them.
+    // Measured 2026-11-22, claude 2.1.330, one trivial prompt, seat strip: 43,463
+    // input tokens from the repo root as-is, 23,650 from neutralCwd() WITH
+    // --safe-mode (cwd and flag together, one run each; cwd alone is unmeasured).
   ];
+}
+
+let neutral: string | null = null;
+
+/**
+ * THE WORKING DIRECTORY A REASONING TURN RUNS IN: an empty directory under the
+ * OS temp folder, made once per process and left for the OS to sweep (it holds
+ * nothing, and this module deletes nothing it would have to prove it owns).
+ * Without it the turn starts in the server's cwd, the repo root, and the CLI
+ * walks up from there loading CLAUDE.md, its @imports and .claude/ as ambient
+ * context ahead of the creator's material. Once per process, not per call: the
+ * directory is empty and stateless, so one per turn would only litter.
+ */
+export function neutralCwd(): string {
+  neutral ??= mkdtempSync(join(tmpdir(), "gravitone-cli-cwd-"));
+  return neutral;
 }
 
 export interface RunOptions {
@@ -304,6 +329,9 @@ export interface RunOptions {
    * reason.
    */
   signal?: AbortSignal;
+  /** Where the child starts. Unset keeps the server's cwd: the agent seam and
+   *  the retrieval door spawn through here and are not moved by this. */
+  cwd?: string;
 }
 
 function cancelled(spawned: boolean): CliError {
@@ -344,7 +372,8 @@ function settleEnvelope(out: string): CliResult {
  *  The second argument is still accepted as a bare timeout, which is what
  *  pipeline/direct-frames.mts and the probes pass. */
 export function runClaude(prompt: string, opts: number | RunOptions = {}): Promise<CliResult> {
-  return spawnTurn(prompt, cliArgs(), opts, settleEnvelope);
+  const o: RunOptions = typeof opts === "number" ? { timeoutMs: opts } : opts;
+  return spawnTurn(prompt, cliArgs(), { cwd: neutralCwd(), ...o }, settleEnvelope);
 }
 
 /**
@@ -372,7 +401,7 @@ export function spawnTurn<T>(
   settle: (stdout: string) => T,
   onChunk?: (chunk: Buffer) => void,
 ): Promise<T> {
-  const { timeoutMs = 600_000, signal } = typeof opts === "number" ? { timeoutMs: opts } : opts;
+  const { timeoutMs = 600_000, signal, cwd } = typeof opts === "number" ? { timeoutMs: opts } : opts;
   // Floored, never taken literally: a zero or a garbage value here would kill
   // every turn in milliseconds and route the whole product to its fallback with
   // a probe that still reads green. See floorTimeout.
@@ -381,6 +410,7 @@ export function spawnTurn<T>(
   if (signal?.aborted) return Promise.reject(cancelled(false));
   return new Promise((resolve, reject) => {
     const child = spawn("claude", [...args], {
+      ...(cwd === undefined ? {} : { cwd }),
       stdio: ["pipe", "pipe", "pipe"],
       shell: USES_SHELL,
       // The seat, never a metered key. See seatOnlyEnv — this is the single

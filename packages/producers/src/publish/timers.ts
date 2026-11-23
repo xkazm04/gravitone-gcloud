@@ -48,8 +48,9 @@ export const NIGHT_FILL: TimerSpec = { name: "night-fill", everyMs: 5 * 60_000, 
 /** A stretch a timer was not ticking: from its last heartbeat to the tick that noticed. */
 export type Gap = { readonly from: string; readonly to: string };
 
-/** The reel retention sweep (spark reel-studio): hourly, so a mix is gone within the hour of its encode and a
- *  master within the hour of its 14th day. A sweep stats files and deletes a few; past 15 minutes it is hung. */
+/** The reel retention sweep (spark reel-studio): hourly while a worker runs, beside the weekly scheduled task
+ *  (pipeline/reel-archive-task.ps1) that is its home; the sweep is idempotent and takes a lock, so both together
+ *  are harmless. A sweep stats files and deletes a few; past 15 minutes it is hung. */
 export const REEL_ARCHIVE: TimerSpec = { name: "reel-archive", everyMs: 60 * 60_000, deadlineMs: 15 * 60_000, firstDelayMs: 120_000 };
 
 export const timerResource = (name: TimerName): string => `timer:${name}`;

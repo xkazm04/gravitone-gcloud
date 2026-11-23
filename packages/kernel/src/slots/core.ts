@@ -78,18 +78,24 @@ export type Holding = { readonly slot: Slot; readonly dry?: true };
  * Another slot already holding `item` on `channel` (v1 schedule.ts clashOf). A slot published
  * DRY holds nothing (the Director's ruling on L62): a rehearsal sent nothing, and v1's publisher
  * let the live upload follow it - one upload per item x channel x mode, not per item x channel.
+ * And one per ACCOUNT (./schema.ts step 5): two of the operator's channels may each carry the
+ * same export; `account` undefined is the legacy environment account, itself one account.
  */
-export function clashOf(held: readonly Holding[], item: string, channel: Channel, exceptId?: string): Slot | undefined {
-  return held.find(({ slot: s, dry }) => s.id !== exceptId && s.libraryItemId === item && s.channel === channel && SLOT_HOLDS.includes(s.state) && !(dry === true && s.state === "published"))?.slot;
+export function clashOf(held: readonly Holding[], item: string, channel: Channel, exceptId?: string, account?: string): Slot | undefined {
+  return held.find(({ slot: s, dry }) => s.id !== exceptId && s.libraryItemId === item && s.channel === channel && s.account === account && SLOT_HOLDS.includes(s.state) && !(dry === true && s.state === "published"))?.slot;
 }
 
-export const clashText = (item: string, channel: Channel, c: Slot): string =>
-  `${item} is already on ${channel} (slot ${c.id}, ${c.state} for ${c.at})`;
+/** The channel as a sentence names it: v1's bare channel for the legacy account, the account beside it otherwise. */
+const onWhat = (channel: Channel, account: string | undefined): string => (account === undefined ? channel : `${channel} as ${account}`);
 
-/** v1 publisher.ts's refusal of a second upload in one mode, word for word for an export. */
-export function publishedText(item: string, channel: Channel, publicationId: string, dry: boolean): string {
+export const clashText = (item: string, channel: Channel, c: Slot): string =>
+  `${item} is already on ${onWhat(channel, c.account)} (slot ${c.id}, ${c.state} for ${c.at})`;
+
+/** v1 publisher.ts's refusal of a second upload in one mode, word for word for an export on the
+ *  legacy account; an account's refusal names it beside the channel. */
+export function publishedText(item: string, channel: Channel, publicationId: string, dry: boolean, account?: string): string {
   const exportId = exportIdOf(item);
-  return `${exportId === undefined ? item : `export ${exportId}`} is already published on ${channel} (publication ${publicationId}${dry ? ", dry" : ""})`;
+  return `${exportId === undefined ? item : `export ${exportId}`} is already published on ${onWhat(channel, account)} (publication ${publicationId}${dry ? ", dry" : ""})`;
 }
 
 const movable = (s: Slot, verb: string): Result<Slot> =>

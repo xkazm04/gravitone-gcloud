@@ -30,10 +30,13 @@ export type Standing = {
   readonly lastError: string | null;
   /** Failures in a row, newest first, since the last success (or since the window began). */
   readonly failuresSinceSuccess: number;
+  /** The window filled before a success was found: `failuresSinceSuccess` is a floor, not the total,
+   *  and `lastSuccessAt: null` means "not in the window", never "never worked". */
+  readonly truncated: boolean;
 };
 
 /** The fold: `attempts` newest first. */
-export function standingOf(channel: Channel, all: readonly Attempt[]): Standing {
+export function standingOf(channel: Channel, all: readonly Attempt[], windowFull = false): Standing {
   const attempts = all.filter((a) => !a.notTheChannel);
   let failures = 0;
   let lastSuccessAt: string | null = null;
@@ -45,7 +48,7 @@ export function standingOf(channel: Channel, all: readonly Attempt[]): Standing 
     failures++;
   }
   const lastError = attempts.find((a) => !a.ok)?.error ?? null;
-  return { channel, attempts: attempts.length, lastAttemptAt: attempts[0]?.at ?? null, lastSuccessAt, lastError, failuresSinceSuccess: failures };
+  return { channel, attempts: attempts.length, lastAttemptAt: attempts[0]?.at ?? null, lastSuccessAt, lastError, failuresSinceSuccess: failures, truncated: windowFull && lastSuccessAt === null };
 }
 
 const WINDOW = 200;
@@ -54,7 +57,7 @@ const WINDOW = 200;
 export function attemptsIn(r: Reader, channel: Channel, limit = WINDOW): Attempt[] {
   return r
     .all(
-      "SELECT type, at, json_extract(data, '$.error') AS error, json_extract(data, '$.interrupted') AS interrupted, json_extract(data, '$.dry') AS dry FROM events WHERE type IN ('publish', 'slot.fail') AND json_extract(data, '$.channel') = ? ORDER BY seq DESC LIMIT ?",
+      "SELECT type, at, json_extract(data, '$.error') AS error, json_extract(data, '$.interrupted') AS interrupted, json_extract(data, '$.dry') AS dry FROM events WHERE type IN ('publish', 'slot.fail') AND json_extract(data, '$.channel') = ? AND NOT (type = 'publish' AND coalesce(json_extract(data, '$.dry'), 0) = 1) ORDER BY seq DESC LIMIT ?",
       channel,
       limit,
     )
@@ -67,5 +70,8 @@ export function attemptsIn(r: Reader, channel: Channel, limit = WINDOW): Attempt
 }
 
 export function standingIn(r: Reader, channel: Channel, limit = WINDOW): Standing {
-  return standingOf(channel, attemptsIn(r, channel, limit));
+  // Rehearsals are dropped in the query, so the window counts only attempts that reached for the
+  // platform; a full window with no success in it is reported as truncated, not as "never".
+  const rows = attemptsIn(r, channel, limit);
+  return standingOf(channel, rows, rows.length >= limit);
 }

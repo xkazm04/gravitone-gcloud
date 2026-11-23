@@ -10,6 +10,7 @@ import type { Episode } from "@gt/domain/channel";
 import * as acts from "../../acts.ts";
 import { locate } from "../../render/camera.ts";
 import { cut, fmt, shortNight } from "../../scene/geo.ts";
+import { reelLook } from "../../scene/reels.ts";
 import { anchorOf, notesAt } from "../../scene/scopes.ts";
 import type { Hit, Item, Port, River, Scope } from "../../scene/types.ts";
 import type { CanvasStore } from "../../store.ts";
@@ -57,9 +58,10 @@ export function Sec({ title, n, children }: { readonly title?: ReactNode; readon
 
 export function RowOf({ it }: { readonly it: Item }) {
   const st = useCanvasStore();
+  const rl = reelLook(it);
   return (
     <button type="button" className={s.row} onClick={() => go(st, { type: "item", ref: it })}>
-      <span className={kit.dot} style={{ background: stateC(it.state) }} />
+      <span className={kit.dot} style={{ background: rl !== null ? `var(--${rl.tone})` : stateC(it.state) }} />
       <span className={s.t}>{it.label}</span>
       <span className={s.m}>{shortNight(it.at)}</span>
     </button>

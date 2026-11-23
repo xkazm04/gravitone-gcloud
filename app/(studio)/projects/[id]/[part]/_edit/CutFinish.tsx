@@ -7,7 +7,7 @@
 // unmeasured without a take, never a fail; loudness is held to -14 LUFS ±1 once a render reports.
 import { useState } from "react";
 
-import type { AdFinishData, PartView } from "@gt/domain/partView";
+import type { AdFinishData, ExportView, PartView } from "@gt/domain/partView";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { cx } from "@gt/ui/components/cx.ts";
@@ -21,6 +21,55 @@ import { slotDoor } from "../../../_plan/doors.ts";
 import type { EditorProps } from "./PartEditor.tsx";
 import { ScoreField } from "./ScoreField.tsx";
 import s from "./Cut.module.css";
+
+/** A render shorter than its plan by more than this is short: a frame-rounding gap is not. */
+const SHORT_BY_S = 0.5;
+
+const db = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
+
+/** What an export measured of itself, one chip each. A field the export does not carry draws no
+ *  chip (an older or dry export measured nothing); a failed acceptance says its reasons verbatim. */
+export function ExportGates({ e }: { readonly e: ExportView }) {
+  const l = e.loudness;
+  const short = e.measuredS !== undefined && e.measuredS !== null && e.plannedS !== undefined && e.measuredS < e.plannedS - SHORT_BY_S;
+  const failed = l?.verdict === "fail" ? (l.reasons ?? []) : [];
+  const chips =
+    l !== undefined ||
+    e.unreachable !== undefined ||
+    e.drawn !== undefined ||
+    e.plannedS !== undefined ||
+    e.measuredS !== undefined;
+  if (!chips) return null;
+  return (
+    <>
+      <div className={s.gates} role="group" aria-label={`${e.label} measured`}>
+        {l !== undefined &&
+          (l.integratedLufs === null ? (
+            <Chip label="lufs" value="—" ghost casing="lower" name={`loudness not measured${l.unmeasured === undefined ? "" : `: ${l.unmeasured}`}`} />
+          ) : (
+            <Chip label="lufs" value={db(l.integratedLufs)} tone={l.verdict === "fail" ? "rose" : l.verdict === "pass" ? "emerald" : "neutral"} casing="lower" name={`integrated loudness ${db(l.integratedLufs)} LUFS${l.verdict === undefined ? "" : `, ${l.verdict}`}`} />
+          ))}
+        {l !== undefined && l.truePeakDb !== null && <Chip label="peak" value={db(l.truePeakDb)} casing="lower" name={`true peak ${db(l.truePeakDb)} dBTP`} />}
+        {e.measuredS !== undefined &&
+          (e.measuredS === null ? (
+            <Chip label="length" value="—" ghost casing="lower" name="delivered length not measured" />
+          ) : (
+            <Chip
+              label={short ? "short" : "length"}
+              value={e.plannedS === undefined ? secs(e.measuredS) : `${secs(e.measuredS)} / ${secs(e.plannedS)}`}
+              tone={short ? "rose" : "neutral"}
+              casing="lower"
+              name={`delivered ${secs(e.measuredS)}${e.plannedS === undefined ? "" : ` of ${secs(e.plannedS)} planned`}`}
+            />
+          ))}
+        {e.measuredS === undefined && e.plannedS !== undefined && <Chip label="planned" value={secs(e.plannedS)} casing="lower" name={`planned ${secs(e.plannedS)}, delivered length not measured`} />}
+        {e.drawn !== undefined && <Chip label="drawn" value={e.drawn} casing="lower" name={`drawn: ${e.drawn}`} />}
+        {e.unreachable !== undefined && e.unreachable.length > 0 && <Chip label="unreachable" value={e.unreachable.length} tone="amber" casing="lower" name={`unreachable: ${e.unreachable.join(" · ")}`} />}
+      </div>
+      {failed.length > 0 && <ErrorLine message={failed.join(" · ")} />}
+    </>
+  );
+}
 
 export function CutFinish({ frame, send, busy, error, act, data: d }: EditorProps<PartView<"cut">> & { readonly data: AdFinishData }) {
   const [sel, setSel] = useState<string | null>(null);
@@ -116,6 +165,7 @@ export function CutFinish({ frame, send, busy, error, act, data: d }: EditorProp
                           {a.export.blob !== undefined && <Button label="mp4" size="sm" href={`/api/blob/${a.export.blob}`} />}
                         </div>
                       )}
+                      {a.export !== null && <ExportGates e={a.export} />}
                     </div>
                   ))}
                 </div>

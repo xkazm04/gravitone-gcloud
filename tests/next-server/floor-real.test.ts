@@ -14,6 +14,8 @@ const W = await vi.hoisted(async () => {
   const dir = mkdtempSync(join(tmpdir(), "floor-real-"));
   process.env["GRAVITONE_STORE_PATH"] = join(dir, "store.sqlite");
   process.env["PUBLISH_STORE_DIR"] = join(dir, "publish");
+  // Nor the operator's channel accounts (the month's youtube row reads them): a dir never written.
+  process.env["YOUTUBE_ACCOUNTS_DIR"] = join(dir, "youtube");
   for (const v of ["PUBLISH_MODE", "PUBLISH_MISSED_MIN", "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN", "TIKTOK_ACCESS_TOKEN", "INSTAGRAM_ACCESS_TOKEN", "INSTAGRAM_USER_ID", "GRAVITONE_DRY_ONLY", "GRAVITONE_PRODUCE_SIDE"]) delete process.env[v];
   // Nor the machine's PATH: the readiness probes ffmpeg and ffprobe through a shell (`where`, lib/
   // publish/channels.ts onPath) unless the posture forbids spawning. No case here reads that row,
@@ -188,9 +190,11 @@ describe("readiness", () => {
   });
 
   it("draws a failure only while it stands: a channel that went out since wears no red", () => {
-    const base = { channel: "youtube" as const, attempts: 3, lastAttemptAt: "2026-10-17T10:00:00.000Z", lastSuccessAt: "2026-10-17T10:00:00.000Z", lastError: "auth: invalid_grant" };
+    const base = { channel: "youtube" as const, attempts: 3, lastAttemptAt: "2026-10-17T10:00:00.000Z", lastSuccessAt: "2026-10-17T10:00:00.000Z", lastError: "auth: invalid_grant", truncated: false };
     expect(standingWords({ ...base, failuresSinceSuccess: 0 })).toEqual({ lastOut: "2026-10-17T10:00:00.000Z" });
     expect(standingWords({ ...base, lastSuccessAt: null, failuresSinceSuccess: 3 }).lastFailure).toEqual({ at: "2026-10-17T10:00:00.000Z", error: "auth: invalid_grant", inARow: 3 });
+    // A window that filled before a success: the count is a floor, and the row says so.
+    expect(standingWords({ ...base, lastSuccessAt: null, failuresSinceSuccess: 200, truncated: true }).lastFailure).toEqual({ at: "2026-10-17T10:00:00.000Z", error: "auth: invalid_grant", inARow: 200, atLeast: true });
   });
 
   it("says the publish timer is not running when no worker holds it, rather than inventing a tick", async () => {

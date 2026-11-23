@@ -1,0 +1,176 @@
+{
+ "schema": "conform-run/1",
+ "worker": "d46e8f6f-d16c-4817-9ae2-56c8db1bf348",
+ "subject": "table",
+ "evaluatedAt": "2026-11-19T22:10:49.566617+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "library-browser-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 The Library's search box applies itself after a 220 ms pause in typing, and each apply is a server render. The filtering technique says free text over a round trip should apply only on an explicit act (Enter or submit), because a debounce only guesses when the user has finished.",
+   "techniques": [
+    {
+     "technique": "filtering",
+     "verdict": "deviation",
+     "evidence": "app/(studio)/library/_library/Toolbar.tsx:82 The search applies on a debounce, and the file header says each apply is a server render. Facets apply on click and are built from the applied URL `u`, not the typed draft (url.ts toggled), and Enter also applies. Only the debounced commit breaks the technique."
+    },
+    {
+     "technique": "client-server-split",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/blocks.ts:6 Filter, sort and window all run on the server: rows come in blocks through port.query(queryOf(...)), and the client never re-sorts or re-filters."
+    },
+    {
+     "technique": "sorting",
+     "verdict": "conformant",
+     "evidence": "packages/kernel/src/library/query.ts:31 Every ORDER ends on the row identity `seq` (name: sort_name, seq; kind: ..., seq DESC), so the order is total. This code is in the kernel the context's port calls."
+    },
+    {
+     "technique": "pagination",
+     "verdict": "conformant",
+     "evidence": "packages/kernel/src/library/query.ts:22 Offset is chosen on purpose, for the random access a virtual scrollbar needs. The cost is an index walk, and when the total moves the client drops the stale blocks (blocks.ts reread). This is borderline: the set is large (50k) and live, which the technique steers toward keyset."
+    },
+    {
+     "technique": "performance",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:48 The view is windowed with 2 rows of overscan over a block cache, so the DOM holds only the rows on screen for a 50,000-item result."
+    },
+    {
+     "technique": "loading-and-empty-states",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Results.tsx:100 While a query navigation is in flight the old rows stay with aria-busy. Blocks not yet loaded are drawn as same-size slots (line 84). Empty comes from the server-settled total and offers 'clear filters' when filtered. A block error is a separate ErrorLine (Library.tsx:309)."
+    },
+    {
+     "technique": "grid-keyboard-model",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/Results.tsx:98 The rows are selectable options in a one-tab-stop listbox with aria-activedescendant. No cell holds its own widget, so the grid's cell-focus model does not apply."
+    },
+    {
+     "technique": "compressed-scroll-space",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/blocks.ts:5 The scale in mind is about 50k rows, far below the browser's scroll-height ceiling, which the technique starts to matter at hundreds of thousands of rows."
+    },
+    {
+     "technique": "one-door-for-range-writes",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/Results.tsx:87 A row can only be selected or opened. There is no in-grid edit, paste or fill, so there is no range write."
+    }
+   ]
+  },
+  {
+   "context": "floor-hub-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/floor/_floor/Floor.tsx:168 /floor is a lane board (Foundry, Weir, Library) with a calendar month view, not a table comparing records across uniform columns. A case-sensitive grep of app/(studio)/floor for aria-sort, columnheader, paginat, csv and onPaste found 0 hits.",
+   "techniques": [],
+   "absenceTerms": [
+    "aria-sort",
+    "columnheader",
+    "paginat",
+    "csv",
+    "onPaste"
+   ]
+  },
+  {
+   "context": "scout-screen",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/(studio)/scout/runs/page.tsx:22 The runs tab redirects to a single packet instead of listing rows, and the rest of the screen is bands and node panels. A grep of app/(studio)/scout for aria-sort, columnheader, <table, paginat and csv found 0 hits.",
+   "techniques": [],
+   "absenceTerms": [
+    "aria-sort",
+    "columnheader",
+    "<table",
+    "paginat",
+    "csv"
+   ]
+  },
+  {
+   "context": "landing-cosmos-scenes",
+   "subject": "table",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "app/_landing/cosmos/engine/scene.ts:1 This is a canvas engine for depth planes and scenes with no tabular records. A grep of app/_landing for aria-sort, columnheader, <table, paginat and csv found 0 hits.",
+   "techniques": [],
+   "absenceTerms": [
+    "aria-sort",
+    "columnheader",
+    "<table",
+    "paginat",
+    "csv"
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "table",
+   "context": "ui-audio-ear-and-mix",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-11-19T22:10:49.566617+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [
+    "client-server-split",
+    "compressed-scroll-space",
+    "filtering",
+    "grid-keyboard-model",
+    "loading-and-empty-states",
+    "one-door-for-range-writes",
+    "pagination",
+    "performance",
+    "sorting"
+   ],
+   "deviations": 1,
+   "context": "library-browser-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:10:49.566617+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "floor-hub-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:10:49.566617+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "scout-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-11-19T22:10:49.566617+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "table"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "landing-cosmos-scenes",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

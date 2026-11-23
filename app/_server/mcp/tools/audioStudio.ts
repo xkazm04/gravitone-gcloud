@@ -9,7 +9,7 @@ import { queryEvents } from "@gt/kernel/events-query";
 import { appendOnce } from "@gt/kernel/ingest";
 import type { Store } from "@gt/kernel/store";
 
-import { readTakeFacts, readTaste, tasteNote } from "../../../../lib/sound/suno/facts.ts";
+import { readSessionTakeFacts, readTaste, tasteNote } from "../../../../lib/sound/suno/facts.ts";
 import { foldStudioEvents, uploadedTakeIds, type StudioLedgerEvent } from "../../../(studio)/audio/studio/_port/ledger.ts";
 import type { StudioPortSession } from "../../../(studio)/audio/studio/_port/port.ts";
 import { STUDIO_LANE, STUDIO_SUBJECT_KIND } from "../../../(studio)/audio/studio/_live/say.ts";
@@ -94,7 +94,7 @@ function takeOf(turns: readonly ParsedTurn[]): string | undefined {
  *  What could not be read is said beside it (`takesNote`, `tasteNote`), never left as a silent gap. */
 async function sunoStateOf(store: Store, conv: StudioPortSession | undefined): Promise<Obj> {
   const ids = conv === undefined ? [] : uploadedTakeIds([conv]);
-  const facts = await readTakeFacts(ids);
+  const facts = await readSessionTakeFacts(ids);
   const gone = facts.ok ? ids.filter((id) => facts.value[id] === undefined) : [];
   const taste = readTaste(store);
   const tasteSaid = taste.ok ? tasteNote(taste.value) : `the taste profile could not be read: ${taste.error.message}`;

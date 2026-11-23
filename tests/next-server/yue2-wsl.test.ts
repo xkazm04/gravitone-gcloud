@@ -255,7 +255,7 @@ describe("yue2 WSL door: the owner's death ends the Linux side (stdin EOF)", () 
     const ended = await gone(cmdPid);
     if (!ended) process.kill(cmdPid); // a red run must not leak its command
     expect(ended).toBe(true);
-  });
+  }, 40_000); // three spawns + a 5 s wait for the pid: past the file's 20 s under the full parallel gate (2026-11-23)
 });
 
 describe("yue2 WSL door: posture and the doctor", () => {

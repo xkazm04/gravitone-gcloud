@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { DEFAULT_VOICE } from "@gt/catalog/partOptions";
-import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
+import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Estimate } from "@gt/domain/estimate";
 import type { EventData } from "@gt/domain/event";
 import { NARRATOR, type Game, type Line, type Take } from "@gt/domain/game";
@@ -217,7 +217,7 @@ export function gameLinesProducer(o: { readonly store?: () => Result<Store>; rea
         if (!s.ok) throw s.error;
         return await lineAct(s.value, e, req, unit, ctx);
       } catch (x) {
-        if (x instanceof AppError && x.code === "unavailable") return { kind: "vendor-failure", message: x.message };
+        if (isAppError(x) && x.code === "unavailable") return { kind: "vendor-failure", message: x.message };
         if (x instanceof Error) return failureOf(x, vendorClass);
         return { kind: "fatal", code: "internal", message: errorMessage(x) };
       }

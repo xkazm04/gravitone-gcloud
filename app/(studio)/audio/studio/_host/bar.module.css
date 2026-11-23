@@ -1,0 +1,11 @@
+/* The studio's line in (./ComposeBar.tsx): glass along the foot of the work column, never taller than --h-dock (the
+   toast rises above that height), the line in as the conversation shell's ChatBar. Tokens only. */
+.dock{flex:none;display:grid;gap:var(--sp-3);max-height:var(--h-dock);overflow:auto;margin:var(--sp-3) var(--gutter) var(--sp-4);padding:var(--sp-4) var(--sp-4) var(--sp-3);border:1px solid var(--rim);border-radius:calc(var(--r-pane) + var(--sp-2));background:var(--glass);box-shadow:var(--shine),var(--cast);backdrop-filter:var(--frost)}
+.reply{margin:0;min-width:0;padding:0 var(--sp-2);font:400 var(--fs-ui)/1.45 var(--sans);color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.notice{margin:0;padding:0 var(--sp-2);font:400 var(--fs-meta)/1.4 var(--sans);color:var(--amber)}
+.dropped{padding:0 var(--sp-2);font:400 var(--fs-meta)/1.4 var(--sans);color:var(--muted)}
+.dropped summary{cursor:pointer;color:var(--illustrative-text)}
+.dropped summary:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:var(--sp-nudge);border-radius:var(--r-xs)}
+.dropped ul{margin:var(--sp-1) 0 0;padding-left:var(--sp-6);display:grid;gap:var(--sp-1);overflow-wrap:anywhere}
+/* the line in never scrolls out of the bar: what is above it scrolls under it */
+.dock>[data-role="composer-row"]{position:sticky;bottom:0}

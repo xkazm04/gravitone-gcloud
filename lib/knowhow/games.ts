@@ -138,6 +138,7 @@ export function importGames(self: Device, dry: boolean, t: GameTally): void {
   try {
     names = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
   } catch {
+    // drop: no knowhow/games folder is no foreign game to import
     return;
   }
   for (const name of names) {

@@ -36,6 +36,7 @@ export async function readLessons(kind: Kind): Promise<LessonsView> {
         n: x.evidence.n,
         keepRate: x.evidence.keepRate,
         meanScore: x.evidence.meanScore,
+        scored: x.evidence.scored ?? null,
         confirmedAt: x.confirmedAt,
         ...(x.huntId === null ? {} : { hunt: { id: x.huntId, idea: ideas.get(x.huntId) ?? null } }),
       })),

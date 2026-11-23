@@ -1,0 +1,15 @@
+/* ./ABSwitch.tsx - one switch, two sides, the heard one lit in its hue. Tokens only. */
+.switch{display:inline-flex;border:1px solid var(--hair-2);border-radius:var(--r-tile);overflow:hidden;background:var(--ink-2)}
+.side{--k:var(--cyan);display:inline-flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-7);border:0;border-left:1px solid var(--hair-2);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background var(--dur-fast) var(--ease)}
+.side:first-child{border-left:0}
+.side[data-side="after"]{--k:var(--emerald)}
+.side:hover:not([aria-disabled]){background:var(--wash-hi)}
+.side:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:calc(-1 * var(--stroke-mark))}
+.side[aria-disabled]{cursor:not-allowed;opacity:.5}
+.side[aria-pressed="true"]{background:color-mix(in srgb,var(--k) 18%,transparent)}
+.letter{font:700 var(--fs-h1)/1 var(--mono);color:var(--muted)}
+.side[aria-pressed="true"] .letter{color:var(--k)}
+.words{display:grid;gap:var(--sp-1)}
+.word{display:inline-flex;align-items:center;gap:var(--sp-3);font:600 var(--fs-ui)/1.1 var(--sans);color:var(--ink-bright)}
+.facts{font:500 var(--fs-meta)/1.1 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.side{transition:none}}

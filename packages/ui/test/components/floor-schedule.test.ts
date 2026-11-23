@@ -10,7 +10,7 @@ import type { RailSlot } from "../../src/components/floor/calendar.ts";
 import { ChannelReadiness } from "../../src/components/floor/ChannelReadiness.tsx";
 import { MonthCalendar } from "../../src/components/floor/MonthCalendar.tsx";
 import { ScheduleForm } from "../../src/components/floor/ScheduleForm.tsx";
-import { channelDefault, checkSchedule, itemDefault, scheduleWarnings, splitTags, whenDefault, type ChannelReady, type ScheduleForm as Form } from "../../src/components/floor/schedule.ts";
+import { channelDefault, checkSchedule, itemDefault, scheduleWarnings, splitTags, statsAge, whenDefault, type ChannelReady, type ScheduleForm as Form } from "../../src/components/floor/schedule.ts";
 
 const NOW = Date.UTC(2026, 9, 15, 9, 12);
 const slot = (id: string, publishAt: string, status: RailSlot["status"], more: Partial<RailSlot> = {}): RailSlot => ({ id, title: id, channel: "youtube", publishAt, status, ...more });
@@ -134,15 +134,52 @@ describe("what is drawn", () => {
   });
 
   test("readiness: names and set/unset, the last failure verbatim, the command; never a value", () => {
-    const html = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "dry", { env: [{ name: "YT_ID", present: true }, { name: "YT_TOKEN", present: false }], command: "npx tsx pipeline/publish.mts channels --json", lastFailure: { at: "2026-10-14T09:00:00.000Z", error: "auth: invalid_grant", inARow: 1 } })] }));
+    const html = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "dry", { env: [{ name: "YT_ID", present: true }, { name: "YT_TOKEN", present: false }], command: "npx tsx pipeline/publish.mts channels --json", lastFailure: { at: "2026-10-14T09:00:00.000Z", error: "auth: invalid_grant", inARow: 1 } })], nowMs: NOW }));
     expect(html).toContain("YT_ID · set");
     expect(html).toContain("YT_TOKEN · unset");
     expect(html).toContain("auth: invalid_grant");
     expect(html).toContain("npx tsx pipeline/publish.mts channels --json");
     // Every calendar instant names its zone (calendar.ts whenUtc), the readiness hours too.
     expect(html).toContain("failed · Wed 14 Oct · 09:00 UTC");
-    const out = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "live", { lastOut: "2026-10-13T18:30:00.000Z" })] }));
+    // A run of failures that filled the ledger window is a floor, and the chip says so.
+    const floor = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "dry", { lastFailure: { at: "2026-10-14T09:00:00.000Z", error: "auth: invalid_grant", inARow: 200, atLeast: true } })], nowMs: NOW }));
+    expect(floor).toContain("failed ×≥200");
+    const out = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "live", { lastOut: "2026-10-13T18:30:00.000Z" })], nowMs: NOW }));
     expect(out).toContain("out · Tue 13 Oct · 18:30 UTC");
+  });
+
+  test("accounts: each handle with its standing, three counts (a dash where unknown, never 0) and the reading's age", () => {
+    const accounts = [
+      { id: "yt:a", handle: "Alpha", title: "Alpha Docs", standing: "connected" as const, subscribers: 4210, views: 318_904, videos: 27, statsAt: "2026-10-12T09:12:00.000Z" },
+      { id: "yt:b", handle: "Beta", standing: "card" as const, subscribers: null, views: null, videos: null },
+      { id: "yt:c", handle: "Gamma", standing: "revoked" as const, subscribers: null, views: 12, videos: 0 },
+    ];
+    const html = renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "dry", { accounts })], nowMs: NOW }));
+    expect(html).toContain('aria-label="youtube accounts"');
+    expect(html).toContain("@Alpha");
+    expect(html).toContain("Alpha Docs");
+    expect(html).toMatch(/data-standing="connected"[\s\S]*?>connected</);
+    expect(html).toMatch(/data-standing="card"[\s\S]*?>card</);
+    expect(html).toMatch(/data-standing="revoked"[\s\S]*?>revoked</);
+    expect(html).toContain("subscribers 4,210");
+    const beta = html.slice(html.indexOf('data-account="yt:b"'), html.indexOf('data-account="yt:c"'));
+    expect(beta).toContain("subscribers —");
+    expect(beta).not.toContain(">0<");
+    // a measured zero stays a zero; only an unknown is a dash
+    expect(html.slice(html.indexOf('data-account="yt:c"'))).toContain("videos 0");
+    expect(html).toContain("read · 3 d");
+    expect(html).toContain('aria-label="stats read 3 d ago"');
+    // never read: no age at all
+    expect(beta).not.toContain("read ·");
+    // no registry: the row as it always was
+    expect(renderToStaticMarkup(h(ChannelReadiness, { channels: [ch("youtube", "dry")], nowMs: NOW }))).not.toContain("accounts");
+  });
+
+  test("statsAge: minutes, then hours, then days", () => {
+    expect(statsAge("2026-10-15T08:42:00.000Z", NOW)).toBe("30 min");
+    expect(statsAge("2026-10-14T09:12:00.000Z", NOW)).toBe("24 h");
+    expect(statsAge("2026-10-12T09:12:00.000Z", NOW)).toBe("3 d");
+    expect(statsAge("not a time", NOW)).toBeNull();
   });
 
   test("the month: a toggle on an unwired channel says so; the agenda carries the readiness; Schedule is offered", () => {

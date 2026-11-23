@@ -1,6 +1,7 @@
 import type { Actor } from "@gt/domain/event";
 import { ok, type Result } from "@gt/domain/errors";
 import type { Job } from "@gt/domain/job";
+import { SETTLED_ENDING_EVENTS } from "@gt/domain/job.endings";
 import { kernelCall } from "./dryrun.ts";
 import type { Effects } from "./effects.ts";
 import type { Ending, Producer } from "./job-core.ts";
@@ -43,13 +44,16 @@ export async function settleAfter<R extends Report>(fx: Effects, producer: Produ
   return r.ok ? ok({ ...r.value, settle: { ok: false, message } }) : r;
 }
 
+/** The drive outcomes that end a job a producer is told about: the shared list's names (`job.stopped` -> "stopped"), so this file cannot know a different set from the ledger's readers. */
+const TOLD: ReadonlySet<string> = new Set(SETTLED_ENDING_EVENTS.map((e) => e.slice("job.".length)));
+
 /** The job a drive ENDED, and how - or undefined when it ended nothing (a yield, a busy claim). */
 function endingOf(fx: Effects, jobId: string, r: Result<Report>): { job: Job; ending: Ending } | undefined {
   if (r.ok) {
     const job = r.value.job;
     const o = r.value.outcome;
-    if (job === undefined || !(o === "done" || o === "failed" || o === "stopped")) return undefined;
-    return { job, ending: o };
+    if (job === undefined || !TOLD.has(o)) return undefined;
+    return { job, ending: o as Ending };
   }
   // A drive that returned an error left its job failed or interrupted (`settleError`), or never claimed it.
   const read = fx.tx("settle-read", (t) => loadJob(t, jobId).job);

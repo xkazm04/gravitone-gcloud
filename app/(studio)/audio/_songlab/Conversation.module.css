@@ -1,0 +1,16 @@
+/* The lab's conversation on the desk's bottom edge (spark audio-compose-unify S3): the shell's drawer under the
+   bracket and the booth, the full width of the desk; the turn's own pieces (its time, its RAN / LEARNED rows) in the
+   retired director's band's marks (violet act names, mono time). Tokens only. */
+.dock{flex:none;display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-2) var(--sp-loose) var(--sp-3);border-top:1px solid var(--hair)}
+.tray{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);min-width:0}
+.line{margin:0;font:400 var(--fs-ui)/1.45 var(--sans);color:var(--ink-bright);overflow-wrap:anywhere}
+.at{color:var(--violet);font:500 var(--fs-bar) var(--mono);margin-right:var(--sp-3);letter-spacing:.04em}
+.lists{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.items{margin:0;padding:0;list-style:none;display:flex;flex-direction:column}
+.item{display:grid;grid-template-columns:calc(var(--sp-page-end) + var(--sp-page-gap) + var(--sp-loose)) minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-2) 0;border-top:1px solid var(--hair);font-size:var(--fs-control-sm);color:var(--text)}
+.item:first-child{border-top:0}
+.k{font:500 var(--fs-micro)/1.6 var(--mono);color:var(--violet)}
+.last{display:flex;align-items:center;gap:var(--sp-3);min-width:0;padding:var(--sp-1) var(--sp-2)}
+.lastLine{flex:1;min-width:0;margin:0;font:400 var(--fs-ui)/1.45 var(--sans);color:var(--ink-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastSay{flex:none;max-width:30%;display:inline-flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3);border-radius:var(--r);background:var(--ink-4);color:var(--ink-bright);font:400 var(--fs-meta)/1.4 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wait{flex:none;width:var(--sp-3);height:var(--sp-3);border-radius:50%;background:var(--cyan)}

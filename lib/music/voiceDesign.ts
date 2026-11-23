@@ -18,12 +18,12 @@
 // DIRECTION IS AUDIO TAGS, WHICH ONLY v3 READS. Other models speak `[whispers]` aloud, so a spoken text with tags on a
 // non-v3 model is refused, whichever door it came through. The design model is not v3: an audition script carries no tags.
 
-import { err, ok, errorMessage, type AppErrorCode, type Result } from "@gt/domain/errors";
+import { err, ok, errorMessage, type Result } from "@gt/domain/errors";
 import type { CreditRead, ProductionRole } from "@gt/domain/production";
 
 import type { Spawn } from "../foundry/scout/ingest";
 import { VOICE_ID_RE, vendorFetch } from "./elevenlabs";
-import { MusicError, type MusicErrorKind } from "./errors";
+import { MusicError, toAppError } from "./errors";
 import { logCall } from "./log";
 import { priceCall, type MusicOp } from "./pricing";
 
@@ -122,24 +122,15 @@ async function credited<T>(deps: VoiceDeps, call: (hear: (res: Response) => void
 /* ── Failure ──────────────────────────────────────────────────────────────── */
 
 /**
- * `unavailable` is the one code a job retries: the vendor refused or could not be reached, and billed nothing. A timeout
- * is not in it: `BILLED_ON_FAILURE` says the render may have run, and a retry would pay for it twice.
+ * The code says what happened (lib/music/errors.ts MUSIC_CODE); whether the call may run again is NOT read from it.
+ * A timeout is `unavailable` like any vendor that did not answer, and a job still never retries it: the render may
+ * have run (BILLED_ON_FAILURE) and a retry would pay for it twice. A caller asks `musicRetryOf(error, "design")`,
+ * which reads the MusicError this failure carries as its cause.
  */
-const CODES: Readonly<Record<MusicErrorKind, AppErrorCode>> = {
-  "rate-limited": "unavailable",
-  failed: "unavailable",
-  timeout: "internal",
-  "bad-response": "internal",
-  "bad-request": "invalid",
-  refused: "refused",
-  "no-key": "unauthenticated",
-  "over-budget": "refused",
-};
-
 function failure(op: MusicOp, started: number, e: unknown): Result<never> {
   const x = e instanceof MusicError ? e : new MusicError("failed", errorMessage(e));
   logCall({ op, ms: Date.now() - started, seconds: 0, kind: x.kind, message: x.message });
-  return err(CODES[x.kind], x.message);
+  return { ok: false, error: toAppError(x) };
 }
 
 function served(op: MusicOp, started: number, model: string, chars: number): void {
