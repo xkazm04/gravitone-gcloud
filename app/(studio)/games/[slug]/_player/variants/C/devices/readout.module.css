@@ -1,0 +1,9 @@
+/* ./Readout.tsx: a spec plate under the hardware - the model in caps, the spec in mono, the type sizes as stamps, a
+   re-flow in amber, and the caller's own facts at the far end. */
+.plate{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);min-height:var(--h-control);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-pill);background:var(--ink-1);border:thin solid var(--hair-2)}
+.model{font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-bright)}
+.spec{font:500 var(--fs-micro)/1 var(--mono);color:var(--muted)}
+.sizes{display:inline-flex;gap:var(--sp-2)}
+.moved{font:500 var(--fs-micro)/1 var(--mono);color:var(--amber)}
+.extra{margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-3);font:500 var(--fs-micro)/1 var(--mono);color:var(--text)}
+.switch{display:inline-flex;align-items:center;gap:var(--sp-3)}

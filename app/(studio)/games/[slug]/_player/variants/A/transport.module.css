@@ -1,0 +1,6 @@
+/* ./Transport.tsx: one row under the screen, as wide as the screen. */
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-4);width:100%;min-height:var(--h-control);color:var(--text)}
+.slate{display:flex;align-items:baseline;gap:var(--sp-4);min-width:0}
+.id{font:600 var(--fs-meta)/1 var(--mono);color:var(--ink-bright)}
+.title{font:500 var(--fs-ui)/1.2 var(--sans);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;align-items:center;gap:var(--sp-3);margin-left:auto}

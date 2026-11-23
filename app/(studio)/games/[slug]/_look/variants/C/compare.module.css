@@ -1,0 +1,31 @@
+/* ./CompareSheet.tsx: a dialog well short of the window - three columns of screens over a parameter matrix whose
+   disagreeing rows are lit. Each screen box is a size container at its target's aspect, so the shared frame and
+   the phone re-flow both fit it. Enters with the one curve. */
+@keyframes open{from{opacity:0;transform:translateY(var(--sp-5)) scale(.985)}to{opacity:1;transform:none}}
+.scrim{position:fixed;inset:0;z-index:var(--z-sheet);display:grid;place-items:center;padding:var(--sp-8);background:var(--ink-veil)}
+.sheet{display:flex;flex-direction:column;gap:var(--sp-5);width:min(100%,calc(var(--sp-9) * 30));max-height:100%;overflow:auto;padding:var(--sp-6);border-radius:var(--r-pane);background:var(--sheet-ground);border:thin solid var(--hair-3);box-shadow:var(--cast);animation:open var(--dur-slow) var(--ease) both}
+.sheet:focus{outline:none}
+.head{display:flex;align-items:baseline;gap:var(--sp-4)}
+.title{font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-bright)}
+.where{font:500 var(--fs-meta)/1 var(--mono);color:var(--text)}
+.close{margin-left:auto}
+
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-5)}
+.col{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3);border-radius:var(--r);background:var(--ink-1);border:thin solid var(--hair-2)}
+.col[data-armed]{border-color:var(--cyan)}
+.colHead{display:flex;align-items:baseline;gap:var(--sp-3);font-size:var(--fs-h3);color:var(--ink-bright)}
+.colHead b{font:700 var(--fs-h3)/1 var(--mono);color:var(--cyan)}
+.session{font:500 var(--fs-micro)/1 var(--mono);font-style:normal;color:var(--muted)}
+.pair{display:flex;flex-direction:column;gap:var(--sp-3);width:100%}
+.cols[data-device=phone] .pair{flex-direction:row;justify-content:center}
+.screen{width:100%;aspect-ratio:16 / 9;container-type:size;border-radius:var(--r-sm);overflow:hidden}
+.cols[data-device=phone] .screen{width:44%;aspect-ratio:9 / 19.5}
+
+.matrix{width:100%;border-collapse:collapse;font:500 var(--fs-meta)/1.3 var(--mono);color:var(--text)}
+.matrix th{width:22%;padding:var(--sp-1) var(--sp-3);text-align:left;font:600 var(--fs-micro)/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.matrix td{padding:var(--sp-1) var(--sp-3);color:var(--muted)}
+.matrix tr{border-top:thin solid var(--hair)}
+.matrix tr[data-differs] td{color:var(--ink-bright)}
+.dot{display:inline-block;width:var(--sp-3);height:var(--sp-3);margin-right:var(--sp-2);border-radius:50%;border:thin solid var(--hair-3);vertical-align:middle}
+
+@media (prefers-reduced-motion: reduce){.sheet{animation:none}}

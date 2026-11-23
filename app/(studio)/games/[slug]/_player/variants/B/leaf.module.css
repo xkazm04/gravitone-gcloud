@@ -1,0 +1,77 @@
+/* ./Leaf.tsx, ./Typeset.tsx, ./Margin.tsx: one page of the book. The leaf is a 16:10 sheet fitted to the room the
+   overlay leaves; inside it every size is a hundredth of the leaf's height (cqh), so a page reads alike at 1280 and at
+   1920. Every --hud-* is a token default the HUD in force replaces on the leaf's inline style (../../../_look/hud.ts);
+   the HUD's panel shape trims the leaf and its position sets the text under, over or beside the plate. */
+@keyframes turn{from{opacity:0;transform:perspective(220cqh) rotateY(-6deg) translateX(3cqh)}to{opacity:1;transform:none}}
+@keyframes lay{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes set{from{opacity:0;transform:translateY(1cqh)}to{opacity:1;transform:none}}
+
+.trim{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
+.leaf{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;position:relative;container-type:size;width:min(100cqw,160cqh);height:min(100cqh,calc(100cqw / 1.6));overflow:hidden;background:linear-gradient(var(--hud-panel),var(--hud-panel)),var(--letterbox);border-radius:var(--r-xs);box-shadow:var(--cast),inset 0 0 0 1px var(--rim);line-height:normal}
+.leaf[data-panel=bar]{border-radius:0}
+.leaf[data-panel=bubble]{border-radius:var(--r-pane)}
+.leaf[data-panel=none]{background:var(--letterbox)}
+
+.spread{position:absolute;inset:0;display:grid;padding:4cqh 6cqh 3cqh;column-gap:5cqh;row-gap:2.4cqh;grid-template-columns:103cqh minmax(0,1fr);grid-template-rows:auto 58cqh minmax(0,1fr) auto;grid-template-areas:"head head" "plate caption" "text margin" "folio folio";transform-origin:left center;animation:turn var(--dur-slow) var(--ease) both}
+.leaf[data-at=top] .spread{grid-template-rows:auto minmax(0,1fr) 58cqh auto;grid-template-areas:"head head" "text margin" "plate caption" "folio folio"}
+.leaf[data-at=side] .spread{grid-template-areas:"head head" "plate text" "caption margin" "folio folio"}
+
+.head{grid-area:head;display:flex;align-items:baseline;justify-content:space-between;padding-bottom:1cqh;border-bottom:1px solid var(--hud-accent);font-family:var(--hud-display);font-size:1.9cqh;letter-spacing:.2em;text-transform:uppercase;color:var(--hud-speaker)}
+.running{font-weight:600}
+.act{font-size:1.6cqh}
+
+.plate{grid-area:plate;margin:0;min-height:0;outline:1px solid var(--hud-accent);outline-offset:.8cqh}
+.pic{display:block;width:100%;height:100%;object-fit:cover;animation:lay var(--dur-slow) var(--ease) both}
+
+.caption{grid-area:caption;align-self:end;display:flex;flex-direction:column;gap:1cqh}
+.leaf[data-at=top] .caption{align-self:start}
+.leaf[data-at=side] .caption{align-self:start;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:2cqh}
+.capNo{font:500 max(var(--fs-micro),1.5cqh)/1 var(--mono);letter-spacing:.06em;color:var(--hud-speaker)}
+.capTitle{font-family:var(--hud-display);font-size:2.6cqh;line-height:1.2;color:var(--hud-subtitle)}
+.capPlace{font-family:var(--hud-text);font-size:2cqh;font-style:italic;color:var(--hud-speaker)}
+
+/* The text: the newest line at the foot of its block, the ones before it scrolled up and a step back. */
+.text{grid-area:text;min-height:0;display:flex;flex-direction:column-reverse;overflow:auto;scrollbar-width:none}
+.lines{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.8cqh}
+.line{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:1cqh;opacity:.5;transition:opacity var(--dur) var(--ease);animation:set var(--dur) var(--ease) backwards}
+.line[data-now],.lines:not(:has([data-now])) .line:last-child{opacity:1}
+.speaker{flex-basis:100%;margin-bottom:.4cqh;font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * .8cqh);letter-spacing:.16em;text-transform:uppercase;color:var(--hud-speaker)}
+.direction{margin-left:1.2cqh;font-family:var(--hud-text);font-style:italic;letter-spacing:0;text-transform:none}
+.words{display:block;flex:1 1 0;min-width:0;font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * .78cqh);line-height:1.5;color:var(--hud-subtitle);text-wrap:pretty}
+.line[data-first] .words::first-letter{float:left;margin:.08em .12em 0 0;font-family:var(--hud-display);font-size:2.9em;line-height:.8;color:var(--hud-speaker)}
+.take,.fleuron{flex:none;align-self:flex-end;padding:0 .8cqh;border-radius:.6cqh;line-height:1;color:var(--hud-accent);transition:color var(--dur-fast) var(--ease)}
+.take{font-size:calc(var(--hud-speaker-size) * .9cqh)}
+.take[data-playing]{color:var(--hud-speaker)}
+.fleuron{font-family:var(--hud-display);font-size:calc(var(--hud-subtitle-size) * 1cqh)}
+.take:hover,.fleuron:hover{color:var(--hud-speaker)}
+.take:focus-visible,.fleuron:focus-visible{outline:1px solid var(--hud-accent);outline-offset:.3cqh}
+
+/* The outer margin: a rule, and the options or the colophon set against its foot. */
+.margin{grid-area:margin;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;padding-left:2.4cqh;border-left:1px solid var(--hud-accent)}
+.options{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.4cqh}
+.option{--i:0;animation:set var(--dur) var(--ease) backwards;animation-delay:calc(var(--i) * 70ms)}
+.choice{display:flex;align-items:baseline;gap:1.4cqh;width:100%;padding:1.2cqh 1.8cqh;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * .7cqh);line-height:1.3;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:.6cqh;transition:box-shadow var(--dur-fast) var(--ease)}
+.choice:hover:not(:disabled),.choice:focus-visible{outline:none;box-shadow:0 0 0 .35cqh var(--hud-accent)}
+.choice[data-locked]{opacity:.4;cursor:not-allowed}
+.leaf[data-choices=pill] .choice{border-radius:10cqh;padding-inline:2.6cqh}
+.leaf[data-choices=plate] .choice{box-shadow:inset 0 0 0 .3cqh var(--hud-accent)}
+.leaf[data-choices=plate] .choice:hover:not(:disabled),.leaf[data-choices=plate] .choice:focus-visible{box-shadow:inset 0 0 0 .3cqh var(--hud-accent),0 0 0 .35cqh var(--hud-accent)}
+/* A list option sits on the page itself, so it takes the page's ink, not the button's. */
+.leaf[data-choices=list] .choice{padding-inline:1.4cqh;color:var(--hud-subtitle);background:none;border-radius:0;box-shadow:inset .4cqh 0 0 var(--hud-accent)}
+.leaf[data-choices=ribbon] .choice{border-radius:0;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);padding-inline:3.6cqh}
+.key{flex:none;font-family:var(--hud-display);font-variant-numeric:oldstyle-nums;color:var(--hud-accent)}
+.leaf[data-choices=plate] .key,.leaf[data-choices=ribbon] .key{color:inherit}
+.label{min-width:0}
+
+.colophon{display:flex;flex-direction:column;align-items:center;gap:1.4cqh;text-align:center;animation:set var(--dur-slow) var(--ease) backwards}
+.coloKind{font:500 max(var(--fs-micro),1.5cqh)/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--hud-speaker)}
+.coloName{font-family:var(--hud-display);font-size:3.6cqh;line-height:1.15;color:var(--hud-subtitle)}
+.coloRule{font-size:2.6cqh;line-height:1;color:var(--hud-accent)}
+.colophon .choice{justify-content:center;width:auto}
+.dead{font:500 var(--fs-meta)/1.3 var(--mono);color:var(--rose)}
+
+.folio{grid-area:folio;display:flex;justify-content:center;font-family:var(--hud-display);font-size:1.9cqh;letter-spacing:.12em;color:var(--hud-speaker)}
+.folioNo::before{content:"— "}
+.folioNo::after{content:" —"}
+
+@media (prefers-reduced-motion: reduce){.spread,.pic,.line,.option,.colophon{animation:none}.line,.take,.fleuron,.choice{transition:none}}

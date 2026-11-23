@@ -1,0 +1,19 @@
+/* ./Dailies.tsx: a grid of strips - a slate column, then one column per HUD. A frame's height is a sixth of the bay's
+   (cqh of the bay body, ./bay.module.css), so all six rows of the reel are always in view; its width follows at 16:9. */
+.dailies{--strips:3;--head-h:calc(var(--h-control) * 1.45);--cell-h:calc((100cqh - var(--head-h) - var(--sp-2) * 7) / 6);--cell-w:calc(var(--cell-h) * 16 / 9);display:grid;grid-template-columns:auto repeat(var(--strips),var(--cell-w));grid-auto-rows:var(--cell-h);grid-template-rows:var(--head-h);column-gap:var(--sp-3);row-gap:var(--sp-2);align-content:start;min-height:0}
+.corner{display:block}
+.head{--hud-display:var(--sans);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:var(--sp-1);min-width:0;padding:0 var(--sp-3);border-radius:var(--r-sm);color:var(--text);box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.head:hover{color:var(--ink-bright);box-shadow:inset 0 0 0 1px var(--hair-3)}
+.head[aria-pressed="true"]{color:var(--ink-bright);box-shadow:inset 0 0 0 var(--stroke-mark) var(--cyan)}
+.name{max-width:100%;font-family:var(--hud-display);font-size:var(--fs-ui);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:contents}
+.slate{display:flex;flex-direction:column;justify-content:center;gap:var(--sp-1);padding-right:var(--sp-2);font:500 var(--fs-micro)/1.2 var(--mono);color:var(--text);white-space:nowrap}
+.slate b{font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--text)}
+.row[data-on] .slate b{color:var(--cyan)}
+.cell{position:relative;display:block;padding:0;border-radius:var(--r-xs);overflow:hidden;box-shadow:inset 0 0 0 1px var(--rim);transition:box-shadow var(--dur-fast) var(--ease)}
+.cell:hover{box-shadow:0 0 0 1px var(--hair-3)}
+.cell[data-strip]{box-shadow:0 0 0 1px var(--cyan-a)}
+.cell[data-on]{box-shadow:0 0 0 var(--stroke-mark) var(--cyan)}
+.cell:focus-visible{outline:none;box-shadow:0 0 0 var(--stroke-mark) var(--focus-line)}
+.shot{width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.head,.cell{transition:none}}

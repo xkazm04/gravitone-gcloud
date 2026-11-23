@@ -1,0 +1,59 @@
+/* ./Letterbox.tsx: a 16:9 black screen, the picture cropped to scope (2.39:1) between two letterbox bands. Every --hud-*
+   is a token default; a HudStyle replaces them inline (../../../_look/hud.ts). Type sizes are hundredths of the screen's
+   height (cqh). Shapes and placement ride on data attributes. Entrances run once; still and reduced motion draw none. */
+@keyframes cut{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(1cqh)}to{opacity:1;transform:none}}
+@keyframes lower{from{opacity:0;transform:translateX(-4cqh)}to{opacity:1;transform:none}}
+.screen{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:0.7;--band:12.8%;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
+.scope{position:absolute;left:0;right:0;top:var(--band);bottom:var(--band);overflow:hidden;animation:cut var(--dur-fast) var(--ease) both}
+.pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.absent{position:absolute;left:3cqh;top:3cqh;font:500 var(--fs-micro)/1 var(--mono);color:var(--violet);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);background:var(--ink-veil)}
+/* The subtitle: in the lower band, growing up over the picture when a line runs long. */
+.sub{position:absolute;left:50%;bottom:1.8cqh;transform:translateX(-50%);box-sizing:border-box;width:calc(var(--hud-panel-width) * 100%);min-height:calc(var(--band) - 3.6cqh);padding:1cqh 2.6cqh;display:flex;align-items:center;justify-content:center;text-align:center;color:inherit;border-radius:0.6cqh}
+button.sub{cursor:pointer}
+button.sub:focus-visible{outline:none;box-shadow:0 0 0 0.3cqh var(--hud-accent)}
+.screen[data-at="top"] .sub{bottom:auto;top:2.4cqh}
+.screen[data-at="side"] .sub{left:auto;right:4%;transform:none;justify-content:flex-end;text-align:right}
+.screen[data-panel="box"] .sub{background:var(--hud-panel)}
+.screen[data-panel="bubble"] .sub{background:var(--hud-panel);border-radius:4cqh}
+.screen[data-panel="bar"] .sub{left:0;right:0;bottom:0;width:100%;min-height:var(--band);transform:none;border-radius:0;background:var(--hud-panel);padding-inline:10cqh}
+.screen[data-panel="bar"][data-at="top"] .sub{top:0;bottom:auto}
+.words{display:flex;flex-direction:column;align-items:inherit;gap:0.5cqh;animation:rise var(--dur-fast) var(--ease) both}
+.screen[data-at="side"] .words{align-items:flex-end}
+.speaker{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1cqh);letter-spacing:0.16em;text-transform:uppercase;color:var(--hud-speaker)}
+.text{font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * 1cqh);line-height:1.3;color:var(--hud-subtitle);text-wrap:balance}
+.screen[data-panel="none"] .text,.screen[data-panel="none"] .speaker{text-shadow:0 0.2cqh 0.8cqh var(--shadow),0 0 0.3cqh var(--shadow)}
+/* The lower third: the choices on a title card, after the last line. */
+.card{position:absolute;left:5%;bottom:calc(var(--band) + 5cqh);box-sizing:border-box;max-width:50%;display:flex;flex-direction:column;align-items:flex-start;gap:1.6cqh;animation:lower var(--dur) var(--ease) both}
+.screen[data-layout="row"] .card,.screen[data-layout="grid"] .card{max-width:78%}
+.eyebrow{display:flex;align-items:center;gap:1.4cqh;padding:0.6cqh 1.8cqh 0.6cqh 0;font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1cqh);letter-spacing:0.22em;text-transform:uppercase;color:var(--hud-speaker);background:var(--hud-panel);border-radius:0.4cqh;text-shadow:0 0.2cqh 0.8cqh var(--shadow)}
+.eyebrow::before{content:"";flex:none;width:6cqh;height:0.3cqh;background:var(--hud-accent)}
+.screen:not([data-panel=none]) .eyebrow{text-shadow:none}
+.choices{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1cqh;width:100%}
+.screen[data-layout="row"] .choices{flex-direction:row;flex-wrap:wrap}
+.screen[data-layout="grid"] .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.choice{display:flex;align-items:baseline;gap:1.4cqh;width:100%;box-sizing:border-box;padding:1.1cqh 2.4cqh;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * 1cqh);line-height:1.25;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:0.6cqh;transition:box-shadow var(--dur-fast) var(--ease)}
+.choice:hover:not(:disabled),.choice:focus-visible{outline:none;box-shadow:0 0 0 0.4cqh var(--hud-accent)}
+.screen[data-inert] .choice{cursor:inherit}
+.choice[data-locked]{opacity:0.5;cursor:not-allowed}
+.screen[data-choices="pill"] .choice{border-radius:10cqh;padding-inline:3.2cqh}
+.screen[data-choices="plate"] .choice{box-shadow:inset 0 0 0 0.3cqh var(--hud-accent)}
+.screen[data-choices="list"] .choice{background:none;border-radius:0;padding-inline:1.4cqh;box-shadow:inset 0.5cqh 0 0 var(--hud-accent);text-shadow:0 0.2cqh 0.8cqh var(--shadow),0 0 0.3cqh var(--shadow)}
+.screen[data-choices="ribbon"] .choice{border-radius:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);padding-inline:4.8cqh}
+.key{flex:none;font-family:var(--hud-display);color:var(--hud-accent)}
+.screen[data-choices="plate"] .key,.screen[data-choices="ribbon"] .key{color:inherit}
+.label{flex:1}
+.cond{flex:none;align-self:center;font:500 var(--fs-micro)/1 var(--mono);color:var(--amber);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill);background:var(--ink-veil);text-shadow:none}
+.screen[data-still] .scope,.screen[data-still] .words,.screen[data-still] .card{animation:none}
+@media (prefers-reduced-motion:reduce){.scope,.words,.card{animation:none}.choice{transition:none}}
+/* The end card (./EndCard.tsx), drawn inside the scope over the darkened last frame. */
+@keyframes endcard{from{opacity:0;transform:scale(0.97)}to{opacity:1;transform:none}}
+.end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--ink-veil)}
+.endCard{display:flex;flex-direction:column;align-items:center;gap:1.6cqh;padding:4cqh 8cqh;border-radius:0.8cqh;background:var(--hud-panel);text-align:center;animation:endcard var(--dur) var(--ease) both}
+.endKind{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1cqh);letter-spacing:0.3em;text-transform:uppercase;color:var(--hud-speaker)}
+.endName{font-family:var(--hud-display);font-weight:400;font-size:calc(var(--hud-subtitle-size) * 2.2cqh);line-height:1.1;color:var(--hud-subtitle)}
+.endActs{display:flex;gap:1.6cqh;margin-top:1.6cqh}
+.endAct{font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * 0.8cqh);padding:1cqh 2.4cqh;border-radius:10cqh;color:var(--hud-choice-text);background:var(--hud-choice);transition:box-shadow var(--dur-fast) var(--ease)}
+.endAct:hover,.endAct:focus-visible{outline:none;box-shadow:0 0 0 0.4cqh var(--hud-accent)}
+@media (prefers-reduced-motion:reduce){.endCard{animation:none}.endAct{transition:none}}
+.screen[data-still] .endCard{animation:none}

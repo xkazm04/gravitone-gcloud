@@ -1,0 +1,40 @@
+/* ./PhoneHud.tsx: a portrait screen in a HudStyle. The --hud-* defaults are the shared frame's (../../../../_look/
+   hud.module.css), redeclared because a module may only read tokens or its own properties; a HudStyle replaces them
+   inline. Type follows the screen's width: 1.2 cqw per scale unit (./devices.ts PHONE_K). A tap target is at least
+   5.2 cqh tall (44 pt of 844). The limits are hatched: notch, home bar, and the thumb's reach in emerald. */
+.phone{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:6.4cqh 0 4cqh;box-sizing:border-box;background:var(--letterbox);line-height:normal}
+
+.pic{position:relative;flex:1;min-height:0}
+.img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.over{position:absolute;inset:auto 4cqw 4cqw;z-index:1}
+
+.panel{flex:none;position:relative;margin:2cqh 4cqw 0;padding:2cqh 4cqw;border-radius:2.4cqw;background:var(--hud-panel)}
+.phone[data-panel=bar] .panel{margin:0;border-radius:0;padding:2.4cqh 6cqw}
+.phone[data-panel=bubble] .panel{border-radius:6cqw}
+.phone[data-panel=none] .panel{margin-top:-14cqh;background:none}
+.phone[data-panel=none] .text{text-shadow:0 .2cqh .8cqh var(--shadow),0 0 .3cqh var(--shadow)}
+
+.words{position:relative;display:flex;flex-direction:column;gap:.8cqh;width:100%;padding:0;text-align:left;color:inherit}
+.speaker{font-family:var(--hud-display);font-size:calc(var(--hud-speaker-size) * 1.2cqw);letter-spacing:.06em;color:var(--hud-speaker)}
+.text{font-family:var(--hud-text);font-size:calc(var(--hud-subtitle-size) * 1.2cqw);line-height:1.4;color:var(--hud-subtitle)}
+.tap{align-self:flex-end;font:600 calc(2.2 * 1.2cqw)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--hud-accent)}
+
+.choices{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.4cqh}
+.choice{display:flex;align-items:center;width:100%;min-height:5.2cqh;padding:1.2cqh 4cqw;box-sizing:border-box;text-align:left;font-family:var(--hud-text);font-size:calc(var(--hud-choice-size) * 1.2cqw);line-height:1.25;color:var(--hud-choice-text);background:var(--hud-choice);border-radius:1.4cqw;transition:box-shadow var(--dur-fast) var(--ease)}
+.choice:hover:not(:disabled),.choice:focus-visible{outline:none;box-shadow:0 0 0 .5cqw var(--hud-accent)}
+.choice[data-locked]{opacity:.45;cursor:not-allowed}
+.phone[data-choices=pill] .choice{border-radius:var(--r-pill);padding-inline:6cqw}
+.phone[data-choices=plate] .choice{box-shadow:inset 0 0 0 .6cqw var(--hud-accent)}
+.phone[data-choices=list] .choice{background:none;border-radius:0;box-shadow:inset 1cqw 0 0 var(--hud-accent)}
+.phone[data-choices=ribbon] .choice{border-radius:0;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%);padding-inline:8cqw}
+
+.limits{position:absolute;inset:0;pointer-events:none}
+.top,.bottom{position:absolute;left:0;right:0;background:var(--hatch)}
+.top{top:0;height:6.4cqh}
+.bottom{bottom:0;height:4cqh}
+.reach{position:absolute;left:0;right:0;bottom:4cqh;height:42cqh;border-top:thin dashed var(--emerald);background:linear-gradient(to top,var(--emerald-a),transparent)}
+.top b,.reach b{position:absolute;left:3cqw;padding:.4cqh 1.6cqw;font:600 calc(1.8 * 1.2cqw)/1 var(--mono);color:var(--ink)}
+.top b{bottom:.6cqh;background:var(--amber)}
+.reach b{top:.6cqh;background:var(--emerald)}
+
+@media (prefers-reduced-motion: reduce){.choice{transition:none}}

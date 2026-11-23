@@ -1,0 +1,14 @@
+/* ./InputBay.tsx: the input bay - sources side by side, each a jack label, a sample screen, its words, the patch.
+   Patched: a cyan rim and the jack lit. */
+.bay{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--sp-9) * 5.5),1fr));gap:var(--sp-3)}
+.source{position:relative;display:grid;grid-template-columns:calc(var(--sp-9) * 1.9) minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);padding:var(--sp-2);border-radius:var(--r);background:var(--ink-1);border:thin solid var(--hair-2);transition:border-color var(--dur) var(--ease)}
+.source[data-patched]{border-color:var(--cyan)}
+.jack{position:absolute;left:var(--sp-1);top:var(--sp-1);z-index:1;font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.08em;color:var(--ink-bright);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-xs);background:var(--ink-veil)}
+.source[data-patched] .jack{color:var(--ink);background:var(--cyan)}
+.sample{display:block;width:100%;aspect-ratio:16 / 9;object-fit:cover;border-radius:var(--r-sm)}
+.words{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.name{font:500 var(--fs-ui)/1.2 var(--sans);color:var(--ink-bright)}
+.look{font:400 var(--fs-micro)/1.35 var(--sans);color:var(--text);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fact{font:500 var(--fs-micro)/1 var(--mono);color:var(--muted)}
+.patch{align-self:end}
+@media (prefers-reduced-motion: reduce){.source{transition:none}}

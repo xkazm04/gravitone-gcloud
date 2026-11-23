@@ -11,7 +11,11 @@ export function VariantTabs({ value, onChange, label }: { readonly value: Varian
   return (
     <div className={t.tabs} role="tablist" aria-label={label}>
       {VARIANTS.map((v) => (
-        <button key={v} type="button" role="tab" aria-selected={v === value} className={t.tab} onClick={() => onChange(v)}>
+        <button key={v} type="button" role="tab" aria-selected={v === value} className={t.tab} onClick={(e) => {
+            onChange(v);
+            // drop focus so Space and the number keys go to the player, not back to this tab
+            e.currentTarget.blur();
+          }}>
           {v}
         </button>
       ))}

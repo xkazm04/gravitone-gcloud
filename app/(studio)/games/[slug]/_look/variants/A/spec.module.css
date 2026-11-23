@@ -1,0 +1,13 @@
+/* ./HudSpec.tsx: the bench's sheet. --hud-display/--hud-text and each swatch's --sw are the HUD's own (inline), with
+   token defaults here. */
+.spec{--hud-display:var(--sans);--hud-text:var(--sans);--sw:var(--hair-3);display:flex;flex-direction:column;gap:var(--sp-5);min-width:0}
+.idea{margin:0;font:400 var(--fs-ui)/1.45 var(--sans);color:var(--ink-bright)}
+.faces{display:flex;flex-direction:column;gap:var(--sp-3)}
+.face{display:flex;flex-direction:column;gap:var(--sp-1)}
+.display{font-family:var(--hud-display);font-size:var(--fs-h2);line-height:1.15;color:var(--ink-bright)}
+.text{font-family:var(--hud-text);font-size:var(--fs-h3);line-height:1.2;color:var(--ink-bright)}
+.kind{font:500 var(--fs-micro)/1 var(--mono);color:var(--text)}
+.swatches{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--sp-4)}
+.swatch{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.chip{flex:none;width:var(--size-mark);height:var(--size-mark);border-radius:var(--r-xs);background:var(--sw);box-shadow:inset 0 0 0 1px var(--rim)}
+.swName{font:500 var(--fs-micro)/1.1 var(--mono);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
