@@ -31,7 +31,14 @@ export const trackKeyOf = (ref: { readonly store: "take" | "clip"; readonly id: 
 export type SongTreeRecord = { readonly id: string; readonly title: string; readonly createdAt: string };
 /** parent and how are both null on a tree's root, both set on every other member. */
 export type SongTreeMember = { readonly tree: string; readonly parent: TrackKey | null; readonly how: TrackHow | null; readonly at: string };
-export type SongTreeFile = { readonly version: 1; readonly trees: readonly SongTreeRecord[]; readonly members: Readonly<Record<TrackKey, SongTreeMember>> };
+/** `loose` (WP1, additive): tracks a person sent back to loose whose stored link (parentId, coverId) would otherwise
+ *  place them again on the next read - the link is cut, the track is loose until matched. Omitted when empty. */
+export type SongTreeFile = {
+  readonly version: 1;
+  readonly trees: readonly SongTreeRecord[];
+  readonly members: Readonly<Record<TrackKey, SongTreeMember>>;
+  readonly loose?: readonly TrackKey[];
+};
 
 export const EMPTY_SONG_TREES: SongTreeFile = { version: 1, trees: [], members: {} };
 
@@ -44,6 +51,7 @@ export const songTreeFileSchema = strictObject({
   version: literal(1),
   trees: array(strictObject({ id: treeId, title: string().check(trim(), minLength(1), maxLength(80)), createdAt: string() })),
   members: record(key, strictObject({ tree: treeId, parent: nullable(key), how: nullable(how), at: string() })),
+  loose: optional(array(key)),
 });
 
 // --- the acts' inputs ---
