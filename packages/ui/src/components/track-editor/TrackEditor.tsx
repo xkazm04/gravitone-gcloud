@@ -2,7 +2,8 @@
 
 // THE EDIT MODAL (spark audio-compose-unify WP3b) - what a track is, recorded, on every track list: its title, house
 // genre (a known one or a new one, 1-40), release genre (the distributor's GENRES), style prompt (1000) and structure
-// (5000), the two long fields counted. Save sends only what changed (./draft.ts) and answers null or the refusal,
+// (5000), the two long fields counted, and the song's suno.com link (a clip's own is shown, never edited; Open takes
+// it to a new tab). Save sends only what changed (./draft.ts) and answers null or the refusal,
 // which is drawn verbatim. "Remake with these" saves first, then hands the track on (the caller navigates).
 //
 // A `dialog` on the layer stack: it claims the keyboard, a press outside does not discard a draft, Escape closes it,
@@ -11,7 +12,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import type { Genre } from "@gt/domain/release";
-import { TRACK_LIMITS, type TrackFacts, type TrackFactsPatch } from "@gt/domain/track";
+import { SUNO_URL, TRACK_LIMITS, type TrackFacts, type TrackFactsPatch } from "@gt/domain/track";
 
 import { useLayer } from "../../layers/useLayer.ts";
 import { Button } from "../button/Button.tsx";
@@ -105,6 +106,8 @@ export function TrackEditor({ facts, houseGenres, releaseGenres, onSave, onRemak
     }
   };
 
+  const link = d.sunoUrl.trim();
+  const linkOk = SUNO_URL.test(link);
   const releaseOpts = [{ value: NO_GENRE, label: "no release genre" }, ...releaseGenres.map((g) => ({ value: g as string, label: g as string }))];
   return (
     <div className={cx(s.backdrop, specimen && s.inline)}>
@@ -128,12 +131,19 @@ export function TrackEditor({ facts, houseGenres, releaseGenres, onSave, onRemak
           </div>
         </div>
         <div className={s.field}>
+          <span className={s.name}>suno</span>
+          <div className={s.link}>
+            <Field label="suno link" value={d.sunoUrl} onChange={set("sunoUrl")} maxLength={TRACK_LIMITS.sunoUrl} placeholder="https://suno.com/song/…" disabled={busy !== null || facts.sunoUrlFixed === true} />
+            <Button label="Open" size="sm" glyphAfter="chevR" {...(linkOk ? { href: link } : {})} newTab disabled={!linkOk} />
+          </div>
+        </div>
+        <div className={s.field}>
           <Counted name="style" value={d.style} max={TRACK_LIMITS.style} />
-          <TextArea label="style" value={d.style} onChange={set("style")} maxLength={TRACK_LIMITS.style} rows={3} disabled={busy !== null} />
+          <TextArea label="style" value={d.style} onChange={set("style")} maxLength={TRACK_LIMITS.style} rows={5} disabled={busy !== null} />
         </div>
         <div className={s.field}>
           <Counted name="structure" value={d.structure} max={TRACK_LIMITS.structure} />
-          <TextArea label="structure" value={d.structure} onChange={set("structure")} maxLength={TRACK_LIMITS.structure} rows={6} disabled={busy !== null} />
+          <TextArea label="structure" value={d.structure} onChange={set("structure")} maxLength={TRACK_LIMITS.structure} rows={16} disabled={busy !== null} />
         </div>
         {refusal !== null && <ErrorLine message={refusal} live />}
         <div className={s.acts}>

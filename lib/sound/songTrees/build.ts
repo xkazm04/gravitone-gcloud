@@ -63,6 +63,7 @@ function takeTrack(t: SoundTake & { verdict: "kept" | "rejected" }, key: TrackKe
     createdAt: clip === undefined ? t.createdAt : new Date(Math.min(clip.createdAt, Date.parse(t.createdAt) || clip.createdAt)).toISOString(),
     durationS: t.measured?.durationS ?? t.durationS ?? clip?.durationS ?? null,
     src: t.file === null ? (clip?.audioUrl || null) : takeFileHref(t.id),
+    sunoUrl: clip?.url || t.sunoUrl || null,
     ratings: { ...t.ratings },
   };
 }
@@ -78,6 +79,7 @@ function clipTrack(c: SunoClip): SongTrack {
     createdAt: new Date(c.createdAt).toISOString(),
     durationS: c.durationS,
     src: c.audioUrl || null,
+    sunoUrl: c.url || null,
     ratings: { ...(c.ratings ?? {}) },
   };
 }

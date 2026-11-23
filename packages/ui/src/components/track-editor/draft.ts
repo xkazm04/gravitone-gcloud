@@ -4,7 +4,7 @@
 // a draft the modal sends is never refused for a length the modal could have said.
 
 import type { Genre } from "@gt/domain/release";
-import { TRACK_LIMITS, type TrackFacts, type TrackFactsPatch } from "@gt/domain/track";
+import { SUNO_URL, TRACK_LIMITS, type TrackFacts, type TrackFactsPatch } from "@gt/domain/track";
 
 /** The house-genre choice that opens the free-text field. Not a genre a person can type (a NUL leads it). */
 export const NEW_GENRE = "\u0000new";
@@ -21,10 +21,12 @@ export type TrackDraft = {
   readonly release: string;
   readonly style: string;
   readonly structure: string;
+  /** The song's suno.com link; held fixed (never patched) when it is a clip's own (`TrackFacts.sunoUrlFixed`). */
+  readonly sunoUrl: string;
 };
 
 export function draftOf(f: TrackFacts): TrackDraft {
-  return { title: f.title, house: f.houseGenre ?? NO_GENRE, freshHouse: "", release: f.releaseGenre ?? NO_GENRE, style: f.style ?? "", structure: f.structure ?? "" };
+  return { title: f.title, house: f.houseGenre ?? NO_GENRE, freshHouse: "", release: f.releaseGenre ?? NO_GENRE, style: f.style ?? "", structure: f.structure ?? "", sunoUrl: f.sunoUrl ?? "" };
 }
 
 /** The house-genre choices: every known one, the track's own when it is not among them, then a new one. */
@@ -47,6 +49,8 @@ export function draftProblem(d: TrackDraft): string | null {
   }
   if (d.style.trim().length > TRACK_LIMITS.style) return `style is over ${TRACK_LIMITS.style} characters`;
   if (d.structure.trim().length > TRACK_LIMITS.structure) return `structure is over ${TRACK_LIMITS.structure} characters`;
+  const url = d.sunoUrl.trim();
+  if (url !== "" && (url.length > TRACK_LIMITS.sunoUrl || !SUNO_URL.test(url))) return "suno link is not https://suno.com/song/<id> or https://suno.com/s/<id>";
   return null;
 }
 
@@ -68,6 +72,10 @@ export function patchOf(f: TrackFacts, d: TrackDraft): TrackFactsPatch {
   if (structure !== undefined) out.structure = structure;
   const house = text(houseOf(d), f.houseGenre);
   if (house !== undefined) out.houseGenre = house;
+  if (f.sunoUrlFixed !== true) {
+    const url = text(d.sunoUrl, f.sunoUrl);
+    if (url !== undefined) out.sunoUrl = url;
+  }
   if (d.release !== (f.releaseGenre ?? NO_GENRE)) out.releaseGenre = d.release === NO_GENRE ? null : (d.release as Genre);
   return out;
 }

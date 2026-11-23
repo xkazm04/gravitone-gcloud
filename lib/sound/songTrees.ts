@@ -59,6 +59,8 @@ export type SongTrack = {
   readonly durationS: number | null;
   /** A take's file href (lib/sound/takeHref.ts), else the clip's audio url; null when neither plays. */
   readonly src: string | null;
+  /** The song's suno.com page: the clip's own url, else a link recorded on the take; null when neither. */
+  readonly sunoUrl: string | null;
   readonly ratings: Readonly<Record<string, number | null>>;
 };
 

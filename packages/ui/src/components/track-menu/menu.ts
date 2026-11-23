@@ -46,6 +46,21 @@ export function withMaster(items: readonly TrackMenuItem[], onMaster: (() => voi
   return at < 0 ? [...items, masterItem(onMaster)] : [...items.slice(0, at), masterItem(onMaster), ...items.slice(at)];
 }
 
+/** The song's page on suno.com, in a new tab: first on a track that has one (the owner's 2026-11-23 ask). */
+export const sunoItem = (url: string): TrackMenuItem => ({
+  id: "suno",
+  label: "Open in Suno",
+  onSelect: () => {
+    window.open(url, "_blank", "noopener,noreferrer");
+  },
+});
+
+/** The list with "Open in Suno" first when the track has a page there; unchanged when it has none. */
+export function withSuno(items: readonly TrackMenuItem[], url: string | null | undefined): readonly TrackMenuItem[] {
+  if (url === null || url === undefined || url === "" || items.some((i) => i.id === "suno")) return items;
+  return [sunoItem(url), ...items];
+}
+
 /** Edit, then Master when the track has a take to master, then Delete last, on every track list. */
 export function trackItems(acts: { readonly onEdit: () => void; readonly onDelete: () => void; readonly onMaster?: () => void }): readonly TrackMenuItem[] {
   return withMaster(
