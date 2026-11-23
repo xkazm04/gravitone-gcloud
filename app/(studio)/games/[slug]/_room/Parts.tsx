@@ -2,7 +2,8 @@
 
 // THE ROOM'S SMALL SHAPES, each drawn once (spark games S2 WP5; Q0's duplicate list): a face, a picture or its
 // honest absence, a tag on a picture, a condition chip, a section label, a line, a choice, the screens leading in,
-// the variant slots, what a picture was drawn against, an ending banner. The inspector and the production page draw
+// what a picture was drawn against, an ending banner (the variant slots are ./Variants.tsx, the page's script line
+// ./ScriptLine.tsx). The inspector and the production page draw
 // the same line, choice and reached-from rows at two sizes (the winner wrote each twice: `.line`/`.script-line`,
 // `.choice`/`.pg-choice`, `.from`/`.pg-from`).
 import type { ReactNode } from "react";
@@ -82,50 +83,19 @@ export function SectionLabel({ text, count, variant }: { readonly text: string; 
   );
 }
 
-/** One line of the script: the speaker's face, name and direction, the words, and on the page its take slot. */
-export function LineRow({ line, size }: { readonly line: Line; readonly size: "compact" | "script" }) {
+/** One line of the script, compact (the inspector's): the speaker's face, name and direction, and the words. The
+ *  production page's line, with its takes and acts, is ./ScriptLine.tsx. */
+export function LineRow({ line }: { readonly line: Line; readonly size: "compact" }) {
   const { m } = useRoom();
-  const narr = line.roleId === NARRATOR;
-  if (size === "compact") {
-    return (
-      <div className={p.line}>
-        <Face role={line.roleId} size="line" />
-        <div>
-          <div className={p.speaker}>
-            {m.roleName(line.roleId)}
-            {line.direction !== undefined && <span className={p.dir}>{line.direction}</span>}
-          </div>
-          <div className={p.lineText}>{line.text}</div>
-        </div>
-      </div>
-    );
-  }
-  const takes = line.takes.length;
   return (
-    <div className={p.script} data-role="script-line">
-      <Face role={line.roleId} size="script" />
+    <div className={p.line}>
+      <Face role={line.roleId} size="line" />
       <div>
-        <div className={p.scriptSpeaker}>
-          <span className={p.lineId}>{line.id}</span>
+        <div className={p.speaker}>
           {m.roleName(line.roleId)}
-          {line.direction !== undefined && <span className={p.scriptDir}>({line.direction})</span>}
+          {line.direction !== undefined && <span className={p.dir}>{line.direction}</span>}
         </div>
-        <div className={p.scriptText} data-part="text" data-narrator={narr ? "" : undefined}>
-          {line.text}
-        </div>
-      </div>
-      <div className={p.take}>
-        <div className={p.wave} data-has={takes > 0 ? "" : undefined}>
-          {takes === 0 ? "no take" : `${takes} ${takes === 1 ? "take" : "takes"}`}
-        </div>
-        <div className={p.takeActs}>
-          <button type="button" disabled aria-label={`record ${line.id}, planned`}>
-            record
-          </button>
-          <button type="button" disabled aria-label={`regenerate ${line.id}, planned`}>
-            regen
-          </button>
-        </div>
+        <div className={p.lineText}>{line.text}</div>
       </div>
     </div>
   );
@@ -199,35 +169,6 @@ export function FromList({ id, size, onGo }: { readonly id: string; readonly siz
               </span>
             )}
           </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The three picture variants a screen holds: the drawn ones (the picked one ringed), the rest planned. */
-export function VariantSlots({ id }: { readonly id: string }) {
-  const { m } = useRoom();
-  const rs = m.room.get(id);
-  const drawn = rs?.variants ?? [];
-  const shown = rs?.picture?.variantId;
-  return (
-    <div className={p.slots}>
-      {[0, 1, 2].map((i) => {
-        const v = drawn[i];
-        if (v === undefined) {
-          return (
-            <div key={i} className={p.slot} data-planned="">
-              <span className={p.planned}>variant {i + 1} · planned</span>
-            </div>
-          );
-        }
-        const on = v.id === shown;
-        return (
-          <div key={v.id} className={p.slot} data-picked={on ? "" : undefined}>
-            <Picture pic={v.picture} width={320} alt={`variant ${i + 1}`} />
-            {on && <span className={p.pickedMark}>picked</span>}
-          </div>
         );
       })}
     </div>

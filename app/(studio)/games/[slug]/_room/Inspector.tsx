@@ -6,7 +6,8 @@
 // validator's findings). The voice and flag lists live in ./InspectorLists.tsx.
 import { memo, useState } from "react";
 
-import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, LineRow, Picture, SectionLabel, Tag, VariantSlots } from "./Parts.tsx";
+import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, LineRow, Picture, SectionLabel, Tag } from "./Parts.tsx";
+import { MoreVariants, VariantSlots } from "./Variants.tsx";
 import { Acts, FlagsLens, VoicesLens } from "./InspectorLists.tsx";
 import { useRoom } from "./RoomContext.tsx";
 import { fmt, roman } from "./words.ts";
@@ -116,6 +117,7 @@ function Pictures({ id }: { readonly id: string }) {
       <HeadBlock id={id} />
       <SectionLabel variant="panel" text="Variants" count={`${m.room.get(id)?.variants.length ?? 0} of 3`} />
       <VariantSlots id={id} />
+      <MoreVariants id={id} />
       <SectionLabel variant="panel" text="Drawn against" count={1 + Math.min(2, s.roleIds.length)} />
       <DrawnAgainst id={id} />
       <SectionLabel variant="panel" text="On screen" count={s.roleIds.length} />

@@ -160,8 +160,19 @@ export const SCREENS = {
   // games        the game studio's list (spark games S2 WP7) on the fixture side: The Tide Clock at its art stage, and
   //              The Lantern Quarter beside it once its know-how record is committed (knowhow/games/).
   // games-room   one game's Production Room (WP5): the fixture game, its two drawn pictures absent with their shas.
+  // games          the overview (WP6b), direction A: each game as a poster - start picture, stage, departments,
+  //                 endings. games-pipeline: B, rows along the stages with what waits on whom. games-atlas: C, every
+  //                 game's ribbon in miniature on one beat scale. games-new: a new game, slug and title. games-play:
+  //                 the play-through of the fixture game from its start screen.
   games: { url: "/games" },
+  "games-pipeline": { url: "/games?view=pipeline" },
+  "games-atlas": { url: "/games?view=atlas" },
+  "games-new": { url: "/games/new" },
+  "games-play": { url: "/games/the-tide-clock/play" },
   "games-room": { url: "/games/the-tide-clock" },
+  // games-page   the room's production page (WP6a) on the start screen, open: the variants with their picks and ask,
+  //              the script with takes, record and edit, and the directions to the agent.
+  "games-page": { url: "/games/the-tide-clock", open: "Production page" },
   ledger: { url: "/ledger" },
   runs: { url: "/projects/runs" },
   "library-style": { url: "/library/style/painted-3d" },

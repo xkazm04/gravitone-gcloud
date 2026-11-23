@@ -10,6 +10,7 @@ import type { River, Scope, Town } from "../scene/types.ts";
 import { toS, toW } from "./camera.ts";
 import { ownerOf } from "../production/model.ts";
 import { gameRiverLine } from "../games.ts";
+import { provChips } from "./overlays.ts";
 import { busyUnder, font, isRef, pill, ringR, stageName, tag, text, Z, type Frame } from "./prims.ts";
 import { rs } from "./state.ts";
 
@@ -24,16 +25,33 @@ export function drawBasinLabels(f: Frame): void {
   if (kRiv > 0.05) {
     const second: [River, number, number, number][] = [];
     const wxl = toW(st, 14, 0)[0];
+    // The sticky basin › province chip sits at the west edge on the first river of its province, where that river's
+    // name goes; a name the chip covers is printed just past the chip instead of not at all (a game's river is the
+    // first of its province more often than not, and went unnamed at basin zoom).
+    const chips = provChips(f);
+    const pastChip = (x: number, y: number): number => {
+      const ch = chips.find((k) => y - 14 < k.y + k.h && y + 4 > k.y && x < k.x + k.w);
+      return ch === undefined ? x : ch.x + ch.w + 8;
+    };
     for (const r of f.s.rivers) {
       const xw = clamp(wxl, r.src, Math.max(r.src, r.endX));
       const sticky = wxl > r.src + 4;
       const [px0, py] = toS(st, xw, riverY(r, xw));
       if (py < 40 || py > H + 10) continue;
-      const px = Math.max(px0, 14);
+      let px = Math.max(px0, 14);
       ctx.globalAlpha = kRiv;
       const hov = isRef(f.hover, r);
       const col = hov ? c.cyan : r.reach < 0 && !r.synthetic ? c.muted : r.rank > 0 ? c["ink-bright"] : c.text;
-      const w = text(f, cut(r.name, 46) + (r.paused ? "  ‖ paused" : ""), px + 6, py - 6, font(pal, 13, "sans", r.chan !== null || r.rank > 0 ? "600" : ""), col);
+      const name = cut(r.name, 46) + (r.paused ? "  ‖ paused" : "");
+      const nameFont = font(pal, 13, "sans", r.chan !== null || r.rank > 0 ? "600" : "");
+      let w = text(f, name, px + 6, py - 6, nameFont, col);
+      if (w === 0) {
+        const moved = pastChip(px + 6, py - 6) - 6;
+        if (moved !== px) {
+          px = moved;
+          w = text(f, name, px + 6, py - 6, nameFont, col);
+        }
+      }
       // another device's production: its owner beside its name (spark device-metadata-sync KS3)
       const owner = r.prod?.readOnly === true ? ownerOf(r.prod) : (r.game?.owner ?? null);
       const own = w > 0 && owner !== null ? tag(f, owner, px + 14 + w, py - 6, c.violet) : 0;

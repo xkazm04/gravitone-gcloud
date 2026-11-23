@@ -36,6 +36,15 @@
     "text div.studio-module__u1svsW__studio > section.Dock-module__y_CUwa__dock > form.Dock-module__y_CUwa__send > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
   "games": [],
+  "games-atlas": [],
+  "games-new": [
+    "mark main.new-module__2CBobG__page > form.new-module__2CBobG__form > div.new-module__2CBobG__foot > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__emerald.Button-module__jSUhYG__solid[aria-disabled=true]",
+    "text main.new-module__2CBobG__page > form.new-module__2CBobG__form > div.new-module__2CBobG__foot > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__emerald.Button-module__jSUhYG__solid[aria-disabled=true]"
+  ],
+  "games-pipeline": [],
+  "games-play": [
+    "text main.Shell-module__TfR5fa__main > div.play-module__T3E0Pq__desk > header.play-module__T3E0Pq__bar > button.play-module__T3E0Pq__barBtn[aria-disabled=true]"
+  ],
   "kit": [
     "mark div.kit-module__1C-Zxa__grid > div.kit-module__1C-Zxa__spec.kit-module__1C-Zxa__wide > div.kit-module__1C-Zxa__row > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__cyan[aria-disabled=true]",
     "mark div.kit-module__1C-Zxa__grid > div.kit-module__1C-Zxa__spec.kit-module__1C-Zxa__wide > div.kit-module__1C-Zxa__row > button.Button-module__jSUhYG__btn[aria-disabled=true]",

@@ -1,0 +1,30 @@
+/* ./Ask.tsx, ./JobMark.tsx, ./ScriptLine.tsx and ./Casting.tsx: a receipt in place, a job's line, a take row, the line editor, a casting round. Tokens only. */
+.ask{display:inline-flex;flex-direction:column;gap:var(--sp-1);align-items:flex-start;min-width:0}
+.receipt{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-control);border:1px solid color-mix(in srgb,var(--cyan) 35%,transparent);background:var(--glass);min-width:0}
+.wide{grid-column:1/-1}
+.what{font-size:var(--fs-control-sm);color:var(--ink-bright);line-height:1.45}
+.figures,.acts{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center}
+
+.job{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;min-width:0}
+.jobId{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+.takes{display:flex;flex-direction:column;gap:var(--sp-1)}
+.takeRow{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--h-chip);font:400 var(--fs-micro)/normal var(--mono);color:var(--text)}
+.takeRow[data-active]{color:var(--done-text)}
+.takeId{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.takeActs{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.small{height:var(--h-chip);padding:0 var(--sp-3);border-radius:var(--r-pill);font:400 var(--fs-micro)/1 var(--mono);border:1px solid var(--hair-2);color:var(--text)}
+.small:hover:not([disabled]){border-color:var(--cyan);color:var(--ink-bright)}
+.small[disabled]{opacity:.55;cursor:not-allowed}
+.small[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-a)}
+
+.editor{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.area,.dirField{width:100%;padding:var(--sp-2) var(--sp-3);border-radius:var(--r-control);border:1px solid var(--hair-2);background:var(--ink-2);font-size:var(--fs-ui);color:var(--ink-bright)}
+.area{resize:vertical;line-height:1.5}
+.dirField{height:var(--h-field);font:400 var(--fs-control-sm)/1 var(--mono)}
+
+.cast{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.cand{display:flex;align-items:center;gap:var(--sp-3);min-height:calc(var(--h-chip) + var(--sp-2));font-size:var(--fs-control-sm);color:var(--text)}
+.cand[data-picked]{color:var(--done-text)}
+.grow{flex:1;min-width:0}
+.locked{font:400 var(--fs-micro)/normal var(--mono);color:var(--reference-text)}

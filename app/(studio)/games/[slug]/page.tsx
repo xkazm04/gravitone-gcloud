@@ -4,7 +4,8 @@
 //
 // A Server Component: the room is read here through ../_port (the fixture universe, or the games store with the
 // pictures this device holds) and handed whole to the room's client island; a game that does not exist is a 404,
-// and one whose game.json does not read draws the store's own sentence.
+// and one whose game.json does not read draws the store's own sentence. Beside it (WP6a): the live read (./_live:
+// the relay, presence, the game's jobs and casting rounds) and the owner's acts as Server Action props (./_actions).
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -13,10 +14,29 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 
 import { serverGames } from "../_port/port.ts";
 import type { RoomView } from "../_port/types.ts";
+import { dropBranchAction, editLineAction, keepBranchAction, pickVariantAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
+import { askArtAction, askLineAction, askUncoveredAction, confirmAskAction, pickVoiceAction, voiceRoundAction } from "./_actions/asks.ts";
+import { roomLive } from "./_live/read.ts";
+import type { RoomActs } from "./_room/acts.ts";
 import { Room } from "./_room/Room.tsx";
 import r from "./_room/room.module.css";
 
 export const metadata: Metadata = { title: "Gravitone · Game" };
+
+const ACTS: RoomActs = {
+  editLine: editLineAction,
+  setActiveTake: setActiveTakeAction,
+  pickVariant: pickVariantAction,
+  keepBranch: keepBranchAction,
+  dropBranch: dropBranchAction,
+  say: sayAction,
+  askArt: askArtAction,
+  askLine: askLineAction,
+  askUncovered: askUncoveredAction,
+  confirm: confirmAskAction,
+  voiceRound: voiceRoundAction,
+  pickVoice: pickVoiceAction,
+};
 
 export default async function GamePage({ params }: { readonly params: Promise<{ readonly slug: string }> }) {
   await connection();
@@ -36,5 +56,5 @@ export default async function GamePage({ params }: { readonly params: Promise<{ 
     );
   }
   if (view === undefined) notFound();
-  return <Room view={view} />;
+  return <Room view={view} live={roomLive(view.game, view.side)} acts={ACTS} />;
 }

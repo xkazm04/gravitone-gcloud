@@ -5,6 +5,8 @@
 import { createContext, useContext, type Dispatch, type ReactNode } from "react";
 
 import type { RoomPicture } from "../../_port/types.ts";
+import type { RoomLive } from "../_live/types.ts";
+import type { RoomActs } from "./acts.ts";
 import type { RoomModel } from "./model.ts";
 import type { RoomAction, RoomState } from "./state.ts";
 
@@ -28,6 +30,12 @@ export type RoomCtx = {
   readonly sheet: (roleId: string) => RoomPicture | undefined;
   /** Where a picture whose bytes are not here was drawn: the owning device, or "not on this device". */
   readonly elsewhere: string;
+  /** The owner's acts (WP6a), the relay, presence and the game's jobs, and a re-read of the server after an act. */
+  readonly acts: RoomActs;
+  readonly live: RoomLive;
+  readonly refresh: () => void;
+  /** Present on a read-only game: the device that owns it, named. Every act control is off. */
+  readonly locked?: string;
 };
 
 const Ctx = createContext<RoomCtx | null>(null);

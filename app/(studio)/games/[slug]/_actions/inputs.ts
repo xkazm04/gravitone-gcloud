@@ -1,0 +1,54 @@
+// THE ROOM'S ACT INPUTS AND WHO ACTS (spark games S2 WP6a): the doors every games Server Action reads its input
+// through (../_actions/acts.ts, ./asks.ts), and the ledger actor a principal acts as. A plain module: a "use server"
+// file may export only async functions, so the schemas live here.
+//
+// WHO: a session is the owner (lib/principal.ts actorOf). An act-scope CLI token is an agent, whatever door it came
+// through - an action reached with one acts as `{kind: "agent"}`, so confirmAsk and pickVoice refuse it in their own
+// words (agents never confirm spend; a session never resolves to a token today, and this keeps it so if one ever does).
+import { z } from "zod";
+
+import type { Actor } from "@gt/domain/event";
+import { GAME_SLUG_RE } from "@gt/domain/game.schema";
+import { receiptModeSchema } from "@gt/domain/produce.schema";
+
+import { actorOf, type Principal } from "../../../../../lib/principal.ts";
+
+export function actorFor(who: Principal): Actor {
+  return who.kind === "cli-token" ? { kind: "agent", id: who.name } : actorOf(who);
+}
+
+export const LIVE_REFUSED = "live is refused: GRAVITONE_DRY_ONLY=1 - this process may only run dry";
+
+const slug = z.string().regex(GAME_SLUG_RE);
+const screenId = z.string().regex(/^s-[0-9]{1,5}$/);
+const id = z.string().min(1).max(80);
+
+export const editInput = z.strictObject({ slug, screenId, lineId: id, text: z.string().trim().min(1).max(2000).optional(), direction: z.string().max(80).optional(), expectUpdatedAt: z.string().max(40).optional() });
+export const takeInput = z.strictObject({ slug, screenId, lineId: id, takeId: id });
+export const variantInput = z.strictObject({ slug, screenId, variantId: id });
+export const keepInput = z.strictObject({ slug, proposalId: id, kept: z.array(z.number().int().min(0).max(9)).min(1).max(3) });
+export const dropInput = z.strictObject({ slug, proposalId: id });
+export const sayInput = z.strictObject({ slug, text: z.string().trim().min(1).max(2000), focus: screenId.optional() });
+
+export const artInput = z.strictObject({ slug, screenId });
+export const lineInput = z.strictObject({ slug, screenId, lineId: id });
+export const uncoveredInput = z.strictObject({ slug });
+export const confirmInput = z.strictObject({ receiptId: z.string().min(1).max(80), mode: receiptModeSchema });
+export const roundInput = z.strictObject({ slug, roleId: id, mode: receiptModeSchema, roundId: z.string().regex(/^r-[a-z0-9]{4,16}$/).optional(), token: z.string().min(1).max(400).optional() });
+export const pickInput = z.strictObject({ roundJobId: z.string().min(1).max(300), candidateId: z.string().regex(/^voice-\d{1,2}$/), heardAt: z.string().max(40).optional(), mode: receiptModeSchema });
+
+export type EditInput = z.input<typeof editInput>;
+export type TakeInput = z.input<typeof takeInput>;
+export type VariantInput = z.input<typeof variantInput>;
+export type KeepInput = z.input<typeof keepInput>;
+export type DropInput = z.input<typeof dropInput>;
+export type SayInput = z.input<typeof sayInput>;
+export type ArtInput = z.input<typeof artInput>;
+export type LineInput = z.input<typeof lineInput>;
+export type UncoveredInput = z.input<typeof uncoveredInput>;
+export type ConfirmInput = z.input<typeof confirmInput>;
+export type RoundInput = z.input<typeof roundInput>;
+export type PickInput = z.input<typeof pickInput>;
+
+/** What an owner act answers: the game's new stamp and how many findings the validator has on it now. */
+export type ActDone = { readonly updatedAt: string; readonly findings: number };

@@ -4,7 +4,10 @@
 // characters, screens and lines per act, cast or not - and the flags - each with where it is set and read. Pressing a
 // row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches.
 import { Button } from "@gt/ui/components/button/Button.tsx";
+import { NARRATOR } from "@gt/domain/game";
 
+import { Casting, RecordUncovered } from "./Casting.tsx";
+import { Direct } from "./Direct.tsx";
 import { ChoiceRow, CondChip, EndingBanner, Face, LineRow, Picture, SectionLabel } from "./Parts.tsx";
 import type { FlagUse } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
@@ -16,7 +19,7 @@ export function Acts({ id }: { readonly id: string }) {
   return (
     <div className={i.acts}>
       <Button label="Production page" tone="cyan" size="sm" shortcut={{ mode: "games", verb: "open" }} onPress={() => dispatch({ type: "open", id })} />
-      {m.screen.get(id)?.ending === undefined && <Button label={`three branches from ${id}`} size="sm" disabled />}
+      {m.screen.get(id)?.ending === undefined && <Direct words={`three branches from ${id}`} focus={id} />}
     </div>
   );
 }
@@ -35,9 +38,8 @@ export function VoicesLens({ id }: { readonly id: string }) {
       <div className={i.sum}>
         <b>{fmt(d.lines)}</b> lines · <b>{fmt(m.voices.reduce((a, v) => a + v.chars, 0))}</b> characters · <b>{fmt(d.takes)}</b> takes
       </div>
-      <div className={i.plannedRow}>
-        <span className={i.planned}>auditions · planned</span>
-        <span className={i.planned}>takes receipt · unpriced</span>
+      <div className={i.deptActs}>
+        <RecordUncovered />
       </div>
       <div>
         {m.voices.map((v) => (
@@ -60,6 +62,12 @@ export function VoicesLens({ id }: { readonly id: string }) {
           </button>
         ))}
       </div>
+      {chosen !== undefined && chosen.id !== NARRATOR && (
+        <>
+          <SectionLabel variant="panel" text={`Casting · ${chosen.name}`} />
+          <Casting roleId={chosen.id} />
+        </>
+      )}
       {chosen?.first !== undefined && (
         <>
           <SectionLabel variant="panel" text={`First line · ${chosen.name}`} />

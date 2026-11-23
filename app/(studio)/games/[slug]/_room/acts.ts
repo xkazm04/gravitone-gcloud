@@ -1,0 +1,31 @@
+// THE OWNER'S ACTS AS THE ROOM HOLDS THEM (spark games S2 WP6a): the Server Actions of ../_actions, handed to the room
+// by its page as props (the room never imports them by value), and the room's spelling of a receipt's figures.
+import type { GameSay } from "@gt/domain/game.schema";
+
+import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
+import type { ActionResult } from "../../../../_server/actionCore.ts";
+import type { RoundAnswer } from "../_actions/asks.ts";
+import type { ActDone, ArtInput, ConfirmInput, DropInput, EditInput, KeepInput, LineInput, PickInput, RoundInput, SayInput, TakeInput, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
+
+type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
+
+export type RoomActs = {
+  readonly editLine: Act<EditInput, ActDone>;
+  readonly setActiveTake: Act<TakeInput, ActDone>;
+  readonly pickVariant: Act<VariantInput, ActDone>;
+  readonly keepBranch: Act<KeepInput, ActDone>;
+  readonly dropBranch: Act<DropInput, ActDone>;
+  readonly say: Act<SayInput, GameSay>;
+  readonly askArt: Act<ArtInput, GameAsk>;
+  readonly askLine: Act<LineInput, GameAsk>;
+  readonly askUncovered: Act<UncoveredInput, GameAsk>;
+  readonly confirm: Act<ConfirmInput, GameConfirmed>;
+  readonly voiceRound: Act<RoundInput, RoundAnswer>;
+  readonly pickVoice: Act<PickInput, { readonly jobId: string }>;
+};
+
+export type { GameAsk, GameConfirmed, RoundAnswer };
+
+/** A take's address on the blob route. A take carries no mime: the vendor's are mp3, a dry stand-in a wav, and the
+ *  audio element reads either by its bytes. */
+export const takeUrl = (sha: string): string => `/api/blob/${sha}?type=${encodeURIComponent("audio/mpeg")}`;

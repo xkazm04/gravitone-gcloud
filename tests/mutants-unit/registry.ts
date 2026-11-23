@@ -111,6 +111,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A merge screen takes the beat of the first branch that reaches it instead of the longest, so the ribbon draws it before screens that lead into it and the Production Room's chronology runs backwards at every join.",
   },
   {
+    id: "game-play-when-ignored",
+    test: "packages/domain/test/gamePlay.test.ts",
+    file: "packages/domain/src/gamePlay.ts",
+    find: "return s.choices.filter((c) => c.when === undefined || holds(c.when, state));",
+    replace: "return s.choices;",
+    why: "The play-through offers every choice whatever the flags say, so a gated branch (a key never found, a trust never earned) plays as open and the owner cannot hear the game the flags declare.",
+  },
+  {
     id: "voices-request-owner-either",
     test: "packages/producers/test/production-voices-define.test.ts",
     file: "packages/producers/src/production-voices/define.ts",

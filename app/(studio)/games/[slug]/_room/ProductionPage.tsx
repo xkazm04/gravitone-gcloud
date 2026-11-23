@@ -12,6 +12,8 @@
 // one the owner chose: the winner's page fills the room exactly.
 import { useEffect, useRef } from "react";
 
+import { useEar } from "@gt/ui/components/audio/useEar.ts";
+
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Crumbs } from "@gt/ui/components/crumbs/Crumbs.tsx";
 import kc from "@gt/ui/components/keycaps/Keycaps.module.css";
@@ -19,7 +21,10 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { useLayer } from "@gt/ui/layers/useLayer";
 import { NARRATOR } from "@gt/domain/game";
 
-import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, LineRow, Picture, SectionLabel, Tag, VariantSlots } from "./Parts.tsx";
+import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, Picture, SectionLabel, Tag } from "./Parts.tsx";
+import { Direct, Locked } from "./Direct.tsx";
+import { ScriptLine } from "./ScriptLine.tsx";
+import { MoreVariants, VariantSlots } from "./Variants.tsx";
 import { speakersOf } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
 import { backAction } from "./state.ts";
@@ -28,6 +33,7 @@ import pg from "./page.module.css";
 
 export function ProductionPage({ onAct }: { readonly onAct: (act: number) => void }) {
   const { m, s, dispatch, picture } = useRoom();
+  const ear = useEar();
   const panel = useRef<HTMLElement | null>(null);
   const body = useRef<HTMLDivElement | null>(null);
   const close = (): void => dispatch({ type: "close" });
@@ -138,6 +144,7 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
             </p>
             <SectionLabel variant="page" text="Picture variants" count={`${rs?.variants.length ?? 0} of 3`} />
             <VariantSlots id={id} />
+            <MoreVariants id={id} />
             <SectionLabel variant="page" text="Drawn against" count={1 + Math.min(2, sc.roleIds.length)} />
             <DrawnAgainst id={id} />
           </div>
@@ -174,15 +181,16 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
             </div>
             <SectionLabel variant="page" text="Lines" count={`${sc.lines.length} · ${takes} takes`} />
             {sc.lines.map((l) => (
-              <LineRow key={l.id} line={l} size="script" />
+              <ScriptLine key={l.id} screenId={id} line={l} ear={ear} />
             ))}
             <SectionLabel variant="page" text={sc.ending === undefined ? "Choices" : "Ending"} {...(sc.ending === undefined ? { count: sc.choices.length } : {})} />
             {sc.ending !== undefined ? <EndingBanner ending={sc.ending} /> : sc.choices.map((c, k) => <ChoiceRow key={c.id} choice={c} index={k} size="page" onGo={go} />)}
             <SectionLabel variant="page" text="Reached from" count={ins.length} />
             <FromList id={id} size="page" onGo={go} />
             <div className={pg.acts}>
-              {sc.ending === undefined && <Button label={`three branches from ${id}`} size="sm" disabled />}
-              <Button label="regenerate picture" size="sm" disabled badge={{ label: "planned" }} />
+              {sc.ending === undefined && <Direct words={`three branches from ${id}`} focus={id} />}
+              <Direct words={`redraw ${id}`} focus={id} />
+              <Locked />
             </div>
           </div>
         </div>

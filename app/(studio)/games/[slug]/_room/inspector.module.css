@@ -26,8 +26,7 @@
 .sum{font:400 var(--fs-meta)/1.6 var(--mono);color:var(--text)}
 .sum b{color:var(--ink-bright);font-weight:500}
 .amber{color:var(--amber)}
-.plannedRow{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-1)}
-.planned{display:inline-flex;align-items:center;height:var(--h-chip);padding:0 var(--sp-control);border-radius:var(--r-pill);border:1px dashed color-mix(in srgb,var(--illustrative-text) 55%,transparent);font:400 var(--fs-micro)/1 var(--mono);color:var(--illustrative-text)}
+.deptActs{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-1)}
 
 .onScreen{display:flex;gap:var(--sp-2);flex-wrap:wrap}
 .who{display:inline-flex;align-items:center;gap:var(--sp-2);height:calc(var(--h-row) + var(--sp-nudge));padding:0 var(--sp-control) 0 var(--sp-hair);border-radius:var(--r-pill);border:1px solid var(--hair-2);font:400 var(--fs-micro)/1 var(--mono);color:var(--text)}

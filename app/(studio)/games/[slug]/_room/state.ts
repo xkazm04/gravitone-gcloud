@@ -78,3 +78,19 @@ export function backAction(s: RoomState, fallback: string | undefined): RoomActi
   if (s.hpos > 0) return { type: "trail", at: s.hpos - 1 };
   return fallback === undefined ? null : { type: "go", id: fallback };
 }
+
+/** The screen a URL hash names (`#s-41`), when the game holds it. */
+export function screenOfHash(hash: string, has: (id: string) => boolean): string | undefined {
+  const id = decodeURIComponent(hash.replace(/^#/, ""));
+  return id !== "" && has(id) ? id : undefined;
+}
+
+/**
+ * The hash to write for the selection, or null for none. `pending` is the screen the hash named when the room opened,
+ * not yet selected: until the selection reaches it nothing is written - a write in between would replace `#s-41` with
+ * the start screen before the room had read it (the first commit's effects run before the selection from the hash).
+ */
+export function hashToWrite(current: string, sel: string, pending: string | undefined): string | null {
+  if (pending !== undefined && pending !== sel) return null;
+  return current.replace(/^#/, "") === sel ? null : `#${sel}`;
+}

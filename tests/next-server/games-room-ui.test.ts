@@ -9,13 +9,19 @@ import { describe, expect, it, vi } from "vitest";
 import type { Game, Screen } from "@gt/domain/game";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const { fixtureGames } = await import("../../app/(studio)/games/_port/fixture.ts");
 const { buildRoom } = await import("../../app/(studio)/games/_port/room.ts");
 const { find, matches, roomModel } = await import("../../app/(studio)/games/[slug]/_room/model.ts");
 const { layoutStage, mountWindow, ribbonGeom, viewBeats } = await import("../../app/(studio)/games/[slug]/_room/geometry.ts");
-const { backAction, initialState, roomReducer } = await import("../../app/(studio)/games/[slug]/_room/state.ts");
+const { backAction, hashToWrite, initialState, roomReducer, screenOfHash } = await import("../../app/(studio)/games/[slug]/_room/state.ts");
 const { Room } = await import("../../app/(studio)/games/[slug]/_room/Room.tsx");
+
+/** The room's live read with nothing in flight, and acts that are never pressed on a server render (WP6a). */
+const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
+const never = (): Promise<never> => Promise.reject(new Error("an act pressed during a server render"));
+const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askLine: never, askUncovered: never, confirm: never, voiceRound: never, pickVoice: never };
 
 const fixture = async () => {
   const v = await fixtureGames.room("the-tide-clock");
@@ -124,11 +130,38 @@ describe("the room's reducer", () => {
   });
 });
 
+describe("the URL hash", () => {
+  it("selects the screen #s-N names, and writes nothing over it until that screen is the selection", () => {
+    const has = (id: string): boolean => ["s-1", "s-2"].includes(id);
+    expect(screenOfHash("#s-2", has)).toBe("s-2");
+    expect(screenOfHash("#s-99", has)).toBeUndefined();
+    // the first commit still holds the start screen: #s-2 stays
+    expect(hashToWrite("#s-2", "s-1", "s-2")).toBeNull();
+    // the selection reached s-2: the composer and the directions name it, and the hash already says so
+    const s = roomReducer(initialState("s-1", 1), { type: "select", id: "s-2" });
+    expect(s.sel).toBe("s-2");
+    expect(hashToWrite("#s-2", s.sel, "s-2")).toBeNull();
+    // a later pick is written
+    expect(hashToWrite("#s-2", "s-1", undefined)).toBe("#s-1");
+  });
+});
+
 describe("the room on the fixture side", () => {
   it("draws every named hook and an honest absence for pictures that are not on this device", async () => {
-    const html = renderToStaticMarkup(h(Room, { view: await fixture() }));
+    const html = renderToStaticMarkup(h(Room, { view: await fixture(), live: LIVE, acts: ACTS }));
     for (const role of ["agent-bar", "game-title", "ribbon", "ribbon-canvas", "ribbon-act", "ribbon-ending", "stage", "act-mark", "stage-act", "inspector", "dept"]) expect(html, role).toContain(`data-role="${role}"`);
     expect(html).toContain("not on this device");
     expect(html).not.toContain("<img");
+    // WP6a: the acts are real - nothing is drawn planned, the composer is live, the agent's presence is read.
+    expect(html).not.toMatch(/planned/);
+    expect(html).toContain("no agent");
+    expect(html).toContain("three branches from");
+  });
+
+  it("names the owning device and turns every act off on a read-only game", async () => {
+    const v = await fixture();
+    const html = renderToStaticMarkup(h(Room, { view: { ...v, readOnly: { owner: "dev-abc", ownerName: "studio-pc", at: "2026-11-22T10:00:00.000Z" } }, live: LIVE, acts: ACTS }));
+    expect(html).toContain("read-only · studio-pc");
+    expect(html).toMatch(/aria-label="Direction for the agent"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Direction for the agent"/);
   });
 });

@@ -4,13 +4,17 @@
 // production. The agent bar on top, the head, the ribbon of the whole game, the act stage beside its inspector, the
 // keys at the foot, and the production page over it all on Enter. This component holds the room's state (./state.ts)
 // and its one key map (the `games` and `gamepage` rows of @gt/ui's keymap); the parts read both through the context.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import type { RoomView } from "../../_port/types.ts";
+import type { RoomLive } from "../_live/types.ts";
+import type { RoomActs } from "./acts.ts";
 import { AgentBar } from "./AgentBar.tsx";
+import { Feed } from "./Feed.tsx";
 import { GameColumn } from "./GameColumn.tsx";
 import { clampZoom } from "./geometry.ts";
 import { Head } from "./Head.tsx";
@@ -20,14 +24,16 @@ import { ProductionPage } from "./ProductionPage.tsx";
 import { Ribbon } from "./Ribbon.tsx";
 import { RoomProvider, type RoomCtx, type StageCommands } from "./RoomContext.tsx";
 import { Stage } from "./Stage.tsx";
-import { initialState, LENSES, roomReducer, type RoomAction } from "./state.ts";
+import { hashToWrite, initialState, LENSES, roomReducer, screenOfHash, type RoomAction } from "./state.ts";
 import { viewStore } from "./viewStore.ts";
 import { roman } from "./words.ts";
 import r from "./room.module.css";
 
 const ZOOM_KEY = "gt.games.room.z";
 
-export function Room({ view }: { readonly view: RoomView }) {
+export function Room({ view, live: liveRead, acts: roomActs }: { readonly view: RoomView; readonly live: RoomLive; readonly acts: RoomActs }) {
+  const router = useRouter();
+  const refresh = useCallback(() => router.refresh(), [router]);
   const m = useMemo(() => roomModel(view), [view]);
   const [s, raw] = useReducer(roomReducer, undefined, () => initialState(m.start, 1));
   const live = useRef(s);
@@ -75,11 +81,22 @@ export function Room({ view }: { readonly view: RoomView }) {
     [m, select, stage],
   );
 
-  // The URL hash is the screen in hand: read once the page is live (and on every hashchange), written on each pick.
+  // The URL hash is the screen in hand: selected before the first paint (the composer and the directions name it, not
+  // the start), centred once the page is live, re-read on every hashchange, written on each pick - never before the
+  // hash's own screen is selected (state.ts hashToWrite).
+  const pending = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const id = screenOfHash(window.location.hash, (x) => m.screen.has(x));
+    if (id !== undefined && id !== live.current.sel) {
+      pending.current = id;
+      raw({ type: "select", id });
+    }
+  }, [m]);
   useEffect(() => {
     const read = (): void => {
       const id = decodeURIComponent(window.location.hash.slice(1));
       if (m.screen.has(id) && id !== live.current.sel) select(id, "centre");
+      else if (m.screen.has(id)) stage.centre(id, false);
       else if (id === "") stage.centre(live.current.sel, false);
     };
     queueMicrotask(read);
@@ -93,7 +110,9 @@ export function Room({ view }: { readonly view: RoomView }) {
     return () => window.removeEventListener("hashchange", read);
   }, [m, select, stage]);
   useEffect(() => {
-    if (window.location.hash.slice(1) !== s.sel) window.history.replaceState(null, "", `#${s.sel}`);
+    const next = hashToWrite(window.location.hash, s.sel, pending.current);
+    if (pending.current === s.sel) pending.current = undefined;
+    if (next !== null) window.history.replaceState(null, "", next);
   }, [s.sel]);
   useEffect(() => {
     try {
@@ -159,12 +178,17 @@ export function Room({ view }: { readonly view: RoomView }) {
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
   const plate = useCallback((id: string) => view.plates[id], [view]);
   const sheet = useCallback((id: string) => view.sheets[id], [view]);
-  const elsewhere = view.readOnly === undefined ? "not on this device" : `drawn on ${view.readOnly.ownerName ?? view.readOnly.owner}`;
-  const ctx = useMemo<RoomCtx>(() => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere }), [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere]);
+  const locked = view.readOnly === undefined ? undefined : (view.readOnly.ownerName ?? view.readOnly.owner);
+  const elsewhere = locked === undefined ? "not on this device" : `drawn on ${locked}`;
+  const ctx = useMemo<RoomCtx>(
+    () => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, acts: roomActs, live: liveRead, refresh, ...(locked === undefined ? {} : { locked }) }),
+    [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, roomActs, liveRead, refresh, locked],
+  );
   const sel = m.screen.has(s.sel) ? s.sel : m.start;
   const acts = m.view.acts.map((a) => String(a.act)).filter((k) => k.length === 1);
   return (
     <RoomProvider value={ctx}>
+      <Feed />
       <div className={r.desk}>
         <GameColumn hereAct={hereAct} onAct={jumpAct} />
         <div className={r.room}>

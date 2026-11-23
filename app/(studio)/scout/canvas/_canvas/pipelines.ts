@@ -75,7 +75,7 @@ export const FAMILIES: Readonly<Record<FamilyKey, Family>> = {
       st("art", "Pictures · picked", "Codex image_gen (game-art)", 2.7),
       st("cast", "Cast · voices", "the owner casts", 3.6),
       st("lines", "Lines voiced", "ElevenLabs (game-lines)", 4.5),
-      st("playable", "Playable", "play-through", 5.4, false),
+      st("playable", "Playable", "play-through", 5.4),
     ],
   },
   reel: {

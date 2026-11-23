@@ -8,15 +8,17 @@
 .propsHead{font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--violet);padding-top:var(--sp-tight)}
 .props{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:0;padding:0;list-style:none}
 .prop{display:flex;align-items:center;gap:var(--sp-3);height:calc(var(--h-row) + var(--sp-nudge));padding:0 var(--sp-3) 0 var(--sp-4);border-radius:var(--r-control);border:1px solid var(--hair-2);border-left:var(--stroke-mark) solid var(--actor-operator);background:var(--glass);min-width:0}
-.prop[data-planned]{border-style:dashed;border-left-style:solid;border-left-color:color-mix(in srgb,var(--violet) 50%,transparent);background:var(--hatch-future)}
 .kind{font:400 var(--fs-micro)/normal var(--mono);color:var(--amber)}
-.prop[data-planned] .kind{color:var(--violet)}
 .words{font-size:var(--fs-control-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .acts{margin-left:auto;display:flex;gap:var(--sp-1);flex:none;align-items:center}
-.planned{display:inline-flex;align-items:center;height:var(--h-chip);padding:0 var(--sp-control);border-radius:var(--r-pill);border:1px dashed color-mix(in srgb,var(--illustrative-text) 55%,transparent);font:400 var(--fs-micro)/1 var(--mono);color:var(--illustrative-text)}
 .kept{font:400 var(--fs-micro)/normal var(--mono);color:var(--done-text)}
-.pbtn{height:var(--h-chip);padding:0 var(--sp-3);border-radius:var(--r-pill);font:400 var(--fs-micro)/1 var(--mono);border:1px solid var(--hair-2);color:var(--muted)}
+.pbtn{height:var(--h-chip);padding:0 var(--sp-3);border-radius:var(--r-pill);font:400 var(--fs-micro)/1 var(--mono);border:1px solid var(--hair-2);color:var(--text)}
 .pbtn[disabled]{opacity:.55;cursor:not-allowed}
+.pbtn:hover:not([disabled]){border-color:var(--cyan);color:var(--ink-bright)}
+.pbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-a)}
+.pbtn[data-tone=keep]:not([disabled]){border-color:color-mix(in srgb,var(--emerald) 45%,transparent);color:var(--done-text)}
+.prop[data-say]{border-left-color:var(--violet)}
+.prop[data-say] .kind{color:var(--violet)}
 
 .right{display:flex;flex-direction:column;gap:var(--sp-2)}
 .composer{display:flex;gap:var(--sp-2);align-items:center}
