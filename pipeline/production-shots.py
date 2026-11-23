@@ -9,6 +9,7 @@ One shot is one job file:
    "guides": [{"file": "pose.png", "at": 60}],                                     # optional further anchors
    "refAudios": [{"file": "slice.wav"}],                                         # optional <Audio N> references (the track's slice; say its role in the prompt)
    "lora": "<another turbo LoRA>", "shift": [6, 3],                                # optional: LoRA choice and [video, audio] flow shift
+   "guideClip": {"file": "last22.mp4"},                                            # optional: a continuation's handover, the previous take's own last 5 / 22 / 39 frames (instead of "guide")
    "audio": "slice.wav",                                                           # optional: the track's slice for this shot, anchored at frame 0
    "control": "body-depth.mp4", "controlStrength": 1.0, "controlStart": 0.0, "controlEnd": 1.0,   # optional HARD control and its schedule
    "prompt": "...", "frames": 73, "width": 1280, "height": 704, "seed": 1, "steps": 4, "turbo": true}
@@ -23,6 +24,9 @@ What the night measured (the log: foundry-out/production-fixture/quest-2026-11-2
     detailed_description / overall_soundscape / non_diegetic_music, refs given with empty "words"), with the track's slice as <Audio 1> and
     NO video reference, a take's camera stands still (background drift 0.01 px/frame) and about 60 % of takes are smooth; the rest hold
     frames whatever the sampler (4-step, 8-step, base 20 steps: same seed, same holds), so render seeds and keep the smooth ones;
+  - round 4 (same log): a take CONTINUED from H3's own take (its frame at full tempo as "guide", or its last 22 frames as "guideClip") was smooth 9 times of 9;
+    H3 returns a guide about 5.5 levels darker (at once after a single frame, over a second or two after a clip): grade the continuation to the kept take's room;
+    a clip also hands over the previous take's camera move, so use it only after a locked-off take;
   - round 2 (same log): at a face of about 105 px the base model at 20 steps ("turbo": false) is no better than the 4-step turbo and
     costs 5.5x; takes of 192 frames came back with held frames where takes of 158 or fewer did not; a dancing face under about 85 px deforms.
 
@@ -73,7 +77,7 @@ def ext(p): return os.path.splitext(p)[1]
 
 def graph(j):
     t = tag(j); refs = j.get("refs", []); rv = j.get("refVideos", [])
-    files = [r["file"] for r in refs + rv] + [x["file"] for x in ([j["guide"]] if j.get("guide") else []) + j.get("guides", [])] + ([j["control"]] if j.get("control") else []) + ([j["audio"]] if j.get("audio") else []) + [r["file"] for r in j.get("refAudios", [])]
+    files = [r["file"] for r in refs + rv] + [x["file"] for x in ([j["guide"]] if j.get("guide") else []) + j.get("guides", [])] + ([j["control"]] if j.get("control") else []) + ([j["audio"]] if j.get("audio") else []) + [r["file"] for r in j.get("refAudios", [])] + ([j["guideClip"]["file"]] if j.get("guideClip") else [])
     for f in files:
         if not os.path.exists(f): raise RuntimeError(f"missing input {f}")
     g = {"unet": {"class_type": "UNETLoader", "inputs": {"unet_name": UNET, "weight_dtype": "default"}},
@@ -95,6 +99,9 @@ def graph(j):
         g[f"gi{k}"] = {"class_type": "LoadImage", "inputs": {"image": upload(a["file"], f"{t}-g{k}{ext(a['file'])}")}}
         g[f"g{k}"] = {"class_type": "MiniMaxH3AddGuide", "inputs": {"positive": pos, "latent": ["cond", 1], "frame_idx": a["at"], "vae": ["vae", 0], "image": [f"gi{k}", 0]}}
         pos = [f"g{k}", 0]
+    if j.get("guideClip"):      # a continuation: the previous take's own last frames (5, 22, 39 ... of them) anchored as a clip from frame 0, so the new take inherits their velocity
+        g["gc"] = {"class_type": "MiniMaxH3AddGuide", "inputs": {"positive": pos, "latent": ["cond", 1], "frame_idx": 0, "vae": ["vae", 0], "image": video(g, "gcl", j["guideClip"]["file"], f"{t}-gclip.mp4")}}
+        pos = ["gc", 0]
     if j.get("audio"):      # the track's own slice anchored from frame 0: the beat is a typed input, not prose
         g["aud"] = {"class_type": "LoadAudio", "inputs": {"audio": upload(j["audio"], f"{t}-track{ext(j['audio'])}")}}
         if anchors and anchors[0]["at"] == 0: g["g0"]["inputs"].update(audio_vae=["avae", 0], audio=["aud", 0])      # one anchor: the keyframe with its soundtrack
