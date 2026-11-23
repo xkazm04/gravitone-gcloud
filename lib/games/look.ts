@@ -1,9 +1,10 @@
 import { ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
-import type { GameLook } from "@gt/domain/gameLook";
-import { dropHudIn, pickArtIn, pickHudIn, saveTweakIn } from "@gt/domain/gameLookActs";
+import type { GameLook, HudOrnament, HudOrnamentSlot } from "@gt/domain/gameLook";
+import { dropHudIn, landOrnamentIn, landSampleIn, pickArtIn, pickHudIn, saveTweakIn } from "@gt/domain/gameLookActs";
 import { parseHudStyle } from "@gt/domain/gameLook.schema";
 
+import { lookIn } from "./lookDraw.ts";
 import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
 // THE OWNER'S ACTS ON A GAME'S LOOK (spark games S3 WP-L1), beside ./acts.ts and like them one `mutateGame` each: the
@@ -56,3 +57,21 @@ export function lookActsOn(mutate: Mutate) {
 }
 
 export const { pickHud, pickArt, saveTweak, dropHud } = lookActsOn(mutateGame);
+
+/* ── What a drawing job leaves (S3 WP-L3) ─────────────────────────────────── */
+//
+// The game-art producer's landings, each one mutateGame: the read and the write under the game's lock, so an owner act
+// between the job's draw and its landing is never lost, and a read-only game is refused in the store's own sentence.
+// The look written to is the game's own, else `seed` (the look the room showed at the ask) - written down whole, as a
+// first owner act would. An item the look no longer holds is refused `not-found`: nothing is written, and the drawn
+// blob stays in the store, its sha in the job's ledger.
+
+/** A sample onto its art style (never onto the screen, whose picture and variants are the screen's own). */
+export function landSample(slug: string, artId: string, sample: { readonly screenId: string; readonly sha: string; readonly dry: boolean }, seed?: GameLook): Promise<Result<Saved>> {
+  return mutateGame(slug, (g) => landSampleIn(g, lookIn(g, seed), artId, sample));
+}
+
+/** One ornament onto its HUD (a proposal or a tuned copy). */
+export function landOrnament(slug: string, hudId: string, slot: HudOrnamentSlot, ornament: HudOrnament, seed?: GameLook): Promise<Result<Saved>> {
+  return mutateGame(slug, (g) => landOrnamentIn(g, lookIn(g, seed), hudId, slot, ornament));
+}

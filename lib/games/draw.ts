@@ -46,6 +46,11 @@ export function platePrompt(l: Location, look: string): string {
 
 const ROOM = "Keep the place of image 1: its architecture, its furniture, its light and its palette; the camera may move within it.";
 const WHO = "Take only who each person is from their reference sheet (face, hair, build); their clothes are the ones written above, not the clothes in the sheets.";
+// A style sample (S3 WP-L3): the references were drawn in the game's own look, so the place and the people are taken
+// from them and the medium is not - the look block goes FIRST and the guards say what not to copy (registry
+// image-prompt-composition: style-first-token-ordering, two-block-style-and-action).
+const ROOM_RESTYLED = "Keep the place of image 1: its architecture, its layout and its furniture, redrawn in the look written first, not in the medium or palette of image 1.";
+const WHO_RESTYLED = `${WHO} Draw them in the look written first, not in the medium of the sheets.`;
 
 /** The roles' images, as the prompt names them: image 2 is the first foreground role's sheet, image 3 the second's. */
 function imagesLine(loc: Location, fg: readonly Role[]): string {
@@ -53,8 +58,9 @@ function imagesLine(loc: Location, fg: readonly Role[]): string {
   return `Image 1 is ${loc.name}.${sheets === "" ? "" : ` ${sheets}`}`;
 }
 
-/** One variant's prompt: the references, every role's full card, the moment, the look, the guards. */
-export function screenPrompt(g: Game, s: Screen, variantId: string, look: string): Result<string> {
+/** One variant's prompt: the references, every role's full card, the moment, the look, the guards. `restyle`: a style
+ *  sample's draw (S3 WP-L3) - the look first, and the references' place and people kept without their medium. */
+export function screenPrompt(g: Game, s: Screen, variantId: string, look: string, o: { readonly restyle?: boolean } = {}): Result<string> {
   const loc = g.locations.find((l) => l.id === s.locationId);
   if (loc === undefined) return err("refused", `${s.id} is set in ${s.locationId}, which the game does not have`);
   const roles = onScreen(g, s);
@@ -65,9 +71,17 @@ export function screenPrompt(g: Game, s: Screen, variantId: string, look: string
   const cards = full.length + 2400 <= PROMPT_MAX ? full : fg.map((r) => `${r.name}: ${noStop(r.card)}.`).join(" ");
   const behind = roles.length > 2 ? ` ${roles.slice(2).map((r) => r.name).join(" and ")} ${roles.length === 3 ? "is" : "are"} in the scene without a sheet; draw them from their words alone.` : "";
   const count = roles.length === 0 ? "No people in the frame." : `Exactly ${roles.length} ${roles.length === 1 ? "person" : "people"} in the frame.`;
-  const parts = [imagesLine(loc, fg), cards, `The moment: ${noStop(s.happens)}.`, CAMERA[variantId] ?? "", `The look: ${noStop(look)}.`, ROOM, fg.length === 0 ? "" : WHO, behind.trim(), count, "No text, no captions."];
+  const lookLine = `The look: ${noStop(look)}.`;
+  const tail = [behind.trim(), count, "No text, no captions."];
+  const parts =
+    o.restyle === true
+      ? [lookLine, imagesLine(loc, fg), cards, `The moment: ${noStop(s.happens)}.`, CAMERA[variantId] ?? "", ROOM_RESTYLED, fg.length === 0 ? "" : WHO_RESTYLED, ...tail]
+      : [imagesLine(loc, fg), cards, `The moment: ${noStop(s.happens)}.`, CAMERA[variantId] ?? "", lookLine, ROOM, fg.length === 0 ? "" : WHO, ...tail];
   return ok(parts.filter((p) => p !== "").join(" "));
 }
+
+/** A style sample's prompt (S3 WP-L3): the screen's wide variant drawn in a proposed art style's look words. */
+export const samplePrompt = (g: Game, s: Screen, look: string): Result<string> => screenPrompt(g, s, "v1", look, { restyle: true });
 
 /** The references a variant is drawn against, as game.json records them. */
 export const refsOf = (g: Game, s: Screen): readonly string[] => [`plate:${s.locationId}`, ...foreground(g, s).map((r) => `sheet:${r.id}`)];

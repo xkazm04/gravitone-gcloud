@@ -80,7 +80,12 @@ function jobOf(store: Store, j: Job): RoomJob {
       if (!art && typeof x["lineId"] === "string") lines.push(`${x["screenId"]}/${x["lineId"]}`);
     }
   }
-  return { jobId: j.id, producer: art ? "game-art" : "game-lines", state: j.state, dry: j.mode.kind === "dry", screens: [...screens], lines, ...(j.error === undefined ? {} : { error: j.error.message }) };
+  // A sample's screen is not among `screens`: a sample is not the screen's picture, and the screen's own ask stays free.
+  const idOf = (key: string, field: string): string[] => {
+    const x = isRecord(d) && art ? d[key] : undefined;
+    return isRecord(x) && typeof x[field] === "string" ? [x[field]] : [];
+  };
+  return { jobId: j.id, producer: art ? "game-art" : "game-lines", state: j.state, dry: j.mode.kind === "dry", screens: [...screens], lines, samples: idOf("sample", "artId"), ornaments: idOf("ornaments", "hudId"), ...(j.error === undefined ? {} : { error: j.error.message }) };
 }
 
 const roundPrefix = (slug: string): string => `job:production-voices:game-${slug}:`;
@@ -132,6 +137,8 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
   const turn = t.turns.at(-1);
   const say = t.says.at(-1);
   const answered = turn?.replyTo !== undefined && t.says.findIndex((s) => s.turnId === turn.replyTo) >= t.says.length - 1;
+  // The newest say any turn answers (a turn answers its say and every earlier one): an ask reads answered up to it.
+  const through = t.says[t.turns.reduce((m, x) => (x.replyTo === undefined ? m : Math.max(m, t.says.findIndex((s) => s.turnId === x.replyTo))), -1)];
   return {
     side,
     dryOnly,
@@ -143,6 +150,7 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
     rounds: roundsOf(store, slug, read.value.rounds),
     ...(turn === undefined ? {} : { turn: { text: turn.text, at: turn.at, ...(turn.screens === undefined ? {} : { screens: turn.screens }), ...(turn.receiptId === undefined ? {} : { receiptId: turn.receiptId }) } }),
     ...(say === undefined ? {} : { say: { text: say.text, at: say.at, ...(say.focus === undefined ? {} : { focus: say.focus }) } }),
+    ...(through === undefined ? {} : { answered: { turnId: through.turnId, at: through.at } }),
     ...(thread.ok ? {} : { note: thread.error.message }),
   };
 }

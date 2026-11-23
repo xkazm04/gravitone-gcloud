@@ -12,6 +12,16 @@ export function artJobOf(jobs: readonly RoomJob[], screenId: string): RoomJob | 
   return j !== undefined && j.state !== "done" ? j : undefined;
 }
 
+/** (S3 WP-L3) The newest job drawing this art style's sample, or this HUD's ornaments, while open or after it failed. */
+export function sampleJobOf(jobs: readonly RoomJob[], artId: string): RoomJob | undefined {
+  const j = jobs.find((x) => x.producer === "game-art" && x.samples.includes(artId));
+  return j !== undefined && j.state !== "done" ? j : undefined;
+}
+export function ornamentsJobOf(jobs: readonly RoomJob[], hudId: string): RoomJob | undefined {
+  const j = jobs.find((x) => x.producer === "game-art" && x.ornaments.includes(hudId));
+  return j !== undefined && j.state !== "done" ? j : undefined;
+}
+
 /** The newest job voicing this line, while it is open or after it failed. */
 export function lineJobOf(jobs: readonly RoomJob[], screenId: string, lineId: string): RoomJob | undefined {
   const key = `${screenId}/${lineId}`;

@@ -41,6 +41,8 @@ export type LookState = {
   /** The ask in flight, and the asks sent this visit (the agent answers in the game, and the room re-reads it). */
   readonly asking: LookAsk | null;
   readonly asked: ReadonlySet<LookAsk>;
+  /** The asks a turn has answered since they were sent. */
+  readonly answered: ReadonlySet<LookAsk>;
   /** The refusal of the last ask or act, verbatim. */
   readonly error: string | null;
 };

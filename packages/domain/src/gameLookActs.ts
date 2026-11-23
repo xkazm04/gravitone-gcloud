@@ -1,6 +1,6 @@
 import { err, ok, type Result } from "./errors.ts";
 import { GAME_MAX, type Game } from "./game.ts";
-import { HUD_TUNED, type GameLook, type HudStyle } from "./gameLook.ts";
+import { HUD_TUNED, type ArtStyle, type GameLook, type HudOrnament, type HudOrnamentSlot, type HudStyle } from "./gameLook.ts";
 
 // WHAT THE OWNER'S LOOK ACTS DO TO A GAME (spark games S3 WP-L1), pure: the store's acts (lib/games/look.ts, under
 // the game's lock, through the door) and the room's optimistic draw of the same act (the room shows the answer before
@@ -13,6 +13,10 @@ import { HUD_TUNED, type GameLook, type HudStyle } from "./gameLook.ts";
 // pick falls back to its parent. A pick naming nothing the look holds is refused: a dangling pick is never written.
 
 const withLook = (g: Game, l: GameLook): Game => ({ ...g, look: l });
+
+/** Whether the game holds a look of its own: a proposal of either kind. Until it does, the room shows stand-ins
+ *  (app/(studio)/games/_port/look.ts) and a first act writes them down. */
+export const holdsLook = (g: Game): boolean => (g.look?.hud?.length ?? 0) > 0 || (g.look?.art?.length ?? 0) > 0;
 
 /** Picks one HUD (or none). An id the look does not hold is refused: a dangling pick is never written. */
 export function pickHudIn(g: Game, l: GameLook, id: string | null): Result<Game> {
@@ -46,7 +50,9 @@ export function saveTweakIn(g: Game, l: GameLook, parentId: string, tweak: HudSt
   const hud = l.hud ?? [];
   const from = hud.find((h) => h.id === parentId);
   if (from === undefined) return err("not-found", `${g.slug} has no HUD style ${parentId}`);
-  const { id: _i, name: _n, parent: _p, origin: _o, ...body } = tweak;
+  // A tweak moves parameters; ornaments are drawn (WP-L3), so they come from the HUD held, never from the tweak.
+  const { id: _i, name: _n, parent: _p, origin: _o, round: _r, ornaments: _drawn, ...tuned } = tweak;
+  const body = { ...tuned, ...(from.ornaments === undefined ? {} : { ornaments: from.ornaments }) };
   if (from.parent !== undefined) {
     const next: HudStyle = { ...body, id: from.id, name: from.name, origin: "owner", parent: from.parent };
     return ok({ game: withLook(g, { ...l, hud: hud.map((h) => (h.id === from.id ? next : h)), pickedHud: from.id }), id: from.id });
@@ -63,4 +69,26 @@ export function dropHudIn(g: Game, l: GameLook, id: string): Result<Game> {
   if (h === undefined) return err("not-found", `${g.slug} has no HUD style ${id}`);
   if (h.parent === undefined) return err("refused", `${h.name} is the agent's proposal; a proposal is never dropped, only a tuned copy`);
   return ok(withLook(g, { ...l, hud: hud.filter((x) => x.id !== id), ...(l.pickedHud === id ? { pickedHud: h.parent } : {}) }));
+}
+
+/* ── What a drawing job leaves (WP-L3) ────────────────────────────────────── */
+
+/** A sample landed on an art style: its screen and blob, `dry` when a DRY run's stand-in. Never a screen's picture. An
+ *  art style the look no longer holds is refused `not-found` (the job says so; the blob stays in the store). */
+export function landSampleIn(g: Game, l: GameLook, artId: string, sample: { readonly screenId: string; readonly sha: string; readonly dry: boolean }): Result<Game> {
+  const art = l.art ?? [];
+  if (!art.some((a) => a.id === artId)) return err("not-found", `${g.slug} no longer holds the art style ${artId}`);
+  const next = art.map((a): ArtStyle => {
+    if (a.id !== artId) return a;
+    const { sampleDry: _d, ...rest } = a;
+    return { ...rest, sampleScreenId: sample.screenId, sampleSha: sample.sha, ...(sample.dry ? { sampleDry: true as const } : {}) };
+  });
+  return ok(withLook(g, { ...l, art: next }));
+}
+
+/** One ornament landed on a HUD (a proposal or a tuned copy: each holds its own). A HUD no longer held: `not-found`. */
+export function landOrnamentIn(g: Game, l: GameLook, hudId: string, slot: HudOrnamentSlot, ornament: HudOrnament): Result<Game> {
+  const hud = l.hud ?? [];
+  if (!hud.some((h) => h.id === hudId)) return err("not-found", `${g.slug} no longer holds the HUD style ${hudId}`);
+  return ok(withLook(g, { ...l, hud: hud.map((h): HudStyle => (h.id === hudId ? { ...h, ornaments: { ...h.ornaments, [slot]: ornament } } : h)) }));
 }

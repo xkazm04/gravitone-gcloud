@@ -22,6 +22,7 @@ import { artDrawOption, DRAW_SECONDS, GAME_ART_LANE } from "../producers/gameArt
 import { GAME_LINES_LANE, lineEstimate, linesOption, lineWork } from "../producers/gameLines.ts";
 import { artChunks } from "./chunks.ts";
 import { artWork } from "./draw.ts";
+import { isLookScope, lookWork, type LookScope } from "./lookDraw.ts";
 import { gameDir, isGameSlug } from "./store.ts";
 
 // WHAT A GAME ASKS THE KERNEL TO MAKE (spark games). The outside agent never spends: it calls these through the MCP
@@ -39,6 +40,9 @@ import { gameDir, isGameSlug } from "./store.ts";
 // A SCREENS ART ASK SPLITS ACROSS THE SEAT (S2): one receipt, one confirm, up to LANE_CAPACITY["seat.text"] jobs
 // (./chunks.ts says how; job ids gameChunkJobId). A read-only game (another device's) prices nothing. `usd` is null where
 // the price row has no rate, never a guessed figure.
+//
+// THE LOOK'S DRAWS (S3 WP-L3) ride the same producer, receipt and confirm: an art style's sample and a HUD's three
+// ornaments are `game-art` work too (./lookDraw.ts names it), priced per draw at the seat's $0, one job each.
 //
 // SYNCHRONOUS, as the WP0 contract has it: an ask reads game.json with a synchronous read through the same door
 // (`parseGame`) the store's own read passes; the acts that run later read through lib/games/store.ts.
@@ -110,7 +114,18 @@ export function readGameNow(slug: string): Result<Game> {
 
 /** `requests`: the job requests a confirm launches, one per chunk (an art ask splits across the seat; ./chunks.ts). */
 type Priced = { readonly ask: Omit<GameAsk, "receiptId">; readonly receipt: Receipt; readonly requests: readonly EventData[] };
-type Scope = { readonly producer: "game-art"; readonly scope: ArtScope } | { readonly producer: "game-lines"; readonly scope: LineScope };
+type Scope = { readonly producer: "game-art"; readonly scope: ArtScope | LookScope } | { readonly producer: "game-lines"; readonly scope: LineScope };
+
+function priceLook(r: Reader, g: Game, scope: LookScope, now: number): Result<Priced> {
+  const w = lookWork(g, scope);
+  if (!w.ok) return w;
+  const { units } = w.value;
+  const line: PlanLine = { key: `game-art:${g.slug}/${scope.kind}:${scope.kind === "sample" ? scope.artId : scope.hudId}@${w.value.digest}`, label: `game art · ${plural(units, "draw")}`, lane: GAME_ART_LANE, units, option: artDrawOption(), after: [], order: 0, status: "pending" };
+  const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
+  const item = w.value.sample !== undefined ? { sample: w.value.sample } : w.value.ornaments !== undefined ? { ornaments: w.value.ornaments } : {};
+  const request = data({ slug: g.slug, sheets: w.value.sheets, plates: w.value.plates, variants: [], ...item, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } });
+  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: w.value.what }, receipt, requests: [request] });
+}
 
 function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Priced> {
   const w = artWork(g, scope);
@@ -149,7 +164,8 @@ function priced(r: Reader, slug: string, s: Scope, now: number): Result<Priced> 
   const g = readGameNow(slug);
   if (!g.ok) return g;
   if (g.value.readOnly !== undefined) return err("refused", `${slug} is read-only here: the device ${g.value.readOnly.owner} owns it`);
-  return s.producer === "game-art" ? priceArt(r, g.value, s.scope, now) : priceLines(r, g.value, s.scope, now);
+  if (s.producer === "game-lines") return priceLines(r, g.value, s.scope, now);
+  return isLookScope(s.scope) ? priceLook(r, g.value, s.scope, now) : priceArt(r, g.value, s.scope, now);
 }
 
 /** The ask as the caller sees it, its record left in the ledger for the confirm. */
@@ -168,6 +184,11 @@ function ask(slug: string, s: Scope, o: AskOptions): Result<GameAsk> {
 }
 
 export function askArt(slug: string, scope: ArtScope, o: AskOptions = {}): Result<GameAsk> {
+  return ask(slug, { producer: GAME_ART, scope }, o);
+}
+
+/** An art style's sample, or a HUD's ornaments (S3 WP-L3): priced like any art ask, confirmed by the same confirm. */
+export function askLook(slug: string, scope: LookScope, o: AskOptions = {}): Result<GameAsk> {
   return ask(slug, { producer: GAME_ART, scope }, o);
 }
 

@@ -12,10 +12,11 @@
 // screen as its sample (the start when it is drawn, else the first drawn screen): that picture exists. The others
 // carry no sample: nothing was drawn for them. A sample's picture is resolved like any other (`present`).
 import type { Game } from "@gt/domain/game";
-import type { ArtStyle, GameLook } from "@gt/domain/gameLook";
+import { HUD_ORNAMENT_SLOTS, type ArtStyle, type GameLook, type HudStyle } from "@gt/domain/gameLook";
+import { holdsLook } from "@gt/domain/gameLookActs";
 
 import { FIXTURE_LOOKS } from "./fixtureLook.ts";
-import type { RoomArt, RoomLook, RoomPicture } from "./types.ts";
+import { pictureUrl, type HudOrnamentUrls, type RoomArt, type RoomHud, type RoomLook, type RoomPicture } from "./types.ts";
 
 /** The screen shown first of a game's pictures, and its shown variant's blob: the start, else the first drawn. */
 function sampleOf(g: Game): { readonly screenId: string; readonly sha: string } | undefined {
@@ -35,8 +36,9 @@ export function ownArt(g: Game): ArtStyle | undefined {
   return { id: "art-own", name: concept.title, origin: "agent", look: concept.look, ...(sample === undefined ? {} : { sampleScreenId: sample.screenId, sampleSha: sample.sha }) };
 }
 
-/** Whether the game holds a look of its own: a proposal of either kind. */
-export const holdsLook = (g: Game): boolean => (g.look?.hud?.length ?? 0) > 0 || (g.look?.art?.length ?? 0) > 0;
+/** Whether the game holds a look of its own: a proposal of either kind (the rule is the domain's, shared with the jobs
+ *  that land a sample or an ornament on a look the game has not written down yet). */
+export { holdsLook };
 
 /** The look as the room shows it, and whose: the game's own, else the fixture's stand-ins (no picks). */
 export function shownLook(g: Game): { readonly source: RoomLook["source"]; readonly look: GameLook } {
@@ -56,11 +58,22 @@ export function standInOf(l: GameLook): RoomLook["standIn"] {
 
 export function lookOf(g: Game, picture: (sha: string) => RoomPicture): RoomLook {
   const withSample = (a: ArtStyle): RoomArt => (a.sampleSha === undefined ? a : { ...a, sample: picture(a.sampleSha) });
+  // A HUD's ornaments (S3 WP-L3) resolved like any picture: a slot whose bytes are not here is left out, so the frame
+  // draws its parametric part there rather than a broken image.
+  const withOrnaments = (h: HudStyle): RoomHud => {
+    const urls: Record<string, string> = {};
+    for (const slot of HUD_ORNAMENT_SLOTS) {
+      const sha = h.ornaments?.[slot]?.blobSha;
+      const url = sha === undefined ? undefined : pictureUrl(picture(sha), 640);
+      if (url !== undefined) urls[slot] = url;
+    }
+    return Object.keys(urls).length === 0 ? h : { ...h, ornamentUrls: urls as HudOrnamentUrls };
+  };
   const { source, look } = shownLook(g);
   return {
     source,
     standIn: standInOf(look),
-    hud: look.hud ?? [],
+    hud: (look.hud ?? []).map(withOrnaments),
     art: (look.art ?? []).map(withSample),
     ...(look.pickedHud === undefined ? {} : { pickedHud: look.pickedHud }),
     ...(look.pickedArt === undefined ? {} : { pickedArt: look.pickedArt }),

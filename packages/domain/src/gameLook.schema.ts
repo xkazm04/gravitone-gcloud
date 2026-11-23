@@ -12,6 +12,8 @@ import {
   HUD_PANEL_SHAPES,
   LOOK_MAX,
   LOOK_ORIGINS,
+  LOOK_ROUND_MAX,
+  type ArtStyle,
   type GameLook,
   type HudStyle,
 } from "./gameLook.ts";
@@ -38,8 +40,10 @@ export const HUD_COLOR_RE = /^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const color = z.string().regex(HUD_COLOR_RE, { message: "a colour is #rrggbb or #rrggbbaa" });
 const bounded = (b: { readonly min: number; readonly max: number }) => z.number().finite().min(b.min).max(b.max);
 const font = z.enum(HUD_FONTS);
+/** The agent's proposal round an item came in (WP-L2): stamped by the act, never the caller's. */
+const round = z.number().int().min(1).max(LOOK_ROUND_MAX).optional();
 
-const ornament = z.strictObject({ blobSha: sha, prompt: z.string().min(1).max(4000), at });
+const ornament = z.strictObject({ blobSha: sha, prompt: z.string().min(1).max(4000), at, dry: z.literal(true).optional() });
 
 export const hudStyleSchema = z.strictObject({
   id,
@@ -53,6 +57,7 @@ export const hudStyleSchema = z.strictObject({
   panel: z.strictObject({ shape: z.enum(HUD_PANEL_SHAPES), position: z.enum(HUD_PANEL_POSITIONS), width: bounded(HUD_BOUNDS.width) }),
   choices: z.strictObject({ shape: z.enum(HUD_CHOICE_SHAPES), layout: z.enum(HUD_CHOICE_LAYOUTS) }),
   ornaments: z.strictObject({ corner: ornament.optional(), frame: ornament.optional(), buttonPlate: ornament.optional() }).optional(),
+  round,
 });
 
 export const artStyleSchema = z.strictObject({
@@ -62,6 +67,8 @@ export const artStyleSchema = z.strictObject({
   look: words(GAME_MAX.look),
   sampleScreenId: screenId.optional(),
   sampleSha: sha.optional(),
+  sampleDry: z.literal(true).optional(),
+  round,
 });
 
 const unique = (xs: readonly { readonly id: string }[]): boolean => new Set(xs.map((x) => x.id)).size === xs.length;
@@ -90,6 +97,9 @@ export const gameLookSchema = z.strictObject({
 
 export function parseHudStyle(input: unknown): Result<HudStyle> {
   return parseAt("HUD style", hudStyleSchema, input);
+}
+export function parseArtStyle(input: unknown): Result<ArtStyle> {
+  return parseAt("art style", artStyleSchema, input);
 }
 export function parseGameLook(input: unknown): Result<GameLook> {
   return parseAt("game look", gameLookSchema, input);

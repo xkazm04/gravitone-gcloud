@@ -8,6 +8,7 @@ import { validateGame } from "@gt/domain/gameValidate";
 import { createGame, listGames, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, outlineOf, screenIdArg, slugArg } from "./gamesShape.ts";
+import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 
 // DECISION-STORY GAMES ON THE AGENT DOOR (spark games WP2): `gt_games` + op, or `gt_games_<op>`. An outside agent
@@ -20,7 +21,8 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 // either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
 //
 // THE LOOK (WP-L1) is read whole: the HUD and art proposals, the owner's tuned HUDs (each naming its `parent`) and the
-// two picks, so the agent proposes against what the owner kept. Picking, keeping and dropping are the owner's acts.
+// two picks, so the agent proposes against what the owner kept. Picking, keeping and dropping are the owner's acts;
+// proposing three is the agent's (`look_propose`, ./gamesLook.ts, WP-L2).
 //
 // TOOL-RESULT ECONOMY: a 300-screen game is large, so `read` answers a compact outline (where each screen's
 // choices lead, the flags they read and write, its lines and picture) and the full screens only for the ids asked.
@@ -157,4 +159,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS];

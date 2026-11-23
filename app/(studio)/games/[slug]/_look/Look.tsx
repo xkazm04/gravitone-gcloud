@@ -37,7 +37,7 @@ function Ask({ what, label, props }: { readonly what: LookAsk; readonly label: s
       glyph="agent"
       disabled={game.locked !== undefined || (look.asking !== null && look.asking !== what)}
       pending={look.asking === what}
-      {...(look.asked.has(what) ? { badge: { label: "asked", tone: "emerald" as const } } : {})}
+      {...(look.answered.has(what) ? { badge: { label: "answered", tone: "emerald" as const } } : look.asked.has(what) ? { badge: { label: "asked", tone: "cyan" as const } } : {})}
       onPress={() => acts.ask(what)}
     />
   );

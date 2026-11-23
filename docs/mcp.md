@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesLook}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -446,6 +446,7 @@ the ops are `gt_games_<op>`.
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
 | games | `ask_art` | `slug`, `scope` (`cast`, `locations`, or `screens` with `screenIds?`) | yes |
 | games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
+| games | `look_propose` | `slug`, `kind` (`hud` or `art`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
@@ -480,6 +481,23 @@ the ops are `gt_games_<op>`.
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
   character.
+- **The agent proposes looks** (`look_propose`, S3 WP-L2; `app/_server/mcp/tools/gamesLook.ts`, the pure act
+  `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s or three `ArtStyle`s, without `origin`, `round`, a
+  HUD's `parent` or `ornaments`, or an art style's `sampleSha`/`sampleScreenId` (those are refused by name). The
+  door stamps `origin: "agent"` whatever the caller sent, stamps `round` (one past the highest round of that kind
+  the look holds, so the first is 1; `@gt/domain/gameLook` `HudStyle.round`, `ArtStyle.round`), mints an id when
+  absent (`hud-r2-1`), and reads each item through the look's door: a face outside `HUD_FONTS` is refused as
+  `HUD style 2: fonts.display: ...`. The round is appended - re-asking replaces nothing. Past `LOOK_MAX` (24 HUD,
+  12 art) room is made oldest first, stand-ins then the agent's earlier rounds, never the owner's, the picked, a
+  tuned HUD's parent or anything drawn; every item dropped is named in the answer, and with no room even so the
+  round is refused. The write is the owner's acts' write, `mutateGame`: under the game's lock, a compare-and-swap
+  when `expectUpdatedAt` is sent, a read-only game refused in the store's words. It starts from the look as the
+  room shows it (`shownLook`), so on a game with no look yet the stand-ins are written down beside the round.
+  With `replying`, the say is checked first (an unknown one refuses the act, nothing written), and after the write
+  the act files the `games.turn` answering it, naming the three (`Three HUD styles, round 2: A · B · C.`): the
+  room's re-read on that turn finds the round, and the desk's ask reads `answered`. Answers `{slug, stage,
+  findings, kind, round, ids, dropped: [{id, name, origin, round?}], updatedAt, turnId? | turnRefused?, view}`.
+  Picking, arming and drawing a sample stay the owner's.
 - `view` is `/games/<slug>`, the game's Production Room (S2). `/games` lists every game the side holds - title,
   stage on the road (`GAME_STAGES`), screens and how many are pictured, the owning device of a read-only import -
   through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
@@ -489,4 +507,6 @@ the ops are `gt_games_<op>`.
   bad envelope refused whole, a retried turn once) and `tests/next-server/games-mcp.test.ts` (the family within
   the description limit, no owner op in either projection, the round trip create -> concepts -> the owner's pick
   -> a dead end answered as a finding, media kept off the agent's writes, a read token refused, the asks
-  verbatim and never confirmed).
+  verbatim and never confirmed), `tests/next-server/games-look-propose.test.ts` (look_propose: the round appended
+  and paired with its say, exactly three, a face outside the set refused with its path, the origin stamped over
+  the caller's, a read-only game refused, the LOOK_MAX overflow rule).

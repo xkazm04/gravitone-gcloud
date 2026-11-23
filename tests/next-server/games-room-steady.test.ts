@@ -72,7 +72,7 @@ describe("the room across re-reads", () => {
 
   it("moves only the live key when a job moves", async () => {
     const v = await read();
-    const busy: RoomLive = { ...LIVE, jobs: [{ jobId: "job:game-art:the-tide-clock:1", producer: "game-art", state: "running", dry: true, screens: ["s-1"], lines: [] }] };
+    const busy: RoomLive = { ...LIVE, jobs: [{ jobId: "job:game-art:the-tide-clock:1", producer: "game-art", state: "running", dry: true, screens: ["s-1"], lines: [], samples: [], ornaments: [] }] };
     const idle = roomKeys(v, LIVE);
     const now = roomKeys(v, busy);
     expect(now.view).toBe(idle.view);

@@ -10,12 +10,15 @@
 // foot - the HUD's own faces, colours and shapes, with what portrait cannot keep (a side panel, a row of choices)
 // said by the caller, not hidden. A choice may carry its own `cap` (a pad's button) in place of its number, and the
 // line panel an `advance` mark (the button or the word that moves the line on).
+//
+// ORNAMENTS (S3 WP-L3): a HUD's drawn corner, frame and button plate, when their bytes are here (./hud.ts), drawn over
+// the parametric HUD and never under its words - the frame a 9-slice inside the panel's padding, the corner piece on
+// the panel's four corners, the plate a 9-slice rim round each choice - so neither form's text area shrinks.
 import type { ReactNode } from "react";
 
 import { Plate, PlateMissing } from "@gt/ui/components/desk/Plate.tsx";
 
-import type { HudStyle } from "@gt/domain/gameLook";
-
+import type { RoomHud } from "../../_port/types.ts";
 import { hudData, hudVars, type HudForm } from "./hud.ts";
 import h from "./hud.module.css";
 
@@ -30,7 +33,7 @@ export type HudChoice = {
 };
 
 export type HudFrameProps = {
-  readonly hud?: HudStyle | undefined;
+  readonly hud?: RoomHud | undefined;
   readonly form?: HudForm;
   /** The picture's address; absent draws the frame's ground with `absent` named on it. */
   readonly picture?: string | undefined;
@@ -74,6 +77,7 @@ export function HudFrame({ hud, form = "landscape", picture, alt, absent, speake
       </div>
       {(showChoices || text !== undefined) && (
         <div className={h.panel}>
+          {hud?.ornamentUrls?.corner !== undefined && (["tl", "tr", "bl", "br"] as const).map((c) => <i key={c} className={h.corner} data-c={c} aria-hidden="true" />)}
           {showChoices ? (
             <ol className={h.choices}>
               {choices.map((c) => (

@@ -12,7 +12,7 @@ import { pictureUrl, type RoomLook } from "../../_port/types.ts";
 import type { Target } from "../_player/devices/useTarget.ts";
 import { playView } from "../_player/playView.ts";
 import type { PlayerRole } from "../_player/types.ts";
-import { useRoom } from "../_room/RoomContext.tsx";
+import { useLive, useRoom } from "../_room/RoomContext.tsx";
 import { Look } from "./Look.tsx";
 import type { LookProps } from "./types.ts";
 import type { LookOverlay } from "./overlay.ts";
@@ -28,6 +28,7 @@ export type LookHostProps = {
 
 export function LookHost({ look: shown, overlay, onOverlay, target }: LookHostProps) {
   const { m, s, select, acts, refresh, locked, elsewhere } = useRoom();
+  const { answered } = useLive();
   const view = m.view;
   const pv = useMemo(() => playView(view), [view]);
   const screens = useMemo(() => new Map(pv.screens.map((x) => [x.id, x])), [pv]);
@@ -39,7 +40,7 @@ export function LookHost({ look: shown, overlay, onOverlay, target }: LookHostPr
     [view],
   );
   const sel = m.screen.has(s.sel) ? s.sel : m.start;
-  const look = useLook({ view, look: shown, overlay, onOverlay, sel, acts, locked: locked !== undefined, select: (id) => select(id, "centre"), refresh });
+  const look = useLook({ view, look: shown, overlay, onOverlay, sel, answered, acts, locked: locked !== undefined, select: (id) => select(id, "centre"), refresh });
   const concept = view.game.concepts.find((c) => c.picked === true) ?? view.game.concepts[0];
   const props: LookProps = {
     game: { slug: view.game.slug, title: view.game.title, side: view.side, elsewhere, ...(concept === undefined ? {} : { look: concept.look }), ...(locked === undefined ? {} : { locked }) },

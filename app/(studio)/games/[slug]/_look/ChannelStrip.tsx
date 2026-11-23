@@ -4,14 +4,17 @@
 // number and name (in its own display face), its idea, a scope (the HUD live over the screen in hand; pressed, the
 // channel goes to the monitor and its controls open in the editor), its settings read off in one glance, its colours
 // as a row of lamps, and the arm: arming a channel is the owner's pick. A tweak marks the strip `session`; a tuned
-// HUD carries the number of the proposal it was tuned from. A short
+// HUD carries the number of the proposal it was tuned from. Its drawn ornaments (S3 WP-L3) show in the scope; "draw
+// ornaments" in the foot prices them (./Draw.tsx), and stand-in ornaments are marked `dry`. A short
 // desk draws it as a row (./strip.module.css).
 import { Button } from "@gt/ui/components/button/Button.tsx";
+import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
 
 import { HUD_FONT_FACTS, type HudStyle } from "@gt/domain/gameLook";
 
 import { hudFamily } from "../../_fonts/family.ts";
+import { DrawOrnaments } from "./Draw.tsx";
 import { HudFrame } from "./HudFrame.tsx";
 import { COLORS } from "./params.ts";
 import s from "./strip.module.css";
@@ -48,6 +51,7 @@ export function ChannelStrip({ n, hud, style, tweaks, fixture = false, tunedFrom
             </i>
           )}
           {fixture && <SourceTag kind="fixture" />}
+          {hud.round !== undefined && <i className={s.round}>round {hud.round}</i>}
           {monitored && <i className={s.onAir}>monitor</i>}
           {tweaks > 0 && <SourceTag kind="session" value={tweaks} />}
         </span>
@@ -87,6 +91,8 @@ export function ChannelStrip({ n, hud, style, tweaks, fixture = false, tunedFrom
       </span>
       <footer className={s.foot}>
         <Button label={armed ? "armed" : "arm"} size="sm" tone="cyan" solid={armed} disabled={disabled} onPress={onArm} />
+        {hud.ornaments !== undefined && <Chip label={Object.values(hud.ornaments).some((o) => o?.dry === true) ? "ornaments · dry" : "ornaments"} casing="lower" />}
+        <DrawOrnaments hudId={hud.id} />
       </footer>
     </li>
   );

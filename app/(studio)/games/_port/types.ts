@@ -8,7 +8,7 @@
 
 import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
-import type { ArtStyle, HudStyle } from "@gt/domain/gameLook";
+import type { ArtStyle, HudOrnamentSlot, HudStyle } from "@gt/domain/gameLook";
 import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
 import type { Finding } from "@gt/domain/gameValidate";
 
@@ -47,6 +47,11 @@ export type RoomScreen = {
   readonly findings: number;
 };
 
+/** (S3 WP-L3) A HUD's drawn ornaments as addresses on this device, by slot: a slot is present only when its bytes are
+ *  here. Room-side only - never on the door, so a kept tweak sends the HUD without it (../[slug]/_look/hud.ts bareHud). */
+export type HudOrnamentUrls = Partial<Record<HudOrnamentSlot, string>>;
+export type RoomHud = HudStyle & { readonly ornamentUrls?: HudOrnamentUrls };
+
 /** An art style with its sample's picture resolved on this device (present when a sample was drawn). */
 export type RoomArt = ArtStyle & { readonly sample?: RoomPicture };
 
@@ -59,7 +64,7 @@ export type RoomLook = {
   readonly source: "game" | "fixture";
   /** The items tagged `fixture` on the desk, by id (./look.ts standInOf): stand-ins, written down or not. */
   readonly standIn: { readonly hud: readonly string[]; readonly art: readonly string[] };
-  readonly hud: readonly HudStyle[];
+  readonly hud: readonly RoomHud[];
   readonly art: readonly RoomArt[];
   readonly pickedHud?: string;
   readonly pickedArt?: string;

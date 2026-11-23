@@ -9,9 +9,15 @@
 // portrait frame (a phone) re-flows the HUD under the picture and reads its type off the screen's WIDTH instead:
 // HUD_PORTRAIT_K hundredths of the width per scale unit (3.4 -> ~16 pt on a 390 pt phone, the size a phone body face
 // sits at). The unit rides on `--hud-unit`, so one set of size rules draws both forms.
+//
+// ORNAMENTS (S3 WP-L3). A HUD's drawn parts, when their bytes are here (RoomHud.ornamentUrls), ride as `url()` custom
+// properties beside the colours - game content, so inline, never in the module - and each present slot sets a data
+// attribute the module draws it under. A slot that is absent leaves the parametric HUD as it is.
 import type { CSSProperties } from "react";
 
 import type { HudScale, HudStyle } from "@gt/domain/gameLook";
+
+import type { RoomHud } from "../../_port/types.ts";
 
 import { hudFamily } from "../../_fonts/family.ts";
 
@@ -28,7 +34,15 @@ export function hudInForce(hud: readonly HudStyle[], picked: string | null | und
   return hud.find((h) => h.id === picked) ?? hud[0];
 }
 
-export function hudVars(h: HudStyle | undefined, form: HudForm = "landscape"): CSSProperties {
+const cssUrl = (u: string): string => `url("${u.replace(/["\\\s]/g, "")}")`;
+
+/** The HUD as the door holds it: a kept tweak never sends the room's resolved ornament addresses. */
+export function bareHud(h: RoomHud): HudStyle {
+  const { ornamentUrls: _u, ...bare } = h;
+  return bare;
+}
+
+export function hudVars(h: RoomHud | undefined, form: HudForm = "landscape"): CSSProperties {
   const s = h?.scale ?? HUD_DEFAULT_SCALE;
   const vars: Record<string, string> = {
     "--hud-unit": form === "portrait" ? `${HUD_PORTRAIT_K}cqw` : "1cqh",
@@ -48,11 +62,34 @@ export function hudVars(h: HudStyle | undefined, form: HudForm = "landscape"): C
       "--hud-choice-text": h.colors.choiceText,
       "--hud-accent": h.colors.accent,
     });
+  const o = h?.ornamentUrls;
+  if (o?.corner !== undefined) vars["--hud-orn-corner"] = cssUrl(o.corner);
+  if (o?.frame !== undefined) vars["--hud-orn-frame"] = cssUrl(o.frame);
+  if (o?.buttonPlate !== undefined) vars["--hud-orn-plate"] = cssUrl(o.buttonPlate);
   return vars as CSSProperties;
 }
 
-export type HudData = { readonly "data-form": HudForm; readonly "data-panel": string; readonly "data-at": string; readonly "data-choices": string; readonly "data-layout": string };
+export type HudData = {
+  readonly "data-form": HudForm;
+  readonly "data-panel": string;
+  readonly "data-at": string;
+  readonly "data-choices": string;
+  readonly "data-layout": string;
+  readonly "data-orn-corner"?: "";
+  readonly "data-orn-frame"?: "";
+  readonly "data-orn-plate"?: "";
+};
 
-export function hudData(h: HudStyle | undefined, form: HudForm = "landscape"): HudData {
-  return { "data-form": form, "data-panel": h?.panel.shape ?? "box", "data-at": h?.panel.position ?? "bottom", "data-choices": h?.choices.shape ?? "plate", "data-layout": h?.choices.layout ?? "stack" };
+export function hudData(h: RoomHud | undefined, form: HudForm = "landscape"): HudData {
+  const o = h?.ornamentUrls;
+  return {
+    "data-form": form,
+    "data-panel": h?.panel.shape ?? "box",
+    "data-at": h?.panel.position ?? "bottom",
+    "data-choices": h?.choices.shape ?? "plate",
+    "data-layout": h?.choices.layout ?? "stack",
+    ...(o?.corner === undefined ? {} : { "data-orn-corner": "" as const }),
+    ...(o?.frame === undefined ? {} : { "data-orn-frame": "" as const }),
+    ...(o?.buttonPlate === undefined ? {} : { "data-orn-plate": "" as const }),
+  };
 }

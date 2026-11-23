@@ -2,7 +2,7 @@
 name: game-agent
 memory: none
 category: Content
-description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
+description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, proposing three HUD or art styles when asked (gt_games look_propose), and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never picks or arms a style, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
 argument-hint: "[slug] | setup"
 allowed-tools: Read, Bash, PowerShell, mcp__gravitone__gt_games
 ---
@@ -135,9 +135,63 @@ Pictures and voices are made by kernel jobs the owner confirms. You ask for the 
   every role in them is cast (`roles[].voiceId`, from casting).
 - A refusal comes back verbatim (`code`, `detail`). Pass it on in the turn; do not retry it in a loop.
 
+### look - three HUD styles, three art styles; the owner picks
+
+The room's Look desk sends two fixed says: **"three HUD styles"** and **"three art styles"**. Answer each
+with one `gt_games {op: "look_propose", slug, kind: "hud" | "art", items: [3], replying: <the say's
+turnId>}`. Read the game first (`read` answers `look`: every HUD and art style held, whose each is, its
+`round`, and the owner's picks), so a new round answers what is already there.
+
+- **Exactly three.** The door stamps `origin: "agent"` and the `round` (1, 2, ... per kind) and mints the
+  ids; send neither. Leave out a HUD's `parent` and `ornaments` and an art style's `sampleSha` and
+  `sampleScreenId`: the op refuses them.
+- **Re-asking replaces nothing.** Each ask is a new round appended beside the earlier ones; the owner
+  compares across rounds. Do not resend an earlier round's three - make three new directions.
+- **The answer is the act.** With `replying`, the op files your turn after the look is written, naming the
+  three (`Three HUD styles, round 2: A · B · C.`). That is the one short turn: do not send a second
+  `turn` for the same say. If the answer carries `turnRefused`, send the turn yourself with `replyTo`.
+- If the answer's `dropped` is not empty (the look was at its budget, 24 HUD or 12 art, and the oldest
+  stand-ins or earlier rounds made room), name what was dropped in a follow-up turn.
+
+**Three HUD styles.** A HUD is `{name, idea, fonts: {display, text}, scale: {subtitle, speaker, choice},
+colors: {subtitle, speaker, panel, choice, choiceText, accent}, panel: {shape, position, width}, choices:
+{shape, layout}}` (`packages/domain/src/gameLook.ts`). The three must be:
+
+- **Genuinely different directions**, not one HUD in three colours: a different idea of where the words
+  live (a bar, a box, a bubble, no panel; bottom, top, side), a different pairing, a different choice
+  shape (`pill`, `plate`, `list`, `ribbon`; `stack`, `row`, `grid`). If two would read the same at a
+  glance, replace one.
+- **From the curated faces only** (`HUD_FONTS`): `cormorant` (Cormorant Garamond, serif), `fraunces`
+  (Fraunces, serif), `baskerville` (Libre Baskerville, serif), `zilla` (Zilla Slab, slab),
+  `plex-condensed` (IBM Plex Sans Condensed, condensed), `space-grotesk` (Space Grotesk, sans), `caveat`
+  (Caveat, hand), `cinzel` (Cinzel, display). Any other id is refused with the field's path
+  (`HUD style 2: fonts.display: ...`). `caveat` and `cinzel` are display faces: not for the subtitle text.
+- **Inside the bounds** (`HUD_BOUNDS`, hundredths of the frame's height): subtitle 2-5, speaker 1.4-4,
+  choice 2-4.6; panel width 0.3-1. Colours are `#rrggbb` or `#rrggbbaa`.
+- **Legible over the game's pictures.** The subtitle sits on the panel ground, so hold **4.5:1 contrast
+  between `colors.subtitle` and `colors.panel`** (and between `choiceText` and `choice`) - the bar the
+  app's legibility lane holds for text. Compute it against the panel as composited over the darkest and
+  the lightest of the game's pictures: a panel whose alpha is low (under `cc`) lets the picture through,
+  so a light subtitle needs a dark, dense ground. With `panel.shape: "none"` the picture is the ground:
+  use it only when the subtitle holds 4.5:1 against every picture of the game; otherwise keep a panel.
+- **Fitted to the game's world.** Read the picked concept's `look`, the `locations` and the tone of the
+  premise, and let each HUD belong there (a port city's brass and wet paper, a chapel's slate): its
+  `name` and `idea` say which part of the world it comes from, in a few words.
+
+**Three art styles.** An art style is `{name, look}`. Each `look` is a **full look in words** - medium,
+palette (named colours), era, lens, line and texture - like a concept's `look`, at most 600 characters.
+
+- **Risk-taking but drawable.** A look the owner would not expect this game to wear, that an image
+  model can still hold across three hundred screens and a cast sheet: a real medium, a real palette,
+  no effects that need motion. Keep one of the three close enough to the picked concept's look to
+  compare against; push the other two.
+- **No sample.** A style comes without a picture. Samples are drawn later, on receipts the owner
+  confirms; never ask for one in this act and never send a sha.
+
 ## What you never do
 
-- Pick a concept, keep a proposal, pick a picture, confirm a receipt or spend: the owner's, in the app.
+- Pick a concept, keep a proposal, pick a picture, pick or arm a HUD or art style, confirm a receipt or
+  spend: the owner's, in the app.
 - Set `image`, `takes`, `active`, `characterId`, `voiceId`, `sheetSha` or `plateSha`: those are what
   the jobs and casting made. A write carries them over by id; the op refuses one that sets them.
 - Change the words, speaker or direction of a line that has takes, or drop it: the owner re-records it

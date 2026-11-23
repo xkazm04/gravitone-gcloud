@@ -14,7 +14,9 @@
 //
 // THE ASK IS A DIRECTION, not a call: a fixed short text on the relay (`say`, focused on the screen in hand), the same
 // as the one-press directions. The app never calls a model; the agent answers by writing the game, and the room's
-// feed re-reads it.
+// feed re-reads it. An ask reads pending while the say is filed, asked once it is, and answered once a turn answers
+// that say (the live read's `answered`: the newest say a turn answered, and with it every earlier one) - the agent's
+// `look_propose` files that turn after its round is written, so the re-read it brings carries the three.
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { ok, type Result } from "@gt/domain/errors";
@@ -26,6 +28,7 @@ import type { RoomLook, RoomView } from "../../_port/types.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { ActDone } from "../_actions/inputs.ts";
 import type { RoomActs } from "../_room/acts.ts";
+import { bareHud } from "./hud.ts";
 import { lookAfter, type LookOverlay } from "./overlay.ts";
 import type { LookActs, LookAsk, LookState } from "./types.ts";
 
@@ -41,15 +44,18 @@ export function useLook(o: {
   readonly overlay: LookOverlay | null;
   readonly onOverlay: Dispatch<SetStateAction<LookOverlay | null>>;
   readonly sel: string;
+  /** The newest say a turn has answered (the room's live read). */
+  readonly answered?: { readonly turnId: string; readonly at: string } | undefined;
   readonly acts: Pick<RoomActs, "say" | "pickHud" | "pickArt" | "saveTweak" | "dropHud">;
   readonly locked: boolean;
   readonly select: (id: string) => void;
   readonly refresh: () => void;
 }): { readonly state: LookState; readonly acts: LookActs } {
-  const { view, look, overlay, onOverlay, sel, acts: room, locked, select, refresh } = o;
+  const { view, look, overlay, onOverlay, sel, answered: through, acts: room, locked, select, refresh } = o;
   const [preview, setPreview] = useState<LookState["preview"]>(null);
   const [asking, setAsking] = useState<LookAsk | null>(null);
-  const [asked, setAsked] = useState<ReadonlySet<LookAsk>>(new Set());
+  // Each ask's say, by what it asked: its turn id and when it was said.
+  const [sent, setSent] = useState<ReadonlyMap<LookAsk, { readonly turnId: string; readonly at: string }>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [tweaks, setTweaks] = useState<Readonly<Record<string, HudStyle>>>({});
   // The newest stamp an act answered: a second act before the re-read lands is made against it, not the old read.
@@ -64,7 +70,7 @@ export function useLook(o: {
     const r = await room.say({ slug, text: ASK_WORDS[what], focus: sel }).catch(said);
     setAsking(null);
     if (!r.ok) return setError(r.error.error);
-    setAsked((a) => new Set(a).add(what));
+    setSent((m) => new Map(m).set(what, { turnId: r.value.turnId, at: r.value.at }));
     refresh();
   };
 
@@ -104,7 +110,7 @@ export function useLook(o: {
       return ok(t.value.game);
     };
     const was = preview;
-    void land(op, (expectUpdatedAt) => room.saveTweak({ slug, parentId: hudId, hud: tweak, expectUpdatedAt }), {
+    void land(op, (expectUpdatedAt) => room.saveTweak({ slug, parentId: hudId, hud: bareHud(tweak), expectUpdatedAt }), {
       drawn: () => {
         setTweaks(({ [hudId]: _kept, ...rest }) => rest);
         setPreview({ hudId: id, screenId: sel });
@@ -116,6 +122,8 @@ export function useLook(o: {
     });
   };
 
+  const asked = new Set(sent.keys());
+  const answered = new Set([...sent].filter(([, x]) => through !== undefined && (x.turnId === through.turnId || x.at < through.at)).map(([k]) => k));
   const state: LookState = {
     source: look.source,
     standIn: look.standIn,
@@ -127,6 +135,7 @@ export function useLook(o: {
     preview,
     asking,
     asked,
+    answered,
     error,
   };
   const acts: LookActs = {

@@ -46,6 +46,9 @@ export type LookOrigin = (typeof LOOK_ORIGINS)[number];
 /** The look's budgets: proposals and the owner's tuned copies held at once, and a HUD's idea in characters. */
 export const LOOK_MAX = { hud: 24, art: 12, idea: 200 } as const;
 
+/** The highest proposal round a look counts to (HudStyle.round, ArtStyle.round). */
+export const LOOK_ROUND_MAX = 999;
+
 /** The name a tuned HUD takes after its proposal's. */
 export const HUD_TUNED = " · tuned";
 
@@ -83,8 +86,13 @@ export type HudPanel = {
 
 export type HudChoices = { readonly shape: HudChoiceShape; readonly layout: HudChoiceLayout };
 
-/** One drawn ornament, the way a screen's picture variant is held: its blob, the prompt it was drawn from, when. */
-export type HudOrnament = { readonly blobSha: string; readonly prompt: string; readonly at: string };
+/** One drawn ornament, the way a screen's picture variant is held: its blob, the prompt it was drawn from, when.
+ *  `dry`: a DRY run's stand-in (no seat turn), never a drawing (WP-L3). */
+export type HudOrnament = { readonly blobSha: string; readonly prompt: string; readonly at: string; readonly dry?: true };
+
+/** The three drawn parts, by slot, and their order: a corner piece, a frame edge for 9-slice, a button plate. */
+export const HUD_ORNAMENT_SLOTS = ["corner", "frame", "buttonPlate"] as const;
+export type HudOrnamentSlot = (typeof HUD_ORNAMENT_SLOTS)[number];
 
 export type HudOrnaments = { readonly corner?: HudOrnament; readonly frame?: HudOrnament; readonly buttonPlate?: HudOrnament };
 
@@ -103,6 +111,9 @@ export type HudStyle = {
   readonly choices: HudChoices;
   /** Absent until drawn. */
   readonly ornaments?: HudOrnaments;
+  /** The agent's proposal round it came in (1, 2, ...), per kind, stamped by the door's act (WP-L2); absent on a
+   *  stand-in and on a tuned copy. */
+  readonly round?: number;
 };
 
 export type ArtStyle = {
@@ -114,6 +125,10 @@ export type ArtStyle = {
   /** The screen its one sample is drawn of, and the sample's blob; both absent until drawn. */
   readonly sampleScreenId?: string;
   readonly sampleSha?: string;
+  /** The sample is a DRY run's stand-in (no seat turn), never a drawing (WP-L3). Absent on a drawn sample. */
+  readonly sampleDry?: true;
+  /** As HudStyle.round. */
+  readonly round?: number;
 };
 
 export type GameLook = {

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { Game, ImageVariant, Location, Role, Screen } from "@gt/domain/game";
+import type { HudOrnamentSlot } from "@gt/domain/gameLook";
 import type { Drift } from "@gt/domain/productionGraph";
 import type { ResourceLane } from "@gt/domain/lane";
 import type { ModelOption } from "@gt/domain/produce";
@@ -17,7 +18,9 @@ import { ART_REQUEST, defineGameArt, parseArtRequest, type ArtRequest } from "@g
 import { madePaid } from "@gt/producers/research/partAct";
 import { meteredCall } from "@gt/producers/research/metered";
 
-import { foreground, lookOf, platePrompt, refsOf, screenPrompt, sheetPrompt } from "../games/draw.ts";
+import { foreground, lookOf, platePrompt, refsOf, samplePrompt, screenPrompt, sheetPrompt } from "../games/draw.ts";
+import { landOrnament, landSample } from "../games/look.ts";
+import { lookIn, ORNAMENT_ASPECT } from "../games/lookDraw.ts";
 import { driftCount, EYE_MODEL, fableRunner, readScreen, type EyeRunner } from "../games/eye.ts";
 import { patchScreens, readGame, writeGame } from "../games/store.ts";
 import { CODEX_MODEL, drawCodex, type CodexAspect } from "../imaging/local/codex.ts";
@@ -37,6 +40,15 @@ import { CODEX_SEAT } from "./scoutStillOption.ts";
 //                  eye; on any drifting axis ONE redraw and its own read, the one with fewer drifting axes kept (a tie
 //                  keeps the first) and its drift recorded. An eye that could not answer records no drift, buys no
 //                  redraw. DRY: a stand-in still (no seat turn), no eye; the would-call carries the prompt and the refs.
+//
+//   sample         (S3 WP-L3) the plate and the foreground sheets drawn first when missing, then ONE draw of the screen
+//                  in the art style's look words (lib/games/draw.ts samplePrompt), landed on the art style
+//                  (lib/games/look.ts landSample) - never on the screen. No eye: a sample shows a look, it is not a
+//                  continuity check. DRY: a stand-in, landed with `sampleDry`.
+//   ornament       (S3 WP-L3) one of a HUD's three parts, its prompt the one the receipt priced (carried on the
+//                  request), landed on the HUD (landOrnament). DRY: a stand-in, landed with `dry`.
+//   A sample or an ornament whose art style or HUD is gone (before the draw: nothing is drawn; after it: the blob is
+//   kept in the store and its sha in the step's output) ends its step `gone`, the job done, the game untouched.
 //
 // Every game write is fenced against the job's slot and re-reads game.json just before it, so a killed job re-run draws
 // nothing game.json already holds. WHAT IT DOES NOT HOLD: the store has no read-modify-write under one lock (WP1's
@@ -216,6 +228,53 @@ async function variantAct(c: Ctx, sid: string, vid: string): Promise<StepOutcome
   return madePaid(data({ screen: sid, variant: vid, sha: kept.sha, refs: variant.refs, dry: kept.dry, redrawn, ...(read.drift === null ? { eye: read.why ?? "unread" } : { drift: read.drift }) }), c.ctx);
 }
 
+/* ── The look's draws (S3 WP-L3) ──────────────────────────────────────────── */
+
+const goneOr = async (r: Promise<Result<unknown>>): Promise<string | undefined> => {
+  const w = await r;
+  if (w.ok) return undefined;
+  if (w.error.code === "not-found") return w.error.message;
+  throw w.error;
+};
+
+async function sampleAct(c: Ctx): Promise<StepOutcome> {
+  const want = c.req.sample;
+  if (want === undefined) throw new AppError("internal", `job ${c.ctx.job.id} carries no sample`);
+  const out = { sample: want.artId, screen: want.screenId };
+  const first = await readGame(c.req.slug);
+  if (!(lookIn(first, want.seed).art ?? []).some((a) => a.id === want.artId)) return madePaid(data({ ...out, gone: `${first.slug} no longer holds the art style ${want.artId}` }), c.ctx);
+  const s0 = screenOf(first, want.screenId);
+  if (s0 === undefined) return madePaid(data({ ...out, gone: `${want.screenId} is no longer in ${first.slug}` }), c.ctx);
+  const plate = await ensurePlate(c, s0.locationId);
+  const sheets: { readonly name: string; readonly sha: string }[] = [];
+  for (const r of foreground(first, s0)) sheets.push({ name: r.name, sha: (await ensureSheet(c, r.id)).sha });
+  const g = await readGame(c.req.slug);
+  const s = screenOf(g, want.screenId);
+  if (s === undefined) return madePaid(data({ ...out, gone: `${want.screenId} is no longer in ${g.slug}` }), c.ctx);
+  const prompt = samplePrompt(g, s, want.look);
+  if (!prompt.ok) throw prompt.error;
+  const refs = [{ name: `plate:${s.locationId}`, bytes: await bytesOf(c.blobs, plate.sha, `the plate of ${s.locationId}`) }];
+  for (const [i, r] of foreground(g, s).entries()) refs.push({ name: `sheet:${r.id}`, bytes: await bytesOf(c.blobs, sheets[i]?.sha ?? "", `the sheet of ${r.id}`) });
+  const drawn = await drawOne(c, `sample:${want.artId}:${s.id}`, prompt.value, "16:9", refs);
+  fence(c.ctx);
+  const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed));
+  return madePaid(data({ ...out, sha: drawn.sha, dry: drawn.dry, ...(gone === undefined ? {} : { gone }) }), c.ctx);
+}
+
+async function ornamentAct(c: Ctx, slot: HudOrnamentSlot): Promise<StepOutcome> {
+  const want = c.req.ornaments;
+  if (want === undefined) throw new AppError("internal", `job ${c.ctx.job.id} carries no ornaments`);
+  const out = { hud: want.hudId, ornament: slot };
+  const first = await readGame(c.req.slug);
+  if (!(lookIn(first, want.seed).hud ?? []).some((h) => h.id === want.hudId)) return madePaid(data({ ...out, gone: `${first.slug} no longer holds the HUD style ${want.hudId}` }), c.ctx);
+  const prompt = want.prompts[slot];
+  const drawn = await drawOne(c, `ornament:${want.hudId}:${slot}`, prompt, ORNAMENT_ASPECT[slot], []);
+  fence(c.ctx);
+  const ornament = { blobSha: drawn.sha, prompt, at: new Date().toISOString(), ...(drawn.dry ? { dry: true as const } : {}) };
+  const gone = await goneOr(landOrnament(c.req.slug, want.hudId, slot, ornament, want.seed));
+  return madePaid(data({ ...out, sha: drawn.sha, dry: drawn.dry, ...(gone === undefined ? {} : { gone }) }), c.ctx);
+}
+
 /* ── The binding ──────────────────────────────────────────────────────────── */
 
 /** The request an art job carries: the event its confirm wrote beside the enqueue. */
@@ -255,6 +314,8 @@ export function gameArtProducer(o: { readonly store?: () => Result<Store>; reado
     sheet: (req, roleId, ctx) => guarded(store, e, req, ctx, (c) => sheetAct(c, roleId)),
     plate: (req, locationId, ctx) => guarded(store, e, req, ctx, (c) => plateAct(c, locationId)),
     variant: (req, screenId, variantId, ctx) => guarded(store, e, req, ctx, (c) => variantAct(c, screenId, variantId)),
+    sample: (req, ctx) => guarded(store, e, req, ctx, (c) => sampleAct(c)),
+    ornament: (req, slot, ctx) => guarded(store, e, req, ctx, (c) => ornamentAct(c, slot)),
   });
 }
 

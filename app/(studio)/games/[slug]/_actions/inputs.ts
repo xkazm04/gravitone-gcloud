@@ -40,6 +40,10 @@ export const saveTweakInput = z.strictObject({ slug, parentId: lookId, hud: hudS
 export const dropHudInput = z.strictObject({ slug, id: lookId, expectUpdatedAt });
 
 export const artInput = z.strictObject({ slug, screenId });
+// The look's draws (S3 WP-L3): an art style's sample (on the named screen, else the game's start or first pictured)
+// and a HUD's three ornaments.
+export const sampleInput = z.strictObject({ slug, artId: lookId, screenId: screenId.optional() });
+export const ornamentsInput = z.strictObject({ slug, hudId: lookId });
 export const lineInput = z.strictObject({ slug, screenId, lineId: id });
 export const uncoveredInput = z.strictObject({ slug });
 export const confirmInput = z.strictObject({ receiptId: z.string().min(1).max(80), mode: receiptModeSchema });
@@ -56,6 +60,8 @@ export type PickLookInput = z.input<typeof pickLookInput>;
 export type SaveTweakInput = z.input<typeof saveTweakInput>;
 export type DropHudInput = z.input<typeof dropHudInput>;
 export type ArtInput = z.input<typeof artInput>;
+export type SampleInput = z.input<typeof sampleInput>;
+export type OrnamentsInput = z.input<typeof ornamentsInput>;
 export type LineInput = z.input<typeof lineInput>;
 export type UncoveredInput = z.input<typeof uncoveredInput>;
 export type ConfirmInput = z.input<typeof confirmInput>;

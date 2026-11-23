@@ -4,7 +4,8 @@
 // a control showing its value (./params.ts) - the faces, the three type sizes, the panel's shape, place and width, the
 // choices' shape and layout, the six colours - each change live on the monitor beside it. A moved control is marked
 // amber; reset returns the channel to its HUD, keep writes it to the game as a tuned HUD (WP-L1), and a tuned HUD may
-// be dropped. Every change goes through `onTweak` (useLook's acts.tweak).
+// be dropped. Every change goes through `onTweak` (useLook's acts.tweak). The channel's ornaments are drawn, not
+// tweaked: "draw ornaments" prices them (./Draw.tsx, S3 WP-L3), and a tuned channel draws its own.
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
 import { Swatch } from "@gt/ui/components/swatch/Swatch.tsx";
@@ -13,6 +14,7 @@ import type { HudColors, HudStyle } from "@gt/domain/gameLook";
 
 import { hudFamily } from "../../_fonts/family.ts";
 import { RangeRow, StepRow } from "./controls.tsx";
+import { DrawOrnaments } from "./Draw.tsx";
 import { COLORS, GROUPS, moved as movedOf, PARAMS } from "./params.ts";
 import e from "./editor.module.css";
 
@@ -42,6 +44,7 @@ export function ChannelEditor({ n, hud, style, onTweak, onKeep, onDrop }: Channe
           {moved.size === 0 && hud.parent !== undefined && onDrop !== undefined && <Button label="drop" size="sm" onPress={onDrop} />}
         </span>
       </header>
+      <DrawOrnaments hudId={hud.id} />
       {GROUPS.map((g) => (
         <fieldset key={g} className={e.group}>
           <legend className={e.legend}>{g}</legend>

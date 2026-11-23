@@ -1,6 +1,8 @@
 /* ./InputBay.tsx: the input bay. Compact (the desk's default, ./look.module.css `desk`): the sources three across in
    the bank, each its sample over its name. On a wide, tall desk: side by side across the top, a sample beside its
    words. Patched: a cyan rim and the jack lit. */
+.item{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.draw{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);min-width:0}
 .bay{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .source{position:relative;display:flex;flex-direction:column;gap:var(--sp-1);width:100%;height:100%;padding:var(--sp-1);box-sizing:border-box;text-align:left;border-radius:var(--r);background:var(--ink-1);border:thin solid var(--hair-2);transition:border-color var(--dur) var(--ease),background var(--dur-fast) var(--ease)}
 .source:hover{background:var(--glass-hi)}
@@ -15,6 +17,7 @@
 .name{display:flex;align-items:center;gap:var(--sp-2);min-width:0;font:500 var(--fs-meta)/1.2 var(--sans);color:var(--ink-bright)}
 .nameText{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .name > :last-child:not(.nameText){flex:none}
+.round{flex:none;font:600 var(--fs-micro)/1 var(--mono);font-style:normal;white-space:nowrap;color:var(--muted)}
 .look,.fact{display:none}
 
 @container desk (min-width: 75rem) and (min-height: 34rem){

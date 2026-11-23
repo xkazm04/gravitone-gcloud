@@ -3,6 +3,8 @@ import { z } from "zod";
 import { parseAt, type Parsed } from "@gt/domain/door";
 import { AppError, type Result } from "@gt/domain/errors";
 import { estimateSchema } from "@gt/domain/estimate";
+import { HUD_ORNAMENT_SLOTS, type HudOrnamentSlot } from "@gt/domain/gameLook";
+import { gameLookSchema } from "@gt/domain/gameLook.schema";
 import type { Job } from "@gt/domain/job";
 import type { ResourceLane } from "@gt/domain/lane";
 import type { MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
@@ -13,6 +15,14 @@ import type { MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@
 //   plate:<locationId>         a location's empty plate in the picked concept's look, 16:9.
 //   variant:<screenId>:<vid>   one of a screen's variants, 16:9: image 1 the location's plate, images 2-3 the sheets of
 //                              its two foreground roles; the eye reads it, one redraw on drift, the better one kept.
+//
+//   sample:<artId>             (S3 WP-L3) ONE screen drawn in a proposed art style: the variant's draw with the style's
+//                              look words in place of the game's; lands on the art style, never on the screen.
+//   ornament:<hudId>:<slot>    (S3 WP-L3) one of a HUD's three drawn parts (corner, frame, buttonPlate) on a plain
+//                              ground for 9-slice use; lands on that HUD.
+//
+// A look item the game does not hold yet (the room shows stand-ins until a first act writes them down) travels as
+// `seed`: the look as the room showed it at the ask, written down by the landing when the game still holds none.
 //
 // The request names the work the receipt priced, sheets and plates first; a variant whose sheet or plate is still
 // missing when it runs draws that first, inside the same step (the owner never manages sheets or plates). The plan is
@@ -25,6 +35,8 @@ export const ART_REQUEST = "game.art-requested";
 export const sheetStep = (roleId: string): string => `sheet:${roleId}`;
 export const plateStep = (locationId: string): string => `plate:${locationId}`;
 export const variantStep = (screenId: string, variantId: string): string => `variant:${screenId}:${variantId}`;
+export const sampleStep = (artId: string): string => `sample:${artId}`;
+export const ornamentStep = (hudId: string, slot: HudOrnamentSlot): string => `ornament:${hudId}:${slot}`;
 
 const id = z.string().min(1).max(80);
 
@@ -37,16 +49,28 @@ export const artRequestSchema = z
     variants: z.array(z.object({ screenId: id, variantId: id }).strict()).max(6000),
     by: id,
     estimates: z.object({ draw: estimateSchema }).strict(),
+    sample: z.object({ artId: id, screenId: id, name: z.string().min(1).max(200), look: z.string().min(1).max(4000), seed: gameLookSchema.optional() }).strict().optional(),
+    ornaments: z
+      .object({ hudId: id, name: z.string().min(1).max(200), prompts: z.object({ corner: z.string().min(1).max(4000), frame: z.string().min(1).max(4000), buttonPlate: z.string().min(1).max(4000) }).strict(), seed: gameLookSchema.optional() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type ArtRequest = Parsed<z.output<typeof artRequestSchema>>;
 
 export const parseArtRequest = (raw: unknown): Result<ArtRequest> => parseAt("game art request", artRequestSchema, raw);
 
-/** What is still missing, in order: sheets, plates, then variants. Pure. */
+/** What is still missing, in order: sheets, plates, variants, then a sample and ornaments. Pure. */
 export function artPlan(req: ArtRequest, outputs: Outputs): MissingStep[] {
   const est = req.estimates.draw;
-  const names = [...req.sheets.map(sheetStep), ...req.plates.map(plateStep), ...req.variants.map((v) => variantStep(v.screenId, v.variantId))];
+  const orn = req.ornaments;
+  const names = [
+    ...req.sheets.map(sheetStep),
+    ...req.plates.map(plateStep),
+    ...req.variants.map((v) => variantStep(v.screenId, v.variantId)),
+    ...(req.sample === undefined ? [] : [sampleStep(req.sample.artId)]),
+    ...(orn === undefined ? [] : HUD_ORNAMENT_SLOTS.map((slot) => ornamentStep(orn.hudId, slot))),
+  ];
   return names.filter((n) => !outputs.has(n)).map((name) => ({ name, estimate: est }));
 }
 
@@ -56,7 +80,11 @@ export type ArtPorts = {
   readonly sheet: (req: ArtRequest, roleId: string, ctx: StepContext) => Promise<StepOutcome>;
   readonly plate: (req: ArtRequest, locationId: string, ctx: StepContext) => Promise<StepOutcome>;
   readonly variant: (req: ArtRequest, screenId: string, variantId: string, ctx: StepContext) => Promise<StepOutcome>;
+  readonly sample: (req: ArtRequest, ctx: StepContext) => Promise<StepOutcome>;
+  readonly ornament: (req: ArtRequest, slot: HudOrnamentSlot, ctx: StepContext) => Promise<StepOutcome>;
 };
+
+const isSlot = (x: string | undefined): x is HudOrnamentSlot => (HUD_ORNAMENT_SLOTS as readonly (string | undefined)[]).includes(x);
 
 export function defineGameArt(lane: ResourceLane, ports: ArtPorts): Producer {
   const known = new Map<string, Result<ArtRequest>>();
@@ -85,6 +113,8 @@ export function defineGameArt(lane: ResourceLane, ports: ArtPorts): Producer {
       if (kind === "sheet" && a !== undefined) return ports.sheet(req.value, a, ctx);
       if (kind === "plate" && a !== undefined) return ports.plate(req.value, a, ctx);
       if (kind === "variant" && a !== undefined && b !== undefined) return ports.variant(req.value, a, b, ctx);
+      if (kind === "sample" && a !== undefined && a === req.value.sample?.artId) return ports.sample(req.value, ctx);
+      if (kind === "ornament" && a !== undefined && a === req.value.ornaments?.hudId && isSlot(b)) return ports.ornament(req.value, b, ctx);
       return { kind: "fatal", code: "internal", message: `a game art job has no step ${step.name}` };
     },
   };

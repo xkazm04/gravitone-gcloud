@@ -5,7 +5,7 @@ import type { GameSay } from "@gt/domain/game.schema";
 import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { RoundAnswer } from "../_actions/asks.ts";
-import type { ActDone, ArtInput, ConfirmInput, DropHudInput, DropInput, EditInput, KeepInput, LineInput, PickInput, PickLookInput, RoundInput, SaveTweakInput, SayInput, TakeInput, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
+import type { ActDone, ArtInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, EditInput, KeepInput, LineInput, PickInput, PickLookInput, RoundInput, SaveTweakInput, SayInput, TakeInput, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
 type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
 
@@ -21,6 +21,8 @@ export type RoomActs = {
   readonly saveTweak: Act<SaveTweakInput, TweakDone>;
   readonly dropHud: Act<DropHudInput, ActDone>;
   readonly askArt: Act<ArtInput, GameAsk>;
+  readonly askArtSample: Act<SampleInput, GameAsk>;
+  readonly askOrnaments: Act<OrnamentsInput, GameAsk>;
   readonly askLine: Act<LineInput, GameAsk>;
   readonly askUncovered: Act<UncoveredInput, GameAsk>;
   readonly confirm: Act<ConfirmInput, GameConfirmed>;

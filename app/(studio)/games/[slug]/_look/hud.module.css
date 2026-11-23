@@ -3,7 +3,7 @@
    scale times --hud-unit (1cqh landscape, HUD_PORTRAIT_K cqw portrait). The size defaults declared here are the
    module's own declarations the token gate asks for (HUD_DEFAULT_SCALE, never read: hudVars always overrides them).
    Shapes, placement and form ride on data attributes. */
-.frame{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-unit:1cqh;--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:.7;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
+.frame{--hud-display:var(--serif);--hud-text:var(--sans);--hud-subtitle:var(--ink-bright);--hud-speaker:var(--amber);--hud-panel:var(--ink-veil);--hud-choice:var(--glass-hi);--hud-choice-text:var(--ink-bright);--hud-accent:var(--cyan);--hud-unit:1cqh;--hud-subtitle-size:3.2;--hud-speaker-size:2.2;--hud-choice-size:2.8;--hud-panel-width:.7;--hud-orn-corner:none;--hud-orn-frame:none;--hud-orn-plate:none;position:relative;container-type:size;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox);line-height:normal}
 .pic{position:absolute;inset:0}
 .img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .absent{position:absolute;left:3cqh;top:3cqh;font:500 var(--fs-micro)/1 var(--mono);color:var(--violet);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);background:var(--ink-veil)}
@@ -58,5 +58,19 @@
 .frame[data-form=portrait][data-choices=list] .choice{border-radius:0;box-shadow:inset 1cqw 0 0 var(--hud-accent)}
 .frame[data-form=portrait][data-choices=ribbon] .choice{padding-inline:8cqw}
 .frame[data-form=portrait] .key{display:none}
+
+/* Ornaments (S3 WP-L3), each only when its slot is drawn and here (./hud.ts sets the url and the attribute). Drawn over
+   the parametric HUD, never under its words: the frame is a 9-slice whose band lies inside the panel's padding (its
+   centre left empty, so the words stay on the HUD's own panel colour), the corner piece straddles the panel's four
+   corners mirrored, half outside and no deeper inside than the panel's 2cqh padding, and the plate is a 9-slice rim
+   inside each choice's padding. No width or padding changes, so the text area keeps the HUD's sizes on a phone as on
+   a TV. */
+.frame[data-orn-frame] .panel{border-style:solid;border-width:0;border-image-source:var(--hud-orn-frame);border-image-slice:22%;border-image-width:1.6cqh;border-image-repeat:stretch}
+.corner{position:absolute;z-index:1;width:4cqh;aspect-ratio:1;background:var(--hud-orn-corner) center / contain no-repeat;pointer-events:none}
+.corner[data-c=tl]{left:-2cqh;top:-2cqh}
+.corner[data-c=tr]{right:-2cqh;top:-2cqh;transform:scaleX(-1)}
+.corner[data-c=bl]{left:-2cqh;bottom:-2cqh;transform:scaleY(-1)}
+.corner[data-c=br]{right:-2cqh;bottom:-2cqh;transform:scale(-1)}
+.frame[data-orn-plate] .choice{border-style:solid;border-width:0;border-image-source:var(--hud-orn-plate);border-image-slice:30%;border-image-width:1.1cqh;border-image-repeat:stretch}
 
 @media (prefers-reduced-motion: reduce){.choice{transition:none}}

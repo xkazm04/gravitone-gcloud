@@ -13,6 +13,9 @@ export type RoomJob = {
   /** The screens it draws or voices; for lines, `screenId/lineId` per line. */
   readonly screens: readonly string[];
   readonly lines: readonly string[];
+  /** (S3 WP-L3) The art style it draws a sample for, and the HUD it draws ornaments for, by id. */
+  readonly samples: readonly string[];
+  readonly ornaments: readonly string[];
   /** The job's error, verbatim. */
   readonly error?: string;
 };
@@ -38,6 +41,8 @@ export type RoomLive = {
   readonly waiting: boolean;
   readonly turn?: { readonly text: string; readonly at: string; readonly screens?: readonly string[]; readonly receiptId?: string };
   readonly say?: { readonly text: string; readonly at: string; readonly focus?: string };
+  /** The newest say a turn has answered (and with it every earlier say): its turn id and when it was said. */
+  readonly answered?: { readonly turnId: string; readonly at: string };
   /** The game's art and lines jobs, newest first. */
   readonly jobs: readonly RoomJob[];
   /** Each role's newest audition round, by role id. */

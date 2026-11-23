@@ -144,6 +144,23 @@ export const MUTANTS: UnitMutant[] = [
     why: "Keeping a tweak rewrites the agent's proposal instead of adding a tuned copy beside it, so the owner can never arm the version the agent made again - the one promise a tuned HUD exists to keep.",
   },
   {
+    id: "look-propose-keeps-callers-origin",
+    test: "tests/next-server/games-look-propose.test.ts",
+    file: "packages/domain/src/gameLookPropose.ts",
+    find: 'const stamped = { ...raw, id, origin: "agent", round };',
+    replace: "const stamped = { origin: \"agent\", round, ...raw, id };",
+    why: "An agent's proposal that claims `origin: \"owner\"` or a round of its own keeps the claim: the desk shows the agent's look as the owner's own, untagged, and the round the owner compares by is whatever the caller wrote.",
+  },
+  {
+    id: "game-art-sample-lands-as-screen-picture",
+    test: "tests/next-server/game-look-draw.test.ts",
+    file: "lib/producers/gameArt.ts",
+    find: "const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed));",
+    replace:
+      'const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed)); await patchScreens(c.req.slug, [{ ...s, image: { variants: [...(s.image?.variants ?? []), { id: "v3", blobSha: drawn.sha, prompt: prompt.value, refs: refsOf(g, s), at: new Date().toISOString() }], picked: "v3" } }]);',
+    why: "A style sample also lands as its screen's picked picture: one press on a proposed art style repaints the game's own screen in a look nobody picked, and the player shows it.",
+  },
+  {
     id: "game-validate-ending-walk-runs-forward",
     test: "packages/domain/test/gameValidate.test.ts",
     file: "packages/domain/src/gameValidate.ts",
