@@ -26,6 +26,7 @@ const track = (id: string, ratings: Record<string, number | null>, over: Partial
   createdAt: `2026-10-0${id.length % 9}T10:00:00.000Z`,
   durationS: 180,
   src: `/audio/${id}.mp3`,
+  sunoUrl: `https://suno.com/song/${id}`,
   ratings,
   ...over,
 });

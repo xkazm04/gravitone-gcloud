@@ -12,6 +12,7 @@ import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 
 import { flatten } from "../place.ts";
 import { ageWord, meansOf, type SongRow as SongRowModel } from "./rows.ts";
+import type { DropBind } from "./useDrop.ts";
 import s from "./outline.module.css";
 
 export type SongRowProps = {
@@ -20,6 +21,9 @@ export type SongRowProps = {
   readonly landed: boolean;
   readonly now: number;
   readonly onToggle: () => void;
+  /** While a loose track is held: the row is a target (./useDrop.ts), lit when the track is over it. */
+  readonly drop?: DropBind | undefined;
+  readonly dropOn?: boolean;
 };
 
 function MiniBars({ row }: { readonly row: SongRowModel }) {
@@ -39,18 +43,19 @@ export function Rating({ value, small = false, partial = false }: { readonly val
   return <b className={cx(s.rating, small && s.ratingSm, value === null && s.dash, partial && s.partial, !partial && value !== null && value >= PROVEN_MEAN && s.proven)}>{meanWord(value)}</b>;
 }
 
-export function SongRow({ row, focused, landed, now, onToggle }: SongRowProps) {
+export function SongRow({ row, focused, landed, now, onToggle, drop, dropOn = false }: SongRowProps) {
   const p = row.song;
   const pick = p.pick === null ? null : flatten(p.tree).find((n) => n.track.key === p.pick) ?? null;
   return (
     <div
-      className={cx(s.row, s.songRow, focused && s.rowFocus, landed && s.landed)}
+      className={cx(s.row, s.songRow, focused && s.rowFocus, landed && s.landed, dropOn && s.dropRow)}
       role="row"
       aria-level={1}
       aria-expanded={row.open}
       aria-label={`${p.song.title}, rating ${meanWord(p.rating)}, ${p.count} tracks`}
       tabIndex={focused ? 0 : -1}
       data-row={row.id}
+      {...drop}
     >
       <span className={s.name} role="gridcell">
         <button type="button" tabIndex={-1} className={s.fold} aria-label={`${row.open ? "fold" : "open"} ${p.song.title}`} onClick={onToggle}>

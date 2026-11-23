@@ -1,8 +1,9 @@
 /* The song trees (the round-1 Outline): a tree-table (one fixed column grid shared by the head, the song rows and
    the track rows, the overall rating always in the right column) beside the match desk. The two
    panes scroll on their own inside one viewport-high frame, so the bar and the desk's detail stay
-   in reach while thirty songs or a hundred and fifty tracks scroll. */
-.outline{--oc:minmax(0,1fr) calc(var(--sp-8) * 5.5) calc(var(--sp-8) * 9.5) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);block-size:calc(100dvh - var(--sp-9) * 1.25);min-block-size:calc(var(--sp-9) * 10)}
+   in reach while thirty songs or a hundred and fifty tracks scroll. The dimensions column grows faster than the
+   song column (1.4fr to 1fr), so a wide screen widens the meters a hand scores on, not a title's empty tail. */
+.outline{--oc:minmax(calc(var(--sp-8) * 9),1fr) calc(var(--sp-8) * 5.5) minmax(calc(var(--sp-8) * 9.5),1.4fr) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);block-size:calc(100dvh - var(--sp-9) * 1.25);min-block-size:calc(var(--sp-9) * 10)}
 .main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;min-width:0;min-height:0;border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-1)}
 
 .toolbar{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--hair)}
@@ -28,12 +29,12 @@
 @keyframes land{from{background:color-mix(in srgb,var(--emerald) 22%,transparent)}to{background:transparent}}
 @media (prefers-reduced-motion:reduce){.landed{animation:none;background:color-mix(in srgb,var(--emerald) 14%,transparent)}}
 
-.name{display:flex;align-items:center;gap:var(--sp-3);min-width:0;align-self:stretch}
+.name{display:flex;align-items:center;gap:var(--sp-3);min-width:0;align-self:stretch;overflow:hidden}
 .fold{flex:none;display:grid;place-items:center;inline-size:var(--h-chip);block-size:var(--h-chip);padding:0;border:0;border-radius:var(--r-xs);background:none;color:var(--muted);cursor:pointer}
 .fold:hover{color:var(--ink-bright);background:var(--wash-hi)}
 .foldGlyph{inline-size:var(--size-glyph-xs);block-size:var(--size-glyph-xs)}
-.songTitle{font:600 var(--fs-ui)/1.2 var(--sans);color:var(--ink-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
-.pickLine{display:inline-flex;align-items:center;gap:var(--sp-2);font:500 var(--fs-micro)/1 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.songTitle{font:600 var(--fs-ui)/1.2 var(--sans);color:var(--ink-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:min(100%,calc(var(--sp-8) * 3));flex:0 1 auto}
+.pickLine{flex:0 6 auto;display:inline-flex;align-items:center;gap:var(--sp-2);font:500 var(--fs-micro)/1 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pickMark{flex:none;inline-size:var(--size-dot);block-size:var(--size-dot);border-radius:50%;background:var(--emerald)}
 .facts{display:flex;align-items:center;min-width:0}
 .wide{display:flex;align-items:center;min-width:0;align-self:stretch}
@@ -79,7 +80,7 @@
 .meterOn{background:var(--wash-hi);box-shadow:inset 0 calc(var(--stroke-mark) * -1) 0 var(--cyan)}
 .meterName{font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.06em;color:var(--faint)}
 .meterSteps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px}
-.mstep{block-size:var(--sp-4);padding:0;border:1px solid var(--hair-2);border-radius:1px;background:none;cursor:pointer}
+.mstep{block-size:var(--sp-4);min-inline-size:var(--sp-3);padding:0;border:1px solid var(--hair-2);border-radius:1px;background:none;cursor:pointer}
 @media (pointer:coarse){.mstep{block-size:var(--h-tag)}}
 .mstep:hover{border-color:var(--hair-3);background:var(--wash-hi)}
 .mlit{background:color-mix(in srgb,var(--cyan) 35%,transparent);border-color:color-mix(in srgb,var(--cyan) 45%,transparent)}
@@ -113,3 +114,14 @@
 .hitSong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline-end:var(--sp-3)}
 .placeRow{display:flex;gap:var(--sp-2);align-items:center}
 .placeRow > select{flex:0 0 auto;inline-size:auto}
+
+/* Dragging a loose track in (./useDrop.ts): the new-tree bar pinned over the table, a target row outlined, a track
+   row's four hows laid over its meters while the track is over it. */
+.dropNew{position:sticky;inset-block-start:0;z-index:1;display:grid;place-items:center;block-size:var(--h-row);margin:var(--sp-2) var(--sp-4);border:1px dashed var(--hair-3);border-radius:var(--r-sm);background:var(--ink-2);font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dropRow{box-shadow:inset 0 0 0 1px var(--emerald);background:color-mix(in srgb,var(--emerald) 10%,transparent)}
+.meters{position:relative}
+.dropHows{position:absolute;inset:var(--sp-hair) 0;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-1)}
+.dropHow{display:grid;place-items:center;border:1px dashed var(--hair-3);border-radius:var(--r-xs);background:var(--ink-2);font:600 var(--fs-micro)/1 var(--mono);color:var(--muted)}
+.dropOn{border-style:solid;border-color:var(--emerald);color:var(--emerald);background:color-mix(in srgb,var(--emerald) 14%,var(--ink-2))}
+.looseRow[draggable="true"]{cursor:grab}
+.looseRow[draggable="true"]:active{cursor:grabbing}

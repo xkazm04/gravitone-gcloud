@@ -7,6 +7,8 @@
 // ContextMenu key / Shift+F10 on the focused row), RubricDesk's seam.
 import { Fragment, useEffect, useRef } from "react";
 
+import { cx } from "@gt/ui/components/cx.ts";
+
 import { RubricCard } from "@gt/ui/components/audio/Rubric.tsx";
 import type { TrackMenuBind } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
@@ -14,6 +16,7 @@ import type { Placed, PlacedNode, TrackKey } from "../view.ts";
 import type { Row } from "./rows.ts";
 import { SongRow } from "./SongRow.tsx";
 import { TrackRow } from "./TrackRow.tsx";
+import { DROP_HOWS, type useDrop } from "./useDrop.ts";
 import { useSettle } from "./useSettle.ts";
 import s from "./outline.module.css";
 
@@ -34,6 +37,9 @@ export type OutlineTableProps = {
   readonly onScore: (key: TrackKey, dim: string, value: number | null) => void;
   readonly onLoose: (key: TrackKey) => void;
   readonly menuOf: (node: PlacedNode) => TrackMenuBind;
+  /** A loose track held over the outline (./useDrop.ts): the rows become targets and the new-tree bar shows. */
+  readonly held: TrackKey | null;
+  readonly drop: ReturnType<typeof useDrop>;
 };
 
 export function OutlineTable(p: OutlineTableProps) {
@@ -68,9 +74,18 @@ export function OutlineTable(p: OutlineTableProps) {
         if (id !== undefined && id !== p.focused) p.onFocus(id);
       }}
     >
+      {p.held !== null && (
+        <div className={cx(s.dropNew, p.drop.over?.id === "new" && s.dropOn)} {...p.drop.bind("new", { kind: "new" })}>
+          new tree
+        </div>
+      )}
       {p.rows.map((r) => {
-        if (r.kind === "song") return <SongRow key={r.id} row={r} focused={r.id === stop} landed={r.id === p.landed} now={p.now} onToggle={() => p.onFold(r.song.song.id, !r.open)} />;
+        if (r.kind === "song") {
+          const target = { kind: "under", song: r.song.song.id, parent: r.song.tree.track.key } as const;
+          return <SongRow key={r.id} row={r} focused={r.id === stop} landed={r.id === p.landed} now={p.now} onToggle={() => p.onFold(r.song.song.id, !r.open)} drop={p.held === null ? undefined : p.drop.bind(r.id, target)} dropOn={p.drop.over?.id === r.id} />;
+        }
         const t = r.node.track;
+        const under = { kind: "under", song: r.node.song, parent: t.key } as const;
         const play = (): void => {
           if (t.src !== null) p.onPlay(t.key, t.src);
         };
@@ -90,6 +105,19 @@ export function OutlineTable(p: OutlineTableProps) {
               onScore={(dim, v) => p.onScore(t.key, dim, v)}
               onCard={() => p.onCard(p.card === t.key ? null : t.key)}
               onLoose={() => p.onLoose(t.key)}
+              drop={p.held === null ? undefined : p.drop.bind(r.id, under)}
+              dropZones={
+                p.held !== null && p.drop.over?.id === r.id ? (
+                  <span className={s.dropHows}>
+                    {DROP_HOWS.map((h) => (
+                      <span key={h} className={cx(s.dropHow, p.drop.over?.how === h && s.dropOn)} {...p.drop.bind(r.id, under, h)}>
+                        {h}
+                      </span>
+                    ))}
+                  </span>
+                ) : null
+              }
+              dropOn={p.drop.over?.id === r.id}
             />
             {p.card === t.key && (
               <div className={s.card} role="row" aria-level={r.node.depth + 3}>

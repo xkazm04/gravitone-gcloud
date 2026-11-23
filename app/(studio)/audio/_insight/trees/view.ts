@@ -33,6 +33,8 @@ export type TreeTrack = {
   readonly createdAt: string;
   readonly durationS: number | null;
   readonly src: string | null;
+  /** The song's suno.com page (the track menu's first item); null when none is known. */
+  readonly sunoUrl: string | null;
   readonly ratings: Ratings;
   readonly rubric: RubricRead;
   readonly brief: BriefCheck;

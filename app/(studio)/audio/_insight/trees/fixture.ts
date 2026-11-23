@@ -64,6 +64,8 @@ export function songTreeFixture(srcPool: readonly string[] = [], seed = 2026_11_
       createdAt: new Date(day0 + dayOffset * 86_400_000 + Math.floor(r() * 80_000_000)).toISOString(),
       durationS: r() < 0.1 ? null : 95 + Math.floor(r() * 180),
       src,
+      // A fixture clip's page: the shape of a real one, no rng drawn (the seeded library stays the same).
+      sunoUrl: store === "clip" ? `https://suno.com/song/00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}` : null,
       ratings: ratings as Ratings,
       rubric: readRubric({ kind: "music", loop: null, verdict, ratings: ratings as Ratings }),
       brief: UNASKED,

@@ -17,7 +17,7 @@ import { GENRES } from "@gt/domain/release";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
-import { withMaster } from "@gt/ui/components/track-menu/menu.ts";
+import { withMaster, withSuno } from "@gt/ui/components/track-menu/menu.ts";
 import { useTrackManage } from "@gt/ui/components/track-menu/useTrackManage.tsx";
 import { useTrackMenu } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
@@ -31,10 +31,11 @@ import { MatchDesk } from "./outline/MatchDesk.tsx";
 import { OutlineBar } from "./outline/OutlineBar.tsx";
 import { OutlineTable } from "./outline/OutlineTable.tsx";
 import { useOutline } from "./outline/useOutline.ts";
+import { useDrop } from "./outline/useDrop.ts";
 import { useOutlineKeys } from "./outline/useOutlineKeys.ts";
 import s from "./outline/outline.module.css";
 import { useTrees, type TreesActs } from "./useTrees.ts";
-import type { PlacedNode, SongTreeView } from "./view.ts";
+import type { PlacedNode, SongTreeView, TrackKey } from "./view.ts";
 
 export type SongTreesProps = { readonly read: SongTreesRead; readonly acts: { readonly trees: TreesActs; readonly track: TrackDeskActs } };
 
@@ -58,7 +59,18 @@ export function SongTrees({ read, acts }: SongTreesProps) {
     const t = n.track;
     // Master takes a take; a Suno clip with no pulled take has none to master.
     const master = t.ref.store === "take" && t.verdict === "kept" && t.src !== null ? () => router.push(masterHref({ take: t.ref.id })) : undefined;
-    return trackMenu.bind(t.title, () => withMaster(manage.items({ ref: t.ref, title: t.title }), master));
+    return trackMenu.bind(t.title, () => withSuno(withMaster(manage.items({ ref: t.ref, title: t.title }), master), t.sunoUrl));
+  };
+
+  const [held, setHeld] = useState<TrackKey | null>(null);
+  const drop = useDrop((key, target, how) => {
+    setHeld(null);
+    if (target.kind === "new") o.newTree(key);
+    else o.match(key, target.song, target.parent, how);
+  });
+  const hold = (key: TrackKey | null): void => {
+    setHeld(key);
+    if (key === null) drop.clear();
   };
 
   const { placed } = trees;
@@ -97,13 +109,15 @@ export function SongTrees({ read, acts }: SongTreesProps) {
             onScore={trees.score}
             onLoose={o.loose}
             menuOf={menuOf}
+            held={held}
+            drop={drop}
           />
         )}
         <div className={s.keys}>
           <Keycaps mode={RUBRIC_MODE} label="rubric keys" facts={new Set(facts)} />
         </div>
       </section>
-      <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} />
+      <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} onHold={hold} />
       {trackMenu.menu}
       {manage.layer}
     </div>

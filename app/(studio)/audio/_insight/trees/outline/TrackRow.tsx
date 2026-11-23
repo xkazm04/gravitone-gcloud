@@ -6,6 +6,8 @@
 // rating column - faint while the track is only partly scored, since only a fully scored track rates
 // its song (../place.ts). The track's own acts are chips: the full RubricCard, and back to the loose
 // pile; Edit, Delete, Remake and Master are its track menu (`menu`, spread on the row).
+import type { ReactNode } from "react";
+
 import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import type { Tone } from "@gt/ui/components/chip/tone.ts";
@@ -17,6 +19,7 @@ import type { TrackHow } from "../view.ts";
 import { ageWord, durWord, type TrackRow as TrackRowModel } from "./rows.ts";
 import { Rating } from "./SongRow.tsx";
 import { StepMeter } from "./StepMeter.tsx";
+import type { DropBind } from "./useDrop.ts";
 import s from "./outline.module.css";
 
 export const HOW_TONE: Readonly<Record<TrackHow, Tone>> = { root: "neutral", version: "neutral", master: "cyan", cover: "amber", remake: "violet" };
@@ -37,6 +40,11 @@ export type TrackRowProps = {
   readonly onScore: (dim: string, value: number | null) => void;
   readonly onCard: () => void;
   readonly onLoose: () => void;
+  /** While a loose track is held: the row is a target (./useDrop.ts); `dropZones` are its four hows, drawn over
+   *  the meters while the track is over this row. */
+  readonly drop?: DropBind | undefined;
+  readonly dropZones?: ReactNode;
+  readonly dropOn?: boolean;
 };
 
 function Guides({ row }: { readonly row: TrackRowModel }) {
@@ -51,7 +59,7 @@ function Guides({ row }: { readonly row: TrackRowModel }) {
   );
 }
 
-export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose }: TrackRowProps) {
+export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose, drop, dropZones = null, dropOn = false }: TrackRowProps) {
   const { node } = row;
   const t = node.track;
   // Always the title: a store id (a Suno clip id is a UUID) names nothing a person recognises; the how chip and
@@ -60,13 +68,14 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, n
   const partial = t.rubric.scored > 0 && t.rubric.scored < t.rubric.of;
   return (
     <div
-      className={cx(s.row, s.trackRow, focused && s.rowFocus, node.pick && s.pickRow, landed && s.landed)}
+      className={cx(s.row, s.trackRow, focused && s.rowFocus, node.pick && s.pickRow, landed && s.landed, dropOn && s.dropRow)}
       role="row"
       aria-level={node.depth + 2}
       aria-label={`${node.how} ${t.title} ${t.provider}${node.pick ? ", pick" : ""}${partial ? `, ${t.rubric.scored} of ${t.rubric.of} scored` : ""}`}
       tabIndex={focused ? 0 : -1}
       data-row={row.id}
       {...menu}
+      {...drop}
     >
       <span className={s.name} role="gridcell">
         <Guides row={row} />
@@ -90,6 +99,7 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, n
         </span>
       </span>
       <span className={cx(s.wide, s.meters)} role="gridcell">
+        {dropZones}
         {t.rubric.dims.map((d, i) => (
           <StepMeter key={d.dim} d={d} title={t.title} active={focused && i === dim} busy={busy.includes(d.dim)} onScore={onScore} />
         ))}

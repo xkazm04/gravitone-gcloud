@@ -24,6 +24,7 @@ export function treeTrackOf(t: SongTrack): TreeTrack {
     createdAt: t.createdAt,
     durationS: t.durationS,
     src: t.src,
+    sunoUrl: t.sunoUrl,
     ratings: t.ratings,
     rubric: readRubric({ kind: "music", loop: null, verdict: t.verdict, ratings: t.ratings }),
     brief: UNASKED,

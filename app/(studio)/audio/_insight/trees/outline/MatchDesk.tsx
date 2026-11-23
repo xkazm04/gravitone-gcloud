@@ -4,7 +4,7 @@
 // that has a suggestion); the selected one opens below: its meters (a loose track can be scored
 // before it is placed), each suggestion as a one-press accept (a loose peer of the same title, too: accepting
 // starts its song), the placer for anywhere else, and
-// a new tree with this track as its root.
+// a new tree with this track as its root. A loose row can also be dragged onto the outline (./useDrop.ts).
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { cx } from "@gt/ui/components/cx.ts";
@@ -15,6 +15,7 @@ import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
 import { meanOf } from "../place.ts";
 import type { PlacedLoose, PlacedSong, TrackHow, TrackKey } from "../view.ts";
 import { Placer } from "./Placer.tsx";
+import { dragOf } from "./useDrop.ts";
 import { ageWord, durWord } from "./rows.ts";
 import { Rating } from "./SongRow.tsx";
 import { StepMeter } from "./StepMeter.tsx";
@@ -34,9 +35,11 @@ export type MatchDeskProps = {
   readonly onScore: (key: TrackKey, dim: string, value: number | null) => void;
   readonly onMatch: (key: TrackKey, song: string, parent: TrackKey, how: How) => void;
   readonly onNewTree: (key: TrackKey) => void;
+  /** A loose row picked up (its key) or put down (null): the outline turns its rows into targets. */
+  readonly onHold: (key: TrackKey | null) => void;
 };
 
-function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect"> & { readonly l: PlacedLoose }) {
+function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect" | "onHold"> & { readonly l: PlacedLoose }) {
   const t = l.track;
   // A suggested song not stored yet (`derived:<peer>`) is named by its first track: the loose peer.
   const titleOf = (id: string, parent: TrackKey): string => {
@@ -102,7 +105,7 @@ export function MatchDesk(p: MatchDeskProps) {
         <ul className={s.looseList} role="listbox" aria-label="loose tracks">
           {p.loose.map((l) => (
             <li key={l.key} role="option" aria-selected={l.key === p.selected}>
-              <button type="button" className={cx(s.looseRow, l.key === p.selected && s.looseOn)} onClick={() => p.onSelect(l.key)}>
+              <button type="button" className={cx(s.looseRow, l.key === p.selected && s.looseOn)} onClick={() => p.onSelect(l.key)} {...dragOf(l.key, p.onHold)}>
                 <span className={cx(s.sdot, l.suggestions.length > 0 && s.sdotOn)} aria-hidden="true" />
                 <span className={s.looseTitle}>{l.track.title}</span>
                 <span className={s.meta}>

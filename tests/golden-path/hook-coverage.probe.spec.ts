@@ -45,6 +45,7 @@ export const EXEMPT: Record<string, string> = {
   "app/(studio)/audio/_insight/trees/outline/useOutline.ts": "composes useTrees, useTransport and the track menu over the router; its row derivation is the pure outline/rows.ts",
   "app/(studio)/audio/_insight/trees/outline/useOutlineKeys.ts": "binds the @gt/ui keymap (useKeys), which needs the shell provider and a DOM",
   "app/(studio)/audio/_insight/trees/outline/useSettle.ts": "a FLIP motion over measured DOM rects and requestAnimationFrame; nothing to drive without layout",
+  "app/(studio)/audio/_insight/trees/outline/useDrop.ts": "native HTML drag and drop (DataTransfer over the outline rows); jsdom carries no drag session to drive it",
   "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,
   "app/(studio)/audio/_audio/useTransport.ts": NEEDS_DOM,
