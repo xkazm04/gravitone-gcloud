@@ -190,7 +190,7 @@ describe("games in the know-how projection", () => {
     const rec = JSON.parse(read(knowFile("lantern-test"))) as { roles: { sheet: { at: string } }[] };
     const first = rec.roles[0];
     if (first === undefined) throw new Error("no role");
-    first.sheet.at = "/home/someone/blobs/x.png";
+    first.sheet.at = "/srv/blobs/x.png";
     writeFileSync(knowFile("lantern-test"), JSON.stringify(rec));
     on("b");
     const done = importOn(B);

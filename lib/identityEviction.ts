@@ -189,6 +189,7 @@ export function userScopedLocalKeys(uid: string): string[] {
     `gravitone.audio-annex.${uid}`, // the Library's old per-browser annex — no longer written since its facts became SoundTake fields (r4 closeout); read once and removed by the v1 Library's sound migration (retired Phase 5), still evicted where a machine holds it
     `gravitone.palette.recents.${uid}`, // the v1 shell palette's recent destinations, per account (palette retired Phase 6; a browser may still hold it)
     JOBS_KEY, // lib/jobs.tsx — profile-wide, cleared wholesale (see above)
+    "gt.games.room.z", // app/(studio)/games/[slug]/_room/Room.tsx - the room's stage scale; profile-wide, cleared wholesale like REMEMBERED_KEY (a preference, never data)
     REMEMBERED_KEY, // lib/useRemembered.ts — open folds, last tabs; profile-wide, cleared wholesale: a remembered key can name a project id
     PIPELINE_ARM_KEY, // app/foundry/PipelineTab.tsx — evicted ON PURPOSE, and it is the
     // one key here whose exemption would be a money bug rather than an

@@ -172,6 +172,8 @@ test("keys: EVERY module that writes localStorage is on one of the owner's two l
     // lib/jobs.tsx's bell read marks (`gravitone.jobs.v1`, the retired job store's key) retired
     // with JobsProvider at L74; the eviction keeps naming the key for the same reason.
     "lib/useRemembered.ts": { evicted: "gravitone.ui.v1" },
+    // The game room's stage scale (2026-11-23, spark games WP5): evicted with the account, a preference.
+    "app/(studio)/games/[slug]/_room/Room.tsx": { evicted: "gt.games.room.z" },
     // The pipeline board's LIVE/STUB arm (app/foundry/pipeline/arm.ts) retired with v1's /foundry
     // in Phase 6 wave C; the eviction keeps naming PIPELINE_ARM_KEY so a browser that still holds
     // an arm left on LIVE loses it with the account.
