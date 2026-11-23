@@ -11,6 +11,7 @@
 //   npx tsx pipeline/reel.mts shot <dir> short|long [--at <frame>] [--seconds <n>] [--cpu]
 //   npx tsx pipeline/reel.mts cut <dir> short|long [--cpu]
 //   npx tsx pipeline/reel.mts status <dir>
+//   npx tsx pipeline/reel.mts reddit <dir>
 //
 //   (A film - spark reel-studio - is imported by pipeline/reel-import.mts and walked on /reels; `status` prints it.)
 //
@@ -28,6 +29,8 @@
 //           here, in a minute, not after a full render. No encode.
 //   shot    a few seconds from the middle of the video, encoded, with one still: a look before a full render.
 //           No gate, no stage.
+//   reddit  write <dir>/reddit.md: titles, the [OC] source comment and the file to attach, posted BY HAND
+//           (pipeline/reel/reddit.mts; lib/reel/reddit.ts says why no API).
 //   cut     the full render with its four gates ENFORCED: a failed gate leaves the files to look at and exits
 //           1. With a track attached, the bed is laid under the picture as render/final.mp4.
 //
@@ -61,6 +64,7 @@ import { drawDataCard } from "./reel/card.mts";
 import { launchReelBrowser } from "./reel/gpu.mts";
 import { lintPage, prepare, sampleOf, type Block } from "./reel/page.mts";
 import { renderSpan } from "./reel/span.mts";
+import { verbReddit } from "./reel/reddit.mts";
 import { dropSheet, ensurePublish, proofSheet, recordedVerdicts, refuseRejectedProof } from "./reel/stops.mts";
 import { ffmpegTo } from "./strips/deadline.mts";
 import { imageLab, renderFrame, renderStrip, renderWalk } from "./strips/render.mts";
@@ -373,7 +377,7 @@ function parseArgs(argv: readonly string[]): { verb: string; rest: string[]; fla
   return { verb: rest[0] ?? "", rest: rest.slice(1), flags };
 }
 
-const VERBS = "new, data, track, plan, brief, proof, shot, cut, status";
+const VERBS = "new, data, track, plan, brief, proof, shot, cut, status, reddit";
 
 async function main(): Promise<number> {
   let json = false;
@@ -392,6 +396,7 @@ async function main(): Promise<number> {
     else if (verb === "shot") out = await verbShot(dir, cutArg(rest[1]), flags);
     else if (verb === "cut") out = await verbCut(dir, cutArg(rest[1]), flags);
     else if (verb === "status") out = await verbStatus(dir);
+    else if (verb === "reddit") out = await verbReddit(dir, await loadState(dir));
     else throw new ReelError(`unknown verb "${verb}": ${VERBS}`, "usage");
     process.stdout.write(`${JSON.stringify(out, null, json ? 0 : 2)}\n`);
     return 0;

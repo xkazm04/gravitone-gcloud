@@ -199,6 +199,23 @@ the legibility floor inside the safe box, and the picture must move. A failed ga
 attached), the contact sheet, the gate lines, the renderer and the render time. A cut with no track is silent
 and not publishable. Keeping, publishing and scheduling are the operator's acts.
 
+## 7. Reddit - the pack the operator posts by hand
+
+```bash
+npx tsx pipeline/reel.mts reddit <folder>
+```
+
+Once a cut is made or a film is encoded, this writes `<folder>/reddit.md`. It holds the files with their
+sizes, the r/dataisbeautiful title with `[OC]` (landscape file), up to three topic communities matched on the
+reel's words (vertical file), and the source comment: the specific page, its licence, the works it cites, the
+tool and the Suno bed. That comment goes in as the FIRST top-level comment, as r/dataisbeautiful's [OC] rule
+requires. The file is regenerated on every run, so edit `publish.json` instead. It refuses a reel with no
+video or no named source and licence.
+
+**Never post for the operator.** There is no API path: Reddit's Data API needs an approval a personal tool is
+unlikely to get (the Responsible Builder Policy), and the communities expect the author in the thread. A
+topic community is a lead, not a verdict: the operator reads its sidebar before posting.
+
 ## Rules
 
 - **No generation in the picture.** No image model, no video model. If a reel seems to need a picture, it
