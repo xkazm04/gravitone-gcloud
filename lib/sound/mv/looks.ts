@@ -9,7 +9,12 @@
 
 import type { SceneFx } from "./compositor";
 
-export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre";
+export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean";
+
+/** No placed light and no dust: the still and the edge light that swells with the low band, nothing else. The
+ *  owner, 2026-11-23: music visualizers "with gpt image generation without sparkle effects". It has no
+ *  coordinates, so unlike the other looks it fits ANY picture - a generated still per track included. */
+const CLEAN: SceneFx = { intensity: 1, dust: 0 };
 
 /** Misu Vol 2 cover: a siren singing on rain-wet temple steps, two braziers
  *  beside her, ghostly kithara / aulos / frame drum over the sea, moon upper
@@ -206,13 +211,14 @@ const RING_LYRE: SceneFx = {
   ],
 };
 
-export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE };
+export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN };
 
 /** What a look draws, in one sentence for the YouTube text turn - the
  *  picture, never the music. Without it the turn describes the generic
  *  visualizer (measured 2026-10-14: "particles and one glowing element" under
  *  a rain-and-braziers video). */
 export const MV_LOOK_NOTES: Record<MvLookId, string> = {
+  clean: "one still picture made for the track, with a soft edge light that swells with the beat; no particles or effects",
   "siren-rain":
     "the album's own cover art: a siren singing on rain-wet marble temple steps beside a night sea, with falling rain, flickering braziers and pale blue light carried from her voice to ghostly ancient instruments; the light swells with the track",
   "garage-red":
