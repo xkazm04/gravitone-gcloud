@@ -1,9 +1,9 @@
-/* Direction C, Outline: a tree-table (one fixed column grid shared by the head, the song rows and
+/* The song trees (the round-1 Outline): a tree-table (one fixed column grid shared by the head, the song rows and
    the track rows, the overall rating always in the right column) beside the match desk. The two
    panes scroll on their own inside one viewport-high frame, so the bar and the desk's detail stay
    in reach while thirty songs or a hundred and fifty tracks scroll. */
-.outline{--oc:minmax(0,1fr) calc(var(--sp-8) * 4) calc(var(--sp-8) * 10.5) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);block-size:calc(100dvh - var(--sp-9) * 1.25);min-block-size:calc(var(--sp-9) * 10)}
-.main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-width:0;min-height:0;border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-1)}
+.outline{--oc:minmax(0,1fr) calc(var(--sp-8) * 5.5) calc(var(--sp-8) * 9.5) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);block-size:calc(100dvh - var(--sp-9) * 1.25);min-block-size:calc(var(--sp-9) * 10)}
+.main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;min-width:0;min-height:0;border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-1)}
 
 .toolbar{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--hair)}
 .filter{inline-size:calc(var(--sp-8) * 7)}
@@ -41,12 +41,15 @@
 .bars{display:flex;align-items:flex-end;gap:var(--sp-hair);block-size:calc(var(--h-row) - var(--sp-3));padding-block-end:var(--sp-hair);border-bottom:1px solid var(--hair-2)}
 .bar{inline-size:var(--sp-3);min-block-size:var(--sp-hair);border-radius:var(--r-xs) var(--r-xs) 0 0;background:color-mix(in srgb,var(--cyan) 55%,transparent)}
 .barNone{block-size:var(--sp-2);background:var(--hatch);opacity:.8}
+.barPartial{background:color-mix(in srgb,var(--cyan) 25%,transparent)}
 .barPick{background:var(--emerald)}
 
 .rating{font:700 var(--fs-ui)/1 var(--mono);color:var(--ink-bright);font-variant-numeric:tabular-nums}
 .ratingSm{font-size:var(--fs-meta);font-weight:600;color:var(--muted)}
 .proven{color:var(--emerald)}
 .dash{color:var(--faint);font-weight:500}
+.partial{color:var(--faint)}
+.keys{padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--hair)}
 
 .guides{display:flex;align-self:stretch;flex:none;margin-inline-start:var(--sp-5)}
 .guide{position:relative;inline-size:var(--sp-6);flex:none}
@@ -63,6 +66,11 @@
 .trackName{font:500 var(--fs-meta)/1.2 var(--mono);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .rejected{text-decoration:line-through;color:var(--muted)}
 .meta{font:500 var(--fs-micro)/1.2 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* A track row's provider gives way before its age and length do: "elevenlabs" never pushes "4:07" out. */
+.trackRow .meta{display:flex;gap:var(--sp-2)}
+.metaProvider{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.metaRest{flex:none}
+.metaRest::before{content:"·";margin-inline-end:var(--sp-2)}
 .meters{gap:var(--sp-4)}
 .acts{display:flex;gap:var(--sp-2);align-items:center}
 .card{padding:var(--sp-3) var(--sp-4) var(--sp-4) calc(var(--sp-8) * 2);border-bottom:1px solid var(--hair);background:color-mix(in srgb,var(--ink) 55%,transparent)}

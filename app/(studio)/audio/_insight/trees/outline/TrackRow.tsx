@@ -3,11 +3,14 @@
 // ONE TRACK, UNFOLDED - indented under its song with tree guides (a rail per ancestor that has a
 // later sibling, a tee or an elbow into this row), the HOW it came from its parent, the three
 // dimensions as compact meters scored in place, provider, age and length, and its mean in the
-// rating column. The track's own acts are chips: the full RubricCard, and back to the loose pile.
+// rating column - faint while the track is only partly scored, since only a fully scored track rates
+// its song (../place.ts). The track's own acts are chips: the full RubricCard, and back to the loose
+// pile; Edit, Delete, Remake and Master are its track menu (`menu`, spread on the row).
 import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import type { Tone } from "@gt/ui/components/chip/tone.ts";
 import { cx } from "@gt/ui/components/cx.ts";
+import type { TrackMenuBind } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
 import { meanOf } from "../place.ts";
 import type { TrackHow } from "../view.ts";
@@ -26,7 +29,10 @@ export type TrackRowProps = {
   readonly cardOpen: boolean;
   readonly playing: boolean;
   readonly landed: boolean;
+  /** The dimensions whose score is still on its way to the store. */
+  readonly busy: readonly string[];
   readonly now: number;
+  readonly menu: TrackMenuBind;
   readonly onPlay: () => void;
   readonly onScore: (dim: string, value: number | null) => void;
   readonly onCard: () => void;
@@ -45,18 +51,22 @@ function Guides({ row }: { readonly row: TrackRowModel }) {
   );
 }
 
-export function TrackRow({ row, focused, dim, cardOpen, playing, landed, now, onPlay, onScore, onCard, onLoose }: TrackRowProps) {
+export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose }: TrackRowProps) {
   const { node, song } = row;
   const t = node.track;
-  const name = t.title === song.song.title ? (t.ref.id) : t.title;
+  // Always the title: a store id (a Suno clip id is a UUID) names nothing a person recognises; the how chip and
+  // the date beside it tell same-titled members apart.
+  const name = t.title;
+  const partial = t.rubric.scored > 0 && t.rubric.scored < t.rubric.of;
   return (
     <div
       className={cx(s.row, s.trackRow, focused && s.rowFocus, node.pick && s.pickRow, landed && s.landed)}
       role="row"
       aria-level={node.depth + 2}
-      aria-label={`${node.how} ${t.title} ${t.provider}${node.pick ? ", pick" : ""}`}
+      aria-label={`${node.how} ${t.title} ${t.provider}${node.pick ? ", pick" : ""}${partial ? `, ${t.rubric.scored} of ${t.rubric.of} scored` : ""}`}
       tabIndex={focused ? 0 : -1}
       data-row={row.id}
+      {...menu}
     >
       <span className={s.name} role="gridcell">
         <Guides row={row} />
@@ -74,11 +84,14 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, now, on
         {t.verdict === "rejected" && <Chip label="rejected" casing="lower" tone="rose" />}
       </span>
       <span className={s.meta} role="gridcell">
-        {t.provider} · {ageWord(t.createdAt, now)} · {durWord(t.durationS)}
+        <span className={s.metaProvider}>{t.provider}</span>
+        <span className={s.metaRest}>
+          {ageWord(t.createdAt, now)} · {durWord(t.durationS)}
+        </span>
       </span>
       <span className={cx(s.wide, s.meters)} role="gridcell">
         {t.rubric.dims.map((d, i) => (
-          <StepMeter key={d.dim} d={d} title={t.title} active={focused && i === dim} onScore={onScore} />
+          <StepMeter key={d.dim} d={d} title={t.title} active={focused && i === dim} busy={busy.includes(d.dim)} onScore={onScore} />
         ))}
       </span>
       <span className={s.acts} role="gridcell">
@@ -86,7 +99,7 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, now, on
         {node.depth > 0 && <Chip label="loose" casing="lower" onPress={onLoose} />}
       </span>
       <span className={s.rateCell} role="gridcell">
-        <Rating value={meanOf(t)} small />
+        <Rating value={meanOf(t)} small partial={partial} />
       </span>
     </div>
   );

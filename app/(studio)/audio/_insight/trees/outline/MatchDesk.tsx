@@ -2,7 +2,8 @@
 
 // THE MATCH DESK - the loose pile beside the outline. A list of the loose tracks (a dot on each
 // that has a suggestion); the selected one opens below: its meters (a loose track can be scored
-// before it is placed), each suggestion as a one-press accept, the placer for anywhere else, and
+// before it is placed), each suggestion as a one-press accept (a loose peer of the same title, too: accepting
+// starts its song), the placer for anywhere else, and
 // a new tree with this track as its root.
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
@@ -35,9 +36,15 @@ export type MatchDeskProps = {
   readonly onNewTree: (key: TrackKey) => void;
 };
 
-function LooseDetail({ l, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "loose" | "selected" | "onSelect"> & { readonly l: PlacedLoose }) {
+function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect"> & { readonly l: PlacedLoose }) {
   const t = l.track;
-  const titleOf = (id: string): string => songs.find((x) => x.song.id === id)?.song.title ?? id;
+  // A suggested song not stored yet (`derived:<peer>`) is named by its first track: the loose peer.
+  const titleOf = (id: string, parent: TrackKey): string => {
+    const song = songs.find((x) => x.song.id === id);
+    if (song !== undefined) return song.song.title;
+    const peer = loose.find((x) => x.key === parent)?.track;
+    return peer === undefined ? id : `${peer.title} · ${ageWord(peer.createdAt, now)}`;
+  };
   return (
     <section className={s.detail} aria-label={`${t.title} placing`}>
       <div className={s.detailHead}>
@@ -63,7 +70,7 @@ function LooseDetail({ l, songs, playing, now, onPlay, onScore, onMatch, onNewTr
           <ul className={s.suggests}>
             {l.suggestions.map((g) => (
               <li key={`${g.song}-${g.how}`} className={s.suggest}>
-                <span className={s.suggestSong}>{titleOf(g.song)}</span>
+                <span className={s.suggestSong}>{titleOf(g.song, g.parent)}</span>
                 <Chip label={g.how} casing="lower" tone={HOW_TONE[g.how]} />
                 <Chip label={g.why} casing="lower" ghost />
                 <Button label="accept" size="sm" tone="emerald" onPress={() => onMatch(t.key, g.song, g.parent, g.how)} />

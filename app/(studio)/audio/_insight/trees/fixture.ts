@@ -1,6 +1,7 @@
 // SONG TREES, A FIXTURE - a seeded, deterministic library at the real store's scale (scout
 // 2026-11-23: 24 takes + 133 Suno clips, 21 titles on 2-3 clips). ~30 songs of 1-12 tracks and
-// ~25 loose tracks, some with a same-title suggestion and some with none. Honest states only:
+// ~25 loose tracks, some with a same-title suggestion and some with none, and three loose
+// same-title pairs that suggest each other. Honest states only:
 // most tracks are unscored, some are partly scored, a few are rejected, a few have no audio.
 // `srcPool` lends the served fixture takes' audio so Play works in the prototype.
 import { briefCheck } from "@gt/ui/components/audio/brief.ts";
@@ -15,6 +16,7 @@ const TITLES = [
   "velvet alarm", "small hours", "lighthouse keeper", "rooftop weather", "borrowed thunder", "after the flood", "neon prayer",
   "quiet machine", "kite string", "orchard fire", "blue hour", "tin can phone", "far from shore",
 ];
+const PAIRS = ["porch light", "static bloom", "glass elevator"];
 const GENRES = ["synthwave", "dream pop", "indie folk", "lo-fi", "darkwave", "city pop", null] as const;
 const PROVIDERS = ["suno", "suno", "suno", "local", "elevenlabs"] as const;
 const DIMS = ["melody", "instrument_choice", "instrument_quality"] as const;
@@ -90,7 +92,8 @@ export function songTreeFixture(srcPool: readonly string[] = [], seed = 2026_11_
       edges.push({ child: child.key, parent: parent.key, how, by: "link" });
       members.push(child);
     }
-    songs.push({ id: `song-${(i + 1).toString().padStart(3, "0")}`, title, genre, root: root.key, edges });
+    // Stored-shaped ids (st-<12hex>): a fixture match crosses the same door as a real one.
+    songs.push({ id: `st-${(i + 1).toString(16).padStart(12, "0")}`, title, genre, root: root.key, edges });
   }
 
   // Loose: same-title clips the read only suggests, and tracks with nothing to go on.
@@ -109,6 +112,15 @@ export function songTreeFixture(srcPool: readonly string[] = [], seed = 2026_11_
       if (other.genre === song.genre) suggestions.push({ song: other.id, parent: other.root, how: "cover", why: "same style" });
     }
     loose.push({ key: t.key, suggestions });
+  }
+  // Loose pairs of one title and no song: each suggests the other as the root of a song not yet stored
+  // (`derived:<peer>`, lib/sound/songTrees.ts) - every track on the real store today is loose this way.
+  for (const title of PAIRS) {
+    const genre = pickOf(GENRES);
+    const a = make(title, genre, 70 + Math.floor(r() * 10), "suno");
+    const b = make(title, genre, 72 + Math.floor(r() * 10), "suno");
+    const peer = (k: TrackKey): Suggestion => ({ song: `derived:${k}`, parent: k, how: "remake", why: "same title" });
+    loose.push({ key: a.key, suggestions: [peer(b.key)] }, { key: b.key, suggestions: [peer(a.key)] });
   }
   return { tracks, songs, loose };
 }

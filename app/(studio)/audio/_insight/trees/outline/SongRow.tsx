@@ -2,7 +2,8 @@
 
 // ONE SONG, FOLDED - the outline's summary row: the song's title and genre, its size and how much
 // of it is scored, the pick's provenance, a mini-bar per track (drawn best-first, the pick lit
-// emerald, an unscored track a hatched stub) and the overall rating in the fixed right column.
+// emerald, a partly scored one dim, an unscored one a hatched stub) and the overall rating in the
+// fixed right column: "-" until a track of the song has all three dimensions scored.
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { cx } from "@gt/ui/components/cx.ts";
 import { Glyph } from "@gt/ui/components/glyph/Glyph.tsx";
@@ -27,14 +28,15 @@ function MiniBars({ row }: { readonly row: SongRowModel }) {
   return (
     <span className={s.bars} role="img" aria-label={`track means ${spoken}`}>
       {means.map((m) => (
-        <span key={m.key} className={cx(s.bar, m.mean === null && s.barNone, m.pick && s.barPick)} style={m.mean === null ? undefined : { blockSize: `${(m.mean / 10) * 100}%` }} />
+        <span key={m.key} className={cx(s.bar, m.mean === null && s.barNone, m.partial && s.barPartial, m.pick && s.barPick)} style={m.mean === null ? undefined : { blockSize: `${(m.mean / 10) * 100}%` }} />
       ))}
     </span>
   );
 }
 
-export function Rating({ value, small = false }: { readonly value: number | null; readonly small?: boolean }) {
-  return <b className={cx(s.rating, small && s.ratingSm, value === null && s.dash, value !== null && value >= PROVEN_MEAN && s.proven)}>{meanWord(value)}</b>;
+/** A mean, or "-". `partial`: a mean over fewer than all dimensions, which rates nothing above it. */
+export function Rating({ value, small = false, partial = false }: { readonly value: number | null; readonly small?: boolean; readonly partial?: boolean }) {
+  return <b className={cx(s.rating, small && s.ratingSm, value === null && s.dash, partial && s.partial, !partial && value !== null && value >= PROVEN_MEAN && s.proven)}>{meanWord(value)}</b>;
 }
 
 export function SongRow({ row, focused, landed, now, onToggle }: SongRowProps) {

@@ -19,7 +19,8 @@
 //             new conversation; the old `?s=cover|hunt` redirects to the start;
 //   lessons   "when X, brief Y, because Z", saved only on the operator's confirm (./_lessons);
 //   strengths provider x facet, per provider, nothing printed under three takes (./_insight);
-//   rubric    1-10 per dimension on a judged take, the ledger's own mean;
+//   rubric    1-10 per dimension on a judged take, the ledger's own mean; music draws its takes and Suno
+//             clips as song trees (./_insight/trees), sfx the pile;
 //   batch     N identical briefs priced through a receipt, to measure a provider's spread;
 //   song lab  the YuE2 knockout (spark yue2-song-lab S2): the agent seeds a bracket of lyric-gate
 //             passers and books every match, the owner judges blind matches and keeps or removes
@@ -38,7 +39,7 @@ import { editRows, moveCard } from "./_audio/arrangeActs.ts";
 import { deskEngines, finalizedCount, readArrange } from "./_audio/arrangeRead.ts";
 import { legacyStartHref, parseDeskUrl, type Section as DeskSection } from "./_audio/desk.ts";
 import { archivedAct, archiveTrackAct, restoreTrackAct, saveTrackFactsAct, trackFactsAct } from "./_audio/trackActs.ts";
-import { LazyArrange, LazyBatch, LazyHunt, LazyRelease, LazyRubric, LazyStrengths } from "./_audio/Lazy.tsx";
+import { LazyArrange, LazyBatch, LazyHunt, LazyRelease, LazyRubric, LazySongTrees, LazyStrengths } from "./_audio/Lazy.tsx";
 import { audioNow } from "./_audio/read.ts";
 import { crownTake, draftHuntLesson, draftHuntMap, renderLeaves } from "./_hunt/acts.ts";
 import { readHunt } from "./_hunt/read.ts";
@@ -50,8 +51,8 @@ import { CoverDesk } from "./_cover/LazyCover.tsx";
 import { briefCoverAct, continueCoverAct, launchCoverAct, pickCoverAct, saveCoverStylesAct } from "./_cover/acts.ts";
 import { readCoverDesk } from "./_cover/read.ts";
 import { fileSunoCoverAct, sendSunoCoverAct } from "./_cover/sunoActs.ts";
-import { batchConfirm, batchReceipt, scoreTake } from "./_insight/acts.ts";
-import { readBatch, readRubricPile, readStrengths, unscoredCount } from "./_insight/read.ts";
+import { batchConfirm, batchReceipt, matchSongTrack, newSongTreeAct, scoreSongTrack, scoreTake, unmatchSongTrack } from "./_insight/acts.ts";
+import { readBatch, readRubricPile, readSongTreeView, readStrengths, unscoredCount } from "./_insight/read.ts";
 import { readRelease } from "./_release/read.ts";
 import { parseReleaseUrl } from "./_release/url.ts";
 import { openMatches } from "./_songlab/read.ts";
@@ -69,6 +70,8 @@ export const metadata: Metadata = { title: "Gravitone · Audio" };
 
 // A track's Edit and Delete (spark audio-compose-unify WP3b): the same acts on the Arrange board and the Rubric.
 const TRACK_ACTS = { trackFacts: trackFactsAct, saveTrackFacts: saveTrackFactsAct, archiveTrack: archiveTrackAct, restoreTrack: restoreTrackAct, archived: archivedAct };
+// The music rubric's song trees (spark rubric-song-trees): match, new tree, send back, score a track.
+const TREE_ACTS = { match: matchSongTrack, newTree: newSongTreeAct, unmatch: unmatchSongTrack, score: scoreSongTrack };
 const COVER_ACTS = { launch: launchCoverAct, brief: briefCoverAct, pick: pickCoverAct, saveStyles: saveCoverStylesAct, sendSuno: sendSunoCoverAct, fileSuno: fileSunoCoverAct, continueInCompose: continueCoverAct };
 const HUNT_ACTS = { draftHuntMap, renderLeaves, crownTake, draftHuntLesson, confirmLessonAct };
 
@@ -103,6 +106,7 @@ export default async function AudioPage({ searchParams }: { readonly searchParam
   else if (url.section === "arrange") body = <LazyArrange view={await readArrange(url.kind)} acts={{ moveCard, editRows, track: TRACK_ACTS }} />;
   else if (url.section === "lessons") body = <Lessons view={await readLessons(url.kind)} />;
   else if (url.section === "strengths") body = <LazyStrengths key={url.kind} view={await readStrengths(url.kind)} lessonDoor={confirmLessonAct} />;
+  else if (url.section === "rubric" && url.kind === "music") body = <LazySongTrees read={await readSongTreeView()} acts={{ trees: TREE_ACTS, track: TRACK_ACTS }} />;
   else if (url.section === "rubric") body = <LazyRubric key={url.kind} view={await readRubricPile(url.kind)} acts={{ scoreTake, track: TRACK_ACTS }} />;
   else if (url.section === "songlab") body = <SongLabSection url={lab} />;
   else if (url.section === "release") {

@@ -1,4 +1,4 @@
-// THE OUTLINE'S ROWS, pure (prototype direction C, spark rubric-song-trees 2026-11-23). The placed
+// THE OUTLINE'S ROWS, pure (spark rubric-song-trees; the round-1 Outline, 2026-11-23). The placed
 // songs (../place.ts) laid out as one flat list of rows the tree-table draws and the arrow keys
 // walk: a song row, then - when the song is open - one row per track in its drawn (best-first)
 // order, each carrying the rails its tree guides need. Sorting and filtering happen here, over the
@@ -64,8 +64,8 @@ export function rowsOf(songs: readonly PlacedSong[], open: ReadonlySet<string>):
 }
 
 /** The means a song's tracks draw as mini-bars, in drawn order. */
-export const meansOf = (s: PlacedSong): readonly { readonly key: TrackKey; readonly mean: number | null; readonly pick: boolean }[] =>
-  flatten(s.tree).map((n) => ({ key: n.track.key, mean: meanOf(n.track), pick: n.pick }));
+export const meansOf = (s: PlacedSong): readonly { readonly key: TrackKey; readonly mean: number | null; readonly partial: boolean; readonly pick: boolean }[] =>
+  flatten(s.tree).map((n) => ({ key: n.track.key, mean: meanOf(n.track), partial: n.track.rubric.scored > 0 && n.track.rubric.scored < n.track.rubric.of, pick: n.pick }));
 
 /** "3d", "5w", "2mo" from an ISO instant. */
 export function ageWord(iso: string, now: number): string {
@@ -86,7 +86,7 @@ export function targetsOf(songs: readonly PlacedSong[], q: string, limit: number
   const out: Target[] = [];
   for (const s of hits) {
     for (const n of flatten(s.tree)) {
-      out.push({ song: s.song.id, songTitle: s.song.title, parent: n.track.key, label: n.how === "root" ? s.song.title : `${n.how} · ${n.track.provider} · ${n.track.key.split(":")[1] ?? ""}`, depth: n.depth });
+      out.push({ song: s.song.id, songTitle: s.song.title, parent: n.track.key, label: n.how === "root" ? s.song.title : `${n.how} · ${n.track.provider} · ${n.track.createdAt.slice(0, 10)}`, depth: n.depth });
       if (out.length >= limit) return out;
     }
   }

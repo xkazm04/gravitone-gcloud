@@ -1,3 +1,0 @@
-/* The prototype's tab strip - deleted with ./Proto.tsx at consolidation. */
-.proto { display: grid; gap: var(--sp-3); }
-.strip { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

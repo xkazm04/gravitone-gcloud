@@ -45,7 +45,7 @@ export function Placer({ songs, title, onPlace }: PlacerProps) {
         </ul>
       )}
       <div className={s.placeRow}>
-        <Select label="how" options={HOW_OPTIONS} value={how} onChange={setHow} />
+        <Select label={`how ${title} came from its parent`} options={HOW_OPTIONS} value={how} onChange={setHow} />
         <Button label={chosen === null ? "place" : `place under ${chosen.songTitle}`} size="sm" tone="cyan" disabled={chosen === null} onPress={() => { if (chosen !== null) onPlace(chosen.song, chosen.parent, how); }} />
       </div>
     </div>

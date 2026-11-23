@@ -5644,6 +5644,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "Master is offered on a track that is already mastered or has a master version.",
   },
   {
+    id: "song-trees-partial-pick",
+    test: "tests/next-server/audio-song-trees-view.test.ts",
+    file: "app/(studio)/audio/_insight/trees/place.ts",
+    find: "const full = n.track.rubric.scored === n.track.rubric.of;",
+    replace: "const full = n.track.rubric.scored > 0;",
+    why: "A 1/3-scored track becomes its song's pick and sets its rating.",
+  },
+  {
+    id: "song-trees-sendback-forgets",
+    test: "tests/next-server/audio-song-trees-view.test.ts",
+    file: "app/(studio)/audio/_insight/trees/edits.ts",
+    find: "if (kept !== undefined && kept.length > 0) return kept;",
+    replace: "",
+    why: "A track sent back to loose loses the suggestions the read gave it.",
+  },
+  {
     id: "song-trees-archived",
     test: "tests/next-server/song-trees.test.ts",
     file: "lib/sound/songTrees/build.ts",

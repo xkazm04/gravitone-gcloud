@@ -24,17 +24,17 @@ export function rated(t: TreeTrack, over: Ratings | undefined): TreeTrack {
 
 export const meanOf = (t: TreeTrack): number | null => rubricMean("music", t.ratings);
 
-function grow(key: TrackKey, how: TrackHow, by: TreeEdge["by"] | null, depth: number, kids: ReadonlyMap<TrackKey, readonly TreeEdge[]>, tracks: (k: TrackKey) => TreeTrack | undefined, seen: Set<TrackKey>): PlacedNode | null {
+function grow(song: string, key: TrackKey, how: TrackHow, by: TreeEdge["by"] | null, depth: number, kids: ReadonlyMap<TrackKey, readonly TreeEdge[]>, tracks: (k: TrackKey) => TreeTrack | undefined, seen: Set<TrackKey>): PlacedNode | null {
   const track = tracks(key);
   if (track === undefined || seen.has(key)) return null;
   seen.add(key);
   const children = (kids.get(key) ?? [])
-    .map((e) => grow(e.child, e.how, e.by, depth + 1, kids, tracks, seen))
+    .map((e) => grow(song, e.child, e.how, e.by, depth + 1, kids, tracks, seen))
     .filter((n): n is PlacedNode => n !== null)
     .sort(byBest);
   const own = meanOf(track);
   const best = [own, ...children.map((c) => c.best)].reduce<number | null>((m, v) => (v === null ? m : m === null ? v : Math.max(m, v)), null);
-  return { track, how, by, depth, best, children, pick: false };
+  return { track, song, how, by, depth, best, children, pick: false };
 }
 
 function markPick(n: PlacedNode, pick: TrackKey | null): PlacedNode {
@@ -56,7 +56,7 @@ export function flatten(n: PlacedNode): PlacedNode[] {
 function placeSong(song: SongTree, tracks: (k: TrackKey) => TreeTrack | undefined): PlacedSong | null {
   const kids = new Map<TrackKey, TreeEdge[]>();
   for (const e of song.edges) kids.set(e.parent, [...(kids.get(e.parent) ?? []), e]);
-  const tree = grow(song.root, "root", null, 0, kids, tracks, new Set());
+  const tree = grow(song.id, song.root, "root", null, 0, kids, tracks, new Set());
   if (tree === null) return null;
   let pick: TrackKey | null = null;
   let top: number | null = null;

@@ -18,6 +18,7 @@ import type { Receipt, ReceiptMode } from "@gt/domain/produce";
 import { ceilingUsdSchema, receiptModeSchema } from "@gt/domain/produce.schema";
 import { dryOnlyFrom } from "@gt/kernel/dryrun";
 import { BATCH_LIMITS, COUNT, DURATION, TECHNIQUES, TEMPO, type BatchForm } from "@gt/ui/components/audio/batch.ts";
+import { parseMatchInput, parseNewTreeInput, parseScoreTrackInput, parseUnmatchInput, type MatchInput, type NewTreeInput, type ScoreTrackInput, type TrackKey, type UnmatchInput } from "@gt/domain/songTree";
 import { SCORE_MAX, SCORE_MIN } from "@gt/ui/components/audio/rubric.ts";
 
 import type { ActionResult } from "../../../_server/actionCore.ts";
@@ -25,8 +26,11 @@ import { action } from "../../../_server/action.ts";
 import { kernel } from "../../../../lib/kernelStore.ts";
 import { actorOf } from "../../../../lib/principal.ts";
 import { BATCH_RE, mintBatchId, sendBatch, type BatchOutcome } from "../../../../lib/sound/batch.ts";
+import { FIXTURE_MODE } from "../../../../lib/fixtures/mode.ts";
 import { RATE_OP_RE, rateTake } from "../../../../lib/sound/rubric.ts";
+import { matchTrack, newSongTree, scoreTrack, unmatchTrack, type ActCtx } from "../../../../lib/sound/songTrees.ts";
 import { deskEngines } from "../_audio/arrangeRead.ts";
+import { newSongId } from "./trees/edits.ts";
 
 
 /* ── the rubric ──────────────────────────────────────────────────────────── */
@@ -54,6 +58,42 @@ export type RateInput = z.input<typeof rateInput>;
 
 export async function scoreTake(input: RateInput): Promise<ActionResult<Scored>> {
   return rateAction(input);
+}
+
+/* ── the song trees (spark rubric-song-trees WP2) ─────────────────────────── */
+//
+// The door is @gt/domain/songTree's own parser (zod/mini), so the action core takes the raw value and the
+// body parses it: one schema, the one the store's tests hold. On the fixture side the store refuses every
+// write (lib/sound/songTrees.ts), so these acts answer what the store would have: the client keeps the
+// change in memory and never re-reads, and a fixture new tree answers ./trees/edits.ts `newSongId`, the id the client drew.
+
+type Door<I> = (raw: unknown) => Result<I>;
+const songAct = <I, T>(name: string, door: Door<I>, fixture: (i: I) => T, real: (i: I, ctx: ActCtx) => Promise<Result<T>>) =>
+  action(name, z.unknown(), async (raw, who): Promise<Result<T>> => {
+    const i = door(raw);
+    if (!i.ok) return i;
+    return FIXTURE_MODE ? ok(fixture(i.value)) : real(i.value, { actor: actorOf(who) });
+  });
+
+const matchAction = songAct("song tree match", parseMatchInput, (i) => ({ tree: i.tree }), matchTrack);
+const newTreeAction = songAct("song tree new", parseNewTreeInput, (i) => ({ tree: newSongId(i.key) }), newSongTree);
+const unmatchAction = songAct("song tree unmatch", parseUnmatchInput, (i) => ({ key: i.key }), unmatchTrack);
+const scoreTrackAction = songAct("track score", parseScoreTrackInput, (i) => ({ ratings: i.ratings }), scoreTrack);
+
+export async function matchSongTrack(input: MatchInput): Promise<ActionResult<{ readonly tree: string }>> {
+  return matchAction(input);
+}
+
+export async function newSongTreeAct(input: NewTreeInput): Promise<ActionResult<{ readonly tree: string }>> {
+  return newTreeAction(input);
+}
+
+export async function unmatchSongTrack(input: UnmatchInput): Promise<ActionResult<{ readonly key: TrackKey }>> {
+  return unmatchAction(input);
+}
+
+export async function scoreSongTrack(input: ScoreTrackInput): Promise<ActionResult<{ readonly ratings: Readonly<Record<string, number | null>> }>> {
+  return scoreTrackAction(input);
 }
 
 /* ── the operator batch ──────────────────────────────────────────────────── */

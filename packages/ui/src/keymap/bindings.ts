@@ -302,9 +302,13 @@ const audio: Binding[] = [
   { mode: "audio.arrange", keys: ["F"], verb: "finalize", does: "finalize", when: "card" },
   { mode: "audio.arrange", keys: ["V"], verb: "versions", does: "versions", when: "card" },
   { mode: "audio.arrange", keys: ["Esc"], verb: "leave-field", does: "leave", field: "*" },
-  // L66 - the rubric desk: N/P walk the judged takes, arrows the dimensions, a digit scores it (0 = 10).
-  { mode: "audio.rubric", keys: ["N"], verb: "next", does: "take", repeat: true },
-  { mode: "audio.rubric", keys: ["P"], verb: "prev", does: "take", repeat: true },
+  // L66 - the rubric desk: N/P walk the judged takes (the music outline's rows), arrows the dimensions, a digit
+  // scores it (0 = 10). Spark rubric-song-trees: on the music outline → / ← unfold and fold a song, ⏎ opens a card.
+  { mode: "audio.rubric", keys: ["N"], verb: "next", does: "row", repeat: true },
+  { mode: "audio.rubric", keys: ["P"], verb: "prev", does: "row", repeat: true },
+  { mode: "audio.rubric", keys: ["→"], verb: "unfold", does: "unfold", when: "song" },
+  { mode: "audio.rubric", keys: ["←"], verb: "fold", does: "fold", when: "song" },
+  { mode: "audio.rubric", keys: ["⏎"], verb: "card", does: "card", when: "take" },
   { mode: "audio.rubric", keys: ["↑", "↓"], verb: "dim", does: "dimension", when: "take", repeat: true },
   { mode: "audio.rubric", keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], verb: "score", does: "score", when: "take" },
   { mode: "audio.rubric", keys: ["U"], verb: "clear", does: "clear", when: "take" },

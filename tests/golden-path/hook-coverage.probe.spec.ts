@@ -41,6 +41,10 @@ export const EXEMPT: Record<string, string> = {
   // tests/next-server/reel-chat.test.ts.
   "app/(studio)/_chat/useChatThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
   "app/(studio)/audio/_songlab/useLabThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
+  "app/(studio)/audio/_insight/trees/useTrees.ts": "writes through four Server Actions and re-reads with router.refresh, which this DOM-less lane has none of; its pure halves (edits.ts, place.ts) are tested in tests/next-server/audio-song-trees-view.test.ts",
+  "app/(studio)/audio/_insight/trees/outline/useOutline.ts": "composes useTrees, useTransport and the track menu over the router; its row derivation is the pure outline/rows.ts",
+  "app/(studio)/audio/_insight/trees/outline/useOutlineKeys.ts": "binds the @gt/ui keymap (useKeys), which needs the shell provider and a DOM",
+  "app/(studio)/audio/_insight/trees/outline/useSettle.ts": "a FLIP motion over measured DOM rects and requestAnimationFrame; nothing to drive without layout",
   "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,
   "app/(studio)/audio/_audio/useTransport.ts": NEEDS_DOM,

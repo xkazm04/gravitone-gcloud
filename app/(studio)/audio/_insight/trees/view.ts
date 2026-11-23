@@ -7,8 +7,9 @@
 // Wave 1 (2026-11-23): items are takes + Suno clips; hard links (parentId, coverId, clip<->take)
 // place a track automatically, a same-title clip is only SUGGESTED and stays loose until the
 // person confirms it; a score re-places best-first inside the song, a song's rating is its best
-// track's mean, and the lanes sort by that rating. Persistence is not designed yet: the prototype
-// keeps scores and matches in client state (./useTrees.ts) over a fixture (./fixture.ts).
+// track's mean, and the lanes sort by that rating. Wave 2: only a FULLY scored track rates its song
+// or can be its pick (./place.ts). The served view is the store's (lib/sound/songTrees.ts, mapped by
+// ./fromRead.ts) or, on the fixture side, ./fixture.ts; ./useTrees.ts lays the person's acts over it.
 import type { BriefCheck } from "@gt/ui/components/audio/brief.ts";
 import type { Ratings, RubricRead } from "@gt/ui/components/audio/rubric.ts";
 
@@ -63,6 +64,8 @@ export type SongTreeView = {
 
 export type PlacedNode = {
   readonly track: TreeTrack;
+  /** The song this node is drawn in. */
+  readonly song: string;
   readonly how: TrackHow;
   readonly by: "link" | "manual" | null;
   readonly depth: number;
@@ -70,13 +73,13 @@ export type PlacedNode = {
   readonly best: number | null;
   /** Best-first: the child whose subtree holds the higher mean leads; unscored last; then older first. */
   readonly children: readonly PlacedNode[];
-  /** This track is its song's pick (the highest mean in the song). */
+  /** This track is its song's pick (the highest mean among its fully scored tracks). */
   readonly pick: boolean;
 };
 
 export type PlacedSong = {
   readonly song: SongTree;
-  /** The song's overall rating: its best track's mean; null when no track is scored. */
+  /** The song's overall rating: its best FULLY scored track's mean; null when none is. */
   readonly rating: number | null;
   readonly pick: TrackKey | null;
   readonly count: number;

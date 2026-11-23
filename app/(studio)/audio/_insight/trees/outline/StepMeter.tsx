@@ -15,12 +15,14 @@ export type StepMeterProps = {
   readonly d: DimScore;
   readonly title: string;
   readonly active: boolean;
+  /** Its score is on its way to the store. */
+  readonly busy?: boolean;
   readonly onScore: (dim: string, value: number | null) => void;
 };
 
-export function StepMeter({ d, title, active, onScore }: StepMeterProps) {
+export function StepMeter({ d, title, active, busy = false, onScore }: StepMeterProps) {
   return (
-    <span className={cx(s.meter, active && s.meterOn)} role="group" aria-label={`${title} ${d.label}`}>
+    <span className={cx(s.meter, active && s.meterOn)} role="group" aria-label={`${title} ${d.label}`} aria-busy={busy || undefined}>
       <span className={s.meterName} aria-hidden="true">
         {d.short}
       </span>

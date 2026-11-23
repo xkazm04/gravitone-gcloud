@@ -2,7 +2,6 @@
 
 // THE OUTLINE'S BAR - sort, filter, fold all, and the library's size in counts.
 import { Field } from "@gt/ui/components/field/Field.tsx";
-import { Hint } from "@gt/ui/components/hint/Hint.tsx";
 import { Seg } from "@gt/ui/components/seg/Seg.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
@@ -40,7 +39,6 @@ export function OutlineBar(p: OutlineBarProps) {
         <Tally value={p.songs} label="songs" />
         <Tally value={p.tracks} label="tracks" />
         <Tally value={p.scored} of={p.tracks} label="scored" />
-        <Hint name="outline keys" text="↑↓ rows · ←→ fold, dimension · 1-0 score · Enter card" />
       </span>
     </div>
   );
