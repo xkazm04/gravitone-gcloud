@@ -66,6 +66,7 @@ export function SongTrees({ read, acts }: SongTreesProps) {
   const drop = useDrop((key, target, how) => {
     setHeld(null);
     if (target.kind === "new") o.newTree(key);
+    else if (target.kind === "loose") o.loose(key);
     else o.match(key, target.song, target.parent, how);
   });
   const hold = (key: TrackKey | null): void => {
@@ -74,52 +75,57 @@ export function SongTrees({ read, acts }: SongTreesProps) {
   };
 
   const { placed } = trees;
+  // A held track that sits in a song (not the loose pile) can be dropped back on the desk.
+  const placedHeld = held !== null && !placed.loose.some((l) => l.key === held);
   const failed = read.trees.ok ? null : read.trees.error;
   const refusal = trees.refusal ?? heard;
   return (
-    <div className={s.outline}>
-      <section className={s.main} aria-label="song trees">
-        <OutlineBar sort={o.sort} onSort={o.setSort} q={o.q} onQ={o.setQ} allOpen={o.allOpen} onAll={o.foldAll} songs={placed.songs.length} tracks={placed.total} scored={o.scored} />
-        {failed !== null && <ErrorLine message={`song trees: ${failed}`} />}
-        {refusal !== null && <ErrorLine message={refusal} live />}
-        <div className={s.head} aria-hidden="true">
-          <span>song</span>
-          <span>tracks</span>
-          <span>means · dimensions</span>
-          <span>scored</span>
-          <span className={s.headRate}>rating</span>
-        </div>
-        {failed === null && placed.total === 0 ? (
-          <Empty label="no music tracks yet" />
-        ) : (
-          <OutlineTable
-            rows={o.rows}
-            placed={placed}
-            focused={o.focused}
-            dim={o.dim}
-            card={o.card}
-            landed={o.landed}
-            playing={transport.playing}
-            busy={trees.busy}
-            now={o.now}
-            onFocus={o.setFocused}
-            onFold={o.fold}
-            onCard={o.setCard}
-            onPlay={play}
-            onScore={trees.score}
-            onLoose={o.loose}
-            menuOf={menuOf}
-            held={held}
-            drop={drop}
-          />
-        )}
-        <div className={s.keys}>
-          <Keycaps mode={RUBRIC_MODE} label="rubric keys" facts={new Set(facts)} />
-        </div>
-      </section>
-      <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} onHold={hold} />
-      {trackMenu.menu}
-      {manage.layer}
+    <div className={s.page}>
+      <div className={s.outline}>
+        <section className={s.main} aria-label="song trees">
+          <OutlineBar sort={o.sort} onSort={o.setSort} q={o.q} onQ={o.setQ} allOpen={o.allOpen} onAll={o.foldAll} songs={placed.songs.length} tracks={placed.total} scored={o.scored} />
+          {failed !== null && <ErrorLine message={`song trees: ${failed}`} />}
+          {refusal !== null && <ErrorLine message={refusal} live />}
+          <div className={s.head} aria-hidden="true">
+            <span>song</span>
+            <span>tracks</span>
+            <span>means · dimensions</span>
+            <span>scored</span>
+            <span className={s.headRate}>rating</span>
+          </div>
+          {failed === null && placed.total === 0 ? (
+            <Empty label="no music tracks yet" />
+          ) : (
+            <OutlineTable
+              rows={o.rows}
+              placed={placed}
+              focused={o.focused}
+              dim={o.dim}
+              card={o.card}
+              landed={o.landed}
+              playing={transport.playing}
+              busy={trees.busy}
+              now={o.now}
+              onFocus={o.setFocused}
+              onFold={o.fold}
+              onCard={o.setCard}
+              onPlay={play}
+              onScore={trees.score}
+              onLoose={o.loose}
+              menuOf={menuOf}
+              held={held}
+              drop={drop}
+              onHold={hold}
+            />
+          )}
+        </section>
+        <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} onHold={hold} {...(placedHeld ? { drop: drop.bind("loose", { kind: "loose" }), dropOn: drop.over?.id === "loose" } : {})} />
+        {trackMenu.menu}
+        {manage.layer}
+      </div>
+      <footer className={s.keys}>
+        <Keycaps mode={RUBRIC_MODE} label="rubric keys" facts={new Set(facts)} />
+      </footer>
     </div>
   );
 }

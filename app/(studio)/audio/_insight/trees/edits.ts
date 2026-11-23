@@ -8,7 +8,7 @@
 // or sent back (a song is not moved by its root); a track sent back keeps the suggestions the read gave
 // it, or - had it none, being placed when read - gets one for every song whose root shares its title.
 import { titleKey } from "./fromRead.ts";
-import type { LooseTrack, SongTree, SongTreeView, Suggestion, TrackHow, TrackKey } from "./view.ts";
+import type { LooseTrack, SongTree, SongTreeView, Suggestion, TrackHow, TrackKey, TreeEdge } from "./view.ts";
 
 export type How = Exclude<TrackHow, "root">;
 
@@ -49,11 +49,34 @@ export function refusalOf(e: Edits, op: TreeOp): string | null {
   if (isRoot(e, op.key)) return op.kind === "match" ? "a song's root cannot be matched into another song" : "a song's root cannot be sent back";
   if (op.kind === "match") {
     if (op.parent === op.key) return "a track cannot be its own parent";
+    if (branchOf(e, op.key).has(op.parent)) return "a track cannot move under its own branch";
     const peer = peerOf(e, op.song);
     if (peer !== null) return op.parent === peer ? null : "a new song's first track is its parent";
     if (!e.songs.some((s) => s.id === op.song)) return `no song ${op.song}`;
   }
   return null;
+}
+
+/** Every track under `key`, in any song (the branch that travels with it when it moves). */
+export function branchOf(e: Edits, key: TrackKey): ReadonlySet<TrackKey> {
+  const out = new Set<TrackKey>();
+  const song = e.songs.find((s) => s.edges.some((x) => x.child === key));
+  if (song === undefined) return out;
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const x of song.edges) if ((x.parent === key || out.has(x.parent)) && !out.has(x.child)) {
+      out.add(x.child);
+      grew = true;
+    }
+  }
+  return out;
+}
+
+/** A placed track moved: it and its branch leave their song (the store's matchTrack moves the descendants with it). */
+function lift(e: Edits, key: TrackKey): { readonly e: Edits; readonly branch: readonly TreeEdge[] } {
+  const under = branchOf(e, key);
+  const branch = e.songs.flatMap((s) => s.edges.filter((x) => under.has(x.child)));
+  return { e: { ...e, songs: e.songs.map((s) => ({ ...s, edges: s.edges.filter((x) => x.child !== key && !under.has(x.child)) })) }, branch };
 }
 
 /** Out of every song and the loose pile; its children move up to its parent, so a branch stays in the song. */
@@ -82,8 +105,10 @@ export function applyOp(served: SongTreeView, e: Edits, op: TreeOp): Edits {
   if (op.kind === "match") {
     const peer = peerOf(e, op.song);
     const into = peer === null ? e : applyOp(served, e, { kind: "new", key: peer, song: op.song });
-    const d = detach(into, op.key);
-    return { ...d, songs: d.songs.map((s) => (s.id === op.song ? { ...s, edges: [...s.edges, { child: op.key, parent: op.parent, how: op.how, by: "manual" as const }] } : s)) };
+    // A placed track moves with its branch; a loose one leaves the pile.
+    const placed = into.songs.some((s) => s.edges.some((x) => x.child === op.key));
+    const { e: d, branch } = placed ? lift(into, op.key) : { e: detach(into, op.key), branch: [] };
+    return { ...d, songs: d.songs.map((s) => (s.id === op.song ? { ...s, edges: [...s.edges, { child: op.key, parent: op.parent, how: op.how, by: "manual" as const }, ...branch] } : s)) };
   }
   if (op.kind === "new") {
     const d = detach(e, op.key);

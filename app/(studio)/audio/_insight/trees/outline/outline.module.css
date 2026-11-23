@@ -1,10 +1,11 @@
 /* The song trees (the round-1 Outline): a tree-table (one fixed column grid shared by the head, the song rows and
    the track rows, the overall rating always in the right column) beside the match desk. The two
    panes scroll on their own inside one viewport-high frame, so the bar and the desk's detail stay
-   in reach while thirty songs or a hundred and fifty tracks scroll. The dimensions column grows faster than the
+   in reach while thirty songs or a hundred and fifty tracks scroll; the keys are a bar along the app's bottom edge. The dimensions column grows faster than the
    song column (1.4fr to 1fr), so a wide screen widens the meters a hand scores on, not a title's empty tail. */
-.outline{--oc:minmax(calc(var(--sp-8) * 9),1fr) calc(var(--sp-8) * 5.5) minmax(calc(var(--sp-8) * 9.5),1.4fr) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);block-size:calc(100dvh - var(--sp-9) * 1.25);min-block-size:calc(var(--sp-9) * 10)}
-.main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;min-width:0;min-height:0;border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-1)}
+.page{flex:1;min-height:0;display:flex;flex-direction:column}
+.outline{flex:1;min-height:0;--oc:minmax(calc(var(--sp-8) * 9),1fr) calc(var(--sp-8) * 5.5) minmax(calc(var(--sp-8) * 9.5),1.4fr) calc(var(--sp-8) * 3.5) calc(var(--sp-8) * 2);display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-5);padding:var(--sp-3) var(--sp-3) var(--sp-3) 0;min-block-size:calc(var(--sp-9) * 6)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-1)}
 
 .toolbar{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--hair)}
 .filter{inline-size:calc(var(--sp-8) * 7)}
@@ -15,7 +16,7 @@
 .head{block-size:var(--h-chip);font:700 var(--fs-micro)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--hair)}
 .headRate,.rateCell{justify-self:end;text-align:end}
 
-.table{position:relative;overflow:auto;min-height:0;scrollbar-color:var(--scrollbar) transparent}
+.table{flex:1;position:relative;overflow:auto;min-height:0;scrollbar-color:var(--scrollbar) transparent}
 .row{block-size:var(--h-row);border-bottom:1px solid var(--hair);outline:none;position:relative}
 .row:hover{background:var(--wash)}
 .rowFocus{background:var(--wash);box-shadow:inset var(--stroke-mark) 0 0 var(--cyan)}
@@ -50,7 +51,8 @@
 .proven{color:var(--emerald)}
 .dash{color:var(--faint);font-weight:500}
 .partial{color:var(--faint)}
-.keys{padding:var(--sp-2) var(--sp-4);border-top:1px solid var(--hair)}
+/* The keys: one bar along the app's bottom edge, under the outline and the desk alike. */
+.keys{flex:none;display:flex;align-items:center;min-block-size:var(--h-row);padding:var(--sp-1) var(--sp-4);border-top:1px solid var(--hair);background:var(--ink-1);overflow-x:auto;scrollbar-width:none}
 
 .guides{display:flex;align-self:stretch;flex:none;margin-inline-start:var(--sp-5)}
 .guide{position:relative;inline-size:var(--sp-6);flex:none}
@@ -125,3 +127,6 @@
 .dropOn{border-style:solid;border-color:var(--emerald);color:var(--emerald);background:color-mix(in srgb,var(--emerald) 14%,var(--ink-2))}
 .looseRow[draggable="true"]{cursor:grab}
 .looseRow[draggable="true"]:active{cursor:grabbing}
+.grip{cursor:grab}
+.grip:active{cursor:grabbing}
+.heldRow{opacity:.45}

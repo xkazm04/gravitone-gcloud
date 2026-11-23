@@ -19,7 +19,7 @@ import type { TrackHow } from "../view.ts";
 import { ageWord, durWord, type TrackRow as TrackRowModel } from "./rows.ts";
 import { Rating } from "./SongRow.tsx";
 import { StepMeter } from "./StepMeter.tsx";
-import type { DropBind } from "./useDrop.ts";
+import type { dragOf, DropBind } from "./useDrop.ts";
 import s from "./outline.module.css";
 
 export const HOW_TONE: Readonly<Record<TrackHow, Tone>> = { root: "neutral", version: "neutral", master: "cyan", cover: "amber", remake: "violet" };
@@ -45,6 +45,10 @@ export type TrackRowProps = {
   readonly drop?: DropBind | undefined;
   readonly dropZones?: ReactNode;
   readonly dropOn?: boolean;
+  /** The name is the grip a placed track is dragged by (./useDrop.ts dragOf); a song's root has none. */
+  readonly drag?: ReturnType<typeof dragOf> | undefined;
+  /** This track is the one being dragged. */
+  readonly held?: boolean;
 };
 
 function Guides({ row }: { readonly row: TrackRowModel }) {
@@ -59,7 +63,7 @@ function Guides({ row }: { readonly row: TrackRowModel }) {
   );
 }
 
-export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose, drop, dropZones = null, dropOn = false }: TrackRowProps) {
+export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose, drop, dropZones = null, dropOn = false, drag, held = false }: TrackRowProps) {
   const { node } = row;
   const t = node.track;
   // Always the title: a store id (a Suno clip id is a UUID) names nothing a person recognises; the how chip and
@@ -68,7 +72,7 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, n
   const partial = t.rubric.scored > 0 && t.rubric.scored < t.rubric.of;
   return (
     <div
-      className={cx(s.row, s.trackRow, focused && s.rowFocus, node.pick && s.pickRow, landed && s.landed, dropOn && s.dropRow)}
+      className={cx(s.row, s.trackRow, focused && s.rowFocus, node.pick && s.pickRow, landed && s.landed, dropOn && s.dropRow, held && s.heldRow)}
       role="row"
       aria-level={node.depth + 2}
       aria-label={`${node.how} ${t.title} ${t.provider}${node.pick ? ", pick" : ""}${partial ? `, ${t.rubric.scored} of ${t.rubric.of} scored` : ""}`}
@@ -77,7 +81,7 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, n
       {...menu}
       {...drop}
     >
-      <span className={s.name} role="gridcell">
+      <span className={cx(s.name, drag !== undefined && s.grip)} role="gridcell" {...drag}>
         <Guides row={row} />
         {t.src !== null ? (
           <button type="button" tabIndex={-1} className={cx(s.play, playing && s.playOn)} aria-label={`${playing ? "pause" : "play"} ${t.title}`} onClick={onPlay}>

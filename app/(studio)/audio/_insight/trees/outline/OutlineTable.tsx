@@ -12,11 +12,12 @@ import { cx } from "@gt/ui/components/cx.ts";
 import { RubricCard } from "@gt/ui/components/audio/Rubric.tsx";
 import type { TrackMenuBind } from "@gt/ui/components/track-menu/useTrackMenu.tsx";
 
+import { flatten } from "../place.ts";
 import type { Placed, PlacedNode, TrackKey } from "../view.ts";
 import type { Row } from "./rows.ts";
 import { SongRow } from "./SongRow.tsx";
 import { TrackRow } from "./TrackRow.tsx";
-import { DROP_HOWS, type useDrop } from "./useDrop.ts";
+import { dragOf, DROP_HOWS, type useDrop } from "./useDrop.ts";
 import { useSettle } from "./useSettle.ts";
 import s from "./outline.module.css";
 
@@ -40,13 +41,26 @@ export type OutlineTableProps = {
   /** A loose track held over the outline (./useDrop.ts): the rows become targets and the new-tree bar shows. */
   readonly held: TrackKey | null;
   readonly drop: ReturnType<typeof useDrop>;
+  /** A placed track picked up by its name (or put down: null). */
+  readonly onHold: (key: TrackKey | null) => void;
 };
+
+/** The held track and its branch: none of them is a target for it. */
+function blockedBy(placed: Placed, held: TrackKey | null): ReadonlySet<TrackKey> {
+  if (held === null) return new Set();
+  for (const p of placed.songs) {
+    const node = flatten(p.tree).find((n) => n.track.key === held);
+    if (node !== undefined) return new Set(flatten(node).map((n) => n.track.key));
+  }
+  return new Set([held]);
+}
 
 export function OutlineTable(p: OutlineTableProps) {
   const box = useRef<HTMLDivElement | null>(null);
   useSettle(box, p.placed);
   const at = Math.max(0, p.rows.findIndex((r) => r.id === p.focused));
   const stop = p.rows[at]?.id ?? null;
+  const blocked = blockedBy(p.placed, p.held);
 
   // The focused row follows the keys: DOM focus moves with it while the hand is in the table.
   useEffect(() => {
@@ -82,10 +96,12 @@ export function OutlineTable(p: OutlineTableProps) {
       {p.rows.map((r) => {
         if (r.kind === "song") {
           const target = { kind: "under", song: r.song.song.id, parent: r.song.tree.track.key } as const;
-          return <SongRow key={r.id} row={r} focused={r.id === stop} landed={r.id === p.landed} now={p.now} onToggle={() => p.onFold(r.song.song.id, !r.open)} drop={p.held === null ? undefined : p.drop.bind(r.id, target)} dropOn={p.drop.over?.id === r.id} />;
+          const open = p.held !== null && !blocked.has(target.parent);
+          return <SongRow key={r.id} row={r} focused={r.id === stop} landed={r.id === p.landed} now={p.now} onToggle={() => p.onFold(r.song.song.id, !r.open)} drop={open ? p.drop.bind(r.id, target) : undefined} dropOn={open && p.drop.over?.id === r.id} />;
         }
         const t = r.node.track;
         const under = { kind: "under", song: r.node.song, parent: t.key } as const;
+        const open = p.held !== null && !blocked.has(t.key);
         const play = (): void => {
           if (t.src !== null) p.onPlay(t.key, t.src);
         };
@@ -105,9 +121,11 @@ export function OutlineTable(p: OutlineTableProps) {
               onScore={(dim, v) => p.onScore(t.key, dim, v)}
               onCard={() => p.onCard(p.card === t.key ? null : t.key)}
               onLoose={() => p.onLoose(t.key)}
-              drop={p.held === null ? undefined : p.drop.bind(r.id, under)}
+              drag={r.node.depth > 0 ? dragOf(t.key, p.onHold) : undefined}
+              held={p.held === t.key}
+              drop={open ? p.drop.bind(r.id, under) : undefined}
               dropZones={
-                p.held !== null && p.drop.over?.id === r.id ? (
+                open && p.drop.over?.id === r.id ? (
                   <span className={s.dropHows}>
                     {DROP_HOWS.map((h) => (
                       <span key={h} className={cx(s.dropHow, p.drop.over?.how === h && s.dropOn)} {...p.drop.bind(r.id, under, h)}>
@@ -117,7 +135,7 @@ export function OutlineTable(p: OutlineTableProps) {
                   </span>
                 ) : null
               }
-              dropOn={p.drop.over?.id === r.id}
+              dropOn={open && p.drop.over?.id === r.id}
             />
             {p.card === t.key && (
               <div className={s.card} role="row" aria-level={r.node.depth + 3}>

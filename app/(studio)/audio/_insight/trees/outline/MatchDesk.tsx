@@ -15,7 +15,7 @@ import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
 import { meanOf } from "../place.ts";
 import type { PlacedLoose, PlacedSong, TrackHow, TrackKey } from "../view.ts";
 import { Placer } from "./Placer.tsx";
-import { dragOf } from "./useDrop.ts";
+import { dragOf, type DropBind } from "./useDrop.ts";
 import { ageWord, durWord } from "./rows.ts";
 import { Rating } from "./SongRow.tsx";
 import { StepMeter } from "./StepMeter.tsx";
@@ -37,9 +37,12 @@ export type MatchDeskProps = {
   readonly onNewTree: (key: TrackKey) => void;
   /** A loose row picked up (its key) or put down (null): the outline turns its rows into targets. */
   readonly onHold: (key: TrackKey | null) => void;
+  /** While a placed track is held: the desk takes it back to the loose pile. */
+  readonly drop?: DropBind | undefined;
+  readonly dropOn?: boolean;
 };
 
-function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect" | "onHold"> & { readonly l: PlacedLoose }) {
+function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect" | "onHold" | "drop" | "dropOn"> & { readonly l: PlacedLoose }) {
   const t = l.track;
   // A suggested song not stored yet (`derived:<peer>`) is named by its first track: the loose peer.
   const titleOf = (id: string, parent: TrackKey): string => {
@@ -93,7 +96,7 @@ export function MatchDesk(p: MatchDeskProps) {
   const sel = p.loose.find((l) => l.key === p.selected) ?? null;
   const suggested = p.loose.filter((l) => l.suggestions.length > 0).length;
   return (
-    <aside className={s.desk} aria-label="match desk">
+    <aside className={cx(s.desk, p.dropOn === true && s.dropRow)} aria-label="match desk" {...p.drop}>
       <CapsHeading text="loose" tally={{ value: p.loose.length }} />
       <div className={s.deskTallies}>
         <Chip label="suggested" value={suggested} casing="lower" tone="emerald" dot />
@@ -117,7 +120,7 @@ export function MatchDesk(p: MatchDeskProps) {
           ))}
         </ul>
       )}
-      {sel !== null && <LooseDetail l={sel} {...p} />}
+      {sel !== null && <LooseDetail l={sel} loose={p.loose} songs={p.songs} playing={p.playing} now={p.now} onPlay={p.onPlay} onScore={p.onScore} onMatch={p.onMatch} onNewTree={p.onNewTree} />}
     </aside>
   );
 }

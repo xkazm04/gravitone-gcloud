@@ -76,7 +76,12 @@ export function ageWord(iso: string, now: number): string {
   return `${Math.floor(days / 30)}mo`;
 }
 
-export const durWord = (s: number | null): string => (s === null ? "—" : `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`);
+/** m:ss, rounded to the second (a measured length is fractional: 119.96 s reads 2:00). */
+export function durWord(s: number | null): string {
+  if (s === null || !Number.isFinite(s)) return "—";
+  const whole = Math.max(0, Math.round(s));
+  return `${Math.floor(whole / 60)}:${(whole % 60).toString().padStart(2, "0")}`;
+}
 
 /** A placed track's place in words: "master of …", for the desk's search hits. */
 export type Target = { readonly song: string; readonly songTitle: string; readonly parent: TrackKey; readonly label: string; readonly depth: number };
