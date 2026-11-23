@@ -52,6 +52,10 @@ export const LOOK_ROUND_MAX = 999;
 /** The name a tuned HUD takes after its proposal's. */
 export const HUD_TUNED = " · tuned";
 
+/** The art style that stands for the game's own look, the picked concept's words (the room's `ownArt`). A variant
+ *  drawn before any art style was picked carries no `artId` and counts as drawn in it (S3 WP-L4). */
+export const OWN_ART = "art-own";
+
 export const HUD_PANEL_SHAPES = ["bar", "box", "bubble", "none"] as const;
 export type HudPanelShape = (typeof HUD_PANEL_SHAPES)[number];
 export const HUD_PANEL_POSITIONS = ["bottom", "top", "side"] as const;

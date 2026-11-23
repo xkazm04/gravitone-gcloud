@@ -2,13 +2,12 @@
 
 // A NEW GAME, STEP TWO: the agent's three concepts and the owner's pick. The owner directs the agent in words (games.say
 // over the relay, lib/games/relay.ts; the agent answers with games.turn and writes the concepts over its own door), and
-// picks one concept - the game's room takes over from there. While no concept is written the three slots wait and the
+// picks one concept - the look step of the same address takes over from there (./LookStep.tsx), then the room. While no concept is written the three slots wait and the
 // page reads the game again every few seconds, so the agent's concepts land without a reload.
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@gt/ui/components/button/Button.tsx";
-import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { TextArea } from "@gt/ui/components/field/Field.tsx";
 
@@ -17,6 +16,7 @@ import type { GameConcept } from "@gt/domain/game";
 import type { ActionResult } from "../../../_server/actionCore.ts";
 import type { PickInput } from "./actions.ts";
 import { ConceptCard, ConceptSlots } from "./ConceptCards.tsx";
+import { Steps } from "./Steps.tsx";
 import s from "./new.module.css";
 
 export type ThreadRow = { readonly who: "you" | "agent"; readonly id: string; readonly text: string; readonly at: string };
@@ -63,7 +63,7 @@ export function ConceptsStep({ slug, title, concepts, thread, owner, say, pick }
     try {
       const r = await pick({ slug, conceptId });
       if (!r.ok) setError(r.error.error);
-      else router.push(`/games/${encodeURIComponent(r.value.slug)}`);
+      else router.push(`/games/new?slug=${encodeURIComponent(r.value.slug)}&step=look`);
     } finally {
       setBusy(null);
     }
@@ -74,12 +74,7 @@ export function ConceptsStep({ slug, title, concepts, thread, owner, say, pick }
       <header className={s.head}>
         <h1 className={s.title}>{title}</h1>
         <span className={s.mono}>{`/games/${slug}`}</span>
-        <span className={s.steps} aria-label="step 2 of 2">
-          <Chip label="title" tone="emerald" casing="lower" />
-          <Chip label="three concepts" tone="cyan" casing="lower" dot />
-          <Chip label="the room" ghost casing="lower" />
-          {owner !== undefined && <Chip label="on" value={owner} tone="violet" casing="lower" name={`owned by ${owner}, read-only`} />}
-        </span>
+        <Steps at="concepts" owner={owner} />
       </header>
       {waiting ? (
         <ConceptSlots waiting />

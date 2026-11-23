@@ -18,7 +18,7 @@ import { ART_REQUEST, defineGameArt, parseArtRequest, type ArtRequest } from "@g
 import { madePaid } from "@gt/producers/research/partAct";
 import { meteredCall } from "@gt/producers/research/metered";
 
-import { foreground, lookOf, platePrompt, refsOf, samplePrompt, screenPrompt, sheetPrompt } from "../games/draw.ts";
+import { conceptSamplePrompt, foreground, lookOf, platePrompt, refsOf, restyles, samplePrompt, screenPrompt, sheetPrompt } from "../games/draw.ts";
 import { landOrnament, landSample } from "../games/look.ts";
 import { lookIn, ORNAMENT_ASPECT } from "../games/lookDraw.ts";
 import { driftCount, EYE_MODEL, fableRunner, readScreen, type EyeRunner } from "../games/eye.ts";
@@ -45,10 +45,17 @@ import { CODEX_SEAT } from "./scoutStillOption.ts";
 //                  in the art style's look words (lib/games/draw.ts samplePrompt), landed on the art style
 //                  (lib/games/look.ts landSample) - never on the screen. No eye: a sample shows a look, it is not a
 //                  continuity check. DRY: a stand-in, landed with `sampleDry`.
+//                  A game with no screen yet (WP-L4) is sampled from its picked concept: one draw, no references.
 //   ornament       (S3 WP-L3) one of a HUD's three parts, its prompt the one the receipt priced (carried on the
 //                  request), landed on the HUD (landOrnament). DRY: a stand-in, landed with `dry`.
 //   A sample or an ornament whose art style or HUD is gone (before the draw: nothing is drawn; after it: the blob is
 //   kept in the store and its sha in the step's output) ends its step `gone`, the job done, the game untouched.
+//
+// THE PICKED ART STYLE (S3 WP-L4): a job draws its sheets, plates and variants in the look its request carries (the
+// art style the owner had picked at the ask), else the picked concept's; each variant records the style's id
+// (`artId`), so the room can count which screens were drawn in which look. A style other than the game's own is
+// drawn with the look first and the references giving only their place and people (lib/games/draw.ts restyles):
+// the plate and sheets it carries may have been drawn in an earlier look. Nothing already drawn is redrawn.
 //
 // Every game write is fenced against the job's slot and re-reads game.json just before it, so a killed job re-run draws
 // nothing game.json already holds. WHAT IT DOES NOT HOLD: the store has no read-modify-write under one lock (WP1's
@@ -124,8 +131,9 @@ async function bytesOf(blobs: BlobStore, sha: string, what: string): Promise<Uin
   return r.value;
 }
 
-const lookOrThrow = (g: Game): string => {
-  const look = lookOf(g);
+/** The words a job draws in (WP-L4): the art style its receipt named, else the picked concept's look. */
+const lookFor = (c: Ctx, g: Game): string => {
+  const look = c.req.look?.words ?? lookOf(g);
   if (look === undefined) throw new AppError("refused", `${g.slug} has no picked concept, so no look to draw in`);
   return look;
 };
@@ -136,7 +144,7 @@ async function ensureSheet(c: Ctx, roleId: string): Promise<{ readonly sha: stri
   const role = g.roles.find((r) => r.id === roleId);
   if (role === undefined) throw new AppError("not-found", `${g.slug} has no role ${roleId}`);
   if (role.sheetSha !== undefined) return { sha: role.sheetSha };
-  const drawn = await drawOne(c, `sheet:${roleId}`, sheetPrompt(role, lookOrThrow(g)), "1:1", []);
+  const drawn = await drawOne(c, `sheet:${roleId}`, sheetPrompt(role, lookFor(c, g)), "1:1", []);
   fence(c.ctx);
   const now = await readGame(c.req.slug);
   await writeGame({ ...now, roles: now.roles.map((r): Role => (r.id === roleId ? { ...r, sheetSha: drawn.sha } : r)) });
@@ -149,7 +157,7 @@ async function ensurePlate(c: Ctx, locationId: string): Promise<{ readonly sha: 
   const loc = g.locations.find((l) => l.id === locationId);
   if (loc === undefined) throw new AppError("not-found", `${g.slug} has no location ${locationId}`);
   if (loc.plateSha !== undefined) return { sha: loc.plateSha };
-  const drawn = await drawOne(c, `plate:${locationId}`, platePrompt(loc, lookOrThrow(g)), "16:9", []);
+  const drawn = await drawOne(c, `plate:${locationId}`, platePrompt(loc, lookFor(c, g)), "16:9", []);
   fence(c.ctx);
   const now = await readGame(c.req.slug);
   await writeGame({ ...now, locations: now.locations.map((l): Location => (l.id === locationId ? { ...l, plateSha: drawn.sha } : l)) });
@@ -199,7 +207,7 @@ async function variantAct(c: Ctx, sid: string, vid: string): Promise<StepOutcome
   const g = await readGame(c.req.slug);
   const s = screenOf(g, sid);
   if (s === undefined) return madePaid(data({ screen: sid, variant: vid, gone: `${sid} is no longer in ${g.slug}` }), c.ctx);
-  const prompt = screenPrompt(g, s, vid, lookOrThrow(g));
+  const prompt = screenPrompt(g, s, vid, lookFor(c, g), { restyle: restyles(c.req.look) });
   if (!prompt.ok) throw prompt.error;
   const refs = [{ name: `plate:${s.locationId}`, bytes: await bytesOf(c.blobs, plate.sha, `the plate of ${s.locationId}`) }];
   for (const [i, r] of foreground(g, s).entries()) refs.push({ name: `sheet:${r.id}`, bytes: await bytesOf(c.blobs, sheets[i]?.sha ?? "", `the sheet of ${r.id}`) });
@@ -218,7 +226,7 @@ async function variantAct(c: Ctx, sid: string, vid: string): Promise<StepOutcome
       read = readB;
     }
   }
-  const variant: ImageVariant = { id: vid, blobSha: kept.sha, prompt: prompt.value, refs: refsOf(g, s), ...(read.drift === null ? {} : { drift: read.drift }), at: new Date().toISOString() };
+  const variant: ImageVariant = { id: vid, blobSha: kept.sha, prompt: prompt.value, refs: refsOf(g, s), ...(read.drift === null ? {} : { drift: read.drift }), at: new Date().toISOString(), ...(c.req.look === undefined ? {} : { artId: c.req.look.artId }) };
   fence(c.ctx);
   const now = await readGame(c.req.slug);
   const target = screenOf(now, sid);
@@ -240,9 +248,10 @@ const goneOr = async (r: Promise<Result<unknown>>): Promise<string | undefined> 
 async function sampleAct(c: Ctx): Promise<StepOutcome> {
   const want = c.req.sample;
   if (want === undefined) throw new AppError("internal", `job ${c.ctx.job.id} carries no sample`);
-  const out = { sample: want.artId, screen: want.screenId };
+  const out = { sample: want.artId, screen: want.screenId ?? "concept" };
   const first = await readGame(c.req.slug);
   if (!(lookIn(first, want.seed).art ?? []).some((a) => a.id === want.artId)) return madePaid(data({ ...out, gone: `${first.slug} no longer holds the art style ${want.artId}` }), c.ctx);
+  if (want.screenId === undefined) return conceptSampleAct(c, first, out);
   const s0 = screenOf(first, want.screenId);
   if (s0 === undefined) return madePaid(data({ ...out, gone: `${want.screenId} is no longer in ${first.slug}` }), c.ctx);
   const plate = await ensurePlate(c, s0.locationId);
@@ -258,6 +267,18 @@ async function sampleAct(c: Ctx): Promise<StepOutcome> {
   const drawn = await drawOne(c, `sample:${want.artId}:${s.id}`, prompt.value, "16:9", refs);
   fence(c.ctx);
   const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed));
+  return madePaid(data({ ...out, sha: drawn.sha, dry: drawn.dry, ...(gone === undefined ? {} : { gone }) }), c.ctx);
+}
+
+/** A sample of a game with no screen yet (WP-L4): the concept drawn once in the style's words, no references. */
+async function conceptSampleAct(c: Ctx, g: Game, out: Readonly<Record<string, string>>): Promise<StepOutcome> {
+  const want = c.req.sample;
+  if (want === undefined) throw new AppError("internal", `job ${c.ctx.job.id} carries no sample`);
+  const prompt = conceptSamplePrompt(g, want.look);
+  if (!prompt.ok) throw prompt.error;
+  const drawn = await drawOne(c, `sample:${want.artId}:concept`, prompt.value, "16:9", []);
+  fence(c.ctx);
+  const gone = await goneOr(landSample(c.req.slug, want.artId, { sha: drawn.sha, dry: drawn.dry }, want.seed));
   return madePaid(data({ ...out, sha: drawn.sha, dry: drawn.dry, ...(gone === undefined ? {} : { gone }) }), c.ctx);
 }
 

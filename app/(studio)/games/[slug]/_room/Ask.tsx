@@ -11,7 +11,8 @@
 // casting round (lib/producers/productionVoices.ts, whose token is read per mode, so arming live re-reads it: the
 // confirm then confirms what the owner is looking at). The confirm is disarmed synchronously (a ref): a second press
 // landing before the re-render cannot launch twice (async-ui-states/action-busy-states). An agent never reaches this:
-// it asks through the MCP door and the owner confirms here.
+// it asks through the MCP door and the owner confirms here. What it needs from where it is drawn (a re-read, the lock) is
+// its host's (./askHost.tsx): the room's, or the new game's Look step's.
 import { useRef, useState } from "react";
 
 import type { Receipt as ReceiptValue } from "@gt/domain/produce";
@@ -24,6 +25,7 @@ import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { GameAsk, RoomActs } from "./acts.ts";
+import { useAskHost } from "./askHost.tsx";
 import { useRoom } from "./RoomContext.tsx";
 import k from "./ask.module.css";
 
@@ -70,7 +72,7 @@ export type AskState = {
 
 /** One receipt's state: read, armed, confirmed. The press and the receipt may be drawn apart (./ScriptLine.tsx). */
 export function useAsk({ price, confirm, rereads = false }: Pick<AskProps, "price" | "confirm" | "rereads">): AskState {
-  const { refresh } = useRoom();
+  const { refresh } = useAskHost();
   const [reading, setReading] = useState<Reading | null>(null);
   const [live, setLive] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -126,7 +128,7 @@ export function useAsk({ price, confirm, rereads = false }: Pick<AskProps, "pric
 
 /** The press that prices; while a receipt is open it is gone (the receipt holds the acts). */
 export function AskPress({ label, state, tone = "neutral" }: { readonly label: string; readonly state: AskState; readonly tone?: "neutral" | "cyan" }) {
-  const { locked } = useRoom();
+  const { locked } = useAskHost();
   if (state.reading !== null) return null;
   return (
     <span className={k.ask}>
@@ -170,7 +172,7 @@ export function Ask({ label, price, confirm, rereads = false, tone = "neutral" }
 }
 
 /** A game ask's price and confirm (pictures, takes): priced by `ask`, confirmed through confirmAsk by its receipt id. */
-export function gameAskOf(acts: RoomActs, ask: () => Promise<ActionResult<GameAsk>>): Pick<AskProps, "price" | "confirm"> {
+export function gameAskOf(acts: Pick<RoomActs, "confirm">, ask: () => Promise<ActionResult<GameAsk>>): Pick<AskProps, "price" | "confirm"> {
   return {
     price: async () => {
       const r = await ask();

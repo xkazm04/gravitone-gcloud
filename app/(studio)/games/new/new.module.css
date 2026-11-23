@@ -1,4 +1,4 @@
-/* /games/new: the title form and the concepts step - the head, the form's lines, the three concept cards (or their
+/* /games/new: the title form, the concepts step and the look step - the head, the form's lines, the three concept cards (or their
    slots), the direction composer and the conversation. Tokens only; a card's hue rides on `--tone` from `data-tone`. */
 .page{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-7);padding:var(--sp-8) var(--gutter) var(--sp-9)}
 .head{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-4) var(--sp-7)}
@@ -36,6 +36,11 @@
 .roleText{display:flex;flex-direction:column;gap:var(--sp-1);font:400 var(--fs-ui)/1.4 var(--sans);color:var(--text)}
 .roleText b{font-weight:600;color:var(--ink-bright)}
 .cardFoot{margin-top:auto;display:flex;gap:var(--sp-3)}
+
+/* The look step: the room's Look desk (../[slug]/_look/look.module.css) on a bench of its own height - the `desk` size
+   container its parts lay themselves out by, as the room's floor is. */
+.bench{flex:1;display:grid;min-height:calc(var(--sp-9) * 12);container:desk / size}
+.bench > *{min-height:0}
 
 .talk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-7);align-items:start}
 .composer{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3)}

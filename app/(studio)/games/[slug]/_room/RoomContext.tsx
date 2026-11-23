@@ -2,11 +2,12 @@
 
 // What every part of the room reads without being handed it: the game's model, the state, the dispatcher, the
 // stage's scroll commands and how a picture is reached on this device. One provider (./Room.tsx) holds it.
-import { createContext, useContext, type Dispatch, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type Dispatch, type ReactNode } from "react";
 
 import type { RoomPicture } from "../../_port/types.ts";
 import type { RoomLive } from "../_live/types.ts";
 import type { RoomActs } from "./acts.ts";
+import { AskHostProvider, type AskHost } from "./askHost.tsx";
 import type { RoomModel } from "./model.ts";
 import type { RoomAction, RoomState } from "./state.ts";
 
@@ -42,7 +43,13 @@ export type RoomCtx = {
 const Ctx = createContext<RoomCtx | null>(null);
 
 export function RoomProvider({ value, children }: { readonly value: RoomCtx; readonly children: ReactNode }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const { refresh, locked } = value;
+  const host = useMemo((): AskHost => ({ refresh, locked }), [refresh, locked]);
+  return (
+    <Ctx.Provider value={value}>
+      <AskHostProvider value={host}>{children}</AskHostProvider>
+    </Ctx.Provider>
+  );
 }
 
 export function useRoom(): RoomCtx {

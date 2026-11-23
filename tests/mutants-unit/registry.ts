@@ -161,6 +161,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A style sample also lands as its screen's picked picture: one press on a proposed art style repaints the game's own screen in a look nobody picked, and the player shows it.",
   },
   {
+    id: "game-art-draws-ignore-picked-style",
+    test: "tests/next-server/game-art-picked.test.ts",
+    file: "lib/games/draw.ts",
+    find: "  if (picked !== undefined) return { words: picked.look, artId: picked.id, name: picked.name };\n",
+    replace: "",
+    why: "New screen draws ignore the owner's picked art style and keep drawing in the concept's words: the receipt names no style, the variants record none, and the look the owner chose on the desk never reaches a single picture.",
+  },
+  {
     id: "game-validate-ending-walk-runs-forward",
     test: "packages/domain/test/gameValidate.test.ts",
     file: "packages/domain/src/gameValidate.ts",

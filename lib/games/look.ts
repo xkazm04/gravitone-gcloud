@@ -67,7 +67,7 @@ export const { pickHud, pickArt, saveTweak, dropHud } = lookActsOn(mutateGame);
 // blob stays in the store, its sha in the job's ledger.
 
 /** A sample onto its art style (never onto the screen, whose picture and variants are the screen's own). */
-export function landSample(slug: string, artId: string, sample: { readonly screenId: string; readonly sha: string; readonly dry: boolean }, seed?: GameLook): Promise<Result<Saved>> {
+export function landSample(slug: string, artId: string, sample: { readonly screenId?: string; readonly sha: string; readonly dry: boolean }, seed?: GameLook): Promise<Result<Saved>> {
   return mutateGame(slug, (g) => landSampleIn(g, lookIn(g, seed), artId, sample));
 }
 

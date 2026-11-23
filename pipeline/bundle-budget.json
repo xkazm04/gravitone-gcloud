@@ -37,10 +37,10 @@
     "/reels": 177200,
     "/reels/[slug]": 195500,
     "/reels/new": 185930,
-    "/games": 180309,
-    "/games/[slug]": 222915,
-    "/games/[slug]/play": 174907,
-    "/games/new": 175281
+    "/games": 181125,
+    "/games/[slug]": 228057,
+    "/games/[slug]/play": 170995,
+    "/games/new": 192532
   },
   "reels-new-chat": "2026-11-22: /reels/new raised 177600 -> 185930 (+8.3 KB, measured on a real build) - the form became a conversation: the shared chat thread (app/(studio)/_chat), the proposal and image pieces and the draft card. Earned weight, not an import leak: the route pulls no new library.",
   "phase4": "2026-10-16, L46: measured against a real build of 47b8095. Raised for earned weight - /floor (+9.1 KB: the Floor composers, receipt, LevelSheet), /projects/runs (+13.0 KB: the Runs acts, compose, receipt, Dojo door, re-route, lane hold), /kit (+17.8 KB: specimens of every Phase 4 component); new routes seeded at measurement. A +56 KB regression (lib/jobs.tsx and ImportView.tsx pulling zod's core into every route) was fixed, not budgeted.",
@@ -61,5 +61,6 @@
   "design-baseline": "2026-11-17, the design baseline (docs/next/design-baseline/PLAN.md): every (studio) route raised to its measurement, ~4.8 KB gzip each - the spine replacing the header bar, the shared NavColumn and the context column with its room glyphs, the loading and empty baseline. Measured first at ~52 KB a route: motion/react had come into the shell for the 'here' mark's glide; it was cut (_shell/glide.tsx, the Web Animations API) and motion stays only in the audio surfaces that loaded it before. Scout (+8-10 KB) carries its rooms' column from scout/layout.tsx, /audio (+9 KB) the overview, /kit (+12 KB) the context column over its sheet; /kit/[group] enters at the same measurement as /kit, the groups being one page's sections split across addresses.",
   "character-cores": "2026-11-21: /kit and /kit/[group] raised to measurement 349387 B (+7.6 KB: the track-locked Timeline specimen, spark character-cores WP3, now in the production group); /scout/canvas seeded at its measured first load 247303 B (the scout canvas port, docs/scout-canvas-port.md: map, desk, gallery and the production street).",
   "games": "2026-11-23 (spark games, S2): the /games routes seeded at measurement on a real build of 7334b740 - /games 180309 (posters, pipeline, atlas), /games/[slug] 206282 (the production room: ribbon and atlas canvases, stage, inspector, production page, the owner's acts and the conversation shell), /games/[slug]/play 174907, /games/new 175281. /scout/canvas raised 252351 -> 254649 (+2.3 KB): the Games basin's lane, row and open-the-room act on the lanes canvas. Earned weight; no new library.",
-  "games-s3": "2026-11-23 (spark games S3): /games/[slug] raised 206282 -> 222915 (+16.6 KB, measured on a real build): the play-through player on device frames (TV/phone/desktop, safe areas, pad caps, owner hatch) and the Look desk (HUD channel strips, monitor, channel editor, compare), the card context menu, and the @gt/ui Stepper, Swatch and device kit they use. Earned weight; no new library; HUD fonts are self-hosted CSS, not JS."
+  "games-s3": "2026-11-23 (spark games S3): /games/[slug] raised 206282 -> 222915 (+16.6 KB, measured on a real build): the play-through player on device frames (TV/phone/desktop, safe areas, pad caps, owner hatch) and the Look desk (HUD channel strips, monitor, channel editor, compare), the card context menu, and the @gt/ui Stepper, Swatch and device kit they use. Earned weight; no new library; HUD fonts are self-hosted CSS, not JS.",
+  "games-s3-look": "2026-11-23 (spark games S3 WP-L2..L4), measured on a real build: /games/new 175281 -> 192532 (+17.3 KB: the Look step reuses the room's desk - input bay, channel strips, monitor, receipts and asks); /games/[slug] 222915 -> 228057 (+5.1 KB: sample and ornament draws, round labels, the shared preview and ask host); /games 180309 -> 181125 (+0.8 KB, the overview's shared look types); /games/[slug]/play lowered 174907 -> 170995 to its measurement (now a redirect). Earned weight; no new library."
 }

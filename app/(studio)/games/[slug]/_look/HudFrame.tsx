@@ -53,9 +53,12 @@ export type HudFrameProps = {
   readonly width?: number;
   /** Drawn over the picture, under the panel (an ending's card). */
   readonly children?: ReactNode;
+  /** With no picture: `plain` draws a flat ground in the HUD's own colours instead of the hatched plate - a game with
+   *  no screen drawn yet (WP-L4), where a hatched "missing" would read as a fault and a stock image as a lie. */
+  readonly ground?: "plain" | undefined;
 };
 
-export function HudFrame({ hud, form = "landscape", picture, alt, absent, speaker, text, choices, onChoose, onAdvance, advance, className, width = 1280, children }: HudFrameProps) {
+export function HudFrame({ hud, form = "landscape", picture, alt, absent, speaker, text, choices, onChoose, onAdvance, advance, className, width = 1280, children, ground }: HudFrameProps) {
   const showChoices = choices !== undefined && choices.length > 0;
   const words = (
     <>
@@ -71,7 +74,7 @@ export function HudFrame({ hud, form = "landscape", picture, alt, absent, speake
   return (
     <div className={`${h.frame}${className === undefined ? "" : ` ${className}`}`} style={hudVars(hud, form)} {...hudData(hud, form)}>
       <div className={h.pic}>
-        {picture !== undefined ? <Plate src={picture} alt={alt} width={width} className={h.img} /> : <PlateMissing label={absent ?? alt} className={h.img} />}
+        {picture !== undefined ? <Plate src={picture} alt={alt} width={width} className={h.img} /> : ground === "plain" ? <div className={h.ground} role="img" aria-label={absent ?? alt} /> : <PlateMissing label={absent ?? alt} className={h.img} />}
         {picture === undefined && absent !== undefined && <span className={h.absent}>{absent}</span>}
         {children !== undefined && <div className={h.over}>{children}</div>}
       </div>

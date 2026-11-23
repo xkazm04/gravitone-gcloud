@@ -12,7 +12,7 @@
 // screen as its sample (the start when it is drawn, else the first drawn screen): that picture exists. The others
 // carry no sample: nothing was drawn for them. A sample's picture is resolved like any other (`present`).
 import type { Game } from "@gt/domain/game";
-import { HUD_ORNAMENT_SLOTS, type ArtStyle, type GameLook, type HudStyle } from "@gt/domain/gameLook";
+import { HUD_ORNAMENT_SLOTS, OWN_ART, type ArtStyle, type GameLook, type HudStyle } from "@gt/domain/gameLook";
 import { holdsLook } from "@gt/domain/gameLookActs";
 
 import { FIXTURE_LOOKS } from "./fixtureLook.ts";
@@ -33,7 +33,7 @@ export function ownArt(g: Game): ArtStyle | undefined {
   const concept = g.concepts.find((c) => c.picked === true) ?? g.concepts[0];
   if (concept === undefined) return undefined;
   const sample = sampleOf(g);
-  return { id: "art-own", name: concept.title, origin: "agent", look: concept.look, ...(sample === undefined ? {} : { sampleScreenId: sample.screenId, sampleSha: sample.sha }) };
+  return { id: OWN_ART, name: concept.title, origin: "agent", look: concept.look, ...(sample === undefined ? {} : { sampleScreenId: sample.screenId, sampleSha: sample.sha }) };
 }
 
 /** Whether the game holds a look of its own: a proposal of either kind (the rule is the domain's, shared with the jobs

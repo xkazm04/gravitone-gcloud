@@ -27,6 +27,8 @@ export type ScreenFeed = {
   readonly onAdvance?: () => void;
   /** Drawn over the picture: an ending's card. */
   readonly over?: ReactNode;
+  /** With no picture, a flat ground in the HUD's colours (../../_look/HudFrame.tsx `ground`). */
+  readonly ground?: "plain" | undefined;
 };
 
 function PadCap({ n }: { readonly n: number }) {
@@ -84,6 +86,7 @@ export function DeviceScreen({ device, feed, safe, width = 1280 }: { readonly de
         {...(feed.onAdvance === undefined ? {} : { onAdvance: feed.onAdvance, ...(advance === undefined ? {} : { advance }) })}
         width={device === "phone" ? Math.min(width, 640) : width}
         className={p.frame}
+        ground={feed.ground}
       >
         {feed.over}
       </HudFrame>

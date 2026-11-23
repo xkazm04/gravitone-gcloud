@@ -67,7 +67,9 @@ export function useLook(o: {
     if (asking !== null) return;
     setAsking(what);
     setError(null);
-    const r = await room.say({ slug, text: ASK_WORDS[what], focus: sel }).catch(said);
+    // Focused on the screen in hand - when there is one: a new game's Look step may stand on its concept (WP-L4).
+    const focus = view.game.screens.some((x) => x.id === sel) ? { focus: sel } : {};
+    const r = await room.say({ slug, text: ASK_WORDS[what], ...focus }).catch(said);
     setAsking(null);
     if (!r.ok) return setError(r.error.error);
     setSent((m) => new Map(m).set(what, { turnId: r.value.turnId, at: r.value.at }));

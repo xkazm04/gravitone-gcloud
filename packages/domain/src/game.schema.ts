@@ -68,6 +68,7 @@ const variant = z.strictObject({
   refs: z.array(z.string().regex(/^(plate|sheet):[a-z0-9][a-z0-9_-]{0,63}$/)).max(3),
   drift: drift.optional(),
   at,
+  artId: id.optional(),
 });
 
 export const screenSchema = z.strictObject({

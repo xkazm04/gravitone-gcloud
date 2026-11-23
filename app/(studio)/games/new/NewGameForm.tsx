@@ -17,6 +17,7 @@ import type { ActionResult } from "../../../_server/actionCore.ts";
 import type { CreateInput } from "./actions.ts";
 import { ConceptSlots } from "./ConceptCards.tsx";
 import { gameSlugOf, SLUG_MAX } from "./slug.ts";
+import { Steps } from "./Steps.tsx";
 import s from "./new.module.css";
 
 type Create = (input: CreateInput) => Promise<ActionResult<{ readonly slug: string }>>;
@@ -48,11 +49,7 @@ export function NewGameForm({ create }: { readonly create: Create }) {
     <main className={s.page}>
       <header className={s.head}>
         <h1 className={s.title}>New game</h1>
-        <span className={s.steps} aria-label="step 1 of 2">
-          <Chip label="title" tone="cyan" casing="lower" dot />
-          <Chip label="three concepts" ghost casing="lower" />
-          <Chip label="the room" ghost casing="lower" />
-        </span>
+        <Steps at="title" />
       </header>
       <form
         className={s.form}

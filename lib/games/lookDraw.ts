@@ -5,7 +5,7 @@ import type { Game, Location, Role, Screen } from "@gt/domain/game";
 import { HUD_ORNAMENT_SLOTS, type ArtStyle, type GameLook, type HudOrnamentSlot, type HudStyle } from "@gt/domain/gameLook";
 import { holdsLook } from "@gt/domain/gameLookActs";
 
-import { foreground, lookOf, platePrompt, samplePrompt, sheetPrompt } from "./draw.ts";
+import { conceptSamplePrompt, drawLookOf, foreground, lookOf, platePrompt, samplePrompt, sheetPrompt, type DrawLook } from "./draw.ts";
 
 // WHAT A GAME'S LOOK ASKS TO HAVE DRAWN (spark games S3 WP-L3), pure: the work of an art style's sample and of a HUD's
 // three ornaments, and the words of every ornament draw. lib/games/jobs.ts prices it, the game-art producer
@@ -14,7 +14,9 @@ import { foreground, lookOf, platePrompt, samplePrompt, sheetPrompt } from "./dr
 // A SAMPLE is one screen drawn in a proposed art style: the game-art variant draw with the style's look words in
 // place of the game's (./draw.ts samplePrompt). The location's plate and the foreground roles' sheets are still
 // carried; any the game lacks are drawn first in the game's own look, as a variant's would be. A sample is not a
-// variant: it lands on the art style (sampleScreenId, sampleSha), never on the screen.
+// variant: it lands on the art style (sampleScreenId, sampleSha), never on the screen. A game with no screen yet (the new
+// game's Look step, WP-L4) is sampled from its picked concept: one draw, no references, no sampleScreenId. Missing
+// references are drawn in the look new draws take (./draw.ts drawLookOf: the picked art style, else the concept's).
 //
 // ORNAMENTS are a HUD's three drawn parts for 9-slice use - a corner piece, a frame edge, a button plate - in the
 // HUD's colours and the picked art style's look (else the game's own). The prompt is the registry's
@@ -77,7 +79,10 @@ export type LookWork = {
   readonly what: string;
   /** A digest of every prompt and of what the item holds now: a redraw after a landing is another receipt. */
   readonly digest: string;
-  readonly sample?: { readonly artId: string; readonly screenId: string; readonly name: string; readonly look: string; readonly seed?: GameLook };
+  /** `screenId` absent: a game with no screen yet, sampled from its concept (WP-L4). */
+  readonly sample?: { readonly artId: string; readonly screenId?: string; readonly name: string; readonly look: string; readonly seed?: GameLook };
+  /** The look the references are drawn in when missing (WP-L4): the picked art style, absent for the game's own. */
+  readonly look?: DrawLook;
   readonly ornaments?: { readonly hudId: string; readonly name: string; readonly prompts: Readonly<Record<HudOrnamentSlot, string>>; readonly seed?: GameLook };
 };
 
@@ -92,9 +97,18 @@ export function sampleScreenOf(g: Game, named: string | undefined): Screen | und
   return pictured(start) ? start : (g.screens.find(pictured) ?? start ?? g.screens[0]);
 }
 
+/** A sample of a game with no screen yet (WP-L4): one draw of the picked concept in the style's words, nothing first. */
+function conceptSampleWork(g: Game, art: ArtStyle, seed: { readonly seed?: GameLook }): Result<LookWork> {
+  const prompt = conceptSamplePrompt(g, art.look);
+  if (!prompt.ok) return prompt;
+  return ok({ sheets: [], plates: [], units: 1, what: `1 sample in ${art.name} of the concept on the Codex seat`, digest: digestOf([prompt.value, `held:${art.sampleSha ?? "none"}`]), sample: { artId: art.id, name: art.name, look: art.look, ...seed } });
+}
+
 function sampleWork(g: Game, l: GameLook, scope: Extract<LookScope, { kind: "sample" }>): Result<LookWork> {
   const art: ArtStyle | undefined = (l.art ?? []).find((a) => a.id === scope.artId);
   if (art === undefined) return err("not-found", `${g.slug} has no art style ${scope.artId}`);
+  const seed = holdsLook(g) || scope.seed === undefined ? {} : { seed: scope.seed };
+  if (scope.screenId === undefined && g.screens.length === 0) return conceptSampleWork(g, art, seed);
   const s = sampleScreenOf(g, scope.screenId);
   if (s === undefined) return err("not-found", scope.screenId === undefined ? `${g.slug} has no screen to draw a sample of` : `${g.slug} has no screen ${scope.screenId}`);
   const loc: Location | undefined = g.locations.find((x) => x.id === s.locationId);
@@ -103,15 +117,15 @@ function sampleWork(g: Game, l: GameLook, scope: Extract<LookScope, { kind: "sam
   if (!prompt.ok) return prompt;
   // The references a sample is drawn against, in the game's own look when they are missing.
   const missing: Role[] = foreground(g, s).filter((r) => r.sheetSha === undefined);
-  const own = lookOf(g);
+  const refLook = drawLookOf(g);
+  const own = refLook?.words;
   if ((missing.length > 0 || loc.plateSha === undefined) && own === undefined) return err("refused", `${g.slug} has no picked concept, so its references cannot be drawn for a sample`);
   const sheets = missing.map((r) => r.id);
   const plates = loc.plateSha === undefined ? [loc.id] : [];
   const prompts = [prompt.value, `held:${art.sampleSha ?? "none"}`, ...missing.map((r) => sheetPrompt(r, own ?? "")), ...(loc.plateSha === undefined ? [platePrompt(loc, own ?? "")] : [])];
   const extra = [plates.length === 0 ? "" : plural(plates.length, "location plate"), sheets.length === 0 ? "" : plural(sheets.length, "cast sheet")].filter((x) => x !== "");
-  const what = `1 sample in ${art.name} on the Codex seat${extra.length === 0 ? "" : ` + ${extra.join(" + ")} drawn first in the game's own look`}`;
-  const seed = holdsLook(g) || scope.seed === undefined ? {} : { seed: scope.seed };
-  return ok({ sheets, plates, units: 1 + sheets.length + plates.length, what, digest: digestOf(prompts), sample: { artId: art.id, screenId: s.id, name: art.name, look: art.look, ...seed } });
+  const what = `1 sample in ${art.name} on the Codex seat${extra.length === 0 ? "" : ` + ${extra.join(" + ")} drawn first in ${refLook?.name ?? "the game's own look"}`}`;
+  return ok({ sheets, plates, units: 1 + sheets.length + plates.length, what, digest: digestOf(prompts), sample: { artId: art.id, screenId: s.id, name: art.name, look: art.look, ...seed }, ...(refLook?.artId === undefined ? {} : { look: refLook }) });
 }
 
 function ornamentsWork(g: Game, l: GameLook, scope: Extract<LookScope, { kind: "ornaments" }>): Result<LookWork> {

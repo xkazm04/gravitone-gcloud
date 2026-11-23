@@ -21,7 +21,7 @@ import { kernel } from "../kernelProcess.ts";
 import { artDrawOption, DRAW_SECONDS, GAME_ART_LANE } from "../producers/gameArt.ts";
 import { GAME_LINES_LANE, lineEstimate, linesOption, lineWork } from "../producers/gameLines.ts";
 import { artChunks } from "./chunks.ts";
-import { artWork } from "./draw.ts";
+import { artWork, type DrawLook } from "./draw.ts";
 import { isLookScope, lookWork, type LookScope } from "./lookDraw.ts";
 import { gameDir, isGameSlug } from "./store.ts";
 
@@ -40,6 +40,9 @@ import { gameDir, isGameSlug } from "./store.ts";
 // A SCREENS ART ASK SPLITS ACROSS THE SEAT (S2): one receipt, one confirm, up to LANE_CAPACITY["seat.text"] jobs
 // (./chunks.ts says how; job ids gameChunkJobId). A read-only game (another device's) prices nothing. `usd` is null where
 // the price row has no rate, never a guessed figure.
+//
+// THE PICKED ART STYLE (S3 WP-L4): an art ask on a game with a picked art style is drawn in it - the receipt names it
+// ("in Woodcut broadside") and the request carries it (./draw.ts drawLookOf), so the job draws what was priced.
 //
 // THE LOOK'S DRAWS (S3 WP-L3) ride the same producer, receipt and confirm: an art style's sample and a HUD's three
 // ornaments are `game-art` work too (./lookDraw.ts names it), priced per draw at the seat's $0, one job each.
@@ -123,8 +126,14 @@ function priceLook(r: Reader, g: Game, scope: LookScope, now: number): Result<Pr
   const line: PlanLine = { key: `game-art:${g.slug}/${scope.kind}:${scope.kind === "sample" ? scope.artId : scope.hudId}@${w.value.digest}`, label: `game art · ${plural(units, "draw")}`, lane: GAME_ART_LANE, units, option: artDrawOption(), after: [], order: 0, status: "pending" };
   const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
   const item = w.value.sample !== undefined ? { sample: w.value.sample } : w.value.ornaments !== undefined ? { ornaments: w.value.ornaments } : {};
-  const request = data({ slug: g.slug, sheets: w.value.sheets, plates: w.value.plates, variants: [], ...item, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } });
+  const look = w.value.look === undefined ? {} : { look: requestLook(w.value.look) };
+  const request = data({ slug: g.slug, sheets: w.value.sheets, plates: w.value.plates, variants: [], ...item, ...look, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } });
   return ok({ ask: { producer: GAME_ART, units, usd: 0, what: w.value.what }, receipt, requests: [request] });
+}
+
+/** The look a job's request carries (WP-L4): a picked art style only; the game's own look travels as nothing. */
+function requestLook(l: DrawLook): { readonly artId: string; readonly name: string; readonly words: string } | undefined {
+  return l.artId === undefined ? undefined : { artId: l.artId, name: l.name ?? l.artId, words: l.words };
 }
 
 function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Priced> {
@@ -140,9 +149,12 @@ function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Pric
   const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
   const slots = LANE_CAPACITY[GAME_ART_LANE];
   const chunks = artChunks(g, { sheets, plates, variants }, slots);
-  const requests = chunks.map((c) => data({ slug: g.slug, sheets: c.sheets, plates: c.plates, variants: c.variants, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } }));
+  const carried = requestLook(w.value.look);
+  const look = carried === undefined ? {} : { look: carried };
+  const requests = chunks.map((c) => data({ slug: g.slug, sheets: c.sheets, plates: c.plates, variants: c.variants, ...look, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } }));
   const split = chunks.length > 1 ? `, as ${chunks.length} jobs side by side on the seat's ${slots} slots` : "";
-  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")} on the Codex seat${split}${skipped}` }, receipt, requests });
+  const style = carried === undefined ? "" : ` in ${carried.name}`;
+  return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")}${style} on the Codex seat${split}${skipped}` }, receipt, requests });
 }
 
 function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<Priced> {

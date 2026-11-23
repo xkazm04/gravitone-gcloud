@@ -11,7 +11,6 @@
 // (./look.module.css `desk`): a bank beside the monitor when short, a full desk when wide and tall.
 import { useState } from "react";
 
-import { Button } from "@gt/ui/components/button/Button.tsx";
 import { DeviceSwitch } from "@gt/ui/components/device/DeviceSwitch.tsx";
 import { Readout } from "@gt/ui/components/device/Readout.tsx";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
@@ -19,32 +18,18 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
 
 import { readoutOf } from "../_player/devices/target.ts";
+import { AskThree } from "./AskThree.tsx";
 import { ChannelEditor } from "./ChannelEditor.tsx";
 import { ChannelStrip } from "./ChannelStrip.tsx";
 import { CompareSheet } from "./CompareSheet.tsx";
 import { InputBay } from "./InputBay.tsx";
 import { Monitor } from "./Monitor.tsx";
 import { moved, styleOf } from "./params.ts";
-import type { LookAsk, LookProps } from "./types.ts";
+import type { LookProps } from "./types.ts";
 import d from "./look.module.css";
 
-function Ask({ what, label, props }: { readonly what: LookAsk; readonly label: string; readonly props: LookProps }) {
-  const { look, acts, game } = props;
-  return (
-    <Button
-      label={label}
-      size="sm"
-      glyph="agent"
-      disabled={game.locked !== undefined || (look.asking !== null && look.asking !== what)}
-      pending={look.asking === what}
-      {...(look.answered.has(what) ? { badge: { label: "answered", tone: "emerald" as const } } : look.asked.has(what) ? { badge: { label: "asked", tone: "cyan" as const } } : {})}
-      onPress={() => acts.ask(what)}
-    />
-  );
-}
-
 export function Look(props: LookProps) {
-  const { game, screens, roles, sel, look, acts, target } = props;
+  const { game, screens, roles, sel, look, acts, target, drawn, ground, sampled } = props;
   const [comparing, setComparing] = useState(false);
   const of = (h: (typeof look.hud)[number]) => styleOf(look.tweaks, h);
   const monitorId = look.preview?.hudId ?? look.pickedHud ?? look.hud[0]?.id;
@@ -54,7 +39,7 @@ export function Look(props: LookProps) {
   const s = screens.get(sel);
   const l = s?.lines.find((x) => !x.narrator) ?? s?.lines[0];
   const speaker = l === undefined || l.narrator ? undefined : (roles.get(l.roleId)?.name ?? l.speaker);
-  const base = { picture: s?.picture, alt: s?.title ?? sel, absent: s?.drawn === true ? game.elsewhere : "not drawn" };
+  const base = { picture: s?.picture, alt: s?.title ?? sel, absent: s?.drawn === true ? game.elsewhere : "not drawn", ground };
   let k = 0;
   const choiceFeed = { ...base, choices: (s?.choices ?? []).map((c) => ({ id: c.id, label: c.label, key: ++k })) };
   const lineFeed = { ...base, speaker, text: l?.text ?? s?.happens, choices: [] };
@@ -67,9 +52,9 @@ export function Look(props: LookProps) {
         <section className={d.inputs} aria-label="Inputs">
           <header className={d.row}>
             <CapsHeading text="inputs" tally={{ value: look.art.length }} />
-            <Ask what="art" label="three art styles" props={props} />
+            <AskThree what="art" label="three art styles" look={look} locked={off} onAsk={acts.ask} />
           </header>
-          <InputBay art={look.art} picked={look.pickedArt} standIn={look.standIn.art} elsewhere={game.elsewhere} disabled={off} onPatch={(id) => acts.pickArt(look.pickedArt === id ? null : id)} />
+          <InputBay art={look.art} picked={look.pickedArt} standIn={look.standIn.art} elsewhere={game.elsewhere} disabled={off} {...(drawn === undefined ? {} : { drawn })} onPatch={(id) => acts.pickArt(look.pickedArt === id ? null : id)} />
         </section>
         {look.error !== null && (
           <div className={d.error}>
@@ -79,7 +64,7 @@ export function Look(props: LookProps) {
         <section className={d.channels} aria-label="HUD styles">
           <header className={d.row}>
             <CapsHeading text="channels" tally={{ value: look.hud.length }} />
-            <Ask what="hud" label="three HUD styles" props={props} />
+            <AskThree what="hud" label="three HUD styles" look={look} locked={off} onAsk={acts.ask} />
           </header>
           {look.hud.length === 0 ? (
             <Empty label="no HUD styles proposed" />
@@ -92,7 +77,7 @@ export function Look(props: LookProps) {
           )}
         </section>
         <div className={d.monitor}>
-          <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} {...(look.hud.length > 1 ? { onCompare: () => setComparing(true) } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} />
+          <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} {...(look.hud.length > 1 ? { onCompare: () => setComparing(true) } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} sampled={sampled} ground={ground} />
         </div>
       </div>
       <aside className={d.rack} aria-label="Channel">

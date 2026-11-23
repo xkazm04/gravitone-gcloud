@@ -75,13 +75,14 @@ export function dropHudIn(g: Game, l: GameLook, id: string): Result<Game> {
 
 /** A sample landed on an art style: its screen and blob, `dry` when a DRY run's stand-in. Never a screen's picture. An
  *  art style the look no longer holds is refused `not-found` (the job says so; the blob stays in the store). */
-export function landSampleIn(g: Game, l: GameLook, artId: string, sample: { readonly screenId: string; readonly sha: string; readonly dry: boolean }): Result<Game> {
+export function landSampleIn(g: Game, l: GameLook, artId: string, sample: { readonly screenId?: string | undefined; readonly sha: string; readonly dry: boolean }): Result<Game> {
   const art = l.art ?? [];
   if (!art.some((a) => a.id === artId)) return err("not-found", `${g.slug} no longer holds the art style ${artId}`);
   const next = art.map((a): ArtStyle => {
     if (a.id !== artId) return a;
-    const { sampleDry: _d, ...rest } = a;
-    return { ...rest, sampleScreenId: sample.screenId, sampleSha: sample.sha, ...(sample.dry ? { sampleDry: true as const } : {}) };
+    // A sample drawn from the concept (a game with no screen yet, WP-L4) names no screen.
+    const { sampleDry: _d, sampleScreenId: _s, ...rest } = a;
+    return { ...rest, ...(sample.screenId === undefined ? {} : { sampleScreenId: sample.screenId }), sampleSha: sample.sha, ...(sample.dry ? { sampleDry: true as const } : {}) };
   });
   return ok(withLook(g, { ...l, art: next }));
 }

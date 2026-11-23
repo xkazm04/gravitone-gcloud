@@ -29,3 +29,4 @@
   .fact{display:block;font:500 var(--fs-micro)/1 var(--mono);color:var(--muted)}
 }
 @media (prefers-reduced-motion: reduce){.source{transition:none}}
+.counts{display:flex;flex-wrap:wrap;gap:var(--sp-1);min-width:0}

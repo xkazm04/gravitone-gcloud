@@ -94,6 +94,9 @@ export type ImageVariant = {
   readonly refs: readonly string[];
   readonly drift?: Drift;
   readonly at: string;
+  /** (S3 WP-L4) The art style it was drawn in: the game's picked one at the ask. Absent: the game's own look (the
+   *  picked concept's words), and every variant drawn before an art style could be picked. */
+  readonly artId?: string;
 };
 
 export type ScreenImage = {

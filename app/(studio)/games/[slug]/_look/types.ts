@@ -9,6 +9,7 @@ import type { RoomArt, RoomLook } from "../../_port/types.ts";
 import type { Target } from "../_player/devices/useTarget.ts";
 import type { PlayScreen } from "../_player/playView.ts";
 import type { PlayerRole } from "../_player/types.ts";
+import type { DrawnLook } from "./drawn.ts";
 
 export type LookGame = {
   readonly slug: string;
@@ -73,4 +74,10 @@ export type LookProps = {
   readonly look: LookState;
   readonly acts: LookActs;
   readonly target: Target;
+  /** (WP-L4) The drawn screens by the look they were drawn in (./drawn.ts). */
+  readonly drawn?: readonly DrawnLook[];
+  /** (WP-L4) A game with no screen yet: a screen with no picture is a flat ground in the HUD's colours, and the art
+   *  style whose sample stands in for it (./previewScreens.ts). */
+  readonly ground?: "plain";
+  readonly sampled?: string;
 };

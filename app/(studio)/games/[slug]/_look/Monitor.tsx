@@ -31,9 +31,13 @@ export type MonitorProps = Pick<LookProps, "game" | "screens" | "roles" | "sel" 
   readonly onCompare?: () => void;
   /** The patched art style when it has no sample: the screens stay in the game's own look. */
   readonly undrawnArt?: string | undefined;
+  /** (WP-L4) A screen not drawn shows this art style's sample in its place, named on the bar. */
+  readonly sampled?: string | undefined;
+  /** (WP-L4) A screen with no picture is a flat ground in the HUD's colours, not the hatched plate. */
+  readonly ground?: "plain" | undefined;
 };
 
-export function Monitor({ game, screens, roles, sel, acts, n, hud, tweaked, device, safe, fixture, onCompare, undrawnArt }: MonitorProps) {
+export function Monitor({ game, screens, roles, sel, acts, n, hud, tweaked, device, safe, fixture, onCompare, undrawnArt, sampled, ground }: MonitorProps) {
   const [at, setAt] = useState({ sel, step: 0 });
   const ids = [...screens.keys()];
   const i = ids.indexOf(sel);
@@ -61,6 +65,7 @@ export function Monitor({ game, screens, roles, sel, acts, n, hud, tweaked, devi
         {fixture && <SourceTag kind="fixture" />}
         {tweaked && <SourceTag kind="session" />}
         {undrawnArt !== undefined && <Chip label={`${undrawnArt} · not drawn`} tone="amber" casing="lower" />}
+        {sampled !== undefined && s?.drawn === false && s.picture !== undefined && <Chip label={`${sampled} · sample`} tone="violet" casing="lower" />}
         <span className={m.right}>
           {onCompare !== undefined && <Button label="compare" size="sm" onPress={onCompare} />}
         </span>
@@ -68,7 +73,7 @@ export function Monitor({ game, screens, roles, sel, acts, n, hud, tweaked, devi
       <div className={m.stand}>
         {s === undefined ? null : (
           <DeviceShell device={device} title={game.title}>
-            <DeviceScreen device={device} safe={safe} width={1280} feed={{ hud, picture: s.picture, alt: s.title, absent: s.drawn ? game.elsewhere : "not drawn", speaker, text: onChoices ? undefined : (l?.text ?? s.happens), choices }} />
+            <DeviceScreen device={device} safe={safe} width={1280} feed={{ hud, picture: s.picture, alt: s.title, absent: s.drawn ? game.elsewhere : "not drawn", speaker, text: onChoices ? undefined : (l?.text ?? s.happens), choices, ground }} />
           </DeviceShell>
         )}
       </div>

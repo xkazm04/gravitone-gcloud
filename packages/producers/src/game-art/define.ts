@@ -21,6 +21,13 @@ import type { MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@
 //   ornament:<hudId>:<slot>    (S3 WP-L3) one of a HUD's three drawn parts (corner, frame, buttonPlate) on a plain
 //                              ground for 9-slice use; lands on that HUD.
 //
+// THE LOOK A JOB DRAWS IN (S3 WP-L4) travels as `look`: the owner's picked art style at the ask - its id, name and
+// words - which every sheet, plate and variant of the job is drawn in, and whose id each variant records (`artId`).
+// Absent: the picked concept's words, as before an art style could be picked. A pick made after the receipt changes
+// the next receipt, never a job already launched: the job draws what its receipt named.
+//
+//   sample:<artId> with no screenId   (WP-L4) a game with no screen yet: the concept drawn once in the style's words.
+//
 // A look item the game does not hold yet (the room shows stand-ins until a first act writes them down) travels as
 // `seed`: the look as the room showed it at the ask, written down by the landing when the game still holds none.
 //
@@ -49,7 +56,8 @@ export const artRequestSchema = z
     variants: z.array(z.object({ screenId: id, variantId: id }).strict()).max(6000),
     by: id,
     estimates: z.object({ draw: estimateSchema }).strict(),
-    sample: z.object({ artId: id, screenId: id, name: z.string().min(1).max(200), look: z.string().min(1).max(4000), seed: gameLookSchema.optional() }).strict().optional(),
+    look: z.object({ artId: id, name: z.string().min(1).max(200), words: z.string().min(1).max(4000) }).strict().optional(),
+    sample: z.object({ artId: id, screenId: id.optional(), name: z.string().min(1).max(200), look: z.string().min(1).max(4000), seed: gameLookSchema.optional() }).strict().optional(),
     ornaments: z
       .object({ hudId: id, name: z.string().min(1).max(200), prompts: z.object({ corner: z.string().min(1).max(4000), frame: z.string().min(1).max(4000), buttonPlate: z.string().min(1).max(4000) }).strict(), seed: gameLookSchema.optional() })
       .strict()

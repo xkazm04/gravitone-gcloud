@@ -4,9 +4,9 @@
 // number and name (in its own display face), its idea, a scope (the HUD live over the screen in hand; pressed, the
 // channel goes to the monitor and its controls open in the editor), its settings read off in one glance, its colours
 // as a row of lamps, and the arm: arming a channel is the owner's pick. A tweak marks the strip `session`; a tuned
-// HUD carries the number of the proposal it was tuned from. Its drawn ornaments (S3 WP-L3) show in the scope; "draw
-// ornaments" in the foot prices them (./Draw.tsx), and stand-in ornaments are marked `dry`. A short
-// desk draws it as a row (./strip.module.css).
+// HUD carries the number of the proposal it was tuned from. Its drawn ornaments (S3 WP-L3) show in the scope, and
+// stand-in ornaments are marked `dry`; they are drawn from the channel editor (./ChannelEditor.tsx), where there is
+// room for the receipt (WP-L4, the Director's call). A short desk draws it as a row (./strip.module.css).
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
@@ -14,12 +14,11 @@ import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
 import { HUD_FONT_FACTS, type HudStyle } from "@gt/domain/gameLook";
 
 import { hudFamily } from "../../_fonts/family.ts";
-import { DrawOrnaments } from "./Draw.tsx";
 import { HudFrame } from "./HudFrame.tsx";
 import { COLORS } from "./params.ts";
 import s from "./strip.module.css";
 
-export type StripScreen = { readonly picture?: string | undefined; readonly absent: string; readonly speaker?: string | undefined; readonly text?: string | undefined };
+export type StripScreen = { readonly picture?: string | undefined; readonly absent: string; readonly speaker?: string | undefined; readonly text?: string | undefined; readonly ground?: "plain" | undefined };
 
 export type ChannelStripProps = {
   readonly n: number;
@@ -61,7 +60,7 @@ export function ChannelStrip({ n, hud, style, tweaks, fixture = false, tunedFrom
         <span className={s.idea}>{hud.idea}</span>
       </header>
       <button type="button" className={s.scope} onClick={onMonitor} aria-pressed={monitored} aria-label={`${hud.name} on the monitor`}>
-        <HudFrame hud={style} picture={screen.picture} alt="" absent={screen.absent} speaker={screen.speaker} text={screen.text} width={480} />
+        <HudFrame hud={style} picture={screen.picture} alt="" absent={screen.absent} speaker={screen.speaker} text={screen.text} width={480} ground={screen.ground} />
       </button>
       <dl className={s.reads}>
         <div>
@@ -92,7 +91,6 @@ export function ChannelStrip({ n, hud, style, tweaks, fixture = false, tunedFrom
       <footer className={s.foot}>
         <Button label={armed ? "armed" : "arm"} size="sm" tone="cyan" solid={armed} disabled={disabled} onPress={onArm} />
         {hud.ornaments !== undefined && <Chip label={Object.values(hud.ornaments).some((o) => o?.dry === true) ? "ornaments · dry" : "ornaments"} casing="lower" />}
-        <DrawOrnaments hudId={hud.id} />
       </footer>
     </li>
   );

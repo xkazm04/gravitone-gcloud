@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { err, ok, type Result } from "@gt/domain/errors";
 import { GAME_MAX, NARRATOR, type Game, type Location, type Role, type Screen } from "@gt/domain/game";
+import { OWN_ART } from "@gt/domain/gameLook";
 
 import type { ArtScope } from "./jobs.ts";
 
@@ -25,10 +26,25 @@ const PROMPT_MAX = 4000;
 
 const noStop = (s: string): string => s.trim().replace(/[.\s]+$/, "");
 
-/** The picked concept's look: the medium, palette, era and lens every draw is made in. */
+/** The picked concept's look: the medium, palette, era and lens the game was conceived in. */
 export function lookOf(g: Game): string | undefined {
   return g.concepts.find((c) => c.picked === true)?.look;
 }
+
+/** The look a new draw is made in (S3 WP-L4): the owner's picked art style - its words, id and name - else the picked
+ *  concept's words. A pick changes what is drawn next, never what is drawn: no picture is redrawn for it. */
+export type DrawLook = { readonly words: string; readonly artId?: string; readonly name?: string };
+
+export function drawLookOf(g: Game): DrawLook | undefined {
+  const picked = g.look?.pickedArt === undefined ? undefined : g.look.art?.find((a) => a.id === g.look?.pickedArt);
+  if (picked !== undefined) return { words: picked.look, artId: picked.id, name: picked.name };
+  const words = lookOf(g);
+  return words === undefined ? undefined : { words };
+}
+
+/** Whether a draw in this look restyles its references: a picked art style other than the game's own may meet a plate
+ *  or a sheet drawn in another look, so the look goes first and the references give their place and people only. */
+export const restyles = (l: DrawLook | undefined): boolean => l?.artId !== undefined && l.artId !== OWN_ART;
 
 /** The roles on a screen that exist in the game, in its order (the narrator is no one on screen). */
 export const onScreen = (g: Game, s: Screen): readonly Role[] => s.roleIds.filter((r) => r !== NARRATOR).flatMap((r) => g.roles.filter((x) => x.id === r));
@@ -83,12 +99,26 @@ export function screenPrompt(g: Game, s: Screen, variantId: string, look: string
 /** A style sample's prompt (S3 WP-L3): the screen's wide variant drawn in a proposed art style's look words. */
 export const samplePrompt = (g: Game, s: Screen, look: string): Result<string> => screenPrompt(g, s, "v1", look, { restyle: true });
 
+/** A style sample of a game with no screen yet (S3 WP-L4, the new game's Look step): the picked concept drawn as one
+ *  wide establishing moment in the style's words - the look first, the premise as the moment, the concept's roles by
+ *  their cards (at most two in the frame), no references: nothing is drawn yet to carry. */
+export function conceptSamplePrompt(g: Game, look: string): Result<string> {
+  const c = g.concepts.find((x) => x.picked === true);
+  if (c === undefined) return err("refused", `${g.slug} has no picked concept to draw a sample of`);
+  const roles = c.roles.slice(0, 2);
+  const cards = roles.map((r) => `${r.name}: ${noStop(r.card)}.`).join(" ");
+  const count = roles.length === 0 ? "No people in the frame." : `Exactly ${roles.length} ${roles.length === 1 ? "person" : "people"} in the frame.`;
+  return ok([`The look: ${noStop(look)}.`, `${noStop(c.title)}: ${noStop(c.premise)}.`, cards, "One wide establishing moment of this story, the place and its light first.", count, "No text, no captions."].filter((p) => p !== "").join(" ").slice(0, PROMPT_MAX));
+}
+
 /** The references a variant is drawn against, as game.json records them. */
 export const refsOf = (g: Game, s: Screen): readonly string[] => [`plate:${s.locationId}`, ...foreground(g, s).map((r) => `sheet:${r.id}`)];
 
 /* ── The work an ask names ────────────────────────────────────────────────── */
 
 export type ArtWork = {
+  /** The look every draw of the work is made in (WP-L4: the picked art style, else the concept's). */
+  readonly look: DrawLook;
   readonly sheets: readonly string[];
   readonly plates: readonly string[];
   readonly variants: readonly { readonly screenId: string; readonly variantId: string }[];
@@ -106,8 +136,10 @@ const missingVariants = (s: Screen): string[] => {
 
 /** The draws `scope` asks for, sheets and plates a screen needs included; refused when the game has no look yet. */
 export function artWork(g: Game, scope: ArtScope): Result<ArtWork> {
-  const look = lookOf(g);
-  if (look === undefined) return err("refused", `${g.slug} has no picked concept, so no look to draw in`);
+  const drawLook = drawLookOf(g);
+  if (drawLook === undefined) return err("refused", `${g.slug} has no picked concept, so no look to draw in`);
+  const look = drawLook.words;
+  const restyle = restyles(drawLook);
   const sheets = new Set<string>();
   const plates = new Set<string>();
   const variants: { screenId: string; variantId: string }[] = [];
@@ -143,11 +175,11 @@ export function artWork(g: Game, scope: ArtScope): Result<ArtWork> {
       foreground(g, s).forEach(wantSheet);
       for (const v of todo) {
         variants.push({ screenId: s.id, variantId: v });
-        const p = screenPrompt(g, s, v, look);
+        const p = screenPrompt(g, s, v, look, { restyle });
         prompts.push(p.ok ? p.value : p.error.message);
       }
     }
   }
   const digest = createHash("sha256").update(prompts.join("\u0000")).digest("hex").slice(0, 16);
-  return ok({ sheets: [...sheets], plates: [...plates], variants, skipped, digest });
+  return ok({ look: drawLook, sheets: [...sheets], plates: [...plates], variants, skipped, digest });
 }
