@@ -2,7 +2,9 @@
 
 // THE AUDIO STUDIO'S HOST PARTS (spark audio-agent-studio, WP1; the dock retired into the conversation shell, spark
 // audio-compose-unify S3): the conversation shell - a transcript with a waiting line, the chat bar listening, nobody
-// listening and sending, with a tray row, a proposal waiting, answered and failed, the drawer closed and open - then
+// listening, idle and sending, with a tray row, a proposal waiting, answered and failed, dense proposals in a bar (one
+// to keep, one picking its options, one kept, then read-only) and the last turn in one line (spark games WP8), the
+// drawer closed and open - then
 // the transport row idle, playing and failed, and the fader as a level and as a pan. Literal data; nothing here
 // sends, fetches or plays.
 import { useState } from "react";
@@ -11,9 +13,11 @@ import { TransportRow } from "@gt/ui/components/audio/TransportRow.tsx";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { ChatBar } from "@gt/ui/components/conversation/ChatBar.tsx";
 import { ChatDrawer } from "@gt/ui/components/conversation/ChatDrawer.tsx";
+import { LastTurn } from "@gt/ui/components/conversation/LastTurn.tsx";
 import { ProposalFrame } from "@gt/ui/components/conversation/ProposalFrame.tsx";
 import { Transcript, type TranscriptTurn } from "@gt/ui/components/conversation/Transcript.tsx";
 import { Fader } from "@gt/ui/components/fader/Fader.tsx";
+import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 
 import { inert } from "./ContractHooks.tsx";
 import { Row, Section, Spec } from "./Spec.tsx";
@@ -49,6 +53,11 @@ function ConversationSpecimen() {
             <ChatBar label="message to the agent, nobody listening" value="" onChange={inert} onSend={inert} placeholder="make the bass softer" presence="nobody" listener="/studio-agent" />
           </div>
         </Row>
+        <Row label="idle">
+          <div className={k.grow}>
+            <ChatBar label="message to the agent, idle" value="" onChange={inert} onSend={inert} placeholder="direction · s-4" presence="idle" listener="/game-agent" />
+          </div>
+        </Row>
         <Row label="sending, tray">
           <div className={k.grow}>
             <ChatBar label="message to the agent, sending" value="keep take a" onChange={inert} onSend={inert} sending presence="listening" tray={<Button label="send verdict" size="sm" onPress={inert} />} />
@@ -67,6 +76,38 @@ function ConversationSpecimen() {
         </Row>
         <Row label="failed">
           <ProposalFrame verb="create" title="/reels/ships" answered={{ outcome: "failed", error: "parseIdea: the hook is empty" }} onDismiss={inert} />
+        </Row>
+        <Row label="dense, in a bar">
+          <div className={k.trio}>
+            <ProposalFrame verb="branch" title="3 branches from s-4" dense answered={null} onAccept={inert} onDismiss={inert} acceptLabel="Keep" dismissLabel="Remove" />
+            <ProposalFrame verb="branch" title="3 branches from s-2" dense answered={null} onDismiss={inert} dismissLabel="Cancel">
+              <Toggle label="1" name="option 1: s-9 The bell tower" on onToggle={inert} />
+              <Toggle label="2" name="option 2: s-10 Low water" on={false} onToggle={inert} />
+              <Toggle label="3" name="option 3: s-11 The ferryman" on onToggle={inert} />
+              <Button label="Keep 1 · 3" tone="cyan" solid size="sm" onPress={inert} />
+            </ProposalFrame>
+            <ProposalFrame verb="branch" title="3 branches from s-1" dense answered={{ outcome: "accepted" }} outcomeLabels={{ accepted: "kept 2" }} onDismiss={inert} />
+          </div>
+        </Row>
+        <Row label="read-only">
+          <div className={k.trio}>
+            <ProposalFrame verb="branch" title="3 branches from s-4" dense disabled answered={null} onAccept={inert} onDismiss={inert} acceptLabel="Keep" dismissLabel="Remove" />
+          </div>
+        </Row>
+      </Spec>
+      <Spec names={["LastTurn"]} source="conversation/LastTurn.tsx" wide>
+        <Row label="turn">
+          <div className={k.grow}>
+            <LastTurn text="Three branches from s-4 are in: the bell tower, low water, the ferryman." waiting={null} />
+          </div>
+        </Row>
+        <Row label="say waits">
+          <div className={k.grow}>
+            <LastTurn text="Redrew s-2 in the ink wash." waiting="three branches from s-4" />
+          </div>
+        </Row>
+        <Row label="no turns">
+          <LastTurn text={null} waiting={null} />
         </Row>
       </Spec>
       <Spec names={["ChatDrawer"]} source="conversation/ChatDrawer.tsx" wide>

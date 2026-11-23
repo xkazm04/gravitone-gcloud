@@ -154,7 +154,7 @@ describe("the room on the fixture side", () => {
     expect(html).not.toContain("<img");
     // WP6a: the acts are real - nothing is drawn planned, the composer is live, the agent's presence is read.
     expect(html).not.toMatch(/planned/);
-    expect(html).toContain("no agent");
+    expect(html).toContain("nobody listening");
     expect(html).toContain("three branches from");
   });
 

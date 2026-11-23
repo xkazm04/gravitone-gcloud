@@ -1,30 +1,18 @@
-/* ./AgentBar.tsx: the winner's dock (room.css 69-120), at the top of the room. Tokens only. */
-.dock{display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-loose);padding:var(--sp-4) var(--gutter) var(--sp-4) var(--sp-wide);border-bottom:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--ink-2) 90%,transparent),color-mix(in srgb,var(--ink-1) 60%,transparent))}
+/* ./AgentBar.tsx: the winner's dock (room.css 69-120), at the top of the room. The turn, the proposals and the line in
+   are the @gt/ui conversation shell's (spark games WP8); this places them and draws MADE and STUCK. Tokens only. */
+.dock{display:grid;grid-template-columns:minmax(0,1fr) var(--w-inspector);gap:var(--sp-loose);align-items:start;padding:var(--sp-4) var(--gutter) var(--sp-4) var(--sp-wide);border-bottom:1px solid var(--hair);background:linear-gradient(180deg,color-mix(in srgb,var(--ink-2) 90%,transparent),color-mix(in srgb,var(--ink-1) 60%,transparent))}
 .left,.right{min-width:0}
-.status{display:flex;align-items:center;gap:var(--sp-3);min-height:calc(var(--h-chip) + var(--sp-1))}
-.turn{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.left{display:flex;flex-direction:column;gap:var(--sp-3)}
+.status{display:flex;align-items:center;gap:var(--sp-3);min-width:0;min-height:calc(var(--h-chip) + var(--sp-1))}
 
-.propsRow{display:grid;grid-template-columns:calc(var(--sp-9) * 2 - var(--sp-4)) minmax(0,1fr);gap:var(--sp-3);margin-top:var(--sp-2)}
-.propsHead{font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--violet);padding-top:var(--sp-tight)}
-.props{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2);margin:0;padding:0;list-style:none}
-.prop{display:flex;align-items:center;gap:var(--sp-3);height:calc(var(--h-row) + var(--sp-nudge));padding:0 var(--sp-3) 0 var(--sp-4);border-radius:var(--r-control);border:1px solid var(--hair-2);border-left:var(--stroke-mark) solid var(--actor-operator);background:var(--glass);min-width:0}
-.kind{font:400 var(--fs-micro)/normal var(--mono);color:var(--amber)}
-.words{font-size:var(--fs-control-sm);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.acts{margin-left:auto;display:flex;gap:var(--sp-1);flex:none;align-items:center}
-.kept{font:400 var(--fs-micro)/normal var(--mono);color:var(--done-text)}
-.pbtn{height:var(--h-chip);padding:0 var(--sp-3);border-radius:var(--r-pill);font:400 var(--fs-micro)/1 var(--mono);border:1px solid var(--hair-2);color:var(--text)}
-.pbtn[disabled]{opacity:.55;cursor:not-allowed}
-.pbtn:hover:not([disabled]){border-color:var(--cyan);color:var(--ink-bright)}
-.pbtn[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-a)}
-.pbtn[data-tone=keep]:not([disabled]){border-color:color-mix(in srgb,var(--emerald) 45%,transparent);color:var(--done-text)}
-.prop[data-say]{border-left-color:var(--violet)}
-.prop[data-say] .kind{color:var(--violet)}
+.propsRow{display:grid;grid-template-columns:calc(var(--sp-9) * 2 - var(--sp-4)) minmax(0,1fr);gap:var(--sp-3);align-items:center}
+.propsHead{font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--violet)}
+.props{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;min-width:0;margin:0;padding:0;list-style:none}
+.props>li{flex:1 1 0;min-width:0;max-width:calc((100% - 2 * var(--sp-2)) / 3)}
+.props>li[data-say]{flex:none;max-width:100%}
+.options{display:inline-flex;align-items:center;gap:var(--sp-2);flex:none}
 
 .right{display:flex;flex-direction:column;gap:var(--sp-2)}
-.composer{display:flex;gap:var(--sp-2);align-items:center}
-.field{flex:1;min-width:0;height:var(--h-field);padding:0 var(--sp-5);border-radius:var(--r-pill);border:1px solid var(--hair-2);background:var(--ink-2);font-size:var(--fs-ui);color:var(--ink-bright)}
-.field::placeholder{color:var(--muted)}
-.field[aria-disabled=true]{cursor:not-allowed}
 .sum{display:flex;flex-direction:column;gap:var(--sp-hair)}
 .made,.stuck{display:flex;align-items:baseline;gap:var(--sp-4);font:400 var(--fs-meta)/normal var(--mono);color:var(--text);white-space:nowrap;overflow:hidden;text-align:left;height:calc(var(--h-chip) + var(--sp-nudge));padding:var(--sp-hair) var(--sp-3);border-radius:var(--r-control)}
 .key{width:calc(var(--sp-9) - var(--sp-nudge));flex:none;font-size:var(--fs-micro);letter-spacing:.14em;text-transform:uppercase;color:var(--done-text)}
@@ -34,5 +22,5 @@
 .stuck b{color:var(--amber);font-weight:500}
 .val{overflow:hidden;text-overflow:ellipsis;min-width:0}
 
-@media (max-width:1180px){.propsRow{grid-template-columns:1fr}.propsHead{display:none}}
-@media (max-height:860px){.dock{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}.propsRow{margin-top:var(--sp-1)}}
+@media (max-width:1180px){.propsRow{grid-template-columns:1fr}.propsHead{display:none}.props>li{max-width:100%}}
+@media (max-height:860px){.dock{padding-top:var(--sp-2);padding-bottom:var(--sp-2)}.left{gap:var(--sp-2)}}

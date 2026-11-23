@@ -210,6 +210,8 @@ export const SCREENS = {
   // Spark suno-advisor: the scripted Suno conversation, and its kit pieces.
   "audio-suno": { url: "/audio?s=studio&source=fixture&session=night-drive" },
   "kit-suno": { url: "/kit/audio#suno" },
+  // The conversation shell's specimens (spark audio-compose-unify S3; the games room's top bar, spark games WP8).
+  "kit-studio": { url: "/kit/audio#studio" },
   // Spark yue2-song-lab S2: the knockout on the fixture side (the contest's staged field, a scripted
   // agent) - the main draw with its first match glowing; the post · s3 draw with its upset quarter-final
   // open in the booth, revealed (that draw opens with its quarter-finals judged); the field sheet open.

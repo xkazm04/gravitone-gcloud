@@ -6,15 +6,13 @@
 // The bar sends nothing itself: `onSend` is the page's, as the Composer's is.
 import type { ReactNode } from "react";
 
-import type { ChatPresence } from "@gt/domain/chat";
-
 import { Composer, type ComposerProps } from "../composer/Composer.tsx";
-import { Presence } from "./Presence.tsx";
+import { Presence, type PresenceState } from "./Presence.tsx";
 import s from "./conversation.module.css";
 
 export type ChatBarProps = Omit<ComposerProps, "lead"> & {
   /** Who is listening; null when the surface cannot tell (no chip is drawn). */
-  readonly presence: ChatPresence | null;
+  readonly presence: PresenceState | null;
   /** The skill that listens here, named while nobody does (./Presence.tsx). */
   readonly listener?: string;
   /** The surface's control row over the line (a verdict bar); a control, never a paragraph. */
