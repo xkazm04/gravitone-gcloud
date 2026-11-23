@@ -1,0 +1,21 @@
+/* The loose pile docked at the desk's foot: a bar (count, the HOW a placed edge takes, what is
+   being placed) over one row of cards that scrolls sideways inside itself, never the page. */
+.tray{position:sticky;bottom:0;z-index:var(--z-docked);display:grid;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--hair-2);border-radius:var(--r-tile) var(--r-tile) 0 0;background:var(--ink);box-shadow:0 calc(var(--sp-3) * -1) var(--sp-7) var(--shadow)}
+.bar{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
+.armedLine{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:var(--w-tile-audio);gap:var(--sp-3);overflow-x:auto;padding-bottom:var(--sp-2)}
+.card{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-2);align-content:start;padding:var(--sp-3);border-radius:var(--r-tile);border:1px solid var(--hair-2);background:var(--wave-ground);cursor:grab;min-width:0}
+.armed{outline:var(--stroke-mark) solid var(--cyan);outline-offset:1px}
+.head{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.title{flex:1;min-width:0;font:600 var(--fs-meta)/1.3 var(--sans);color:var(--ink-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mean{font:700 var(--fs-meta)/1 var(--mono);color:var(--ink-bright)}
+.unscored{color:var(--faint);font-weight:500}
+.facts{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.fact{font:500 var(--fs-micro)/1 var(--mono);color:var(--muted)}
+.sugs{display:flex;gap:var(--sp-1);flex-wrap:wrap;min-height:var(--h-chip);min-width:0}
+.sugs>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:var(--sp-2)}
+.play{flex:none;width:var(--h-chip);height:var(--h-chip);border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--cyan) 45%,transparent);background:color-mix(in srgb,var(--cyan) 14%,transparent);color:var(--cyan);cursor:pointer}
+.play:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:1px}
+.playOn{background:var(--cyan);color:var(--ink)}
+.playMark{width:var(--size-glyph-xs);height:var(--size-glyph-xs);fill:currentColor}
