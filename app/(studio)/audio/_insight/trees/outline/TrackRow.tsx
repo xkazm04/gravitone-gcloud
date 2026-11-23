@@ -52,7 +52,7 @@ function Guides({ row }: { readonly row: TrackRowModel }) {
 }
 
 export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose }: TrackRowProps) {
-  const { node, song } = row;
+  const { node } = row;
   const t = node.track;
   // Always the title: a store id (a Suno clip id is a UUID) names nothing a person recognises; the how chip and
   // the date beside it tell same-titled members apart.
