@@ -9,7 +9,7 @@ import { familyAnnotations, opsOf, REGISTRY } from "./registry.ts";
 
 // THE PROJECTION - how the one registry (./registry.ts) is published (catalog-projection-modes).
 //
-//   family     seven routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, each taking
+//   family     eight routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, `gt_trees`, each taking
 //              `{op, ...args}`; its inputSchema is the ops' doors as one JSON-Schema `oneOf`
 //              discriminated by `op`, its annotations the most severe of its ops'. The default:
 //              a model choosing among five tools reads five descriptions.
@@ -53,6 +53,8 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   release: { title: "Releases", lead: "A release's packaging: read it with what the conversation knows; propose field values the operator accepts or dismisses." },
   // The scout canvas conversation (spark canvas-agent): the person's turns, the map projected small, an answer.
   canvas: { title: "Scout canvas", lead: "The scout canvas conversation: read the person's turns and the map, answer with places, media, tallies and proposals they accept." },
+  // The music rubric's song trees (2026-11-23): read, place, start, send back, group same titles.
+  trees: { title: "Song trees", lead: "The music song trees: read songs and loose tracks, place a track under another, start a song, send one back, group same titles." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
 };
 

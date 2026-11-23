@@ -14,8 +14,9 @@ import type { ComposerInput, Receipt } from "./produce.ts";
 
 /** The tool families the default projection publishes, one routing tool each. `songlab` is the YuE2 song
  *  lab's (spark yue2-song-lab): its own family because the read and launch tools' descriptions are full; `release`
- *  is a release's packaging (spark studio-to-release), its own family for the same reason. */
-export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas"] as const;
+ *  is a release's packaging (spark studio-to-release), its own family for the same reason; `trees` the music
+ *  rubric's song trees (2026-11-23). */
+export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas", "trees"] as const;
 export type McpFamily = (typeof MCP_FAMILIES)[number];
 
 /** `family`: one tool per family (`gt_read` + `op`). `operation`: one tool per op (`gt_read_projects`). */

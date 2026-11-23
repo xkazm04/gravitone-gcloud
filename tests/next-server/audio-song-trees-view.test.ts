@@ -7,14 +7,18 @@
 //     "-" and sorts after every rated song;
 //   - the optimistic ops (trees/edits.ts): a root is refused locally, a track sent back keeps the suggestions the
 //     read gave it, and a new tree's drawn id crosses @gt/domain/songTree's door.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { parseMatchInput, SONG_TREE_ID } from "@gt/domain/songTree";
+vi.mock("server-only", () => ({}));
+
+import { parseMatchInput, SONG_TREE_ID, type TrackKey } from "@gt/domain/songTree";
 
 import type { SongTrack, SongTreeRead } from "../../lib/sound/songTrees.ts";
 import { applyOp, editsOf, newSongId, refusalOf } from "../../app/(studio)/audio/_insight/trees/edits.ts";
 import { songTreeViewOf, treeTrackOf } from "../../app/(studio)/audio/_insight/trees/fromRead.ts";
 import { place } from "../../app/(studio)/audio/_insight/trees/place.ts";
+import { durWord } from "../../app/(studio)/audio/_insight/trees/outline/rows.ts";
+import { planTitleGroups } from "../../lib/sound/songTrees/group.ts";
 
 const track = (id: string, ratings: Record<string, number | null>, over: Partial<SongTrack> = {}): SongTrack => ({
   key: `clip:${id}`,
@@ -136,10 +140,66 @@ describe("edits - the optimistic ops the outline draws", () => {
     expect(e.songs).toEqual([{ id: "derived:clip:q", title: "harbor glass", genre: "dream pop", root: "clip:q", edges: [{ child: "clip:p", parent: "clip:q", how: "remake", by: "manual" }] }]);
   });
 
+  it("a placed track dragged elsewhere moves with its branch, and never under its own branch", () => {
+    const deep = songTreeViewOf({
+      tracks: { "clip:r": track("r", {}), "clip:a": track("a", {}), "clip:b": track("b", {}), "clip:s": track("s", {}) },
+      songs: [
+        { id: "st-00000000000a", title: "harbor glass", genre: null, root: "clip:r", edges: [{ child: "clip:a", parent: "clip:r", how: "version", by: "link" }, { child: "clip:b", parent: "clip:a", how: "cover", by: "manual" }] },
+        { id: "st-00000000000b", title: "other", genre: null, root: "clip:s", edges: [] },
+      ],
+      loose: [],
+    });
+    const e0 = editsOf(deep, []);
+    expect(refusalOf(e0, { kind: "match", key: "clip:a", song: "st-00000000000a", parent: "clip:b", how: "version" })).toMatch(/own branch/);
+    const moved = editsOf(deep, [{ kind: "match", key: "clip:a", song: "st-00000000000b", parent: "clip:s", how: "remake" }]);
+    expect(moved.songs[0]?.edges).toEqual([]);
+    expect(moved.songs[1]?.edges).toEqual([
+      { child: "clip:a", parent: "clip:s", how: "remake", by: "manual" },
+      { child: "clip:b", parent: "clip:a", how: "cover", by: "manual" },
+    ]);
+  });
+
   it("a new tree's drawn id is a stored id the match door accepts", () => {
     const id = newSongId("clip:l");
     expect(id).toMatch(SONG_TREE_ID);
     expect(newSongId("clip:l")).toBe(id);
     expect(parseMatchInput({ key: "clip:c", tree: id, parent: "clip:l", how: "version", opId: "abcdefgh12" }).ok).toBe(true);
+  });
+});
+
+describe("durWord - a length to the second", () => {
+  it("rounds a measured length instead of printing its float", () => {
+    expect(durWord(119.959999999999994)).toBe("2:00");
+    expect(durWord(65.4)).toBe("1:05");
+    expect(durWord(0)).toBe("0:00");
+    expect(durWord(null)).toBe("—");
+  });
+});
+
+describe("planTitleGroups - same title, one song", () => {
+  const t = (id: string, title: string, at: string) => track(id, {}, { title, createdAt: at });
+  it("files loose namesakes under the song rooted at the title, else starts one at the eldest; untitled groups nothing", () => {
+    const read: SongTreeRead = {
+      tracks: {
+        "clip:r": t("r", "Harbor Glass", "2026-10-01T00:00:00.000Z"),
+        "clip:h": t("h", "harbor  glass", "2026-10-05T00:00:00.000Z"),
+        "clip:x": t("x", "Night Bus", "2026-10-09T00:00:00.000Z"),
+        "clip:y": t("y", "Night Bus", "2026-10-02T00:00:00.000Z"),
+        "clip:z": t("z", "Night Bus", "2026-10-03T00:00:00.000Z"),
+        "clip:u": t("u", "Untitled", "2026-10-01T00:00:00.000Z"),
+        "clip:v": t("v", "Untitled", "2026-10-02T00:00:00.000Z"),
+        "clip:o": t("o", "Only One", "2026-10-02T00:00:00.000Z"),
+      },
+      songs: [{ id: "st-00000000000a", title: "Harbor Glass", genre: null, root: "clip:r", edges: [] }],
+      loose: ["clip:h", "clip:x", "clip:y", "clip:z", "clip:u", "clip:v", "clip:o"].map((key) => ({ key: key as TrackKey, suggestions: [] })),
+    };
+    const plan = planTitleGroups(read);
+    expect(plan.titles).toBe(2);
+    expect(plan.steps).toEqual([
+      { kind: "match", key: "clip:h", song: "st-00000000000a", parent: "clip:r", title: "harbor  glass" },
+      { kind: "new", key: "clip:y", title: "Night Bus" },
+      { kind: "match", key: "clip:z", song: "new:clip:y", parent: "clip:y", title: "Night Bus" },
+      { kind: "match", key: "clip:x", song: "new:clip:y", parent: "clip:y", title: "Night Bus" },
+    ]);
   });
 });
