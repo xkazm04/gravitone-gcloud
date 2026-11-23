@@ -53,10 +53,12 @@ const TAGS_MAX = 8;
 const STOP_WORDS = new Set(["the", "and", "for", "from", "with", "who", "has", "have", "most", "every", "what", "which", "how", "many", "much", "was", "are", "all", "its", "that", "this", "than", "into", "over", "one", "two", "per"]);
 const strip = (s: string): string => s.replace(/[<>]/g, "");
 
-/** The words a film's two slots carry by default: the idea's title, its hook and the table's source line, tags from the title and the unit. */
+/** The words a film's two slots carry by default: the idea's title, its hook and the table's source by name (no link), tags from the title and the unit. */
 export function defaultFilmPublish(state: Pick<ReelState, "idea">, table: Pick<ReelTable, "unit" | "source"> | undefined): ReelPublish {
   const title = strip(state.idea.title.trim()).slice(0, TITLE_MAX);
-  const source = table === undefined ? [] : ["", `Source: ${table.source.name} (${table.source.url})`, `Licence: ${table.source.licence}`];
+  // No URL and no licence line (the owner, 2026-11-23): a new channel may not paste links into a description, and a
+  // YouTube video is not a paper - naming the source is the credit. The url and licence stay in the table and the recipe.
+  const source = table === undefined ? [] : ["", `Data: ${table.source.name}`];
   const description = strip([state.idea.hook.trim(), ...source].join("\n"));
   const words = `${state.idea.title} ${table?.unit ?? ""}`.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) ?? [];
   const tags = [...new Set([...words.filter((w) => !STOP_WORDS.has(w)), "data visualization", "statistics"])].slice(0, TAGS_MAX);
