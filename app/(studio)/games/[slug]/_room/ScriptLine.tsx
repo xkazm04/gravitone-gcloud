@@ -21,7 +21,7 @@ import { AskPress, AskReceipt, gameAskOf, useAsk } from "./Ask.tsx";
 import { lineJobOf } from "./jobs.ts";
 import { JobMark } from "./JobMark.tsx";
 import { Face } from "./Parts.tsx";
-import { useRoom } from "./RoomContext.tsx";
+import { useLive, useRoom } from "./RoomContext.tsx";
 import k from "./ask.module.css";
 import p from "./parts.module.css";
 
@@ -56,7 +56,8 @@ function Editor({ screenId, line, onDone }: { readonly screenId: string; readonl
 }
 
 function Takes({ screenId, line, ear }: { readonly screenId: string; readonly line: Line; readonly ear: Ear }) {
-  const { m, live, acts, refresh, locked } = useRoom();
+  const { m, acts, refresh, locked } = useRoom();
+  const live = useLive();
   const [error, setError] = useState<string | undefined>(undefined);
   const playing = line.active ?? line.takes.at(-1)?.id;
   const choose = async (takeId: string): Promise<void> => {
@@ -87,7 +88,8 @@ function Takes({ screenId, line, ear }: { readonly screenId: string; readonly li
 }
 
 export function ScriptLine({ screenId, line, ear }: { readonly screenId: string; readonly line: Line; readonly ear: Ear }) {
-  const { m, acts, live, locked } = useRoom();
+  const { m, acts, locked } = useRoom();
+  const live = useLive();
   const [editing, setEditing] = useState(false);
   const narr = line.roleId === NARRATOR;
   const takes = line.takes.length;

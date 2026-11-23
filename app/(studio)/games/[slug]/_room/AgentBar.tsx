@@ -29,7 +29,7 @@ import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 
 import type { RoomPresence } from "../_live/types.ts";
 import { Direct, Locked } from "./Direct.tsx";
-import { useRoom } from "./RoomContext.tsx";
+import { useLive, useRoom } from "./RoomContext.tsx";
 import { fmt } from "./words.ts";
 import a from "./agent.module.css";
 
@@ -87,7 +87,8 @@ function Proposal({ p }: { readonly p: BranchProposal }) {
 }
 
 export const AgentBar = memo(function AgentBar() {
-  const { m, s, dispatch, acts, live, refresh, locked } = useRoom();
+  const { m, s, dispatch, acts, refresh, locked } = useRoom();
+  const live = useLive();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);

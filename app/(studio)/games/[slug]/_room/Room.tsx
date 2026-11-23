@@ -11,6 +11,7 @@ import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
 import type { RoomView } from "../../_port/types.ts";
+import type { RoomKeys } from "../_live/key.ts";
 import type { RoomLive } from "../_live/types.ts";
 import type { RoomActs } from "./acts.ts";
 import { AgentBar } from "./AgentBar.tsx";
@@ -22,8 +23,9 @@ import { Inspector } from "./Inspector.tsx";
 import { matches, roomModel } from "./model.ts";
 import { ProductionPage } from "./ProductionPage.tsx";
 import { Ribbon } from "./Ribbon.tsx";
-import { RoomProvider, type RoomCtx, type StageCommands } from "./RoomContext.tsx";
+import { LiveProvider, RoomProvider, type RoomCtx, type StageCommands } from "./RoomContext.tsx";
 import { Stage } from "./Stage.tsx";
+import { useSteady } from "./steady.ts";
 import { hashToWrite, initialState, LENSES, roomReducer, screenOfHash, type RoomAction } from "./state.ts";
 import { viewStore } from "./viewStore.ts";
 import { roman } from "./words.ts";
@@ -31,8 +33,12 @@ import r from "./room.module.css";
 
 const ZOOM_KEY = "gt.games.room.z";
 
-export function Room({ view, live: liveRead, acts: roomActs }: { readonly view: RoomView; readonly live: RoomLive; readonly acts: RoomActs }) {
+export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs }: { readonly view: RoomView; readonly live: RoomLive; readonly keys: RoomKeys; readonly acts: RoomActs }) {
   const router = useRouter();
+  // A re-read whose content is unchanged keeps the objects held (./steady.ts): the model, the ribbon and the stage
+  // are rebuilt only when the game moved, and the live read reaches only the parts that draw it (LiveProvider).
+  const view = useSteady(viewRead, keys.view);
+  const liveNow = useSteady(liveRead, keys.live);
   const refresh = useCallback(() => router.refresh(), [router]);
   const m = useMemo(() => roomModel(view), [view]);
   const [s, raw] = useReducer(roomReducer, undefined, () => initialState(m.start, 1));
@@ -181,33 +187,35 @@ export function Room({ view, live: liveRead, acts: roomActs }: { readonly view: 
   const locked = view.readOnly === undefined ? undefined : (view.readOnly.ownerName ?? view.readOnly.owner);
   const elsewhere = locked === undefined ? "not on this device" : `drawn on ${locked}`;
   const ctx = useMemo<RoomCtx>(
-    () => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, acts: roomActs, live: liveRead, refresh, ...(locked === undefined ? {} : { locked }) }),
-    [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, roomActs, liveRead, refresh, locked],
+    () => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, acts: roomActs, refresh, ...(locked === undefined ? {} : { locked }) }),
+    [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere, roomActs, refresh, locked],
   );
   const sel = m.screen.has(s.sel) ? s.sel : m.start;
   const acts = m.view.acts.map((a) => String(a.act)).filter((k) => k.length === 1);
   return (
     <RoomProvider value={ctx}>
-      <Feed />
-      <div className={r.desk}>
-        <GameColumn hereAct={hereAct} onAct={jumpAct} />
-        <div className={r.room}>
-          <AgentBar />
-          <Head findRef={findRef} onZoom={zoom} />
-          <Ribbon view={views} hereAct={hereAct} onAct={jumpAct} />
-          <div className={r.floor}>
-            <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
-            <Inspector />
+      <LiveProvider value={liveNow}>
+        <Feed />
+        <div className={r.desk}>
+          <GameColumn hereAct={hereAct} onAct={jumpAct} />
+          <div className={r.room}>
+            <AgentBar />
+            <Head findRef={findRef} onZoom={zoom} />
+            <Ribbon view={views} hereAct={hereAct} onAct={jumpAct} />
+            <div className={r.floor}>
+              <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
+              <Inspector />
+            </div>
+            <footer className={r.keys}>
+              <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
+              <span className={r.where}>
+                {sel} · act {roman(m.room.get(sel)?.act ?? 1)} · beat {(m.beat.get(sel) ?? 0) + 1} of {m.maxBeat + 1}
+              </span>
+            </footer>
+            {s.page && <ProductionPage onAct={jumpAct} />}
           </div>
-          <footer className={r.keys}>
-            <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
-            <span className={r.where}>
-              {sel} · act {roman(m.room.get(sel)?.act ?? 1)} · beat {(m.beat.get(sel) ?? 0) + 1} of {m.maxBeat + 1}
-            </span>
-          </footer>
-          {s.page && <ProductionPage onAct={jumpAct} />}
         </div>
-      </div>
+      </LiveProvider>
     </RoomProvider>
   );
 }

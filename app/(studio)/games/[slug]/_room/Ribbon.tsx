@@ -25,6 +25,8 @@ export const Ribbon = memo(function Ribbon({ view, hereAct, onAct }: { readonly 
   const geom = useRef<RibbonGeom | null>(null);
   const pal = useRef<Palette | null>(null);
   const imgs = useRef(new Map<string, Sliver>());
+  const srcs = useRef(new Map<string, string>());
+  const revealed = useRef(false);
   const upTo = useRef(m.maxBeat);
   const drag = useRef<{ x0: number; moved: boolean } | null>(null);
   const [g, setG] = useState<RibbonGeom | null>(null);
@@ -70,7 +72,9 @@ export const Ribbon = memo(function Ribbon({ view, hereAct, onAct }: { readonly 
     return () => ro.disconnect();
   }, [m, drawBase, drawMarks]);
 
-  // The slivers: each screen's picture at its smallest variant, painted as it lands, left to right on first load.
+  // The slivers: each screen's picture at its smallest variant, painted as it lands, left to right on first load
+  // only. A game that moved afterwards (a picture landed, a screen added) repaints in place: a sliver whose picture
+  // is unchanged keeps its image, and the reveal does not play again.
   useEffect(() => {
     // A picture landing after the reveal paints its own sliver; during the reveal the next frame paints it.
     const landed = (id: string, im: Sliver): void => {
@@ -81,25 +85,35 @@ export const Ribbon = memo(function Ribbon({ view, hereAct, onAct }: { readonly 
     const held = imgs.current;
     for (const id of m.depthOrder) {
       const src = pictureUrl(picture(id), 320);
-      if (src === undefined || held.has(id)) continue;
+      if (src === undefined) {
+        held.delete(id);
+        srcs.current.delete(id);
+        continue;
+      }
+      if (srcs.current.get(id) === src) continue;
+      srcs.current.set(id, src);
       const im: Sliver = new Image();
       im.decoding = "async";
+      // Held once it decodes, so a changed picture keeps the old sliver until the new one is ready.
       im.onload = () => {
+        if (srcs.current.get(id) !== src) return;
         im.ok = true;
+        held.set(id, im);
         landed(id, im);
       };
       im.src = src;
-      held.set(id, im);
     }
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = revealed.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let reveal = 0;
-    if (!still) {
+    if (still) drawBase();
+    else {
       const t0 = performance.now();
       const step = (now: number): void => {
         const p = Math.min(1, (now - t0) / REVEAL_MS);
         upTo.current = Math.round((1 - Math.pow(1 - p, 3)) * m.maxBeat);
         drawBase();
         if (p < 1) reveal = requestAnimationFrame(step);
+        else revealed.current = true;
       };
       upTo.current = 0;
       reveal = requestAnimationFrame(step);

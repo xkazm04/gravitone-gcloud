@@ -16,7 +16,7 @@ import { NARRATOR } from "@gt/domain/game";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import { Ask, GameAskButton, viewOfReceipt, type AskConfirmed, type AskView } from "./Ask.tsx";
 import { JobMark } from "./JobMark.tsx";
-import { useRoom } from "./RoomContext.tsx";
+import { useLive, useRoom } from "./RoomContext.tsx";
 import k from "./ask.module.css";
 
 /** A casting round is billed in ElevenLabs credits; its receipt's $0 is the option's fallback. */
@@ -24,7 +24,8 @@ const CREDITS = { creditsFallback: true } as const;
 
 /** One role's casting: its voice, its newest round's candidates, and the next round's receipt. */
 export function Casting({ roleId }: { readonly roleId: string }) {
-  const { m, acts, live, refresh, locked } = useRoom();
+  const { m, acts, refresh, locked } = useRoom();
+  const live = useLive();
   const ear = useEar();
   const [heard, setHeard] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);

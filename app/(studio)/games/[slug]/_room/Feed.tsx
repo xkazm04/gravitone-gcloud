@@ -11,17 +11,19 @@ import { useEffect, useRef } from "react";
 import { usePollBackstop } from "@gt/ui/freshness/useFreshness";
 
 import { BACKSTOP_MS, COALESCE_MS, openFeed } from "../../../_shell/liveFeed.ts";
-import { useRoom } from "./RoomContext.tsx";
+import { useLive, useRoom } from "./RoomContext.tsx";
 import { isOpen } from "./jobs.ts";
 
 const FAMILIES = ["job", "games", "game"] as const;
 
 export function Feed() {
-  const { live, refresh } = useRoom();
+  const { refresh } = useRoom();
+  const live = useLive();
   const on = live.side === "real";
   const first = useRef(live.head);
   useEffect(() => (on ? openFeed({ head: first.current, refresh, fail: () => undefined, families: FAMILIES }) : undefined), [on, refresh]);
-  const busy = live.waiting || live.jobs.some((j) => isOpen(j.state)) || Object.values(live.rounds).some((r) => isOpen(r.state) || (r.pick !== undefined && isOpen(r.pick.state)));
+  // A say waits fast only while an agent can answer it; with no agent token it waits for nobody.
+  const busy = (live.waiting && live.presence !== "none") || live.jobs.some((j) => isOpen(j.state)) || Object.values(live.rounds).some((r) => isOpen(r.state) || (r.pick !== undefined && isOpen(r.pick.state)));
   usePollBackstop(refresh, busy ? COALESCE_MS * 2 : BACKSTOP_MS, on);
   return null;
 }

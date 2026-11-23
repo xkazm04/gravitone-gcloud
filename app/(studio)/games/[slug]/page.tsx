@@ -16,6 +16,7 @@ import { serverGames } from "../_port/port.ts";
 import type { RoomView } from "../_port/types.ts";
 import { dropBranchAction, editLineAction, keepBranchAction, pickVariantAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
 import { askArtAction, askLineAction, askUncoveredAction, confirmAskAction, pickVoiceAction, voiceRoundAction } from "./_actions/asks.ts";
+import { roomKeys } from "./_live/key.ts";
 import { roomLive } from "./_live/read.ts";
 import type { RoomActs } from "./_room/acts.ts";
 import { Room } from "./_room/Room.tsx";
@@ -56,5 +57,6 @@ export default async function GamePage({ params }: { readonly params: Promise<{ 
     );
   }
   if (view === undefined) notFound();
-  return <Room view={view} live={roomLive(view.game, view.side)} acts={ACTS} />;
+  const live = roomLive(view.game, view.side);
+  return <Room view={view} live={live} keys={roomKeys(view, live)} acts={ACTS} />;
 }

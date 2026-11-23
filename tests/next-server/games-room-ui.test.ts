@@ -20,6 +20,7 @@ const { Room } = await import("../../app/(studio)/games/[slug]/_room/Room.tsx");
 
 /** The room's live read with nothing in flight, and acts that are never pressed on a server render (WP6a). */
 const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
+const KEYS = { view: "view", live: "live" };
 const never = (): Promise<never> => Promise.reject(new Error("an act pressed during a server render"));
 const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askLine: never, askUncovered: never, confirm: never, voiceRound: never, pickVoice: never };
 
@@ -148,7 +149,7 @@ describe("the URL hash", () => {
 
 describe("the room on the fixture side", () => {
   it("draws every named hook and an honest absence for pictures that are not on this device", async () => {
-    const html = renderToStaticMarkup(h(Room, { view: await fixture(), live: LIVE, acts: ACTS }));
+    const html = renderToStaticMarkup(h(Room, { view: await fixture(), live: LIVE, keys: KEYS, acts: ACTS }));
     for (const role of ["agent-bar", "game-title", "ribbon", "ribbon-canvas", "ribbon-act", "ribbon-ending", "stage", "act-mark", "stage-act", "inspector", "dept"]) expect(html, role).toContain(`data-role="${role}"`);
     expect(html).toContain("not on this device");
     expect(html).not.toContain("<img");
@@ -160,7 +161,7 @@ describe("the room on the fixture side", () => {
 
   it("names the owning device and turns every act off on a read-only game", async () => {
     const v = await fixture();
-    const html = renderToStaticMarkup(h(Room, { view: { ...v, readOnly: { owner: "dev-abc", ownerName: "studio-pc", at: "2026-11-22T10:00:00.000Z" } }, live: LIVE, acts: ACTS }));
+    const html = renderToStaticMarkup(h(Room, { view: { ...v, readOnly: { owner: "dev-abc", ownerName: "studio-pc", at: "2026-11-22T10:00:00.000Z" } }, live: LIVE, keys: KEYS, acts: ACTS }));
     expect(html).toContain("read-only · studio-pc");
     expect(html).toMatch(/aria-label="Direction for the agent"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*aria-label="Direction for the agent"/);
   });

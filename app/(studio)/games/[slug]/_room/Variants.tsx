@@ -12,7 +12,7 @@ import { GameAskButton } from "./Ask.tsx";
 import { artJobOf } from "./jobs.ts";
 import { JobMark } from "./JobMark.tsx";
 import { Picture } from "./Parts.tsx";
-import { useRoom } from "./RoomContext.tsx";
+import { useLive, useRoom } from "./RoomContext.tsx";
 import p from "./parts.module.css";
 
 export const VARIANT_SLOTS = 3;
@@ -68,7 +68,8 @@ export function VariantSlots({ id }: { readonly id: string }) {
 
 /** The ask for the variants a screen does not hold yet; absent when all three are drawn. */
 export function MoreVariants({ id }: { readonly id: string }) {
-  const { m, acts, live } = useRoom();
+  const { m, acts } = useRoom();
+  const live = useLive();
   const held = m.room.get(id)?.variants.length ?? 0;
   const job = artJobOf(live.jobs, id);
   const room = VARIANT_SLOTS - held;

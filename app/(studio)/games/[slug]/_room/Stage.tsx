@@ -106,7 +106,7 @@ function Haze({ src }: { readonly src: string | undefined }) {
   );
 }
 
-export function Stage({ view, cmdsRef, onHere }: { readonly view: ViewStore; readonly cmdsRef: RefObject<StageCommands | null>; readonly onHere: (act: number) => void }) {
+export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly view: ViewStore; readonly cmdsRef: RefObject<StageCommands | null>; readonly onHere: (act: number) => void }) {
   const { m, s, dispatch, picture } = useRoom();
   const scroller = useRef<HTMLDivElement | null>(null);
   const [height, setHeight] = useState(0);
@@ -252,4 +252,4 @@ export function Stage({ view, cmdsRef, onHere }: { readonly view: ViewStore; rea
       <Pill m={m} view={view} sel={sel} onHere={onHere} />
     </div>
   );
-}
+});

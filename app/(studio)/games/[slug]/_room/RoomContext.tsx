@@ -30,9 +30,8 @@ export type RoomCtx = {
   readonly sheet: (roleId: string) => RoomPicture | undefined;
   /** Where a picture whose bytes are not here was drawn: the owning device, or "not on this device". */
   readonly elsewhere: string;
-  /** The owner's acts (WP6a), the relay, presence and the game's jobs, and a re-read of the server after an act. */
+  /** The owner's acts (WP6a) and a re-read of the server after an act. */
   readonly acts: RoomActs;
-  readonly live: RoomLive;
   readonly refresh: () => void;
   /** Present on a read-only game: the device that owns it, named. Every act control is off. */
   readonly locked?: string;
@@ -47,5 +46,19 @@ export function RoomProvider({ value, children }: { readonly value: RoomCtx; rea
 export function useRoom(): RoomCtx {
   const v = useContext(Ctx);
   if (v === null) throw new Error("useRoom outside the room's provider");
+  return v;
+}
+
+/** The relay, presence and the game's jobs: a context of its own, so a job moving re-renders the parts that draw it
+ *  (the agent bar, the job marks, casting, the takes) and never the ribbon or the stage. */
+const LiveCtx = createContext<RoomLive | null>(null);
+
+export function LiveProvider({ value, children }: { readonly value: RoomLive; readonly children: ReactNode }) {
+  return <LiveCtx.Provider value={value}>{children}</LiveCtx.Provider>;
+}
+
+export function useLive(): RoomLive {
+  const v = useContext(LiveCtx);
+  if (v === null) throw new Error("useLive outside the room's provider");
   return v;
 }
