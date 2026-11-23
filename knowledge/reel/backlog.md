@@ -33,7 +33,7 @@ for commercial use, so that table is a proof only; a published cut rebuilds it f
 | # | Reel | Steps | What moves | Source and licence |
 |---|---|---|---|---|
 | 21 | World Cup goals by nation, match by match, 1930-2026 | 1,068 matches | Brazil lead from 1950 until Germany pass during the 7-1 of 2014; four more swaps to 2026 | openfootball/worldcup.json (CC0, read) |
-| 22 | Eurovision points in grand finals, final by final, 1957-2026 | 69 finals | UK leads 1968-2015 until Sweden pass; Italy returns to second, Ukraine climbs 22nd to 6th | EurovisionAPI dataset (no licence stated: proof only) |
+| 22 | Eurovision points in grand finals, final by final, 1957-2026 | 69 finals | UK leads 1968-2015 until Sweden pass; Italy returns to second, Ukraine climbs 22nd to 6th | EurovisionAPI dataset (no licence stated; public contest results, publishable) |
 
 **21, measured 2026-11-23** (`foundry-out/reels/world-cup-goals`): 1,068 steps, 26 entities, 10 on screen, 10 lead
 changes (France, Yugoslavia, Argentina 1930; Italy 1938; Brazil/Italy/Brazil 1950; Germany 8 Jul 2014; Brazil
@@ -42,8 +42,16 @@ West Germany is counted as Germany; ending totals match Wikipedia's records page
 
 **22, measured 2026-11-23** (`foundry-out/reels/eurovision-points`): 69 steps (1956 had no points, 2020 no
 contest), 22 entities, 10 on screen, 3 lead changes (Netherlands 1957, France 1958, UK 1968, Sweden 2015),
-111 overtakes, 9 events (rule changes as causes). Passes. Proof only until a licensed source is found; points
-are raw as awarded, so the post-2016 two-set era weighs heavily.
+111 overtakes, 9 events (rule changes as causes). Passes. Publishable: the points are public contest results;
+points are raw as awarded, so the post-2016 two-set era weighs heavily.
+
+**23-25, measured 2026-11-23**, trend-paired (Wikipedia pageviews, CC0, English Wikipedia, agent=user):
+- 23 `game-lookups`, the game the world looked up (rides GTA VI's launch): 137 monthly steps Jul 2015 - 1-22 Nov 2026,
+  30 games, 54 lead changes, 206 overtakes, 15 events. GTA VI first leads Dec 2023 and holds from Sep 2026.
+- 24 `marvel-lookups`, Marvel's most looked-up character (rides Avengers: Doomsday, 18 Dec 2026): 137 steps, 18
+  characters, 47 lead changes, 208 overtakes, 14 events. Doctor Doom leads from Jul 2024 on and off.
+- 25 `ai-lookups`, the AI company the world looks up (rides the Anthropic IPO): 255 weekly steps 2022-2026, 16
+  companies, 26 lead changes, 109 overtakes, 12 events (incl. the Hugging Face breach and Nvidia purchase).
 
 ## Passes on paper, source terms to check first
 

@@ -55,6 +55,15 @@ youtube slot (at the time in the keep's `calendar: youtube <ISO>` note, or the n
 there is none), so say plainly at STOP 3 when a cut is silent or its table is proof-only: the keep is what
 schedules it.
 
+**The Reel Desk is where stops and verdicts are exchanged** (the owner, 2026-11-23): an Artifact page,
+https://claude.ai/artifact/JBvsfTXWitJ6eUNarDqgZA (source `foundry-out/reels/_desk/reel-desk.html`). At every stop,
+file the reel there with `ArtifactData` `set` on `reels/<slug>`: `{slug, title, hook, path, stop` (idea | data |
+proof | cut)`, order, measured {steps, entities, onScreen, leadChanges, movements, events}, leaders, source,
+sourceUrl, licence, publishable` ("yes" | "proof only" | "open")`, ask, folder, updatedAt}`. The owner answers on
+the page; read `verdicts` (doc id `<slug>--<stop>`: `{verdict: go | rework | drop, note, at}`) with `ArtifactData`
+`list` at the start of a session and before the next verb. A `go` is the owner's word to run the next stage;
+`rework` carries the note to act on; never write a verdict yourself.
+
 ## 1. The idea - `new`
 
 ```bash
@@ -90,9 +99,11 @@ The table is the controlled content. Assemble it as JSON (`lib/reel/types.ts` `R
 Rules that are yours, because the CLI cannot see them:
 
 - **One period per real observation.** Never interpolate rows into the table to reach a step count.
-- **The licence is read, not remembered.** Open the source's terms and copy what they say. A source that is
-  non-commercial, or whose terms you could not read, may be used for a proof and **never for a published
-  cut**: say so at the stop.
+- **The licence is read, not remembered.** Open the source's terms and copy what they say. Widely published
+  facts (results, points, prices, populations, rankings anyone can look up) are not held back by one dataset's
+  missing licence: the owner ruled so on 2026-11-23. What stays proof-only is a measurement only one party makes
+  and forbids reusing (a panel's share figures, a ratings provider's own index under non-commercial terms): say so
+  at the stop.
 - **Every event is checked against a public page** whose url goes on the event. An event you cannot confirm
   is dropped, never guessed. 5 to 15 events; each is something the data visibly reacts to.
 - `null` means no observation (the entity is drawn as absent); `0` means a real zero.
@@ -196,6 +207,11 @@ and not publishable. Keeping, publishing and scheduling are the operator's acts.
 - **No logos, flags drawn from memory, or likenesses of real people.** Names as type, colour by entity.
 - **Speculation is labelled.** A what-if shows the real line beside a line marked FICTION for its whole
   length, and its source line says so.
+- **What-ifs and fantasy are welcome** (the owner, 2026-11-23): for entertainment and thought value, an idea batch
+  may include counterfactual or fantasy scenarios, grounded in a real baseline and labelled as fiction on screen.
+  Their payoff is a consequence the viewer did not know, never a number converted into a novelty unit (look.md 12).
+- **No source line is owed on screen** (the owner, 2026-11-23): these are entertainment videos, not research.
+  The table still records its source and licence; the description names the source in words, never a URL.
 - **Never open the operator's store.** This CLI reads and writes one folder and nothing else.
 - **Do not commit a reel folder.** `foundry-out/` is the operator's output, not the repo's.
 - After a session that made a cut, add one dated line to `knowledge/reel/backlog.md` under the idea: the
