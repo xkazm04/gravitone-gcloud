@@ -199,7 +199,7 @@ describe("a live `new` over the fake engines", () => {
     expect(r.ok && r.value.reset).toEqual(["t1"]);
     expect((await readAsset("prop-live")).variants[0]?.status).toBe("finished");
     expect(jobOf("job:run:finish:prop-live~2")?.state).toBe("done");
-  });
+  }, 20_000); // Spawns processes: under the full parallel gate it has timed out at the default (2026-11-23).
 
   it("a live launch is refused in a dry-only process, and nothing is written", async () => {
     const r = await newAsset(k.store, LOC, { id: "hero-dryonly", cls: "character", subject: "monk", concept: concept("good.png"), live: true, actor: OP, dryOnly: true }, engines(comfy.base));
