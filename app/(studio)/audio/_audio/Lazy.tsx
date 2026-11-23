@@ -27,7 +27,8 @@ const held = (label: string) => <Ghost count={3} label={label} />;
 const ArrangeIsland = lazy(() => import("./Arrange.tsx").then((m) => ({ default: m.Arrange })));
 const HuntIsland = lazy(() => import("../_hunt/Hunt.tsx").then((m) => ({ default: m.Hunt })));
 const BatchIsland = lazy(() => import("../_insight/Batch.tsx").then((m) => ({ default: m.BatchDesk })));
-const RubricIsland = lazy(() => import("../_insight/Rubric.tsx").then((m) => ({ default: m.RubricDesk })));
+// TODO(prototype, 2026-11-23): back to ../_insight/Rubric.tsx RubricDesk (or the winner) at consolidation.
+const RubricIsland = lazy(() => import("../_insight/trees/Proto.tsx").then((m) => ({ default: m.RubricProto })));
 const StrengthsIsland = lazy(() => import("../_insight/Strengths.tsx").then((m) => ({ default: m.StrengthsDesk })));
 const ReleaseIsland = lazy(() => import("../_release/Release.tsx").then((m) => ({ default: m.Release })));
 const SongLabIsland = lazy(() => import("../_songlab/SongLab.tsx").then((m) => ({ default: m.SongLab })));
