@@ -27275,6 +27275,21 @@
           "evidence": "packages/ui/src/freshness/core.ts:90 Freshness is a client tracking an edge's value, heartbeat or failure. It does not invalidate derivations on replicas from a committed-write stream."
         }
       ]
+    },
+    "00c6177f-43a3-4f35-8252-59c9ae8110e0/remote-capability-probing": {
+      "context": "ui-ledger-timeline",
+      "subject": "remote-capability-probing",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-23",
+      "evaluatedTs": "2026-11-23T22:14:38.212Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "f5692f49-f740-46a5-8b63-8b6d9f3669d9",
+        "state": "not-applicable",
+        "at": "2026-11-23T22:15:17.547473+00:00",
+        "reason": "reviewer (sonnet): The anchor Wave.tsx sits in components/wave/, which is not among the context's listed files (crumbs, header, eventrow, ledgerlink, jsonl). No file in those directories references Wave, so the anchor is incidental and does not show that the context lacks remote reads. I also could not find the TimeSt"
+      }
     }
   }
 }
