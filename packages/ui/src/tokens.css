@@ -102,6 +102,7 @@
   --w-wall: 9px; /* Width of the Weir's wall at the right edge of the Weir column. */
 
   /* roles-surface */
+  --card-ground: rgba(14,17,25,.92); /* Ground of a screen card standing on a stage, ink-2 a little translucent so the stage light shows through. */
   --code-ground: #06080d; /* Ground of a rendered JSON record. */
   --focus-line: rgba(103,232,249,.55); /* Border of a field or card that has focus or is hovered. */
   --hatch-future: repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 3px,transparent 3px 7px); /* Fill of a day that has not happened yet. */

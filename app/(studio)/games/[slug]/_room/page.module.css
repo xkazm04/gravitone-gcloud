@@ -1,0 +1,43 @@
+/* ./ProductionPage.tsx: the winner's production page (room.css 351-417), over the room exactly - the spine and the
+   column stay in sight, no scrim. Tokens only. */
+.page{position:absolute;inset:0;z-index:var(--z-sheet);display:flex;flex-direction:column;background:var(--sheet-ground);box-shadow:var(--shadow-sheet);animation:rise var(--dur-sheet) var(--ease);line-height:normal;font-size:var(--fs-ui);color:var(--text)}
+.page:focus,.page:focus-visible{outline:none;border-radius:0}
+@keyframes rise{from{transform:translateY(calc(var(--sp-9) - var(--sp-3)));opacity:0}}
+
+.bar{display:flex;align-items:center;gap:var(--sp-wide);height:var(--h-sheet-bar);padding:0 var(--gutter) 0 var(--sp-6);border-bottom:1px solid var(--hair);flex:none}
+.trail{display:flex;align-items:center;gap:var(--sp-1);margin-left:auto;min-width:0;overflow:hidden}
+.trailCount{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);margin-right:var(--sp-1);white-space:nowrap}
+.trailStep{position:relative;width:calc(var(--sp-9) - var(--sp-nudge));height:calc(var(--h-row) - var(--sp-nudge));border-radius:var(--r-xs);overflow:hidden;border:1px solid var(--hair-2);flex:none;opacity:.7;padding:0}
+.trailStep:hover{opacity:1;border-color:var(--focus-line)}
+.trailStep[aria-current]{opacity:1;border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.trailStep img{width:100%;height:100%;object-fit:cover}
+.nav{display:flex;gap:var(--sp-2);align-items:center}
+.close{display:flex;gap:var(--sp-2);align-items:center}
+
+.body{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-page-gap) var(--gutter) var(--sp-page-end) var(--sp-6)}
+.grid{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(calc(var(--sp-9) * 7 + var(--sp-7)),1fr);gap:var(--sp-page);max-width:calc(var(--sp-9) * 35 + var(--sp-5) + var(--sp-3));animation:pageIn var(--dur) var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(var(--sp-3))}}
+.left,.right{min-width:0}
+
+.hero{position:relative;border-radius:var(--r-pane);overflow:hidden;aspect-ratio:16/9;background:var(--letterbox);box-shadow:var(--cast);border:1px solid var(--rim)}
+/* The winner drifted the hero in a slow endless zoom; the studio's motion is entrance-only, so it holds still. */
+.heroPic{width:100%;height:100%;object-fit:cover}
+.heroTags{position:absolute;left:var(--sp-loose);top:var(--sp-loose);display:flex;gap:var(--sp-2)}
+.slate{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);margin-top:var(--sp-loose);font:400 var(--fs-meta)/normal var(--mono);color:var(--muted)}
+.slate b{color:var(--ink-bright);font-weight:500}
+.happens{font-family:var(--serif);font-size:var(--fs-read);line-height:1.65;color:var(--reading);max-width:72ch;margin:0}
+
+.kicker{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;height:var(--h-chip);padding:0 var(--sp-control);border-radius:var(--r-pill);font:400 var(--fs-micro)/1 var(--mono);border:1px solid var(--hair-2);color:var(--muted);white-space:nowrap}
+.chip[data-tone=cyan]{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 40%,transparent);background:var(--cyan-a)}
+.chip[data-tone=rose]{color:var(--error-text);border-color:color-mix(in srgb,var(--rose) 45%,transparent);background:var(--rose-a)}
+.title{font-size:var(--fs-display);font-weight:300;letter-spacing:-.01em;color:var(--ink-bright);margin:var(--sp-2) 0 0;line-height:1.08}
+.cast{display:flex;gap:var(--sp-4);flex-wrap:wrap;margin-top:var(--sp-loose)}
+.who{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-1) var(--sp-4) var(--sp-1) var(--sp-1);border-radius:var(--r-pill);border:1px solid var(--hair-2);background:var(--ink-2)}
+.who b{display:block;font-size:var(--fs-control-sm);font-weight:500;color:var(--ink-bright)}
+.voice{display:block;font:400 var(--fs-micro)/normal var(--mono);color:var(--amber)}
+.voice[data-cast]{color:var(--done-text)}
+.acts{display:flex;gap:var(--sp-3);flex-wrap:wrap;margin-top:var(--sp-wide)}
+
+@media (max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.page,.grid{animation:none}}

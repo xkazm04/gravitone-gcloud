@@ -106,6 +106,7 @@
       {"name": "wash-hi", "tier": "role", "value": "rgba(255,255,255,.05)", "note": "Hover or selected fill on a control, one step above wash."},
       {"name": "focus-line", "tier": "role", "value": "rgba(103,232,249,.55)", "note": "Border of a field or card that has focus or is hovered."},
       {"name": "ink-veil", "tier": "role", "value": "rgba(8,10,16,.85)", "note": "Translucent ink behind a glyph or label sitting on imagery."},
+      {"name": "card-ground", "tier": "role", "value": "rgba(14,17,25,.92)", "note": "Ground of a screen card standing on a stage, ink-2 a little translucent so the stage light shows through."},
       {"name": "shadow", "tier": "role", "value": "rgba(0,0,0,.6)", "note": "Colour of every elevation shadow."},
       {"name": "letterbox", "tier": "role", "value": "#000", "note": "Ground behind letterboxed video and imagery."},
       {"name": "paper", "tier": "role", "value": "#ece6d8", "note": "Ground of a paper (script or document) surface."},

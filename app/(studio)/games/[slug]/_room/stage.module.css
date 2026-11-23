@@ -1,0 +1,28 @@
+/* ./Stage.tsx: the winner's stage (room.css 171-193) - the pane, its light, the scroller, the edges, the act marks
+   and the act pill. Tokens only. */
+.stage{position:relative;isolation:isolate;min-width:0;min-height:0;border-radius:var(--r-pane);border:1px solid var(--rim);background:var(--ink-1);overflow:hidden;box-shadow:var(--shine)}
+.haze{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.hazeLayer{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(calc(var(--sp-9) - var(--sp-nudge))) saturate(1.4);opacity:.3;animation:hazeIn var(--dur-room) var(--ease) backwards}
+.hazeLayer[data-leaving]{animation:hazeOut var(--dur-room) var(--ease) forwards}
+@keyframes hazeIn{from{opacity:0}}
+@keyframes hazeOut{to{opacity:0}}
+.haze::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ink) 25%,transparent),color-mix(in srgb,var(--ink) 55%,transparent))}
+.scroller{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;outline:none}
+.scroller[data-panning]{cursor:grabbing}
+.spacer{position:relative;height:100%}
+.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.edges path{fill:none;stroke:color-mix(in srgb,var(--text) 22%,transparent);stroke-width:var(--stroke-glyph)}
+.edges path[data-gated]{stroke-dasharray:5 5}
+.edges path[data-state=hot]{stroke:var(--cyan);stroke-width:2.2;stroke-opacity:.95}
+.edges path[data-state=in]{stroke:color-mix(in srgb,var(--cyan) 55%,transparent);stroke-width:1.8}
+.edges path[data-state=dim]{stroke-opacity:.06}
+.badge{fill:var(--cyan)}
+.badgeNo{font:500 var(--fs-micro) var(--mono);fill:var(--ink)}
+.marks{position:absolute;inset:0;pointer-events:none}
+.mark{position:absolute;top:0;bottom:0;border-left:1px dashed var(--hair-2)}
+.mark span{position:absolute;top:var(--sp-4);left:var(--sp-4);font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.14em;color:var(--muted);white-space:nowrap;text-transform:uppercase}
+.mark b{color:var(--ink-bright);font-weight:500}
+.tiles{position:absolute;inset:0}
+.pill{position:absolute;right:var(--sp-loose);top:var(--sp-4);z-index:3;pointer-events:none;font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-bright);padding:var(--sp-hair) var(--sp-control);border-radius:var(--r-pill);background:var(--ink-veil);border:1px solid var(--hair-2)}
+
+@media (prefers-reduced-motion:reduce){.hazeLayer,.hazeLayer[data-leaving]{animation:none}.hazeLayer[data-leaving]{display:none}}

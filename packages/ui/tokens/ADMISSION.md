@@ -16,6 +16,7 @@ so a candidate whose merge with a neighbour would shift a rendered value is reje
 | wash-hi | `rgba(255,255,255,.05)` | 12 | Hover or selected fill on a control, one step above wash. |
 | focus-line | `rgba(103,232,249,.55)` | 5 | Border of a field or card that has focus or is hovered. |
 | ink-veil | `rgba(8,10,16,.85)` | 4 | Translucent ink behind a glyph or label on imagery. |
+| card-ground | `rgba(14,17,25,.92)` | every card | Ground of a screen card standing on a stage (games room, 2026-11-23: the contest winner's card; a role, not a `color-mix()`, because the style contract compares computed colours as strings and a mix serialises as `color(srgb ...)`). |
 | shadow | `rgba(0,0,0,.6)` | 10 | Colour of every elevation shadow. |
 | letterbox | `#000` | 7 | Ground behind letterboxed video and imagery. |
 | error-text | `#fecdd3` | 7 | Text of an error message on a rose wash. |

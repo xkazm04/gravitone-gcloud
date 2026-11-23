@@ -1,0 +1,43 @@
+"use client";
+
+// What every part of the room reads without being handed it: the game's model, the state, the dispatcher, the
+// stage's scroll commands and how a picture is reached on this device. One provider (./Room.tsx) holds it.
+import { createContext, useContext, type Dispatch, type ReactNode } from "react";
+
+import type { RoomPicture } from "../../_port/types.ts";
+import type { RoomModel } from "./model.ts";
+import type { RoomAction, RoomState } from "./state.ts";
+
+/** The stage's imperative half: what a ribbon scrub, a search hit or a key asks the scroller to do. */
+export type StageCommands = {
+  readonly toBeat: (beat: number, smooth: boolean) => void;
+  readonly centre: (id: string, smooth: boolean) => void;
+  readonly reveal: (id: string) => void;
+};
+
+export type RoomCtx = {
+  readonly m: RoomModel;
+  readonly s: RoomState;
+  readonly dispatch: Dispatch<RoomAction>;
+  readonly stage: StageCommands;
+  /** Select a screen and bring it into view (centred, or only revealed when it is already near). */
+  readonly select: (id: string, how?: "centre" | "reveal") => void;
+  /** The screen's shown picture; the plate of a location; the sheet of a role. */
+  readonly picture: (id: string) => RoomPicture | undefined;
+  readonly plate: (locationId: string) => RoomPicture | undefined;
+  readonly sheet: (roleId: string) => RoomPicture | undefined;
+  /** Where a picture whose bytes are not here was drawn: the owning device, or "not on this device". */
+  readonly elsewhere: string;
+};
+
+const Ctx = createContext<RoomCtx | null>(null);
+
+export function RoomProvider({ value, children }: { readonly value: RoomCtx; readonly children: ReactNode }) {
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useRoom(): RoomCtx {
+  const v = useContext(Ctx);
+  if (v === null) throw new Error("useRoom outside the room's provider");
+  return v;
+}

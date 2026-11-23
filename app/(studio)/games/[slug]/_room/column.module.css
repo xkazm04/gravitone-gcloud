@@ -1,0 +1,34 @@
+/* ./GameColumn.tsx: the room's column on @gt/ui NavColumn (its material, head and groups), with the winner's rows
+   (room.css 38-59: the game pill, the department lens rows, the act rows with the stage's act lit). Tokens only. */
+.column{flex:none;width:var(--w-context)}
+.li{padding:0 var(--sp-1)}
+
+.pill{display:flex;gap:var(--sp-4);align-items:center;margin:var(--sp-5) var(--sp-4) var(--sp-1);padding:var(--sp-3);border-radius:var(--r);background:var(--glass-hi);box-shadow:var(--shine);border:1px solid var(--rim)}
+.pillPic{flex:none;width:var(--w-thumb);height:calc(var(--h-row) + var(--sp-nudge));border-radius:var(--r-xs);overflow:hidden;object-fit:cover}
+.pillText{min-width:0}
+.pillText b{display:block;font-weight:500;font-size:var(--fs-ui);color:var(--ink-bright);line-height:1.15}
+.pillText span{display:block;font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* a department: a lens on the stage */
+.dept{display:flex;align-items:center;gap:var(--sp-4);width:100%;height:calc(var(--sp-8) + var(--sp-nudge));padding:0 var(--sp-3);border-radius:var(--r-control);color:var(--text);font-size:var(--fs-nav);line-height:normal;text-align:left;transition:background var(--dur-fast)}
+.mark{width:calc(var(--sp-wide) + 1px);height:calc(var(--sp-wide) + 1px);color:var(--muted);flex:none}
+.dept:hover{background:var(--wash-hi)}
+.dept[aria-current]{background:var(--cyan-a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cyan) 35%,transparent);color:var(--ink-bright)}
+.dept[aria-current] .mark{color:var(--cyan)}
+.count{margin-left:auto;font:400 var(--fs-micro)/normal var(--mono);color:var(--muted)}
+.count[data-tone=amber]{color:var(--amber)}
+.count[data-tone=ok]{color:var(--done-text)}
+
+/* an act: numeral, its first screen's title, its screen count; the act the stage is in lit */
+.act{position:relative;display:grid;grid-template-columns:calc(var(--h-row) + var(--sp-nudge)) minmax(0,1fr) auto;align-items:center;gap:var(--sp-2);width:100%;height:var(--sp-8);padding:0 var(--sp-3);border-radius:var(--r-control);font-size:var(--fs-ui);line-height:normal;text-align:left;color:var(--text)}
+.act:hover{background:var(--wash-hi)}
+.act[aria-current]{background:var(--glass-hi)}
+.actNo,.actCount{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted)}
+.act[aria-current] .actNo{color:var(--cyan)}
+.actName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{position:absolute;left:var(--sp-3);right:var(--sp-3);bottom:var(--sp-hair);height:var(--stroke-mark);border-radius:var(--stroke-mark);background:var(--hair)}
+.bar i{display:block;height:100%;border-radius:var(--stroke-mark);background:var(--cyan);opacity:0;transition:opacity var(--dur)}
+.act[aria-current] .bar i{opacity:.8}
+
+@media (max-width:1180px){.column{display:none}}
+@media (prefers-reduced-motion:reduce){.dept,.bar i{transition:none}}

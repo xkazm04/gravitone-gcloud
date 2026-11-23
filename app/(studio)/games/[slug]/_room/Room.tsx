@@ -1,0 +1,189 @@
+"use client";
+
+// THE PRODUCTION ROOM (spark games S2 WP5; contest games-story-tree-r2 C/1, the owner's pick): one game as a
+// production. The agent bar on top, the head, the ribbon of the whole game, the act stage beside its inspector, the
+// keys at the foot, and the production page over it all on Enter. This component holds the room's state (./state.ts)
+// and its one key map (the `games` and `gamepage` rows of @gt/ui's keymap); the parts read both through the context.
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+
+import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
+import { useKeys } from "@gt/ui/keymap/dispatch";
+
+import type { RoomView } from "../../_port/types.ts";
+import { AgentBar } from "./AgentBar.tsx";
+import { GameColumn } from "./GameColumn.tsx";
+import { clampZoom } from "./geometry.ts";
+import { Head } from "./Head.tsx";
+import { Inspector } from "./Inspector.tsx";
+import { matches, roomModel } from "./model.ts";
+import { ProductionPage } from "./ProductionPage.tsx";
+import { Ribbon } from "./Ribbon.tsx";
+import { RoomProvider, type RoomCtx, type StageCommands } from "./RoomContext.tsx";
+import { Stage } from "./Stage.tsx";
+import { initialState, LENSES, roomReducer, type RoomAction } from "./state.ts";
+import { viewStore } from "./viewStore.ts";
+import { roman } from "./words.ts";
+import r from "./room.module.css";
+
+const ZOOM_KEY = "gt.games.room.z";
+
+export function Room({ view }: { readonly view: RoomView }) {
+  const m = useMemo(() => roomModel(view), [view]);
+  const [s, raw] = useReducer(roomReducer, undefined, () => initialState(m.start, 1));
+  const live = useRef(s);
+  useEffect(() => {
+    live.current = s;
+  });
+  const cmds = useRef<StageCommands | null>(null);
+  const stage = useMemo<StageCommands>(() => ({ toBeat: (d, sm) => cmds.current?.toBeat(d, sm), centre: (id, sm) => cmds.current?.centre(id, sm), reveal: (id) => cmds.current?.reveal(id) }), []);
+  const views = useMemo(() => viewStore(), []);
+  const findRef = useRef<HTMLInputElement | null>(null);
+  const [hereAct, setHereAct] = useState(1);
+
+  const select = useCallback(
+    (id: string, how: "centre" | "reveal" = "reveal"): void => {
+      if (!m.screen.has(id)) return;
+      raw({ type: "select", id });
+      if (how === "centre") stage.centre(id, true);
+      else stage.reveal(id);
+    },
+    [m, stage],
+  );
+
+  // The dispatcher the parts use: a filter that leaves the screen in hand outside it moves to its first match; a
+  // walk on the production page keeps the stage under it on the same screen.
+  const dispatch = useCallback(
+    (a: RoomAction): void => {
+      const now = live.current;
+      raw(a);
+      if (a.type === "filter" && a.filter !== null) {
+        const off = now.filter?.kind === a.filter.kind && now.filter.id === a.filter.id;
+        if (!off && !matches(m, a.filter, now.sel)) {
+          const at = m.depthOrder.indexOf(now.sel);
+          const f = a.filter;
+          const next = m.depthOrder.find((id, k) => k > at && matches(m, f, id)) ?? m.depthOrder.find((id) => matches(m, f, id));
+          if (next !== undefined) select(next, "centre");
+        }
+      }
+      if (a.type === "go" || a.type === "open") stage.reveal(a.id);
+      if (a.type === "trail") {
+        const id = now.hist[a.at];
+        if (id !== undefined) stage.reveal(id);
+      }
+      if (a.type === "close") stage.centre(now.sel, false);
+    },
+    [m, select, stage],
+  );
+
+  // The URL hash is the screen in hand: read once the page is live (and on every hashchange), written on each pick.
+  useEffect(() => {
+    const read = (): void => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (m.screen.has(id) && id !== live.current.sel) select(id, "centre");
+      else if (id === "") stage.centre(live.current.sel, false);
+    };
+    queueMicrotask(read);
+    try {
+      const z = Number(window.localStorage.getItem(ZOOM_KEY));
+      if (z >= 0.6 && z <= 1.45 && clampZoom(z) !== live.current.z) queueMicrotask(() => raw({ type: "scale", z }));
+    } catch {
+      // storage off: the default scale
+    }
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [m, select, stage]);
+  useEffect(() => {
+    if (window.location.hash.slice(1) !== s.sel) window.history.replaceState(null, "", `#${s.sel}`);
+  }, [s.sel]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ZOOM_KEY, String(s.z));
+    } catch {
+      // storage off: the scale lasts this visit
+    }
+  }, [s.z]);
+
+  const zoom = useCallback((dir: 1 | -1): void => dispatch({ type: "zoom", dir }), [dispatch]);
+  const jumpAct = useCallback(
+    (act: number): void => {
+      const a = m.view.acts.find((x) => x.act === act);
+      if (a !== undefined) select(a.first, "centre");
+    },
+    [m, select],
+  );
+
+  const stepAlong = (dir: 1 | -1): void => {
+    const b = m.beat.get(s.sel) ?? 0;
+    let cand: readonly string[] = dir > 0 ? (m.out.get(s.sel) ?? []) : (m.inbound.get(s.sel) ?? []).map((e) => e.from);
+    if (cand.length === 0) cand = m.cols[b + dir] ?? [];
+    const off = (id: string): number => (m.row.get(id) ?? 0) - ((m.cols[m.beat.get(id) ?? 0]?.length ?? 1) - 1) / 2;
+    const mine = off(s.sel);
+    const best = [...cand].sort((x, y) => Math.abs(off(x) - mine) - Math.abs(off(y) - mine))[0];
+    if (best !== undefined) select(best);
+  };
+  const stepMatch = (dir: 1 | -1): void => {
+    const f = s.filter;
+    if (f === null) return;
+    const all = m.depthOrder.filter((id) => matches(m, f, id));
+    const k = m.depthOrder.indexOf(s.sel);
+    const next = dir > 0 ? (all.find((id) => m.depthOrder.indexOf(id) > k) ?? all[0]) : ([...all].reverse().find((id) => m.depthOrder.indexOf(id) < k) ?? all[all.length - 1]);
+    if (next !== undefined) select(next, "centre");
+  };
+  useKeys(
+    "games",
+    {
+      along: ({ index }) => stepAlong(index === 0 ? -1 : 1),
+      branch: ({ index }) => {
+        const b = m.beat.get(s.sel) ?? 0;
+        const n = m.cols[b]?.[(m.row.get(s.sel) ?? 0) + (index === 0 ? -1 : 1)];
+        if (n !== undefined) select(n);
+      },
+      open: () => dispatch({ type: "open", id: s.sel }),
+      act: ({ index }) => (m.view.acts.some((a) => a.act === index + 1) ? jumpAct(index + 1) : false),
+      lens: ({ index }) => {
+        const lens = LENSES[index];
+        if (lens !== undefined) dispatch({ type: "lens", lens });
+      },
+      find: () => {
+        findRef.current?.focus();
+        findRef.current?.select();
+      },
+      scale: ({ index }) => dispatch({ type: "zoom", dir: index % 2 === 0 ? -1 : 1 }),
+      start: () => select(m.start, "centre"),
+      clear: () => dispatch({ type: "filter", filter: null }),
+      match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
+    },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page },
+  );
+
+  const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
+  const plate = useCallback((id: string) => view.plates[id], [view]);
+  const sheet = useCallback((id: string) => view.sheets[id], [view]);
+  const elsewhere = view.readOnly === undefined ? "not on this device" : `drawn on ${view.readOnly.ownerName ?? view.readOnly.owner}`;
+  const ctx = useMemo<RoomCtx>(() => ({ m, s, dispatch, stage, select, picture, plate, sheet, elsewhere }), [m, s, dispatch, stage, select, picture, plate, sheet, elsewhere]);
+  const sel = m.screen.has(s.sel) ? s.sel : m.start;
+  const acts = m.view.acts.map((a) => String(a.act)).filter((k) => k.length === 1);
+  return (
+    <RoomProvider value={ctx}>
+      <div className={r.desk}>
+        <GameColumn hereAct={hereAct} onAct={jumpAct} />
+        <div className={r.room}>
+          <AgentBar />
+          <Head findRef={findRef} onZoom={zoom} />
+          <Ribbon view={views} hereAct={hereAct} onAct={jumpAct} />
+          <div className={r.floor}>
+            <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
+            <Inspector />
+          </div>
+          <footer className={r.keys}>
+            <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
+            <span className={r.where}>
+              {sel} · act {roman(m.room.get(sel)?.act ?? 1)} · beat {(m.beat.get(sel) ?? 0) + 1} of {m.maxBeat + 1}
+            </span>
+          </footer>
+          {s.page && <ProductionPage onAct={jumpAct} />}
+        </div>
+      </div>
+    </RoomProvider>
+  );
+}

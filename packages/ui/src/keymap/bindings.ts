@@ -18,6 +18,7 @@
 // `conflicts()` still proves no two rows fire on one press.
 
 import { canvas } from "./canvasBindings.ts";
+import { games } from "./gamesBindings.ts";
 import { GLOBAL, compile, type Binding } from "./keymap.ts";
 
 const floor: Binding[] = [
@@ -363,7 +364,7 @@ const jump: Binding[] = [
 ];
 
 export const BINDINGS: readonly Binding[] = [...floor, ...calendar,
-  ...slot, ...board, ...projects, ...compose, ...receipt, ...library, ...ledger, ...part, ...partL40, ...style, ...audio, ...songlab, ...reel, ...studio, ...jump, ...canvas];
+  ...slot, ...board, ...projects, ...compose, ...receipt, ...library, ...ledger, ...part, ...partL40, ...style, ...audio, ...songlab, ...reel, ...studio, ...jump, ...canvas, ...games];
 
 /** The app's one compiled keymap. */
 export const KEYMAP = compile(BINDINGS);

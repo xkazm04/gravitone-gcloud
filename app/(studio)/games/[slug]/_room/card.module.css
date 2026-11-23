@@ -1,0 +1,65 @@
+/* ./Card.tsx: the winner's slate (room.css 196-260), its density tiers and the department lenses on it. The lens is
+   the stage's `data-lens` (./stage.module.css sets it on the stage root). Tokens only. */
+.card{position:absolute;left:0;top:0;display:block;padding:0;text-align:left;border-radius:var(--r-tile);background:var(--card-ground);border:1px solid var(--hair-2);box-shadow:0 var(--sp-6) calc(var(--sp-9) - var(--sp-3)) calc(var(--sp-7) * -1) color-mix(in srgb,var(--letterbox) 90%,transparent);transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease),border-color var(--dur-fast),opacity var(--dur);will-change:transform;overflow:hidden;animation:cardIn var(--dur-slow) var(--ease) backwards;line-height:normal;font-size:var(--fs-ui);color:var(--text)}
+@keyframes cardIn{from{opacity:0;filter:blur(var(--sp-2))}to{opacity:1;filter:none}}
+.card:hover{border-color:var(--focus-line);box-shadow:0 var(--sp-6) var(--sp-9) calc(var(--sp-6) * -1) color-mix(in srgb,var(--letterbox) 95%,transparent),0 0 0 1px color-mix(in srgb,var(--cyan) 25%,transparent);z-index:2}
+.card[aria-current]{border-color:var(--cyan);box-shadow:0 0 0 var(--stroke-mark) var(--cyan),0 0 calc(var(--sp-8) + var(--sp-nudge)) calc(var(--sp-1) * -1) color-mix(in srgb,var(--cyan) 45%,transparent),0 var(--sp-7) calc(var(--sp-9) + var(--sp-5)) calc(var(--sp-7) * -1) var(--letterbox);z-index:3}
+.card[data-near]{border-color:color-mix(in srgb,var(--cyan) 45%,transparent)}
+.card[data-dim]{opacity:.22}
+.card[data-dim]:hover{opacity:.7}
+.card[data-ending=bad]{border-color:color-mix(in srgb,var(--rose) 55%,transparent)}
+.card[data-ending=good]{border-color:color-mix(in srgb,var(--emerald) 60%,transparent)}
+.card[data-ending=neutral]{border-color:color-mix(in srgb,var(--reference-text) 45%,transparent)}
+.card[aria-current][data-ending]{border-color:var(--cyan)}
+
+.pic{position:relative;width:100%;background:var(--ink-3);overflow:hidden}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease),filter var(--dur)}
+.card:hover .pic img{transform:scale(1.05)}
+.tags{position:absolute;top:var(--sp-tight);right:var(--sp-tight);display:flex;gap:var(--sp-1)}
+.over{position:absolute;left:0;right:0;bottom:0;padding:var(--sp-loose) var(--sp-3) var(--sp-tight);background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--ink-1) 88%,transparent) 55%);display:none}
+.overTitle{font-size:var(--fs-bar);font-weight:500;color:var(--ink-bright);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.cap{padding:var(--sp-2) var(--sp-control) 0}
+.id{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted)}
+.title{font-size:var(--fs-control-sm);font-weight:500;color:var(--ink-bright);line-height:1.22;margin-top:1px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+.first{display:none;padding:var(--sp-tight) var(--sp-control) 0;font-size:var(--fs-control-sm);line-height:1.4;color:var(--reading)}
+.speaker{display:block;font:400 var(--fs-micro)/normal var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:var(--sp-2)}
+.quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.quote[data-narrator]{font-style:italic;color:var(--reading-muted)}
+
+.dept{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-tight) var(--sp-control) var(--sp-snug);min-height:calc(var(--h-row) + var(--sp-nudge))}
+.faces{display:flex}
+.faces > *{margin-right:calc(var(--sp-1) * -1)}
+.pips{display:flex;gap:var(--sp-hair);margin-left:auto}
+.pips i{width:var(--sp-control);height:var(--sp-control);border-radius:50%;border:var(--stroke-glyph) solid var(--muted)}
+.pips i[data-on]{background:var(--emerald);border-color:var(--emerald)}
+.vars{display:none;gap:var(--sp-nudge)}
+.vars i{width:var(--size-dot);height:calc(var(--sp-control) + var(--sp-nudge));border-radius:var(--sp-nudge);border:1px solid var(--hair-3);background:var(--hatch)}
+.vars i[data-on]{background:var(--emerald);border-color:var(--emerald)}
+.loc{display:none;font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.flags{display:none;gap:var(--sp-1);flex-wrap:nowrap;min-width:0;overflow:hidden;align-items:center}
+.flags > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.more{flex:none;font:400 var(--fs-micro)/normal var(--mono);color:var(--muted)}
+.checks{display:none;font:400 var(--fs-micro)/normal var(--mono);color:var(--done-text);align-items:center;gap:var(--sp-2)}
+.checks i{width:var(--size-dot);height:var(--size-dot);border-radius:50%;background:var(--emerald)}
+.checks[data-found]{color:var(--error-text)}
+.checks[data-found] i{background:var(--rose)}
+
+/* density tiers: the first line on a roomy beat; a crowded beat drops the row, then the caption */
+.card[data-tier=m-rich] .first{display:block}
+.card[data-tier=m-pic] .cap,.card[data-tier=m-pic] .dept{display:none}
+.card[data-tier=m-pic] .over{display:block}
+.card[data-tier=m-mid] .dept{display:none}
+.card[data-tier=m-mid] .cap{padding-bottom:var(--sp-snug)}
+
+/* the department lenses */
+[data-lens=pictures] .vars,[data-lens=pictures] .loc{display:flex}
+[data-lens=pictures] .faces,[data-lens=pictures] .pips{display:none}
+[data-lens=voices] .pic img{filter:saturate(.55) brightness(.75)}
+[data-lens=flags] .faces,[data-lens=flags] .pips{display:none}
+[data-lens=flags] .flags{display:flex}
+[data-lens=checks] .faces,[data-lens=checks] .pips{display:none}
+[data-lens=checks] .checks{display:flex}
+
+@media (prefers-reduced-motion:reduce){.card{animation:none;transition:none}.pic img{transition:none}}

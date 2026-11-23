@@ -95,6 +95,7 @@ export const tokens = {
   "w-thumb": "52px",
   "w-wall": "9px",
   // roles-surface
+  "card-ground": "rgba(14,17,25,.92)",
   "code-ground": "#06080d",
   "focus-line": "rgba(103,232,249,.55)",
   "hatch-future": "repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 3px,transparent 3px 7px)",
