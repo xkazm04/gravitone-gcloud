@@ -56,7 +56,7 @@ there is none), so say plainly at STOP 3 when a cut is silent or its table is pr
 schedules it.
 
 **The Reel Desk is where stops and verdicts are exchanged** (the owner, 2026-11-23): an Artifact page,
-https://claude.ai/artifact/JBvsfTXWitJ6eUNarDqgZA (source `foundry-out/reels/_desk/reel-desk.html`). At every stop,
+https://claude.ai/artifact/7HfVSosZ5N2phmAimdAQHA (source `foundry-out/reels/_desk/reel-desk-2.html`; the first desk was lost on 2026-11-24). At every stop,
 file the reel there with `ArtifactData` `set` on `reels/<slug>`: `{slug, title, hook, path, stop` (idea | data |
 proof | cut)`, order, measured {steps, entities, onScreen, leadChanges, movements, events}, leaders, source,
 sourceUrl, licence, publishable` ("yes" | "proof only" | "open")`, ask, folder, updatedAt}`. The owner answers on
