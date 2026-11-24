@@ -120,3 +120,4 @@ bass measure NARROWER unless the side lift is large (D5); and the bass-harmonics
 vs D3). The owner picked D4 on top of tone-1's house-genre correction: recipe `deep-1`, `pipeline/audio/master_deep.py`.
 On the same song deep-1 measures low +2.3, 150-500 -1.1, air +2.4, width -1.3, wobble 0.79, -2.43 dBTP, 26 s on the
 render box. tone-1 stays a valid recipe; masters made with it keep their name.
+The owner then heard deep-1 itself against D4 and the control in the same player and kept it as the winner (2026-11-24).
