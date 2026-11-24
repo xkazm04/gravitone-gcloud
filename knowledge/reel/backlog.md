@@ -76,6 +76,9 @@ Owner on that film: "It is beautiful, very well executed", then three orders: th
 words ("gainers are badly readable with small typography. Quotes almost impossible to read"), and the Dolby master
 for the bed. Three approaches to the words were shot for desktop and phone; the owner picked "Plaque and receipts".
 Final cut the same day: desktop 294.8 s at 199 MB, and the first phone face (the same timeline at 2x, 147.4 s).
+Owner on the 2x phone film: "Lets change the phone to be same length and speed as desktop, but with in its mobile
+layout"; rendered again at 1x (8,843 frames, 294.8 s). Too long for a Short, so: "Lets consider mobile experience for
+TikTok only". The landscape copy went to @Gravitonetest as a private draft; the method is in the skill, section 8.
 
 ## Passes on paper, source terms to check first
 

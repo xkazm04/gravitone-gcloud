@@ -216,6 +216,81 @@ video or no named source and licence.
 unlikely to get (the Responsible Builder Policy), and the communities expect the author in the thread. A
 topic community is a lead, not a verdict: the operator reads its sidebar before posting.
 
+## 8. The essay film - a thesis, a long roll, research behind it
+
+Some briefs are a thesis, not a race ("why do wars happen, who paid, who gained"). That reel is one long film on the
+film path (`pipeline/REEL-FILM-PROMPT.md`, a page pair and a module under `<reel>/film/`), not two CLI cuts. What
+follows was learned on `war-ledger` (2026-11-24: 115 wars, 13,000 years, 294.76 s); the owner called the research and
+the execution exemplary, so this is the method to repeat.
+
+**Research**
+
+- **Fan out by era, one brief for all.** Write `research/BRIEF.md` (the row shape, the rules, what counts as a source)
+  and give each agent one era and one output file; a sixth gathers interpretations (dated quotes from named thinkers).
+  Tell every agent to write its file early and keep writing: a usage limit killed four of them mid-run, and the ones
+  with a file on disk resumed where they stopped.
+- **A figure keeps its range and its source.** Each row holds low, best, high and where they came from. Best is the
+  source's own best, else the geometric mean of low and high; a floor alone counts, a ceiling alone does not. A double
+  count is settled in `overrides.json` (this war is counted in that one), never by deleting a row. The screen says "by
+  estimate" wherever a number is one.
+- **Estimates and probable theories are welcome; invented numbers are not.** The owner's ruling for entertainment and
+  education reels (2026-11-24): appeal over licence caution, literature estimates allowed. "No number from memory"
+  still holds: the build script refuses a screen line whose digits are not in the roll's own figure.
+- **Test the premise before the film is built on it, and keep the answer when it disagrees with the hook.** The brief
+  expected war to pay; the measurement said the damage is where the war is fought (output per head, home soil: median
+  -2.3%, n=100) and that fighting away pays no better than staying out (+3.1%, n=127, against +3.0% for bystanders).
+  The film says that. An honest finding is the payoff the viewer did not know (look.md 12).
+- **Reframe until the roll moves.** Eight regions gave 13 overtakes, under the floor; fifteen areas by coordinates gave
+  23 and five lead changes. The entities of an event roll are places.
+
+**The look is judged before the film is written**
+
+- **Anything the owner judges goes on a page.** The owner does not read md or json. Each essay reel gets its own
+  Artifact page with a database: every variant as a frame or a clip (15 MB a file at most, so re-encode), one verdict
+  control per variant (winner, mix in, drop, a note), and the research as readable cards. Read the verdicts with
+  `ArtifactData`; never write one. "Mix in" is an order: the winner absorbs the idea the note names.
+- **Climb a ladder of cost, and stop on every rung.** Stills first (three hand-made, three image-model concept boards:
+  a board is a brief for the page, it is never in the film), then five seconds of the winner in motion, then three
+  derivations from the studio's best finished film, then a proof of chosen moments, then the full render. The winner
+  here was built on the empires atlas module: start from the best film the studio has, not from a blank page.
+
+**Writing it**
+
+- **Layout is data.** One module, and each page calls it with a layout object (boxes, a type scale, which treatment
+  each element takes). The phone face is a second object, not a fork, and a new treatment is an option. That is what
+  let three treatments of the words be photographed on both faces in minutes.
+- **Pace by weight, to the bed's exact length.** One slot per item, a staged item weighing more (3.4x here: 4.5 s
+  against 1.3 s), the total equal to the track. "Bigger jumps early, detail near the present" came out of the roll's
+  own density; nobody tuned a clock.
+- **Words are tested at reading speed before the full render.** The first full film was "beautiful" and its quotes
+  were "almost impossible to read": 8,843 frames drawn again for a fault three stills would have shown. A sentence on
+  screen gets its own plate and its own band; photograph it on both faces, at the busiest moment, first.
+- **Ask before halving the holds.** The phone film at step 2 makes a 4.5 s item 2.3 s; with sentences on screen the
+  owner sent it back and asked for the desktop's length and speed in the phone layout. A vertical film over 180 s is
+  not a Short on YouTube: say so before rendering it, and ask where it is going. Here the answer was TikTok only
+  (which takes uploads well past three minutes; read its limits on the day, the guides disagree), so YouTube got the
+  landscape video alone.
+
+**Rendering and handing over**
+
+- **Render in parts, detached, each with a log that ends `EXIT n`** (about 2,200 frames a part; `--shared` named by
+  hand outside the standard folder). Join with a stream copy. A seam is checked by PSNR against the frames beside it:
+  a low reading that matches its neighbours is the camera moving, not a break.
+- **Read both contact sheets before reporting.** The phone sheet showed the last quote lying across the ending; the
+  desktop sheet could not have, the two layouts share a band only on the phone.
+- **The release size is the owner's number.** Two-pass x264 to the target with the sound copied (200 MB asked, 199.1
+  made, for 4:54 at 1080p); the studio's 50 / 30 MB defaults are for a two-minute film.
+- **Say what was not checked.** A film read from stills and sheets was not watched in motion and its mix was not
+  heard: the report says so in those words.
+- **A film rendered by hand is invisible to the studio until it is on the record.** `/reels`, the Board and
+  `publish.mts draft` read `reel.json`'s `film`; a film joined from hand-rendered parts has none. Write the record in
+  place through the library's own functions (`withFilmRender`, `withBed`, `withCopy` in `lib/reel/film.ts`, measured
+  with `probeMedia` and `sha256File`), as `war-ledger/film/register.mts` does, and the words to `film/publish.json`
+  (no URL in a description). Never `reel-import --again` onto the folder the film lives in: it deletes `film/` first.
+- **A YouTube draft is the owner's order, each time.** On it: `publish.mts draft --reel <slug> --kind video --account
+  <id>`, then `PUBLISH_MODE=live ... publish <slotId>`; the upload is private and the owner makes it public. This
+  writes a slot to the operator's calendar, which is the act asked for, not a rehearsal.
+
 ## Rules
 
 - **No generation in the picture.** No image model, no video model. If a reel seems to need a picture, it
