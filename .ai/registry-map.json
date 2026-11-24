@@ -23362,7 +23362,11 @@
           "revision": 4,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "deviation",
+          "evidence": "packages/ui/src/board/boardGate.ts:144 The Board's undo sends only the packet id and a base revision, and the retry in `revised` re-reads and re-sends it once on a `conflict`. The kernel's planUndo (packages/kernel/src/decision/core.ts:125) then reverts the newest act on the packet whoever wrote it, so an undo that loses a race with another tab or an agent takes back that peer's act instead of this operator's.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:603f6b60c26e287d",
+          "evaluatedRevision": 4
         },
         {
           "subject": "agent-memory",

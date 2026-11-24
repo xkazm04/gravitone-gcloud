@@ -27471,6 +27471,58 @@
           "evidence": "packages/kernel/src/library/detail.ts:55 The detail view sends a job to the Runs page through a link. It renders no run record or payload itself."
         }
       ]
+    },
+    "dbc8253a-d568-4111-9b0b-a85e938e539c/undo-history": {
+      "context": "ui-board-state",
+      "subject": "undo-history",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:59:29.342Z",
+      "worker": "abd1e269-77a2-4e2b-b9de-7ddebaf306e7",
+      "techniques": [
+        {
+          "technique": "undo-under-concurrent-peers",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/boardGate.ts:144 The undo carries no author or entry identity, so the server's packet-wide 'newest act' is undone. The conflict retry at boardGate.ts:110 re-reads and resends, which turns a peer's intervening write into the undo's target."
+        },
+        {
+          "technique": "undo-scope",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/gate.ts:335 The undoable slice is cleanly declared through port.stateOf (gate.ts:51: verdict, reasons and note; no view state). But canUndo is the server's packet-wide flag (serverUndoable), so this tab can undo another actor's change, which breaks prohibition 2."
+        },
+        {
+          "technique": "stack-policy",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/undo.ts:39 The bound and the oldest-first trim are present (UNDO_CAP 50, slice(-cap)), but supersede evicts from the middle. Decide A, decide B, re-decide A: after two undos the stack is empty, and A's first verdict can no longer be reached. That is eviction order other than oldest-first (prohibition 2), and under LIFO it is not needed. Clearing on select() is a legitimate document-switch clear."
+        },
+        {
+          "technique": "gesture-coalescing",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/board/gate.ts:292 One decide is one named entry, and a row-wide bulk decide is one entry holding a list of changes. The write window batches sending but never fuses acts in history mode (header gate.ts:21-29). Undo of an unsent act takes it back locally."
+        },
+        {
+          "technique": "undo-model-selection",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/board/gate.ts:290 Entries capture the prior raw value of exactly the keys touched: a change-proportional capture with no hand-written inverse to drift. The decision's arithmetic is not written next to the stack (procedure step 5), a minor gap."
+        },
+        {
+          "technique": "execution-emitted-inverse",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:54 The history must be readable outside the session (server log, survives reload), so the closure model is disqualified by its own rule. Data entries (UndoChange prev/next) are the correct representation."
+        },
+        {
+          "technique": "redo-semantics",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:93 The Gate exposes undo only and there is no redo anywhere in the context (grep 'redo': no hits), so no divergence contract arises."
+        },
+        {
+          "technique": "checkpoint-restore",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:44 There is no checkpoint or restore mechanism. A gate is open until a final commit, and no coarse restore points exist in these files."
+        }
+      ],
+      "registryProposal": "undo-under-concurrent-peers could name a specific failure: undo delegated to a shared server-side log as 'undo the newest act', combined with an optimistic-concurrency retry (on conflict, re-read and resend). The retry, meant as a safety guard, then makes the undo revert whichever peer won the race. The entry should name its own act id or author, and a conflict on undo should re-plan against that act rather than resend."
     }
   }
 }
