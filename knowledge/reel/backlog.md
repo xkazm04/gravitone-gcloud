@@ -60,6 +60,12 @@ Kingdom, Spain, United Kingdom, Ottoman Empire 1818; United States May 1865; Chi
 overtakes, 15 cause cards. Passes. Beside it, not in the gate: output per head across 95 inter-state wars (Maddison,
 CC BY 4.0) and 8,694 located battles from 1468 BC (HCED, CC0). Limits: soldiers only, no civilian toll by country
 before 1989; no toll or economy at all before 1400. SIPRI's arms data needs a commercial licence. At STOP 1.
+Owner's rework, same day: "broader research ... estimate based on known literature ... accepting the license risks
+... approx 5 minutes ... larger time jumps, focusing on details more we are in present". Second table: estimated
+war deaths by area, war by war, 13,000 years ago to 2026 (115 researched wars, 100 with a toll, published estimates
+with their quoted sources): 100 steps, 15 areas, 10 on screen, 5 lead changes (North Africa, Middle East, Eastern
+Europe & Balkans 449 BC, Middle East 323 BC, Western Europe 146 BC, China AD 763), 23 overtakes, 15 cards. Passes
+(eight regions gave 13 overtakes and were refused). The 294.8 s track is over the long cut's 240 s, so it is a film.
 
 ## Passes on paper, source terms to check first
 
