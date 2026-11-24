@@ -109,3 +109,9 @@ Europe & Balkans 449 BC, Middle East 323 BC, Western Europe 146 BC, China AD 763
   reel on the owner's instruction). Look reworked twice (Ocean Drive hotels with GPT backdrops per leader, then three
   identity-driven alternatives). Not cut yet.
 - **eurovision-points**: dropped ("Too little of steps and changes").
+
+**2026-11-24, round closed.** Owner Go on every remaining cut:
+- hulu-tv-share Short with the owner's song "The Ledger Owed" (0:00-0:58, fade 0:55-0:58); the generated City-evening takes were rejected.
+- intl-goals long (229 s) with a per-tournament team-sheet and the owner's song "Wordless Rhodes"; six generated takes rejected.
+- game-sales long (240 s, Game District, generated key-art poster per leader: Duck Hunt, Mario, Wii Sports, Minecraft, GTA VI ending) on a weekly modelled table; the owner asked for "only 2x faster variant for mobile" - final-2x.mp4 (120 s) with the Chiptune-lofi bed.
+- Owner's standing notes this round: beds start as two Suno pairs for triage; appeal over licensing for game art ("Our channel has 0 subscribers ... We need to use any trick to be more attractive"); the war-ledger reel is handled elsewhere.
