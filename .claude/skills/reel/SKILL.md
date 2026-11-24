@@ -131,7 +131,7 @@ npx tsx pipeline/reel.mts track <folder> short --file bed.mp3
 ```
 
 A reel's sound is one instrumental bed, played whole: the cut is planned to the track's real length, so a
-track must sit inside the cut's range (30-60 s, 120-240 s) or it is refused. The ten lofi directions and the
+track must sit inside the cut's range (30-180 s, 120-240 s) or it is refused. The ten lofi directions and the
 Suno call for them are in `knowledge/reel/sound-prompts.md`. **Making a track spends the operator's Suno
 credits: say the spend and get a yes first, every batch.** Attaching a different track restarts that cut,
 because its clock changed. With no track the cut is silent and as long as its table asks.

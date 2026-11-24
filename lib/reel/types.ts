@@ -84,9 +84,9 @@ export interface CutSpec {
 export const REEL_FPS = 30;
 
 /** The length a cut may be, in seconds. A track outside it was made for another cut. */
-export const CUT_SECONDS: Readonly<Record<ReelCut, readonly [number, number]>> = { short: [30, 60], long: [120, 240] };
+export const CUT_SECONDS: Readonly<Record<ReelCut, readonly [number, number]>> = { short: [30, 180], long: [120, 240] };
 
-/** 30-60 s vertical and 2-4 min landscape, at 30 fps. The timeline grows with the table inside its clamp. */
+/** 30-180 s vertical (YouTube takes a Short up to 3 min; the table alone plans 30-60 s) and 2-4 min landscape, at 30 fps. The timeline grows with the table inside its clamp. */
 export const CUTS: Readonly<Record<ReelCut, CutSpec>> = {
   short: { lane: "stat", width: 1080, height: 1920, hookFrames: 60, endFrames: 90, framesPerPeriod: 4, minTimeline: 750, maxTimeline: 1650 },
   long: { lane: "edu", width: 1920, height: 1080, hookFrames: 90, endFrames: 210, framesPerPeriod: 12, minTimeline: 3300, maxTimeline: 6900 },

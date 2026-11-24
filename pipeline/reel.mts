@@ -20,7 +20,7 @@
 //           continuity.ts). Under a floor it refuses and says which; --thin records the operator's reason for
 //           going on anyway. A different table forgets the plan and every cut.
 //   track   attach a music bed to a cut BEFORE it is planned. The whole track plays, so the cut is planned to
-//           the track's length; a track outside the cut's range (30-60 s, 120-240 s) is refused.
+//           the track's length; a track outside the cut's range (30-180 s, 120-240 s) is refused.
 //   plan    the timing plan of both cuts (lib/reel/timing.ts), each warped so change per second stays even.
 //   brief   issue one cut's inputs: the contracts, brief.json, data.json (the table and its plan, the ONLY
 //           numbers the page may hold) and data.sample.json (the same shape, a few rows, for the author).
