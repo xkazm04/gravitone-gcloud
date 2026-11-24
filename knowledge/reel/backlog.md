@@ -72,6 +72,10 @@ geographical area/background color for location of war for the winner, with abil
 Film cut 2026-11-24: desktop 1920x1080, 8,843 frames, 294.8 s with the owner's track, 40 wars staged in full and 75
 passing; rendered in four parts side by side (about 30 min). Owner on the proof: "looking great, lets continue to
 full film". No phone face yet; rendered outside the film record.
+Owner on that film: "It is beautiful, very well executed", then three orders: the size ("lets try 200MB floor"), the
+words ("gainers are badly readable with small typography. Quotes almost impossible to read"), and the Dolby master
+for the bed. Three approaches to the words were shot for desktop and phone; the owner picked "Plaque and receipts".
+Final cut the same day: desktop 294.8 s at 199 MB, and the first phone face (the same timeline at 2x, 147.4 s).
 
 ## Passes on paper, source terms to check first
 
