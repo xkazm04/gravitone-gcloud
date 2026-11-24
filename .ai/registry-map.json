@@ -6559,8 +6559,12 @@
           "revision": 5,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "not-applicable",
+          "arrived": true,
+          "evidence": "packages/producers/src/cover/define.ts:17 The context only renders sung music covers: SheetSage2 reads a song section into an ABC score, then YuE2 renders it with a style and lyrics. It never generates non-musical sound (hits, risers, whooshes, ambiences or loops). A case-insensitive search of lib/sound/cover, lib/producers, packages/producers/src/cover*, and lib/library/feeds found no foley, riser, whoosh, ambience, 'sound effect' or envelope. 'sfx' appears only in the voice and sound producers outside this context.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:4138f0757b58efac",
+          "evaluatedRevision": 5
         },
         {
           "subject": "generated-music-acceptance",

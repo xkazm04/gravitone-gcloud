@@ -27331,6 +27331,27 @@
         "at": "2026-11-24T22:20:52.036752+00:00",
         "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:35 is only the kernel() accessor and doesn't show that no serving topology exists. The context's own files point the other way: lib/diskTx.ts describes multiple processes (the Node server, the CLI and Python writers) sharing files, and packages/domain/src/load.ts ment"
       }
+    },
+    "ddcec47d-b93a-4be2-894e-95eba76e329c/sound-effect-generation": {
+      "context": "cover-sound-and-producers",
+      "subject": "sound-effect-generation",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:25:47.650Z",
+      "worker": "4a5802fc-1588-414e-b375-723e26b2ddd6",
+      "techniques": [
+        {
+          "technique": "envelope-first-briefing",
+          "verdict": "not-applicable",
+          "evidence": "packages/producers/src/cover/define.ts:70 The brief is a music style string plus lyrics for a song cover. Nothing here describes a sound by attack, body and tail."
+        },
+        {
+          "technique": "layered-element-assembly",
+          "verdict": "not-applicable",
+          "evidence": "packages/producers/src/cover/define.ts:16 Each cover take is a whole song conditioned on the source melody. No designed effect is built from layers."
+        }
+      ]
     }
   }
 }
