@@ -77,3 +77,21 @@ points are raw as awarded, so the post-2016 two-set era weighs heavily.
   population, browser share, Messi against Ronaldo.
 - **Series.** 1 repeats per country and per topic, 2 per country (Ember), 4 per statistic (poles, podiums,
   constructors), 5 per league, 8 by sex and by decade.
+
+## Cuts made 2026-11-23/24 (verdicts exchanged on the Reel Desk artifact)
+
+- **ai-lookups** (split-flap board, dark after the owner's "not well readable" rework): long cut 120 s and Short 39 s
+  rendered, all gates passed; owner Go on both proofs and on the long cut. Silent.
+- **marvel-lookups** (comic page): long 120 s and Short 30 s rendered, all gates passed; owner Go. Long judged busy
+  mid-slide; the Short was made calmer. Silent.
+- **hulu-tv-share** (Google Trends race, rental shelf, R.I.P. Hulu outro): owner "Target shorts only, together with
+  audio track"; Short 60.3 s with a Suno bed (06 City evening, take A) rendered with final.mp4; first render failed
+  the safe-box gate on sliding cards, fixed with fades. Long cut also rendered.
+- **intl-goals** (World Cup + continental cups, chalkboard): long 240 s rendered and passed; owner Rework: "too many
+  stale parts ... temporary preview windows ... goal leaders of the tournaments" - a per-tournament team-sheet was
+  added (cast widened to 57: overall top 14 + each edition's top nation); at STOP 2 again.
+- **game-sales** (copies sold): three data rounds; owner asked for weekly steps with an estimated launch-and-tail
+  shape between published figures (a modelled table, labelled; the skill's no-interpolation rule waived for this
+  reel on the owner's instruction). Look reworked twice (Ocean Drive hotels with GPT backdrops per leader, then three
+  identity-driven alternatives). Not cut yet.
+- **eurovision-points**: dropped ("Too little of steps and changes").
