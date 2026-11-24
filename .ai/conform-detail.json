@@ -27352,6 +27352,37 @@
           "evidence": "packages/producers/src/cover/define.ts:16 Each cover take is a whole song conditioned on the source melody. No designed effect is built from layers."
         }
       ]
+    },
+    "4801e7ab-d365-4c2d-8351-adcf188ba3c1/stream-moment-capture": {
+      "context": "music-clip-engine",
+      "subject": "stream-moment-capture",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:29:16.359Z",
+      "worker": "fcc6af0c-a03f-4042-8201-4a478a4d346f",
+      "techniques": [
+        {
+          "technique": "multi-signal-moment-scoring",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/intensity.ts:4 The weighted, normalised curve here is a per-frame song-energy curve that drives the cut rate. It does not rank stream moments from host, chat, audio and hook signals; music-video-production governs it."
+        },
+        {
+          "technique": "peak-minus-preroll-window",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/shotlist.ts:9 Cut times come from the section beat grid of an authored track, not from a scored signal peak that needs a backward pre-roll to recover its setup."
+        },
+        {
+          "technique": "host-emitted-moment-markers",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/lyricsParse.ts:3 The only structure markers are the songwriter's section tags in a lyrics sheet. There is no live host and no mark-moment action, and 'marker' does not appear in the context."
+        },
+        {
+          "technique": "evidence-gated-clip-publish",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/pack.ts:38 The only approval gate is the operator picking a treatment story for a whole music video. It is not a gate on excerpts cut from a stream and checked against that stream's transcript."
+        }
+      ]
     }
   }
 }

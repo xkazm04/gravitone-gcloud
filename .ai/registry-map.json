@@ -14557,8 +14557,12 @@
           "revision": 2,
           "changedAt": "2026-10-21",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "not-applicable",
+          "arrived": true,
+          "evidence": "lib/music-clip/analyze.ts:1 The engine's input is a finished song (mp3 + lyrics sheet + style prompt), not a recorded or live stream; a case-insensitive search of lib/music-clip for livestream, live stream, live show, chatter, chatRate, preroll, pre-roll, highlight, moment, marker, raid, twitch and broadcast found nothing, and the only 'transcript' hit is a beats.ts comment saying 'not for transcription', so there is no host, crowd signal, stream moment or clip-from-stream publish step for this subject to govern.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:ac9b45455bb38636",
+          "evaluatedRevision": 2
         },
         {
           "subject": "live-system-demo-film",
