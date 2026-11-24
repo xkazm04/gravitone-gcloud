@@ -27290,6 +27290,47 @@
         "at": "2026-11-23T22:15:17.547473+00:00",
         "reason": "reviewer (sonnet): The anchor Wave.tsx sits in components/wave/, which is not among the context's listed files (crumbs, header, eventrow, ledgerlink, jsonl). No file in those directories references Wave, so the anchor is incidental and does not show that the context lacks remote reads. I also could not find the TimeSt"
       }
+    },
+    "4eabdc72-cf31-48f3-a218-98ebd0914ff1/serving-process-topology": {
+      "context": "runtime-support-and-local-mode",
+      "subject": "serving-process-topology",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:19:46.641Z",
+      "techniques": [
+        {
+          "technique": "hot-loop-isolation",
+          "verdict": "not-applicable",
+          "evidence": "lib/diskTx.ts:11 The only loop-like construct here serializes disk mutations that take milliseconds. It has no latency period that a product promise multiplies, so there is no hot loop to isolate."
+        },
+        {
+          "technique": "process-count-as-a-formula",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/load.ts:16 Sizing in this context is a target band for how busy the box is over a night, not a count of process kinds. The context defines no process kinds, so there is no count to publish as a formula."
+        },
+        {
+          "technique": "probe-the-runtime-not-the-config",
+          "verdict": "not-applicable",
+          "evidence": "lib/gitEnv.ts:32 This helper only cleans the environment that a git child inherits. The spawning happens in other contexts, and nothing here chooses between copying the parent and starting fresh."
+        },
+        {
+          "technique": "one-config-object-as-engine-state",
+          "verdict": "not-applicable",
+          "evidence": "lib/fixtures/mode.ts:23 Configuration is flat env switches read where they are used. There is no deep engine hierarchy threading options through constructors."
+        },
+        {
+          "technique": "cache-residency-sets-the-balancing-unit",
+          "verdict": "not-applicable",
+          "evidence": "lib/kernelProcess.ts:37 Each process opens one machine-local store. There are no interchangeable replicas and no routing decision for cache residency to govern."
+        }
+      ],
+      "withdrawn": {
+        "worker": "0d60e738-dc22-4193-b5b6-5d734caa8bff",
+        "state": "not-applicable",
+        "at": "2026-11-24T22:20:52.036752+00:00",
+        "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:35 is only the kernel() accessor and doesn't show that no serving topology exists. The context's own files point the other way: lib/diskTx.ts describes multiple processes (the Node server, the CLI and Python writers) sharing files, and packages/domain/src/load.ts ment"
+      }
     }
   }
 }
