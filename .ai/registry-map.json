@@ -3350,7 +3350,11 @@
           "revision": 6,
           "changedAt": "2026-09-17",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/kernel/src/library/schema.ts:8 The context is the Library's asset index, a projection of things other sources own plus the ventures head tables. It records no runs and no spans: a case-insensitive grep of packages/kernel/src/library and packages/kernel/src/ventures for span, trace, traceparent, waterfall, otel and parentSpan found nothing, so the subject's precondition (a run recorded as a tree of spans) does not hold here.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:2834875c395bfaad",
+          "evaluatedRevision": 6
         }
       ],
       "governance": "governed"

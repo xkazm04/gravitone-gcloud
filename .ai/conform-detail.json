@@ -27445,6 +27445,32 @@
           "evidence": "app/_server/sse.ts:13 Each tab gets its own pull-driven stream over the ledger, so no terminal session is shared by several viewers."
         }
       ]
+    },
+    "4b7d0aa8-b99a-48cb-86b7-986a7c99f9d5/tracing": {
+      "context": "asset-library-store",
+      "subject": "tracing",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:48:39.325Z",
+      "worker": "d9f9f3a4-84dc-423f-ba6d-e0c0e93598af",
+      "techniques": [
+        {
+          "technique": "cross-boundary-propagation",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/core.ts:173 An item points to the job that made it only through a lineage facet. No trace or span identity crosses a boundary here."
+        },
+        {
+          "technique": "span-model",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/measures.ts:29 The only duration columns hold the length of a media clip, not the start or end of a span. No span schema is defined in this context."
+        },
+        {
+          "technique": "raw-record-viewers",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/detail.ts:55 The detail view sends a job to the Runs page through a link. It renders no run record or payload itself."
+        }
+      ]
     }
   }
 }

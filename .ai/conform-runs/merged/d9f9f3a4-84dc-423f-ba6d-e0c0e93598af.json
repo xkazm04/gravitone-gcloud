@@ -1,0 +1,60 @@
+{
+ "schema": "conform-run/1",
+ "worker": "d9f9f3a4-84dc-423f-ba6d-e0c0e93598af",
+ "subject": "tracing",
+ "evaluatedAt": "2026-11-24T22:48:39.325520+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "asset-library-store",
+   "subject": "tracing",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "packages/kernel/src/library/schema.ts:8 The context is the Library's asset index, a projection of things other sources own plus the ventures head tables. It records no runs and no spans: a case-insensitive grep of packages/kernel/src/library and packages/kernel/src/ventures for span, trace, traceparent, waterfall, otel and parentSpan found nothing, so the subject's precondition (a run recorded as a tree of spans) does not hold here.",
+   "techniques": [
+    {
+     "technique": "cross-boundary-propagation",
+     "verdict": "not-applicable",
+     "evidence": "packages/kernel/src/library/core.ts:173 An item points to the job that made it only through a lineage facet. No trace or span identity crosses a boundary here."
+    },
+    {
+     "technique": "span-model",
+     "verdict": "not-applicable",
+     "evidence": "packages/kernel/src/library/measures.ts:29 The only duration columns hold the length of a media clip, not the start or end of a span. No span schema is defined in this context."
+    },
+    {
+     "technique": "raw-record-viewers",
+     "verdict": "not-applicable",
+     "evidence": "packages/kernel/src/library/detail.ts:55 The detail view sends a job to the Runs page through a link. It renders no run record or payload itself."
+    }
+   ],
+   "absenceTerms": [
+    "span",
+    "trace",
+    "traceparent",
+    "waterfall",
+    "otel"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-24T22:48:39.325520+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "tracing"
+   ],
+   "techniques": [
+    "cross-boundary-propagation",
+    "raw-record-viewers",
+    "span-model"
+   ],
+   "deviations": 0,
+   "context": "asset-library-store",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
