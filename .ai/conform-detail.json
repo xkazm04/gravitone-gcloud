@@ -27424,6 +27424,27 @@
           "evidence": "lib/fixtures/mode.ts:20 This line inventories what stays shared between the two data universes. The universes are separate process starts, not concurrent tenants, so the technique's isolation-claim trigger is not met."
         }
       ]
+    },
+    "14864630-7306-4708-b9a9-e557f4fa10de/terminal-multiplexing": {
+      "context": "server-seam",
+      "subject": "terminal-multiplexing",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:37:59.819Z",
+      "worker": "02c81c7c-207c-4dcf-b67e-fa3467c914ec",
+      "techniques": [
+        {
+          "technique": "bounded-replay-buffers",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/sse.ts:37 Resume works from a store cursor (Last-Event-ID or seq), not from a terminal tail ring, so there is no byte-bounded replay buffer to size."
+        },
+        {
+          "technique": "multi-client-fan-out",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/sse.ts:13 Each tab gets its own pull-driven stream over the ledger, so no terminal session is shared by several viewers."
+        }
+      ]
     }
   }
 }

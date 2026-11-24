@@ -20440,7 +20440,11 @@
           "revision": 7,
           "changedAt": "2026-09-04",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "app/_server/sse.ts:6 The seam's only long-lived stream is an SSE feed of ledger events over a seq cursor, not a terminal. I searched the whole repo case-insensitively for node-pty, xterm, tmux, pseudo-terminal, conpty and ptyProcess, and the only hit was the docs file .claude/patterns/library.md, with none in app/ or lib/. So nothing here hosts the PTY-backed interactive sessions the subject's precondition needs.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:c3ef11aba4a471f5",
+          "evaluatedRevision": 7
         },
         {
           "subject": "agent-memory",
