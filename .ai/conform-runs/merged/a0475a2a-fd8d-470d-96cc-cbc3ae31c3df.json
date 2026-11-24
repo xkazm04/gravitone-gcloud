@@ -1,0 +1,59 @@
+{
+ "schema": "conform-run/1",
+ "worker": "a0475a2a-fd8d-470d-96cc-cbc3ae31c3df",
+ "subject": "search",
+ "evaluatedAt": "2026-11-24T22:12:59.471157+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "library-browser-screen",
+   "subject": "search",
+   "bundle": "software-engineering",
+   "state": "conformant",
+   "evidence": "app/(studio)/library/_library/Toolbar.tsx:172 The Library's search and filter surface shows the server's parsed reading of the typed text as chips, keeps filter state in the address with removable chips and a reset on every identity change, and reports an engine failure as an ErrorLine rather than an empty set; none of the techniques this context owns is broken.",
+   "techniques": [
+    {
+     "technique": "query-parsing",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Toolbar.tsx:172 The parsed `key:value` tokens come back from the server (page.parsed, built by the one door @gt/domain parseSearch/normText) and are drawn as chips, so the operator can see how a query was read. An engine failure is not shown as zero results: page.tsx:54 returns an ErrorLine. The ladder is absent: an empty result offers only 'clear filters' (Results.tsx:113), with no labeled weaker rung. The token chips are ghosts with no onPress, so removing one means editing the text."
+    },
+    {
+     "technique": "faceting-and-filters",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/library/_library/Toolbar.tsx:169 Each active facet is one removable chip, with clear-all at Toolbar.tsx:175. Filter state lives in the URL (url.ts:5-12). The grammar is OR within a group and AND across groups (url.ts:121 toggled). A facet the kind's rail cannot show is dropped rather than left to filter invisibly (url.ts:62). A query identity change resets the block cache to the first block (blocks.ts:65), and a stale block is dropped by identity (blocks.ts:90). Facets are evaluated on the server over the whole set; the disjunctive counts are computed in the kernel."
+    },
+    {
+     "technique": "ranking-and-excerpts",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/blocks.ts:6 This is a filter surface: free words are an AND prefix predicate (domain ParsedSearch.words), and the order is the sort the operator picked (newest/name/kind, Toolbar.tsx:130-139), not a relevance rank, which the golden path calls correct for the filter intent. The kernel's ORDER ends in i.seq, outside this context. No excerpt shows a match made through the hidden haystack (facet labels, lineage ids)."
+    },
+    {
+     "technique": "saved-views",
+     "verdict": "not-applicable",
+     "evidence": "app/(studio)/library/_library/url.ts:11 The context has no named, durable views; a grep for saved/preset/bookmark found none, only v1's style bookmark handoff. Persistence is navigational state only, carried by the URL."
+    }
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-24T22:12:59.471157+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "search"
+   ],
+   "techniques": [
+    "faceting-and-filters",
+    "query-parsing",
+    "ranking-and-excerpts",
+    "saved-views"
+   ],
+   "deviations": 0,
+   "context": "library-browser-screen",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
