@@ -79,6 +79,8 @@ Final cut the same day: desktop 294.8 s at 199 MB, and the first phone face (the
 Owner on the 2x phone film: "Lets change the phone to be same length and speed as desktop, but with in its mobile
 layout"; rendered again at 1x (8,843 frames, 294.8 s). Too long for a Short, so: "Lets consider mobile experience for
 TikTok only". The landscape copy went to @Gravitonetest as a private draft; the method is in the skill, section 8.
+The phone copy was then cut to 120 MB ("we will not need such high quality for small devices"). Owner's close,
+2026-11-24: "all published, good job".
 
 ## Passes on paper, source terms to check first
 
