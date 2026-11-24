@@ -53,6 +53,14 @@ points are raw as awarded, so the post-2016 two-set era weighs heavily.
 - 25 `ai-lookups`, the AI company the world looks up (rides the Anthropic IPO): 255 weekly steps 2022-2026, 16
   companies, 26 lead changes, 109 overtakes, 12 events (incl. the Hugging Face breach and Nvidia purchase).
 
+**26 `war-ledger`, measured 2026-11-24** (the owner's idea: a world map of conflicts, the dead on one side, the
+economies on the other, early history to today). Soldiers killed in battle per state, war by war, 1816-2014
+(Correlates of War; no licence stated, citation asked): 608 steps, 20 states, 10 on screen, 6 lead changes (United
+Kingdom, Spain, United Kingdom, Ottoman Empire 1818; United States May 1865; China Dec 1873; Russia Nov 1918), 37
+overtakes, 15 cause cards. Passes. Beside it, not in the gate: output per head across 95 inter-state wars (Maddison,
+CC BY 4.0) and 8,694 located battles from 1468 BC (HCED, CC0). Limits: soldiers only, no civilian toll by country
+before 1989; no toll or economy at all before 1400. SIPRI's arms data needs a commercial licence. At STOP 1.
+
 ## Passes on paper, source terms to check first
 
 | # | Reel | Steps | What moves | Source to verify |
