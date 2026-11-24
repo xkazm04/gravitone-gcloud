@@ -66,6 +66,12 @@ war deaths by area, war by war, 13,000 years ago to 2026 (115 researched wars, 1
 with their quoted sources): 100 steps, 15 areas, 10 on screen, 5 lead changes (North Africa, Middle East, Eastern
 Europe & Balkans 449 BC, Middle East 323 BC, Western Europe 146 BC, China AD 763), 23 overtakes, 15 cards. Passes
 (eight regions gave 13 overtakes and were refused). The 294.8 s track is over the long cut's 240 s, so it is a film.
+Look, in two triage rounds on the reel's own artifact page: the owner picked a generated concept (The War Table), then
+its hand-made descendant on the Empires plate ("The Atlas with Stacks": one counter to a million dead), with "Mix
+geographical area/background color for location of war for the winner, with ability to zoom and unzoom per need".
+Film cut 2026-11-24: desktop 1920x1080, 8,843 frames, 294.8 s with the owner's track, 40 wars staged in full and 75
+passing; rendered in four parts side by side (about 30 min). Owner on the proof: "looking great, lets continue to
+full film". No phone face yet; rendered outside the film record.
 
 ## Passes on paper, source terms to check first
 
