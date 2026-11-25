@@ -51,6 +51,21 @@ describe("the table door", () => {
     expect(parseTable(bend(race(80, 8)))).toMatch(said);
   });
 
+  const layer = (patch: Record<string, unknown> = {}) => ({ id: "share", name: "Exports to the US, share of GDP", unit: "% of GDP", periods: ["2001", "2002"], values: { x0: [3.2, 4.1], x1: [null, 10.5] }, source: SOURCE, ...patch });
+
+  it("carries a sourced side layer keyed by the race's entities into the table", () => {
+    const t = parseTable({ ...race(80, 8), layers: [layer()] });
+    expect(typeof t === "object" && t.layers?.[0]?.values["x0"]).toEqual([3.2, 4.1]);
+  });
+
+  it.each([
+    ["a layer naming an entity the race lacks", { values: { nobody: [1, 2] } }, /not one of the race's entities/],
+    ["a layer with no source", { source: { ...SOURCE, licence: "" } }, /licence/],
+    ["a layer whose values miss a period", { values: { x0: [1] } }, /1 values for 2 periods/],
+  ])("refuses %s", (_name, patch, said) => {
+    expect(parseTable({ ...race(80, 8), layers: [layer(patch)] })).toMatch(said);
+  });
+
   it("canonical text is free of key order and nothing else", () => {
     expect(canonical({ b: 1, a: [2, { d: 3, c: 4 }] })).toBe(canonical({ a: [2, { c: 4, d: 3 }], b: 1 }));
     expect(canonical({ a: [1, 2] })).not.toBe(canonical({ a: [2, 1] }));

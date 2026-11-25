@@ -49,6 +49,17 @@ export interface ReelEvent {
   readonly url: string;
 }
 
+/** A sourced side series keyed by the race's entity ids, on its own periods (e.g. yearly beside a monthly race). */
+export interface ReelLayer {
+  readonly id: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly periods: readonly string[];
+  /** Entity id -> one value per layer period; null where there is no observation. Ids must be the race's. */
+  readonly values: Readonly<Record<string, readonly (number | null)[]>>;
+  readonly source: ReelSource;
+}
+
 export interface ReelTable {
   readonly v: 1;
   /** What one value counts ("wins", "TWh", "page views"). */
@@ -64,6 +75,13 @@ export interface ReelTable {
    * 2026-11-25: "lets do the flat 10-point margin"). Absent: the default.
    */
   readonly margin?: number;
+  /**
+   * Second dimensions beside the race, each with its own clock and source: issued in the block with the table
+   * so the page may show them without typing a number (operator, 2026-11-25, on trade-gap: "Consider adding
+   * another dimension to connect data into insight not visible on first sight"). They never enter the
+   * continuity measure or the timing plan.
+   */
+  readonly layers?: readonly ReelLayer[];
   /** One label per REAL observation. An interpolated step does not belong here. */
   readonly periods: readonly string[];
   readonly entities: readonly ReelEntity[];

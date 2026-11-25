@@ -2,7 +2,7 @@
 // that does not say where it came from, under what licence, and with one value per real observation is refused
 // before anything is planned or drawn.
 
-import type { ReelEntity, ReelEvent, ReelSource, ReelTable } from "./types";
+import type { ReelEntity, ReelEvent, ReelLayer, ReelSource, ReelTable } from "./types";
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const text = (x: unknown, max: number): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= max;
@@ -29,6 +29,30 @@ function parseEntity(raw: unknown, at: number, periods: number): ReelEntity | st
   if (!Array.isArray(values) || values.length !== periods) return `entity '${raw["id"]}' has ${Array.isArray(values) ? values.length : "no"} values for ${periods} periods`;
   for (const v of values) if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) return `entity '${raw["id"]}' has a value that is not a finite number >= 0 or null`;
   return { id: raw["id"], name: raw["name"], values: values as (number | null)[] };
+}
+
+export const LAYERS_MAX = 4;
+
+/** A side series: its own source and periods, values only for the race's own entity ids. */
+function parseLayer(raw: unknown, at: number, ids: ReadonlySet<string>): ReelLayer | string {
+  if (!isObj(raw)) return `layers[${at}] is not an object`;
+  if (!text(raw["id"], 40) || !/^[a-z0-9][a-z0-9-]*$/.test(raw["id"])) return `layers[${at}].id is not a lower-case slug`;
+  const id = raw["id"];
+  if (!text(raw["name"], 60)) return `layer '${id}' name is missing or over 60 characters`;
+  if (!text(raw["unit"], 40)) return `layer '${id}' unit is missing`;
+  const periods = raw["periods"];
+  if (!Array.isArray(periods) || periods.length < 1) return `layer '${id}' has no periods`;
+  for (const p of periods) if (!text(p, 24)) return `layer '${id}' has a period label that is empty or over 24 characters`;
+  const source = parseSource(raw["source"]);
+  if (typeof source === "string") return `layer '${id}' ${source}`;
+  const values = raw["values"];
+  if (!isObj(values)) return `layer '${id}' values is not an object keyed by entity id`;
+  for (const [k, vs] of Object.entries(values)) {
+    if (!ids.has(k)) return `layer '${id}' names '${k}', which is not one of the race's entities`;
+    if (!Array.isArray(vs) || vs.length !== periods.length) return `layer '${id}' entity '${k}' has ${Array.isArray(vs) ? vs.length : "no"} values for ${periods.length} periods`;
+    for (const v of vs) if (v !== null && (typeof v !== "number" || !Number.isFinite(v))) return `layer '${id}' entity '${k}' has a value that is not a finite number or null`;
+  }
+  return { id, name: raw["name"], unit: raw["unit"], periods: periods as string[], values: values as Record<string, (number | null)[]>, source };
 }
 
 function parseEvent(raw: unknown, at: number, periods: number): ReelEvent | string {
@@ -86,8 +110,21 @@ export function parseTable(raw: unknown): ReelTable | string {
       }
     }
   }
+  const rawLayers = raw["layers"];
+  const layers: ReelLayer[] = [];
+  if (rawLayers !== undefined) {
+    if (!Array.isArray(rawLayers)) return "layers is not a list";
+    if (rawLayers.length > LAYERS_MAX) return `layers holds ${rawLayers.length}; the cap is ${LAYERS_MAX}`;
+    const ids = new Set(entities.map((e) => e.id));
+    for (const [i, l] of rawLayers.entries()) {
+      const parsed = parseLayer(l, i, ids);
+      if (typeof parsed === "string") return parsed;
+      if (layers.some((x) => x.id === parsed.id)) return `layer id '${parsed.id}' appears twice`;
+      layers.push(parsed);
+    }
+  }
   const base = { v: 1 as const, unit: raw["unit"], granularity: raw["granularity"], cumulative: raw["cumulative"], periods: periods as string[], entities, events, source };
-  return margin === undefined ? base : { ...base, margin };
+  return { ...base, ...(margin === undefined ? {} : { margin }), ...(rawLayers === undefined ? {} : { layers }) };
 }
 
 /** JSON with every object's keys sorted: two values are the same content exactly when their texts are equal. */
