@@ -130,3 +130,22 @@ The phone copy was then cut to 120 MB ("we will not need such high quality for s
 - intl-goals long (229 s) with a per-tournament team-sheet and the owner's song "Wordless Rhodes"; six generated takes rejected.
 - game-sales long (240 s, Game District, generated key-art poster per leader: Duck Hunt, Mario, Wii Sports, Minecraft, GTA VI ending) on a weekly modelled table; the owner asked for "only 2x faster variant for mobile" - final-2x.mp4 (120 s) with the Chiptune-lofi bed.
 - Owner's standing notes this round: beds start as two Suno pairs for triage; appeal over licensing for game art ("Our channel has 0 subscribers ... We need to use any trick to be more attractive"); the war-ledger reel is handled elsewhere.
+
+## Trend round 2026-11-25 (look triage first, then data; verdicts on the Reel Desk)
+
+Ten trend-paired ideas filed; the owner kept six for a look round (3 hand-made + 3 Codex frames each), then picked one
+look per reel and dropped yusho ("I don't see any quality idea here"). Measured and cut the same day, long cuts only,
+silent, all gates passed; owner's verdict on the cuts pending.
+- **touchdown-arms** (Blimp Shot): NFL career TD passes, per season 1960-98 then weekly to week 11 of 2026; 514 steps,
+  30 QBs, 11 lead changes (Brady and Brees trade it three times Oct-Nov 2020), 112 overtakes, 13 events. 216 s.
+- **stream-crown** (From the Crowd, a Codex frame rebuilt in three.js): Spotify global weekly top-200 streams by lead
+  artist, Dec 2016 - Nov 2026; 517 steps, 34 artists, 6 lead changes, 125 overtakes, 15 events. 217 s.
+- **trade-gap** (Pacific Arcs): US goods deficit by partner, rolling 12 months 1985-2026 (Census); 490 steps, 23
+  countries, 3 lead changes, 126 overtakes, 15 events; owner's second dimension as a table layer (exports to the US as
+  % of partner GDP: Vietnam 37.7%, China 1.6%). 206 s.
+- **elo-crown** (Flick-Football Table): ClubElo monthly 1960 - Jul 2026 (API relaunched on a new scale in Aug 2026);
+  owner chose a flat 10-point margin: 799 steps, 27 clubs, 88 lead changes, 961 overtakes, 15 events. 240 s.
+- **triple-doubles** (Box Score, halftone leader photos per the owner's note): 1950-51 to 22 Nov 2026, Chamberlain 109,
+  bbref licence risk accepted by the owner; 1,227 steps, 53 players, 3 lead changes, 85 overtakes, 15 events. 240 s.
+- Dropped at idea: frontier-race, holiday-airlines, page-to-screen; disaster-bill measured (NOAA state dollars exist
+  only in bins, so a count race with one real lead change) then put out of scope by the owner.
