@@ -50,6 +50,9 @@ export function parseTable(raw: unknown): ReelTable | string {
   if (!text(raw["unit"], 40)) return "unit is missing (what one value counts)";
   if (!text(raw["granularity"], 20)) return "granularity is missing (what one period is)";
   if (typeof raw["cumulative"] !== "boolean") return "cumulative is not true or false";
+  const margin = raw["margin"];
+  if (margin !== undefined && (typeof margin !== "number" || !Number.isFinite(margin) || margin < 0)) return "margin is not a number of zero or more";
+  if (margin !== undefined && raw["cumulative"]) return "margin is for a table that is not cumulative (a running total is drawn on every lead)";
   const periods = raw["periods"];
   if (!Array.isArray(periods) || periods.length < 2) return "periods needs at least 2 labels";
   for (const p of periods) if (!text(p, 24)) return "a period label is empty or over 24 characters";
@@ -83,7 +86,8 @@ export function parseTable(raw: unknown): ReelTable | string {
       }
     }
   }
-  return { v: 1, unit: raw["unit"], granularity: raw["granularity"], cumulative: raw["cumulative"], periods: periods as string[], entities, events, source };
+  const base = { v: 1 as const, unit: raw["unit"], granularity: raw["granularity"], cumulative: raw["cumulative"], periods: periods as string[], entities, events, source };
+  return margin === undefined ? base : { ...base, margin };
 }
 
 /** JSON with every object's keys sorted: two values are the same content exactly when their texts are equal. */

@@ -57,6 +57,13 @@ export interface ReelTable {
   readonly granularity: string;
   /** True when values are running totals (a cumulative race driven by discrete events). */
   readonly cumulative: boolean;
+  /**
+   * A flat overtaking margin in the table's own unit, replacing the default (6% of the value) on a table that is
+   * not cumulative. For values that sit far from zero, where 6% is wider than every real gap: Elo ratings of
+   * 1,800-2,100 needed about 115 points to redraw the order and lagged the real leader by years (operator,
+   * 2026-11-25: "lets do the flat 10-point margin"). Absent: the default.
+   */
+  readonly margin?: number;
   /** One label per REAL observation. An interpolated step does not belong here. */
   readonly periods: readonly string[];
   readonly entities: readonly ReelEntity[];

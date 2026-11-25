@@ -95,6 +95,31 @@ describe("the order is sticky", () => {
     const orders = stickyOrders([a, b], 4, { rel: 0.06, abs: 0 });
     expect(orders.map((o) => o[0])).toEqual([0, 0, 0, 1]);
   });
+
+  // Ratings far from zero (Elo near 2,000): 6% is ~120 points, wider than any real gap, so the drawn leader
+  // lagged the real one by years. A table may carry a flat margin in its own unit instead.
+  function ratings(margin?: number): Record<string, unknown> {
+    const P = 80;
+    const periods = Array.from({ length: P }, (_, i) => `m${i}`);
+    // Two clubs swap a 30-point lead every 20 months; six more sit far below.
+    const top = (e: number) => periods.map((_, i) => 2000 + (Math.floor(i / 20) % 2 === e ? 30 : 0));
+    const rest = Array.from({ length: 6 }, (_, k) => ({ id: `r${k}`, name: `Rest ${k}`, values: periods.map((_, i) => 1700 + k * 10 + (i % 7)) }));
+    const raw = { v: 1, unit: "Elo", granularity: "month", cumulative: false, periods, entities: [{ id: "a", name: "A", values: top(0) }, { id: "b", name: "B", values: top(1) }, ...rest], events: [], source: SOURCE };
+    return margin === undefined ? raw : { ...raw, margin };
+  }
+
+  it("a table's flat margin draws a lead the default 6% would hide", () => {
+    // The default sees only the last frame's forced truth (endOnTruth); the flat margin sees all three swaps.
+    expect(measureContinuity(table(ratings())).leadChanges).toBe(1);
+    expect(measureContinuity(table(ratings(10))).leadChanges).toBe(3);
+  });
+
+  it.each([
+    ["a negative margin", { margin: -1 }, /margin is not a number/],
+    ["a margin on a running total", { margin: 10, cumulative: true }, /not cumulative/],
+  ])("refuses %s", (_name, patch, said) => {
+    expect(parseTable({ ...ratings(), ...patch })).toMatch(said);
+  });
 });
 
 describe("the timing plan", () => {
