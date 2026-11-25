@@ -27523,6 +27523,32 @@
         }
       ],
       "registryProposal": "undo-under-concurrent-peers could name a specific failure: undo delegated to a shared server-side log as 'undo the newest act', combined with an optimistic-concurrency retry (on conflict, re-read and resend). The retry, meant as a safety guard, then makes the undo revert whichever peer won the race. The entry should name its own act id or author, and a conflict on undo should re-plan against that act rather than resend."
+    },
+    "8cd64732-19d4-4f28-9919-51939b0b58d0/usage-event-ingestion": {
+      "context": "kernel-store-and-events",
+      "subject": "usage-event-ingestion",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-25",
+      "evaluatedTs": "2026-11-25T22:02:10.258Z",
+      "techniques": [
+        {
+          "technique": "dedupe-key-survives-soft-delete",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/events.ts:78 No delete path exists (the technique's own 'when there is genuinely no delete path' exemption); a key can never be released. Uniqueness is store-enforced anyway via the partial UNIQUE index at events.ts:130, but the events are not billable usage."
+        },
+        {
+          "technique": "thin-ingest-deferred-validation",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/ingest.ts:11 The caller is the repo's own scheduled sync over local v1 files, which is the technique's 'low-volume ingest with a trusted internal caller' exemption; appendOnce parses the whole input at the door, which is correct there."
+        }
+      ],
+      "withdrawn": {
+        "worker": "582959e0-c52a-436f-b485-bd176f8b3d6c",
+        "state": "not-applicable",
+        "at": "2026-11-25T22:04:01.859439+00:00",
+        "reason": "reviewer (sonnet): The evidence says the context's only ingest and caller is the repo's scheduled v1 sync (the basis for the trusted-internal-caller exemption), but `appendOnce` (packages/kernel/src/ingest.ts:92) is also called outside lib/ledger/v1/sync.ts:133, for example by the MCP agent-turn writer (app/_server/mc"
+      }
     }
   }
 }
