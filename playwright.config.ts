@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import Module from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -62,21 +62,39 @@ Reflect.set(Module, "_resolveFilename", function (this: unknown, request: unknow
 
 process.env.SPEND_STORE = "memory";
 
+// Temp dirs this process makes below are removed when it exits. `??=` means only the runner makes
+// them (workers inherit the env), so only the runner's exit hook has anything to remove.
+const OWN_TEMP: string[] = [];
+const ownTemp = (prefix: string): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), prefix));
+  OWN_TEMP.push(dir);
+  return dir;
+};
+process.once("exit", () => {
+  for (const d of OWN_TEMP) {
+    try {
+      rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    } catch {
+      // best effort: never fail a run over temp cleanup
+    }
+  }
+});
+
 // THE GPU LEASE STAYS OFF THE REAL CARD'S DIRECTORY, for the same reason: the
 // Ollama adapter takes a lease per recognition (lib/gpu/lease.ts), and a probe
 // that ran while a real render held foundry-out/gpu/lease.json would be routed
 // off the local eye by a tenant that is not part of the test. gpu-lease.probe
 // points it at its own temp directories per case.
-process.env.GPU_LEASE_DIR ??= mkdtempSync(path.join(tmpdir(), "gpu-lease-pw-"));
+process.env.GPU_LEASE_DIR ??= ownTemp("gpu-lease-pw-");
 // The GPU lease is the kernel's (Phase 4 L27): its store does what GPU_LEASE_DIR used to.
-process.env.GRAVITONE_STORE_PATH ??= path.join(mkdtempSync(path.join(tmpdir(), "gt-store-pw-")), "gravitone.sqlite");
+process.env.GRAVITONE_STORE_PATH ??= path.join(ownTemp("gt-store-pw-"), "gravitone.sqlite");
 
 // THE v1 STORE ROOTS STAY OFF THE OPERATOR'S OUTPUT TREE. lib/ reads each `*_STORE_DIR` per call and, unset,
 // falls back to foundry-out/<store>. Each name in STORE_DIR_NAMES gets its own temp directory here (`??=`: a
 // probe that sets its own keeps winning). store-dir-isolation.probe.spec.ts scans lib/ and fails with the
 // name of any `*_STORE_DIR` that is in neither list.
 export const STORE_DIR_NAMES = ["IDEA_LOOP_STORE_DIR", "MESH_STORE_DIR", "REELS_STORE_DIR", "SCOUT_MUSE_STORE_DIR", "SPEND_STORE_DIR"] as const;
-for (const name of STORE_DIR_NAMES) process.env[name] ??= mkdtempSync(path.join(tmpdir(), `${name.toLowerCase().replaceAll("_", "-")}-pw-`));
+for (const name of STORE_DIR_NAMES) process.env[name] ??= ownTemp(`${name.toLowerCase().replaceAll("_", "-")}-pw-`);
 
 // NAMED EXEMPTIONS - measured 2026-11-09: setting the name centrally turns the listed probes red, because they
 // seed or read the real foundry-out tree (or delete the name from env) and assume it is unset. Fixing them

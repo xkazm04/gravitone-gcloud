@@ -2,11 +2,11 @@
 // only when the file's own stat moved, so the Floor's and Runs' refreshes stop re-reading every
 // manifest. What it must never do is serve a file as it was: these cases rewrite a file IN PLACE
 // (a directory's mtime does not move for that) and read it back, and hold the cache to its bounds.
-import { mkdirSync, mkdtempSync, openSync, writeSync, closeSync, ftruncateSync, utimesSync, writeFileSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, writeSync, closeSync, ftruncateSync, utimesSync, writeFileSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { READ_CACHE_ENTRIES, clearReadCache, readCacheStats, readJson, writeJsonAtomic } from "../../lib/foundry/runStore.ts";
 
@@ -24,7 +24,15 @@ function rewriteInPlace(file: string, text: string): void {
   }
 }
 
-const tempRoot = (): string => mkdtempSync(path.join(tmpdir(), "gt-read-cache-"));
+const roots: string[] = [];
+const tempRoot = (): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), "gt-read-cache-"));
+  roots.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const d of roots) rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+});
 
 beforeEach(() => clearReadCache());
 
