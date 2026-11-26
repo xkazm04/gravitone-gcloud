@@ -236,8 +236,10 @@ const CUT_AND_PASTE: SceneFx = {
 const PASTE_PULSE: SceneFx = {
   intensity: 0,
   dust: 0,
-  // Halftone dots are fine detail in motion; the default crf 30 turns them to mud.
-  crf: 23,
+  // Halftone dots are fine detail in motion. Measured 2026-11-26 on 22 s of this look (pre-chorus into chorus):
+  // crf 23 made 15.3 MB, 26 made 11.2 MB, 28 made 9.1 MB, the dots crisp at all three and the paper's grain
+  // softer at each step. 26 is about 100 MB for a 3:25 track.
+  crf: 26,
   pulse: { x: 0.493, y: 0.5, over: CUT_AND_PASTE_EDGES },
 };
 
