@@ -214,6 +214,33 @@ Every job also stays in Runs (`/projects/runs`): select the video's job, and its
 Regenerate (one part, through a receipt) and Send to Calendar (a channel and a UTC hour). Name that
 place in the report; do not act there for the operator.
 
+### When the videos are too big: size-bound copies
+
+A look that prints or moves marks across the whole picture costs bits: the `paste-pulse` album came out
+at 72-137 MB a track (crf 26), and the owner's word on 2026-11-26 was "the clips are too huge ... 50-60MB
+range without sacrificing music quality".
+
+```bash
+npx tsx pipeline/mv-compact.mts "<folder>" [--mb 55] [--out <dir>] [--tune animation|film|grain|none] [--parallel 3] --json
+```
+
+It writes `<folder>/compact/<same name>.mp4` and never touches a source: the picture re-encoded in two
+passes to a bitrate computed from the track's length (so every track lands at the target whatever its
+length), the sound stream copied packet for packet and proved identical by its hash. Nothing is spent and
+no store is opened; a copy on disk is finished, so a rerun resumes. Measured on that album (16 tracks,
+61.7 min, three at a time): every copy 53.7-54.7 MiB, every sound stream identical.
+
+- **The target is a size, so say the cost in picture, per track.** The longest and busiest track is
+  squeezed hardest: "Keep the Window Cracked" (4:47, 137 -> 54.4 MiB) scored VMAF 89.8 against its own
+  source over the full length; at 100% the smallest dots and the paper's grain are slightly softer.
+- **libx264 veryslow beat HEVC and AV1 on this look** (the table is in `lib/sound/mv/compact.ts`): a held
+  picture with marks swelling in place is what many reference frames are for. Do not assume the newer
+  codec; measure 40 s of the heaviest track first. `--tune animation` is for a printed or drawn look.
+- **It is a second generation.** The copy is made from the crf encode, not from the frames. A look whose
+  album must fit a size from the start should get its bound at the render instead.
+- Open one copy's frames beside its source before reporting, and name both folders: the originals stay
+  as the archive until the operator removes them.
+
 ## Report
 
 Show one row per track: the file, its state (done / failed and the engine's sentence, verbatim),
