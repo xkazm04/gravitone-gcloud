@@ -23734,20 +23734,31 @@
       "subject": "settings",
       "bundle": "software-engineering",
       "state": "unknown",
-      "evaluatedAt": "2026-11-12",
-      "evaluatedTs": "2026-11-12T22:26:06.668Z",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:19:06.495Z",
       "techniques": [
+        {
+          "technique": "key-registry",
+          "verdict": "not-applicable",
+          "evidence": "lib/steps/recordRegistry.ts:98 This is a closed registry of content-record keys with owners and versions. It looks like a key registry, but it governs work records, not setting keys."
+        },
         {
           "technique": "typed-accessors",
           "verdict": "not-applicable",
-          "evidence": "lib/steps/readStep.ts:14 The read is honest about absent versus failed, but the absent case returns no record. It does not substitute a declared setting default."
+          "evidence": "lib/steps/recordRegistry.ts:195 A typed read seam over stored records that tells never-written, failed and refused apart. It covers content, so the settings fail-direction rules do not apply."
+        },
+        {
+          "technique": "read-batching",
+          "verdict": "not-applicable",
+          "evidence": "lib/steps/readStep.ts:15 Reads go one step record at a time when a step opens, so there is no boot fan-out over a settings space."
         }
       ],
+      "registryProposal": "The lexical map matched this context to `settings` because of its key/version/default vocabulary (defineRecord, SCHEMA_VERSION, seededFor). It is really persisted-payload versioning for user work, which client-state or versioning-snapshots would govern better than settings.",
       "withdrawn": {
-        "worker": "734490ac-70f1-47e5-8ddf-93a398ac9013",
+        "worker": "b48199f2-5688-4e68-8709-d819583e242f",
         "state": "not-applicable",
-        "at": "2026-11-12T22:26:32.866815+00:00",
-        "reason": "reviewer (sonnet): The technique anchor is contradicted by the code: lib/steps/readStep.ts:31 returns `r.value ?? seededFor(projectId, phase)`, so an absent key does substitute a seeded default (seededDefault.ts), not 'no record'. The settings-default precondition was therefore not shown to be absent, and the index.ts"
+        "at": "2026-11-26T22:20:42.931564+00:00",
+        "reason": "reviewer (sonnet): The claim that lib/steps is not a store of what the operator decided is contradicted by GuidedModeStepData (lib/steps/stepDataResearch.ts:104-114; the live record `research-mode` at packages/domain/src/steps/research.ts:59), a persisted per-project guided/expert interface choice with a computed defa"
       }
     },
     "1f3a062b-ff35-4626-bdb1-d590720c665b/translation-pipeline-topology": {
@@ -27607,6 +27618,58 @@
           "evidence": "packages/ui/src/components/floor/slot.ts:2 The helpers are pure functions of their inputs. Nothing here starts work against a cache that may not have finished filling, and no readiness fact is owned here."
         }
       ]
+    },
+    "ad4279e3-e7c5-48d5-b166-db447059b183/settings": {
+      "context": "mcp-agent-door",
+      "subject": "settings",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:19:06.495Z",
+      "techniques": [
+        {
+          "technique": "key-registry",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:22 The key is spelled once as a constant that the reader uses, and it is also listed in .env.example:433 and docs/mcp.md:96. The source is a read-only env block, so a store-side allowlist does not apply."
+        },
+        {
+          "technique": "typed-accessors",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:24 One door parses and validates against PROJECTION_MODES and returns the default `family`, whose rationale is in the header comment. A malformed value is not swallowed silently: line 28 logs key, value and the substitution with console.error."
+        },
+        {
+          "technique": "read-batching",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:32 The value is resolved once at module load and passed into mcpHandler (app/api/mcp/route.ts:33). Requests never re-read env."
+        },
+        {
+          "technique": "cross-source-precedence-chain",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:20 There is a single source with a compiled default, which the technique's 'one source' exclusion covers. No chain is resolved."
+        },
+        {
+          "technique": "save-experience",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:19 The door only reads the key once at load. It has no settings write path or settings surface to save from."
+        },
+        {
+          "technique": "inherited-default-override",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:25 The default is a code constant, not a live upstream source. Absent or empty means the constant."
+        },
+        {
+          "technique": "setting-kinds",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/tools/launch.ts:66 The spend ceiling comes in as a per-call argument, not a stored setting key. Enforcement fails closed in liveRule (launch.ts:44 files any paid live ask as a spend request). That gate belongs to hitl-approval, not to a settings kind table."
+        }
+      ],
+      "registryProposal": "typed-accessors does not say plainly whether a malformed non-ceiling operational value may fall back to the default if it logs at error level (the case here), or must stop as cross-source-precedence-chain requires for a present-and-malformed source. One sentence settling the single-source case would remove the ambiguity.",
+      "withdrawn": {
+        "worker": "b48199f2-5688-4e68-8709-d819583e242f",
+        "state": "conformant",
+        "at": "2026-11-26T22:20:43.049729+00:00",
+        "reason": "reviewer (sonnet): The projection claims check out, but the verdict misses that context file app/_server/mcp/tools/audio.ts:62 also reads GRAVITONE_SAMPLE_ROOTS on each request through lib/sound/audioPreview.ts:20, which silently drops nonexistent paths (and, if all are bad, makes the tool report that none are configu"
+      }
     }
   }
 }
