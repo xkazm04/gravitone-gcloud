@@ -24793,8 +24793,12 @@
           "revision": 7,
           "changedAt": "2026-09-03",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "deviation",
+          "arrived": true,
+          "evidence": "packages/ui/src/components/suno/SunoPromptCard.tsx:73 Copy all pastes the version's exclude merged with the live taste profile, filtered by chip toggles that are never recorded, and the card's slider override is local too, yet VerdictBar pins the take's verdict to promptId alone, so the verdict is attributed to a stored prompt state that differs from what actually produced the take.",
+          "evaluatedAt": "2026-11-26",
+          "evaluatedAgainst": "sha256-b2:e895b228981cf506",
+          "evaluatedRevision": 7
         },
         {
           "subject": "quality-gates",

@@ -27549,6 +27549,33 @@
         "at": "2026-11-25T22:04:01.859439+00:00",
         "reason": "reviewer (sonnet): The evidence says the context's only ingest and caller is the repo's scheduled v1 sync (the basis for the trusted-internal-caller exemption), but `appendOnce` (packages/kernel/src/ingest.ts:92) is also called outside lib/ledger/v1/sync.ts:133, for example by the MCP agent-turn writer (app/_server/mc"
       }
+    },
+    "6402b757-37fa-43bd-99f3-b8bc1fb303cd/versioning-snapshots": {
+      "context": "ui-studio-desk-and-suno",
+      "subject": "versioning-snapshots",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:01:42.398Z",
+      "worker": "ec7ab85a-ea25-480d-b621-dc8eac05e34a",
+      "techniques": [
+        {
+          "technique": "snapshot-scope",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/suno/SunoPromptCard.tsx:73 The text sent to Suno is version + live taste reference + per-copy chip state (+ a possible local slider override, line 109). The float is declared in the header comment, but nothing captures it with the verdict, so the rated state never existed as a version (a chimera at measurement time)."
+        },
+        {
+          "technique": "version-identity",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/suno/VerdictBar.tsx:91 Verdicts attach to the version's stable promptId, not a positional number. This context never mints ids or numbers; minting lives in the domain door."
+        },
+        {
+          "technique": "promotion-lifecycle",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/studio-desk/desk.ts:21 Prompt versions never run or serve anything here; a person pastes them by hand. The desk just shows the newest turn's prompt, so there is no active pointer to govern."
+        }
+      ],
+      "registryProposal": "snapshot-scope covers what a version must capture for restore, but not this case: a version is rendered into an external hand-off (a clipboard paste into a third-party tool) with live references merged in at hand-off time, and a measurement then comes back pinned to the version id. The technique could say the hand-off's resolved state (or the ids of the floating references) has to travel with the measurement."
     }
   }
 }
