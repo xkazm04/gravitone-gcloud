@@ -119,6 +119,30 @@ measured, for the next layer element:
 - **Count the steps per section before rendering.** On "Sydney Sweeney" the drums gave the intro 3
   steps in 17 s and the outro none: with the light off, a still picture. Pieces marked `soft` (the
   instruments) now take the quiet onsets where no drum is near, one piece at a time.
+- **The owner's verdict on its proof (2026-11-26): "the movement does not look very good"** - on both
+  clips, with no word on why. The look stays as `cut-and-paste` for comparison. Stills cannot show
+  whether a motion reads well: the frames were clean and the motion was still refused, so a moving
+  element is not proven until the owner has watched a clip.
+
+### The second built element: the pulse (`paste-pulse`, same cover, 2026-11-26)
+
+The owner's order after that proof: "make the images stable, creating a pulse visualization from center
+of the screen where we would control the movement and add new element compliment the artstyle".
+`SceneFx.pulse` leaves the picture alone and prints on it: every hit sends one wave out from a point at
+a fixed speed, and where it passes the dots of a halftone screen swell and shrink. What carries over:
+
+- **The new element is taken from the cover's own craft.** A photocopy collage got halftone ink, two
+  inks at two screen angles (kick black, snare the cover's one red). Another cover wants its own: ask
+  what the picture is made of before drawing anything on it.
+- **It is printed, not overlaid:** the dots multiply into the picture (the paper's grain shows through)
+  and the pasted pieces are drawn back on top, so a wave runs behind them. That needs each piece's OWN
+  edge - the outline tool with `"margin": 2, "simplify": 1.2` (`mv-covers/<id>.edges.json`), not the
+  26 px margin the moving cut-outs use.
+- **Controlled means one rule:** a wave's radius is speed x age; a dot never leaves its lattice point.
+  The tunables are `PulseFx`'s: `x`, `y`, `speed`, `frontPx`, `tailPx`, `lifeS`, `spacingPx`, `dot`,
+  `gain`, `inks`.
+- **Say how long the picture is completely still.** On "Sydney Sweeney": 10.4 s of 3:25, the longest
+  5.2 s as the outro fades.
 
 ## Before the first run on a machine (check, then say what is missing)
 

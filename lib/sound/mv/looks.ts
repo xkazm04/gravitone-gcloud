@@ -8,9 +8,9 @@
 // still per track would need the positions found again.
 
 import type { SceneFx } from "./compositor";
-import { CUT_AND_PASTE_PIECES } from "./cutAndPaste";
+import { CUT_AND_PASTE_EDGES, CUT_AND_PASTE_PIECES } from "./cutAndPaste";
 
-export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean" | "cut-and-paste";
+export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean" | "cut-and-paste" | "paste-pulse";
 
 /** No placed light and no dust: the still and the edge light that swells with the low band, nothing else. The
  *  owner, 2026-11-23: music visualizers "with gpt image generation without sparkle effects". It has no
@@ -227,7 +227,21 @@ const CUT_AND_PASTE: SceneFx = {
   cutouts: { pieces: CUT_AND_PASTE_PIECES },
 };
 
-export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN, "cut-and-paste": CUT_AND_PASTE };
+/** Music Vol 3 cover, the second try (owner, 2026-11-26, on the stepped pieces: "the movement does not look very
+ *  good ... make the images stable, creating a pulse visualization from center of the screen where we would
+ *  control the movement and add new element compliment the artstyle"). Nothing in the picture moves. Every kick
+ *  sends a wave of toner-black halftone out from the centre, every snare one of tomato red at its own screen
+ *  angle, printed on the backing paper and passing BEHIND the five pasted pieces; the violin stands on the
+ *  centre, so the waves leave from behind it. No edge light, no dust. */
+const PASTE_PULSE: SceneFx = {
+  intensity: 0,
+  dust: 0,
+  // Halftone dots are fine detail in motion; the default crf 30 turns them to mud.
+  crf: 23,
+  pulse: { x: 0.493, y: 0.5, over: CUT_AND_PASTE_EDGES },
+};
+
+export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN, "cut-and-paste": CUT_AND_PASTE, "paste-pulse": PASTE_PULSE };
 
 /** What a look draws, in one sentence for the YouTube text turn - the
  *  picture, never the music. Without it the turn describes the generic
@@ -235,6 +249,8 @@ export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "
  *  a rain-and-braziers video). */
 export const MV_LOOK_NOTES: Record<MvLookId, string> = {
   clean: "one still picture made for the track, with a soft edge light that swells with the beat; no particles or effects",
+  "paste-pulse":
+    "the album's own cover art: a black-and-white photocopy collage taped to paper - a violin on torn red, hands on piano keys, a tenement block, milk crates of records - held still while waves of halftone ink, black on the kick and red on the snare, spread from behind the violin across the paper; no light effects",
   "cut-and-paste":
     "the album's own cover art: a black-and-white photocopy collage taped to paper - a violin on torn red, hands on piano keys, a tenement block, milk crates of records - whose cut-out pieces shift on every kick and snare and hold still between them, like stop-motion; no light effects",
   "siren-rain":

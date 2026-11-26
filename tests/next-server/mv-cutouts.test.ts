@@ -1,10 +1,12 @@
-// THE COMPOSITOR'S CUT-OUTS (lib/sound/mv/compositor.ts) - the collage look's pieces step on the track's hits and
-// hold between them. The two pure halves are pinned here: which onsets are steps, and where the pieces stand at a
-// frame. No browser, no canvas: cutting the pieces off the poster is the render page's and is looked at in frames.
+// THE COMPOSITOR'S TWO ELEMENTS THAT ARE NOT LIGHT (lib/sound/mv/compositor.ts). CUT-OUTS: the collage look's
+// pieces step on the track's hits and hold between them. THE PULSE: the picture stays still and every hit sends a
+// wave of halftone ink out from one point. Their pure halves are pinned here: which onsets are hits, where a piece
+// stands at a frame, which waves are alive and how much ink stands at a distance. No browser, no canvas: cutting
+// the pieces off the poster and printing the dots are the render page's and are looked at in frames.
 
 import { describe, expect, it } from "vitest";
 
-import { cutoutHits, cutoutPose, type CutoutFx } from "../../lib/sound/mv/compositor.ts";
+import { cutoutHits, cutoutPose, pulseHits, pulseInkAt, pulseWaves, type CutoutFx, type PulseFx } from "../../lib/sound/mv/compositor.ts";
 import { MV_LOOKS } from "../../lib/sound/mv/looks.ts";
 
 const FX: CutoutFx = { pieces: [] };
@@ -115,6 +117,67 @@ describe("the cut-and-paste look", () => {
       const slide = Math.hypot(p.dx, p.dy) * 1080 * worst;
       const turn = half * Math.sin((Math.abs(p.rot) * worst * Math.PI) / 180);
       expect(slide + turn).toBeLessThan(30);
+    }
+  });
+});
+
+describe("the pulse", () => {
+  const fx: PulseFx = { x: 0.5, y: 0.5 };
+  const hits = { frames: [30, 45, 300], sign: [1, -1, 1], power: [1, 1, 0.8], only: [-1, -1, 0] };
+
+  it("answers a passage with no drum too: a quiet onset is a hit of its own", () => {
+    const h = pulseHits([30, 200], band(300, { 30: 0.2, 200: 0.3 }), band(300, { 200: 0.9 }), 30, fx);
+    expect(h.frames).toEqual([30, 200]);
+    expect(h.only).toEqual([0, -1]);
+  });
+
+  it("is still before the first hit and again once the last wave has died", () => {
+    expect(pulseWaves(hits, 29, 30)).toEqual([]);
+    expect(pulseWaves(hits, 45 + 51, 30)).toEqual([]); // 1.7 s after the snare
+  });
+
+  it("prints a kick in the first ink and a snare in the second, and a quiet onset fainter in the first", () => {
+    const w = pulseWaves(hits, 50, 30);
+    expect(w.map((v) => v.ink)).toEqual([1, 0]); // newest first: the snare at 45, the kick at 30
+    const quiet = pulseWaves(hits, 310, 30);
+    expect(quiet).toHaveLength(1);
+    expect(quiet[0]!.ink).toBe(0);
+    expect(quiet[0]!.power).toBeCloseTo(0.8 * 0.6);
+  });
+
+  it("moves a wave out at its speed and by nothing else: the crest is at speed x age", () => {
+    for (const frame of [36, 45, 60]) {
+      const waves = pulseWaves(hits, frame, 30).filter((v) => v.ink === 0);
+      const crest = 0.62 * ((frame - 30) / 30);
+      const at = (d: number) => pulseInkAt(waves, 0, d, fx);
+      expect(at(crest)).toBeGreaterThan(at(crest + 0.02));
+      expect(at(crest)).toBeGreaterThan(at(crest - 0.05));
+      expect(at(crest + 0.05)).toBe(0); // nothing ahead of the short front
+      expect(at(crest - 0.2)).toBe(0); // nothing behind the tail
+    }
+  });
+
+  it("fades a wave as it ages and never prints more than a full dot", () => {
+    const young = pulseInkAt(pulseWaves(hits, 33, 30), 0, 0.62 * 0.1, fx);
+    const old = pulseInkAt(pulseWaves(hits, 75, 30), 0, 0.62 * 1.5, fx);
+    expect(old).toBeLessThan(young);
+    expect(pulseInkAt(pulseWaves(hits, 33, 30), 0, 0.62 * 0.1, { ...fx, gain: 50 })).toBe(1);
+  });
+
+  it("is a function of the frame alone: a seek lands where a walk does", () => {
+    const walked = Array.from({ length: 120 }, (_, f) => pulseInkAt(pulseWaves(hits, f, 30), 0, 0.3, fx));
+    for (const f of [119, 31, 77, 44]) expect(pulseInkAt(pulseWaves(hits, f, 30), 0, 0.3, fx)).toBe(walked[f]);
+  });
+
+  it("the paste-pulse look moves no piece: ink on the paper, behind all five, no light", () => {
+    const look = MV_LOOKS["paste-pulse"];
+    expect(look.cutouts).toBeUndefined();
+    expect(look.intensity).toBe(0);
+    expect(look.dust).toBe(0);
+    expect(look.pulse?.over?.length).toBe(5);
+    for (const poly of look.pulse!.over!) {
+      expect(poly.length % 2).toBe(0);
+      expect(poly.every((v) => v >= 0 && v <= 1)).toBe(true);
     }
   });
 });

@@ -4,7 +4,7 @@
 #   python -I pipeline/mv-cutout-outlines.py <cover.png> <spec.json> <out dir>
 #
 # The spec names each piece and where to look for it, in fractions of the picture (x0, y0, x1, y1):
-#   { "margin": 26, "pieces": [ { "name": "violin", "seeds": [[0.44, 0.1, 0.56, 0.9]], "box": [0.37, 0, 0.61, 1] } ] }
+#   { "margin": 26, "simplify": 3, "pieces": [ { "name": "violin", "seeds": [[0.44, 0.1, 0.56, 0.9]], "box": [0.37, 0, 0.61, 1] } ] }
 # `seeds` are rectangles surely INSIDE the piece (they also claim a piece the colour of the paper, a blank strip);
 # `box` is a rectangle the piece cannot leave, which keeps a neighbour's toner out of it.
 #
@@ -13,6 +13,9 @@
 # `margin` pixels of paper, split halfway where two pieces come closer than twice that, and simplified to 3 px.
 # THE MARGIN IS THE POINT: the compositor moves a piece over the copy of itself left in the still, and the paper
 # it carries is what covers that copy. A piece's swing has to stay inside it.
+#
+# TWO USES, TWO SPECS. Cut-outs that MOVE want the margin (26) and a coarse outline (simplify 3). A pulse that
+# passes BEHIND the pieces wants the piece's own edge: margin 2, simplify 1.2 (more points, the torn edge kept).
 #
 # It writes outlines.json ({name: [[x, y], ...]}), outlines.txt (each outline as the flat x0, y0, x1, y1, ...
 # list a look's data module takes) and overlay.jpg. LOOK AT THE OVERLAY: an outline that cuts a tape strip in two,
@@ -30,6 +33,7 @@ src, spec_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(spec_path, encoding="utf8") as fh:
     spec = json.load(fh)
 margin = int(spec.get("margin", 26))
+simplify = float(spec.get("simplify", 3.0))
 pieces = spec["pieces"]
 
 img = cv2.imread(src)
@@ -79,7 +83,7 @@ for i, p in enumerate(pieces):
     contours, _ = cv2.findContours(halo, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         sys.exit(f"mv-cutout-outlines: nothing found for {p['name']}; check its seeds and box")
-    c = cv2.approxPolyDP(max(contours, key=cv2.contourArea), 3.0, True)
+    c = cv2.approxPolyDP(max(contours, key=cv2.contourArea), simplify, True)
     outlines[p["name"]] = [[round(float(q[0][0]) / W, 4), round(float(q[0][1]) / H, 4)] for q in c]
     cv2.polylines(overlay, [c], True, (0, 220, 255), 3)
     inner, _ = cv2.findContours(masks[i], cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -87,7 +91,7 @@ for i, p in enumerate(pieces):
     print(f"{p['name']}: {len(c)} points")
 
 with open(f"{out}/outlines.json", "w", encoding="utf8") as fh:
-    json.dump({"picture": [W, H], "margin": margin, "outlines": outlines}, fh)
+    json.dump({"picture": [W, H], "margin": margin, "simplify": simplify, "outlines": outlines}, fh)
 with open(f"{out}/outlines.txt", "w", encoding="utf8") as fh:
     for name, pts in outlines.items():
         flat = ", ".join(str(v) for q in pts for v in q)
