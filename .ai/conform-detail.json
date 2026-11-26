@@ -27576,6 +27576,37 @@
         }
       ],
       "registryProposal": "snapshot-scope covers what a version must capture for restore, but not this case: a version is rendered into an external hand-off (a clipboard paste into a third-party tool) with live references merged in at hand-off time, and a measurement then comes back pinned to the version id. The technique could say the hand-off's resolved state (or the ids of the floating references) has to travel with the measurement."
+    },
+    "a0dd902a-5adc-4c0a-8b28-28239c18303e/watch-cache-and-resync": {
+      "context": "floor-calendar-slots",
+      "subject": "watch-cache-and-resync",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:04:22.092Z",
+      "worker": "f316bb7c-9db2-42a3-bfca-f74f85c544c5",
+      "techniques": [
+        {
+          "technique": "per-source-freshness-rows",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/schedule.ts:89 Only the display side lives here: age is worked out at render time from each account's `statsAt`, and a never-read account leaves the field out instead of showing zero age. The polled rows themselves are in lib/publish/stats.ts, outside this context."
+        },
+        {
+          "technique": "desync-is-a-state",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/CalendarColumn.tsx:21 The rail arrives as a prop already computed. The component holds no reader, cursor or reconnect path that could desync."
+        },
+        {
+          "technique": "atomic-swap-at-initial-sync",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/calendar.ts:167 Each call builds a fresh map from the array it is given. There is no live replica filled in place, so a half-filled replica cannot exist here."
+        },
+        {
+          "technique": "completeness-barrier-with-a-warm-queue",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/slot.ts:2 The helpers are pure functions of their inputs. Nothing here starts work against a cache that may not have finished filling, and no readiness fact is owned here."
+        }
+      ]
     }
   }
 }
