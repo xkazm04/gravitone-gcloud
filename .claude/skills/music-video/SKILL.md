@@ -86,12 +86,39 @@ Run the draw in a background shell; a picture on disk is a finished cover, so a 
    `covers`, doc id = the cover's id; doc `overall` for a note on the round). Sources under
    `foundry-out/mv-covers/<album>/`. Read the verdicts with ArtifactData `list` on `covers`; never write
    one.
-7. **After the pick** the element is built for real: a new primitive on `SceneFx`
-   (`lib/sound/mv/compositor.ts`, seek-stable - a function of the frame index and the baked bands,
+7. **After the pick** the element is built for real: a primitive on `SceneFx`
+   (`lib/sound/mv/compositor.ts`, seek-stable - a function of the frame index and the baked envelope,
    nothing carried between frames), a look in `lib/sound/mv/looks.ts` measured off the picked picture,
-   and `<folder>/mv-album.json` `{"still":"mv-covers/<id>.png","look":"<look>"}`. Then `plan` / `run`
-   as below; a `--still` album spends no studio credits. A layer element (a car off its wheels, collage
-   pieces) needs its cut-out and a clean plate drawn as well - say that count before drawing them.
+   and `<folder>/mv-album.json` `{"still":"mv-covers/<id>.png","look":"<look>"}`. A look that moves
+   things sets `intensity: 0` and `dust: 0`: no edge light, no particles.
+8. **The proof before the run.** A stretch of the real track through the real compositor, with sound:
+   ```bash
+   GRAVITONE_STORE_PATH=<temp file> npx tsx pipeline/mv-look-frames.mts "<still>" "<track>" <look> <outDir> clip:<start>:<seconds>
+   ffmpeg -framerate 30 -i <outDir>/clip/f%06d.png -ss <start> -t <seconds> -i "<track>" -c:v libx264 -crf 24 -pix_fmt yuv420p -c:a aac -shortest proof.mp4
+   ```
+   660 frames (22 s) take about 2 min. Show one drummed stretch and one sparse one (the intro), open
+   frames at 100% where pieces come close, and put the clips on the verdict page as doc `proof`
+   (winner = go, mix = rework, drop). `plan` / `run` as below only after the go; a `--still` album
+   spends no studio credits, one text turn a track.
+
+### The first built element: cut-outs (`cut-and-paste`, Music Vol 3, 2026-11-26)
+
+`SceneFx.cutouts` moves pieces of the still itself: each is cut along an outline traced a margin of
+paper OUTSIDE it and stepped to a new pose on the track's hits, then held (stop-motion). What that round
+measured, for the next layer element:
+
+- **One picture was enough.** The moved piece carries its own paper, which covers the copy of itself
+  left in the still - no cut-outs and no clean plate were drawn. It holds while a piece's worst travel
+  stays inside the margin (26 px of a 941-high picture, ~30 px on the frame; a test holds it).
+- **Outlines are measured:** `python -I pipeline/mv-cutout-outlines.py <cover.png> <spec.json> <outDir>`
+  (the spec names each piece's seed and bounding rectangles; keep it beside the cover as
+  `mv-covers/<id>.pieces.json`). Read `overlay.jpg` before using the numbers: an outline must take a
+  piece's tape with it.
+- **Steps come from the envelope's onsets, not a beat grid** - the mv envelope's tempo is three
+  candidates and has no phase. A kick is an onset the low band answers, a snare one only the flux marks.
+- **Count the steps per section before rendering.** On "Sydney Sweeney" the drums gave the intro 3
+  steps in 17 s and the outro none: with the light off, a still picture. Pieces marked `soft` (the
+  instruments) now take the quiet onsets where no drum is near, one piece at a time.
 
 ## Before the first run on a machine (check, then say what is missing)
 

@@ -8,8 +8,9 @@
 // still per track would need the positions found again.
 
 import type { SceneFx } from "./compositor";
+import { CUT_AND_PASTE_PIECES } from "./cutAndPaste";
 
-export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean";
+export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean" | "cut-and-paste";
 
 /** No placed light and no dust: the still and the edge light that swells with the low band, nothing else. The
  *  owner, 2026-11-23: music visualizers "with gpt image generation without sparkle effects". It has no
@@ -211,7 +212,22 @@ const RING_LYRE: SceneFx = {
   ],
 };
 
-export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN };
+/** Music Vol 3 cover (90s hip hop): a black-and-white photocopy collage taped to paper - a violin on a torn red
+ *  shape, hands on piano keys, a tenement, milk crates of records, a torn blank strip. The owner picked it on
+ *  2026-11-26 over nine others, in the round that asked for a moving element that is not light or sparks: the
+ *  five pasted pieces step on the kicks and snares and hold between them, like stop-motion on twos. No edge
+ *  light and no dust (intensity 0, dust 0): the paper is the only thing that moves. The arc lets the fullest
+ *  passages step wider than the sparse ones. */
+const CUT_AND_PASTE: SceneFx = {
+  intensity: 0,
+  dust: 0,
+  arc: { smoothS: 12, lo: 0.8, hi: 1.25 },
+  // Toner grain and paper tooth are the picture; the default crf 30 smears them.
+  crf: 24,
+  cutouts: { pieces: CUT_AND_PASTE_PIECES },
+};
+
+export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN, "cut-and-paste": CUT_AND_PASTE };
 
 /** What a look draws, in one sentence for the YouTube text turn - the
  *  picture, never the music. Without it the turn describes the generic
@@ -219,6 +235,8 @@ export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "
  *  a rain-and-braziers video). */
 export const MV_LOOK_NOTES: Record<MvLookId, string> = {
   clean: "one still picture made for the track, with a soft edge light that swells with the beat; no particles or effects",
+  "cut-and-paste":
+    "the album's own cover art: a black-and-white photocopy collage taped to paper - a violin on torn red, hands on piano keys, a tenement block, milk crates of records - whose cut-out pieces shift on every kick and snare and hold still between them, like stop-motion; no light effects",
   "siren-rain":
     "the album's own cover art: a siren singing on rain-wet marble temple steps beside a night sea, with falling rain, flickering braziers and pale blue light carried from her voice to ghostly ancient instruments; the light swells with the track",
   "garage-red":

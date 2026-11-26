@@ -323,6 +323,9 @@ export interface RenderInput {
   scene?: SceneFx;
   /** The envelope's mid band, read by the scene's instrument glow. */
   midBand?: number[];
+  /** The scene's cut-out pieces and the hits that step them (`buildCutoutPieces`, `cutoutHits`), built once
+   *  per poster and per envelope. Read only when `scene.cutouts` is set. */
+  cutouts?: CutoutRig;
 }
 
 export type FocalKind = "halo" | "ring" | "light" | "orb";
@@ -580,6 +583,14 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
     dx = (w - dw) / 2;
   }
   ctx.drawImage(input.poster, dx, dy, dw, dh);
+  // THE PICTURE'S OWN PIECES, stepped on the hits: part of the picture, so under the dim and every light.
+  if (input.scene?.cutouts && input.cutouts) {
+    const arc = input.scene.arc;
+    const k = arc
+      ? arcFactor(arc, { seed, frameIndex, fps: input.fps, dx, dy, dw, dh, low: boundedLow, mid: input.midBand ?? [], high: highBand })
+      : 1;
+    drawCutouts(ctx, input.scene.cutouts, input.cutouts, { seed, frameIndex, fps: input.fps, dx, dy, dw, dh, pw: input.posterWidth, k });
+  }
   const dim = Math.min(0.8, Math.max(0, input.scene?.dim ?? 0));
   if (dim > 0) {
     ctx.fillStyle = `rgba(0,0,0,${dim})`;
@@ -716,6 +727,174 @@ export interface SceneFx {
     count: number; hue: number; hueTo?: number; l?: number;
     lifeS: [number, number]; sizePx: number; sway?: number;
   }[];
+  /** Pieces of the picture itself, stepped on the track's hits (see `CutoutFx`). Drawn by `renderFrame` with
+   *  the picture, not by `drawScene` with the light. */
+  cutouts?: CutoutFx;
+}
+
+/* ───────────────────────────── cut-outs: the picture's pieces, stepped ───── */
+
+// THE ONE ELEMENT HERE THAT IS NOT LIGHT (owner, 2026-11-26: light and sparks are overused across the albums).
+// A collage cover's pasted pieces are lifted off the still and stepped to a new pose on the track's own hits,
+// then HELD until the next one: stop-motion, never an ease.
+//
+// ONE PICTURE, NO PLATE. A piece is cut along an outline traced a margin of paper OUTSIDE it, so the moved
+// piece carries its own paper and still covers the copy of itself that stays in the still underneath. That
+// holds while the swing is smaller than the margin; a look whose swing outgrows it shows a second edge.
+//
+// THE HITS ARE THE DRUMMER'S, NOT A GRID'S. The envelope's tempo is three candidates (lib/audioEnvelope.ts) and
+// carries no phase, so a beat grid would be a guess; the onsets are measured. A swung off-beat therefore lands
+// late because it was played late.
+//
+// SEEK-STABLE like everything in this file: the hits are picked once from the envelope, and a frame's pose is a
+// function of (seed, piece, the last hit at or before the frame).
+
+export interface CutoutFx {
+  /** `poly`: the outline as x0,y0,x1,y1,... in the picture's 0..1 coordinates, traced with a margin of paper
+   *  outside the piece. `dx`,`dy`: one full step, against the picture's height. `rot`: degrees, about the
+   *  outline's centre. A kick steps a piece this way, a snare the other. `soft`: the piece also answers the
+   *  quiet onsets where no drum plays (an instrument in the picture). */
+  pieces: { poly: number[]; dx: number; dy: number; rot: number; soft?: boolean }[];
+  /** Scales every step (1 when absent). The scene's `arc` scales it again across the track. */
+  swing?: number;
+  /** The low band at an onset that makes it a kick (0.6), and the flux that makes any other onset a snare (0.6). */
+  kick?: number;
+  snap?: number;
+  /** Hits closer than this to the last one are not steps (0.22 s): a roll is one move, not six. */
+  gapS?: number;
+  /** The flux that makes an onset a quiet step for ONE `soft` piece (0.1), where no drum hit lies within
+   *  `quietS` either side (0.9 s). Without it an intro with no kit is a still picture. */
+  soft?: number;
+  quietS?: number;
+  /** Left alone this long, the pieces walk back to where the picture has them (2.5 s). */
+  restS?: number;
+  /** The softness of a piece's cut edge, authored for a 1080-high frame (4). */
+  featherPx?: number;
+}
+
+export interface CutoutPiece { canvas: HTMLCanvasElement; x: number; y: number }
+/** `only`: the one piece a quiet step moves, or -1 for a drum hit, which moves them all. */
+export interface CutoutHits { frames: number[]; sign: number[]; power: number[]; only: number[] }
+export interface CutoutRig { pieces: CutoutPiece[]; hits: CutoutHits }
+
+/** Each piece as its own canvas in the poster's pixels, alpha feathered at the cut. ONCE PER POSTER. */
+export function buildCutoutPieces(poster: CanvasImageSource, pw: number, ph: number, fx: CutoutFx): CutoutPiece[] {
+  const feather = Math.max(0, fx.featherPx ?? 4) * (ph / 1080);
+  const pad = Math.ceil(feather * 3);
+  return fx.pieces.map((p) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i + 1 < p.poly.length; i += 2) {
+      x0 = Math.min(x0, p.poly[i] * pw); x1 = Math.max(x1, p.poly[i] * pw);
+      y0 = Math.min(y0, p.poly[i + 1] * ph); y1 = Math.max(y1, p.poly[i + 1] * ph);
+    }
+    const x = Math.floor(x0) - pad;
+    const y = Math.floor(y0) - pad;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.ceil(x1) + pad - x);
+    canvas.height = Math.max(1, Math.ceil(y1) + pad - y);
+    const c = canvas.getContext("2d")!;
+    if (feather > 0) c.filter = `blur(${feather}px)`;
+    c.beginPath();
+    for (let i = 0; i + 1 < p.poly.length; i += 2) c.lineTo(p.poly[i] * pw - x, p.poly[i + 1] * ph - y);
+    c.closePath();
+    c.fill();
+    c.filter = "none";
+    c.globalCompositeOperation = "source-in";
+    c.drawImage(poster, -x, -y, pw, ph);
+    return { canvas, x, y };
+  });
+}
+
+/** The onsets that step the pieces: a kick (+1) where the low band answers, a snare (-1) where only the flux
+ *  does - and, in a passage with no drum near, a quiet onset that moves one `soft` piece, each in its turn.
+ *  ONCE PER ENVELOPE. `low` is the raw band: this moves paper, it flashes nothing. */
+export function cutoutHits(onsetFrames: number[], flux: number[], low: number[], fps: number, fx: CutoutFx): CutoutHits {
+  const kick = fx.kick ?? 0.6;
+  const snap = fx.snap ?? 0.6;
+  const soft = fx.soft ?? 0.1;
+  const gap = Math.max(1, Math.round((fx.gapS ?? 0.22) * fps));
+  const quiet = Math.max(gap, Math.round((fx.quietS ?? 0.9) * fps));
+  const power = (v: number, th: number) => 0.6 + 0.4 * Math.min(1, Math.max(0, (v - th) / Math.max(1e-6, 1 - th)));
+  const hits: { f: number; sign: number; power: number; only: number }[] = [];
+  const faint: number[] = [];
+  for (const f of onsetFrames) {
+    // the low band peaks a frame or two after the attack the flux saw
+    const l = Math.max(low[f] ?? 0, low[f + 1] ?? 0, low[f + 2] ?? 0);
+    const x = flux[f] ?? 0;
+    if (l < kick && x < snap) {
+      if (x >= soft) faint.push(f);
+      continue;
+    }
+    const last = hits[hits.length - 1];
+    if (last && f - last.f < gap) continue;
+    hits.push({ f, sign: l >= kick ? 1 : -1, power: l >= kick ? power(l, kick) : power(x, snap), only: -1 });
+  }
+  const drums = hits.map((h) => h.f);
+  const softPieces = fx.pieces.map((p, i) => (p.soft ? i : -1)).filter((i) => i >= 0);
+  if (softPieces.length) {
+    let d = 0;
+    let turn = 0;
+    let lastSoft = -Infinity;
+    for (const f of faint) {
+      while (d < drums.length && drums[d] < f) d++;
+      if (f - (drums[d - 1] ?? -Infinity) < quiet || (drums[d] ?? Infinity) - f < quiet || f - lastSoft < quiet) continue;
+      // each soft piece in its turn, and each the other way on its own next turn
+      hits.push({ f, sign: Math.floor(turn / softPieces.length) % 2 ? -1 : 1, power: 0.9 * power(flux[f] ?? 0, soft), only: softPieces[turn % softPieces.length] });
+      turn++;
+      lastSoft = f;
+    }
+    hits.sort((a, b) => a.f - b.f);
+  }
+  return { frames: hits.map((h) => h.f), sign: hits.map((h) => h.sign), power: hits.map((h) => h.power), only: hits.map((h) => h.only) };
+}
+
+/** Where a piece stands at `frame`: the hit that put it there (-1 before its first) and how far from rest, about
+ *  -1.3..1.3. A hit lands hard for one drawing (two frames), settles, and is held; every other drum hit is a
+ *  smaller move, so two kicks in a row still read as two steps. A quiet step for another piece leaves this one
+ *  where the hit before left it. `piece` -1 reads the drum hits alone. */
+export function cutoutPose(hits: CutoutHits, frame: number, fps: number, restS = 2.5, piece = -1): { n: number; amount: number } {
+  let lo = 0;
+  let hi = hits.frames.length - 1;
+  let n = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (hits.frames[m] <= frame) { n = m; lo = m + 1; } else hi = m - 1;
+  }
+  while (n >= 0 && hits.only[n] !== -1 && hits.only[n] !== piece) n--;
+  if (n < 0) return { n, amount: 0 };
+  const since = frame - hits.frames[n];
+  const land = since < 2 ? 1.3 : 1;
+  // on twos: the walk back to rest moves once every second frame, over one second
+  const idle = (Math.floor(Math.max(0, since - restS * fps) / 2) * 2) / fps;
+  const size = hits.only[n] === -1 ? (n % 2 ? 1 : 0.6) : 1;
+  return { n, amount: hits.sign[n] * hits.power[n] * size * land * Math.max(0, 1 - idle) };
+}
+
+function drawCutouts(
+  ctx: CanvasRenderingContext2D, fx: CutoutFx, rig: CutoutRig,
+  o: { seed: number; frameIndex: number; fps: number; dx: number; dy: number; dw: number; dh: number; pw: number; k: number },
+): void {
+  const s = o.dw / o.pw;
+  for (let i = 0; i < rig.pieces.length; i++) {
+    const piece = rig.pieces[i];
+    const spec = fx.pieces[i];
+    if (!spec) continue;
+    const { n, amount } = cutoutPose(rig.hits, o.frameIndex, o.fps, fx.restS, i);
+    const a = amount * (fx.swing ?? 1) * o.k;
+    // At rest nothing is drawn: the picture already has the piece where it belongs.
+    if (n < 0 || Math.abs(a) < 1e-4) continue;
+    // each piece takes the same hit a little differently, and differently from the hit before
+    const rng = mulberry32(hashSeed(o.seed ^ 0xc07, i * 8191 + n));
+    const own = () => 0.8 + 0.4 * rng();
+    const w = piece.canvas.width * s;
+    const h = piece.canvas.height * s;
+    ctx.save();
+    ctx.imageSmoothingQuality = "high";
+    ctx.translate(o.dx + piece.x * s + w / 2 + a * own() * spec.dx * o.dh, o.dy + piece.y * s + h / 2 + a * own() * spec.dy * o.dh);
+    ctx.rotate((a * own() * spec.rot * Math.PI) / 180);
+    ctx.drawImage(piece.canvas, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
 }
 
 interface SceneCtx {
