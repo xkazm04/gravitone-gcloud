@@ -198,7 +198,24 @@ Forging the winning stack into the codebase is a separate follow-up, not part of
 | full render minutes, per stack | | |
 | drift at 250 s, per stack (frames) | | |
 
+## Several worlds in one film
+
+A film may change art style between sections (Sydney Sweeney, 2026-11-26: five styles, 204.8 s). Each style is a
+world with its own builder, scene page and folder under `music-clip/film/<world>/`; the worlds are chosen on
+motion tests (`music-clip/motion/<id>/`), not on Board A cards alone, and Board T and Board B are skipped.
+`pipeline/music-clip/worlds.mts` holds the two verbs the path needs:
+
+| verb | does |
+|---|---|
+| `plan <folder> <worlds.json>` | writes `film/plan.json` from a hand-written `worlds.json` (segments by bar, joins, arcs, lyric times): every boundary snapped to the output frame grid; refuses segments that do not tile the track |
+| `assemble <folder> <out.mp4> [--allow-missing]` | refuses a segment whose frame count is not the plan's, stream-copies the pictures, encodes the sound once from the master whose sha1 the timeline carries |
+
+At a join the guest world renders handle frames of its own picture into `film/handles/<join>/` and the host world
+shows them inside a prop of its own picture and locks onto them full-frame, so the cut falls between identical
+pictures. The method, the limits of image turns and the builder brief are in
+`pipeline/music-clip/WORLDS-PROMPT.md`.
+
 ## Not in this pipeline
 
-9:16 cuts, stems and ML alignment, generated plates or stills, kernel jobs and Board packets,
-auto-publish.
+Stems and ML alignment, kernel jobs and Board packets, auto-publish. A 9:16 Short is cut by hand from the
+finished film, shot by shot.
