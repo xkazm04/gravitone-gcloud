@@ -143,7 +143,18 @@ plus the builder's own findings. A segment marked Keep is not restaged. When the
 put them on the page and build nothing; when he says execution matters more than scenario, build the options in
 parallel and let him pick the winner.
 
-## 8. Briefing a builder
+## 8. What is kept when a film is done
+
+The operator's wrap of Sydney Sweeney: "remove outputs and artifacts which we won't need for any other videos as
+lessons. Keep final cut of full video only". Kept: the final 1080p render, and a 3 MB kit of source (every
+world's scene code, shot lists, image-prompt scripts, the plan, the builder brief, the Short's reframe list) on
+the render box at `foundry-out/music-clip/sydney-sweeney/kit/` (its README says what each file shows). Deleted,
+after asking about each irreversible group: the art, handle frames, segment renders, earlier cuts, motion tests,
+rejected endings, the Short and the upload copies - 6.4 GB. The kit does not render; it is for reading.
+Copy the kit BEFORE deleting, check the clip folder for links first, and confirm the final cut's frame count
+before and after.
+
+## 9. Briefing a builder
 
 A resumed motion-test agent knows its engine; a fresh one knows nothing. Either way the brief carries: what was
 decided and the operator's words; plan.json and what in timeline.json is wrong; the two characters verbatim; the
