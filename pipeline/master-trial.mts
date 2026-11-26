@@ -5,7 +5,7 @@
 //   npx tsx pipeline/master-trial.mts --files a.wav b.wav --out <dir> [...]
 //
 // For each .wav (one at a time - a five-minute 24-bit master is ~80 MB in the sidecar's memory) and each
-// recipe (default: MASTER_DEFAULT, tone-1; --recipes names others, e.g. to compare): master it through the sidecar's
+// recipe (default: MASTER_DEFAULT, deep-1 since 2026-11-24; --recipes names others, e.g. to compare): master it through the sidecar's
 // `master` verb into <out>/<stem>.<recipe>.wav, RE-MEASURE the written file with the sidecar's own `measure`
 // verb (acceptance is that reading, not the verb's self-report: -14 +/- 0.5 LUFS integrated, true peak
 // <= -1 dBTP, no clipped sample), and write <out>/compare.json and <out>/listen.html - the original and
