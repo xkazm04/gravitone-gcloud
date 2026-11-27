@@ -27700,6 +27700,21 @@
         "at": "2026-11-27T22:03:45.302764+00:00",
         "reason": "reviewer (sonnet): Both anchors are incidental. registry.ts:76 only lists the scout's governing visual-media subjects, and mesh-score.ts:8 is a doc comment saying the scorer moved out of mesh-critique.ts. Neither line shows that translated text is absent. The absence holds only because of the grep, and a broader searc"
       }
+    },
+    "4eabdc72-cf31-48f3-a218-98ebd0914ff1/untrusted-extension-host": {
+      "context": "runtime-support-and-local-mode",
+      "subject": "untrusted-extension-host",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-27",
+      "evaluatedTs": "2026-11-27T22:07:55.666Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "9ec7b663-e831-404e-96b4-86c38ff459be",
+        "state": "not-applicable",
+        "at": "2026-11-27T22:08:26.274601+00:00",
+        "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:1 is only the file's header comment ('THE PROCESS'S KERNEL HANDLE, with no server-only mark'), so it does not show that no extension is hosted; the absence itself checks out (I searched all 12 context files for plugin, extension, addon, vm, new Function, eval(, import"
+      }
     }
   }
 }
