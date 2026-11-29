@@ -7360,9 +7360,13 @@
           "revision": 2,
           "changedAt": "2026-10-31",
           "confidence": "probable",
-          "state": "unknown",
+          "state": "not-applicable",
           "arrived": true,
-          "priorNotApplicable": 3
+          "priorNotApplicable": 3,
+          "evidence": "packages/domain/src/audio.yue2.ts:42 This context uses a third-party open-weights model (m-a-p/YuE2-3B) and only defines zod doors for render, score and post requests, take facts, scores and blind A/B events; it never packages, exports or ships a trained model, so the precondition (packaging a model for consumers that never read its training code) does not hold. Searching packages/domain for safetensors, onnx, torchscript and metadata.json found nothing; the only checkpoint filenames in the repo are consumer-side constants in lib/ (e.g. lib/sound/cover/yue2.ts:23)",
+          "evaluatedAt": "2026-11-29",
+          "evaluatedAgainst": "sha256-b2:bd272d2a3cc87197",
+          "evaluatedRevision": 2
         },
         {
           "subject": "prompt-assembly",

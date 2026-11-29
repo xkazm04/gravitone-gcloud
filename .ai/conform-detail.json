@@ -27715,6 +27715,32 @@
         "at": "2026-11-27T22:08:26.274601+00:00",
         "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:1 is only the file's header comment ('THE PROCESS'S KERNEL HANDLE, with no server-only mark'), so it does not show that no extension is hosted; the absence itself checks out (I searched all 12 context files for plugin, extension, addon, vm, new Function, eval(, import"
       }
+    },
+    "1ed94544-2c9f-4916-a970-e6e066124510/self-describing-model-packages": {
+      "context": "domain-audio-cover-yue2",
+      "subject": "self-describing-model-packages",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-29",
+      "evaluatedTs": "2026-11-29T22:01:15.870Z",
+      "worker": "17601ad1-11a5-4eeb-bb33-24ebdbfdb8dd",
+      "techniques": [
+        {
+          "technique": "normative-layout-contract",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.ts:42 Names an upstream model by id. It defines no package layout of its own."
+        },
+        {
+          "technique": "symbolic-shape-constraints",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.jobs.schema.ts:31 Inputs are text and generation settings (style, lyrics, seeds, cot, cfg) for a job. There are no tensor input shapes to describe."
+        },
+        {
+          "technique": "declared-vs-derived-outputs",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.ts:44 The post-chain works on rendered audio takes. It does not post-process a network output tensor declared in model metadata. Lineage is recorded per take, outside any model package."
+        }
+      ]
     }
   }
 }
