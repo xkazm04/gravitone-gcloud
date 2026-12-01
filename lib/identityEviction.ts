@@ -185,7 +185,7 @@ export const FIXTURE_SEED_KEY = "gravitone.fixtures.seed";
 
 export function userScopedLocalKeys(uid: string): string[] {
   return [
-    `gravitone.seeded.${uid}`, // lib/useProjects.ts — "this account's shelf was seeded"
+    `gravitone.seeded.${uid}`, // the v1 /projects shelf's seed-once mark (lib/useProjects.ts) — no longer written since that shelf retired (Phase 4 wave D), still evicted where a machine holds it
     `gravitone.assets.seeded.${uid}`, // the v1 Library's shelf seed mark — no longer written since that shelf retired (Phase 5), still evicted where a machine holds it
     `gravitone.audio-seeded.v2.${uid}`, // the audio module's IndexedDB seed mark — no longer written since the sound store (2026-10-05), still evicted where a machine holds it
     `gravitone.audio-book.${uid}`, // the v1 Library audio vocabulary's stances and drafts — no longer written since that module retired (Phase 5), still evicted where a machine holds it
@@ -193,9 +193,10 @@ export function userScopedLocalKeys(uid: string): string[] {
     `gravitone.sound-migrated.v1.${uid}`, // the v1 Library's sound migration mark — no longer written since that module retired (Phase 5), still evicted where a machine holds it
     `gravitone.audio-annex.${uid}`, // the Library's old per-browser annex — no longer written since its facts became SoundTake fields (r4 closeout); read once and removed by the v1 Library's sound migration (retired Phase 5), still evicted where a machine holds it
     `gravitone.palette.recents.${uid}`, // the v1 shell palette's recent destinations, per account (palette retired Phase 6; a browser may still hold it)
-    JOBS_KEY, // lib/jobs.tsx — profile-wide, cleared wholesale (see above)
+    JOBS_KEY, // the v1 job tray's record, profile-wide — no longer written since JobsProvider retired (L74), still evicted where a machine holds it
     REMEMBERED_KEY, // v1's open folds and last tabs, profile-wide — no longer written since lib/useRemembered.ts was deleted (2026-12-01), still evicted where a machine holds it
-    PIPELINE_ARM_KEY, // app/foundry/PipelineTab.tsx — evicted ON PURPOSE, and it is the
+    PIPELINE_ARM_KEY, // the v1 /foundry pipeline board's arm — no longer written since
+    // /foundry retired (Phase 6 wave C), and still evicted ON PURPOSE: it is the
     // one key here whose exemption would be a money bug rather than an
     // inconvenience. It records whether the pipeline board may spend the
     // operator's Claude seat ($47-92 a dispatch); it is profile-wide, like
@@ -204,8 +205,8 @@ export function userScopedLocalKeys(uid: string): string[] {
     // across a sign-out and the next account on that browser would inherit
     // it. Evicting it returns the arm to its safe default for whoever signs
     // in next, which is the whole reason the default is STUB.
-    FIXTURE_SEED_KEY, // lib/fixtures/seedBrowser.ts - which fixture bundle this
-    // browser already holds. Profile-wide, like the two above. Its VALUE is
+    FIXTURE_SEED_KEY, // v1's fixture seed (lib/fixtures/seedBrowser.ts, retired Phase 6
+    // wave C; no longer written) - which fixture bundle this browser already holds. Profile-wide, like the two above. Its VALUE is
     // `<uid>:<seedId>`, so a surviving stamp would not make the next account
     // read the first one's shelf - the comparison misses and the seed re-runs.
     // It is evicted for the smaller reason, which is still a reason: the value
