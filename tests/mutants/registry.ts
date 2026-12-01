@@ -616,4 +616,12 @@ export const MUTANTS: Mutant[] = [
     replace: 'return this.kind === "refused" || this.kind === "rate-limited" || this.kind === "no-key" || this.kind === "protected-material";',
     why: "A protected-material (recitation) block hops down the chain, so the next vendor is asked to produce exactly what the first one declined to reproduce.",
   },
+  {
+    id: "reasoning-stdout-decoded-per-chunk",
+    probe: "cli-utf8-chunk-boundary.probe.spec.ts",
+    file: "lib/claudeCli.ts",
+    find: "      outChunks.push(c);",
+    replace: '      outChunks.push(Buffer.from(c.toString("utf8"), "utf8"));',
+    why: "An em dash or curly quote whose bytes straddle a pipe chunk lands in the engine's answer as replacement characters.",
+  },
 ];

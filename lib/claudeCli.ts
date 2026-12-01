@@ -418,8 +418,13 @@ export function spawnTurn<T>(
       env: seatOnlyEnv(),
     });
 
-    let out = "";
-    let err = "";
+    // BYTES, decoded once at the end. `out += chunk` decodes every chunk on its
+    // own, so a multi-byte character whose bytes straddle a pipe boundary became
+    // two U+FFFD in the answer — and this app's prose is full of em dashes and
+    // curly quotes. lib/agent/spawnTurn.ts already concatenated Buffers; this
+    // door now does the same (cli-utf8-chunk-boundary probe).
+    const outChunks: Buffer[] = [];
+    const errChunks: Buffer[] = [];
     const timer = setTimeout(() => {
       // The tree, not the shell — see killTree. A timeout that left `claude`
       // running would keep spending the seat after the caller had been told
@@ -440,7 +445,7 @@ export function spawnTurn<T>(
     signal?.addEventListener("abort", onAbort, { once: true });
 
     child.stdout.on("data", (c: Buffer) => {
-      out += c;
+      outChunks.push(c);
       if (!onChunk) return;
       try {
         onChunk(c);
@@ -453,7 +458,7 @@ export function spawnTurn<T>(
         reject(e instanceof CliError ? e : new CliError(String(e), "failed"));
       }
     });
-    child.stderr.on("data", (c) => (err += c));
+    child.stderr.on("data", (c: Buffer) => errChunks.push(c));
     child.on("error", () => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
@@ -467,9 +472,10 @@ export function spawnTurn<T>(
       signal?.removeEventListener("abort", onAbort);
       // The verdict is shared with the probe — see classifyExit — so the two
       // doors cannot disagree about what a missing binary looks like.
+      const err = Buffer.concat(errChunks).toString("utf8");
       if (code !== 0) return reject(classifyExit(code, err));
       try {
-        resolve(settle(out));
+        resolve(settle(Buffer.concat(outChunks).toString("utf8")));
       } catch (e) {
         reject(e instanceof CliError ? e : new CliError("The local Claude process returned output that was not JSON.", "failed"));
       }
