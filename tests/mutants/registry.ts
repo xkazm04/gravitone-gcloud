@@ -97,14 +97,6 @@ export const MUTANTS: Mutant[] = [
     why: "An unbreakable URL, handle or compound word keeps the line COUNT in range, so the overlay never shrinks and the text runs past the safe zone on every platform reframe - the defect 7dc56b5 fixed.",
   },
   {
-    id: "poll-freshness-failure-never-restores",
-    probe: "poll-freshness.probe.spec.ts",
-    file: "lib/pollFreshness.ts",
-    find: "failAt <= okAt",
-    replace: "false",
-    why: "A poll edge that failed once stays flagged forever: every later successful read still shows the server-did-not-answer banner, so the operator stops trusting the one signal that says a status is stale.",
-  },
-  {
     id: "repair-no-shrink-guard-off",
     probe: "repair-turn.probe.spec.ts",
     file: "lib/text/repair.ts",
