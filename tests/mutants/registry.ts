@@ -37,7 +37,7 @@ export type Mutant = {
  * unguarded probe lowers the live count and the same probe asks for this number
  * to be lowered to match, so the gain is kept.
  */
-export const UNGUARDED_PROBE_BUDGET = 151;
+export const UNGUARDED_PROBE_BUDGET = 150;
 
 export const MUTANTS: Mutant[] = [
   {
@@ -639,5 +639,21 @@ export const MUTANTS: Mutant[] = [
     find: "    if (ownerAlive(r)) return r;",
     replace: "    return r;",
     why: "A second server that died mid-turn after the boot sweep holds its slot until this server restarts, and every start of that kind is refused.",
+  },
+  {
+    id: "inspector-shelf-reads-as-call-site",
+    probe: "dev-locate.probe.spec.ts",
+    file: "app/_dev-inspector/devLocate.ts",
+    find: '  "/packages/ui/",',
+    replace: "",
+    why: "The dev inspector's default copy lands on the @gt/ui primitive's own file instead of the screen that drew it.",
+  },
+  {
+    id: "announcer-stop-is-final",
+    probe: "announcement.probe.spec.ts",
+    file: "lib/announcer.tsx",
+    find: "      stopped = false;",
+    replace: "",
+    why: "Strict Mode's simulated unmount stops the announcer for good, so on every dev server the live regions stay empty.",
   },
 ];

@@ -25,15 +25,21 @@ export interface LocEntry {
  * almost always the file you want to change. Alt+right-click still reaches the
  * innermost element, and every rung is one click away in the HUD.
  *
- * `components/ui/` is this repo's primitive shelf (Primitives, Field, Modal,
- * StudioFrame …) and `app/_phases/_shared/` is the chrome every step reuses, so
- * both are library by this definition. `lib/` holds no JSX today beyond
- * GlobalErrorBridge, and is listed so it stays classified if that changes.
+ * `packages/ui/` is the vocabulary every (studio) screen draws with (@gt/ui: Chip,
+ * Tally, Hint ...) and `components/ui/` is the older primitive shelf the landing and
+ * the error boundaries still use, so both are library by this definition. `lib/`
+ * holds providers rather than surfaces (announcer, useAuth) and is listed so their
+ * host elements never read as a call site.
+ *
+ * Every segment names a directory that exists: tests/golden-path/dev-locate.probe.spec.ts
+ * walks the list against the tree, because a segment that outlives its directory
+ * (`/app/_phases/_shared/` did, from Phase 6 until 2026-12-01) fails silently - the
+ * shelf that replaced it is simply classified as a call site.
  */
-const LIBRARY_SEGMENTS = [
+export const LIBRARY_SEGMENTS: readonly string[] = [
   "/lib/",
   "/components/ui/",
-  "/app/_phases/_shared/",
+  "/packages/ui/",
   "/app/_dev-inspector/",
 ];
 
