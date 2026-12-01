@@ -110,9 +110,14 @@ import { reportStorageTrouble } from "@/lib/steps";
 // account could read. That provider retired (Phase 6 wave C unmounted it, L74
 // deleted it), so no browser holds anyone's jobs - the bell reads the server -
 // and the door and its count went with it. The stored key is still removed below.
-// Remembered UI choices (which fold was open, which tab was last): one record,
-// cleared wholesale like the job tray, and its in-memory copy with it.
-import { REMEMBERED_KEY, forgetRemembered } from "@/lib/useRemembered";
+
+/** v1's remembered UI choices (which fold was open, which tab was last): one record for the
+ *  profile, written by lib/useRemembered.ts until that hook lost its last caller to @gt/ui's
+ *  useStored (packages/ui/src/storage/) and was deleted on 2026-12-01. No longer written; still
+ *  evicted where a machine holds it, because a remembered key could name a project id. The
+ *  hook's in-memory copy (a tab whose storage write had failed) went with the hook, and the
+ *  `forgetRemembered()` call that cleared it went from `evictIdentity` with it. */
+const REMEMBERED_KEY = "gravitone.ui.v1";
 
 /**
  * WHY the identity changed.
@@ -189,7 +194,7 @@ export function userScopedLocalKeys(uid: string): string[] {
     `gravitone.audio-annex.${uid}`, // the Library's old per-browser annex — no longer written since its facts became SoundTake fields (r4 closeout); read once and removed by the v1 Library's sound migration (retired Phase 5), still evicted where a machine holds it
     `gravitone.palette.recents.${uid}`, // the v1 shell palette's recent destinations, per account (palette retired Phase 6; a browser may still hold it)
     JOBS_KEY, // lib/jobs.tsx — profile-wide, cleared wholesale (see above)
-    REMEMBERED_KEY, // lib/useRemembered.ts — open folds, last tabs; profile-wide, cleared wholesale: a remembered key can name a project id
+    REMEMBERED_KEY, // v1's open folds and last tabs, profile-wide — no longer written since lib/useRemembered.ts was deleted (2026-12-01), still evicted where a machine holds it
     PIPELINE_ARM_KEY, // app/foundry/PipelineTab.tsx — evicted ON PURPOSE, and it is the
     // one key here whose exemption would be a money bug rather than an
     // inconvenience. It records whether the pipeline board may spend the
@@ -301,10 +306,6 @@ export async function evictIdentity(
     report.failed = true;
     reportStorageTrouble(dry ? "read" : "write", uid, "sign-out", e);
   }
-
-  // A tab whose storage write failed holds its remembered choices in memory
-  // only; the key removal above cannot reach that copy, this does.
-  if (!dry) forgetRemembered();
 
   if (typeof indexedDB === "undefined") return report;
 
