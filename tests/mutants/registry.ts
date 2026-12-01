@@ -625,6 +625,14 @@ export const MUTANTS: Mutant[] = [
     why: "An em dash or curly quote whose bytes straddle a pipe chunk lands in the engine's answer as replacement characters.",
   },
   {
+    id: "research-prompt-cache-ignores-path",
+    probe: "prompt-cache-per-path.probe.spec.ts",
+    file: "lib/turns/assemble/research.ts",
+    find: "  const hit = cache.get(at);",
+    replace: "  const hit = cache.get(at) ?? [...cache.values()][0];",
+    why: "A server whose cwd has no pipeline/ is served the research prompt another directory read, instead of being told the install is broken.",
+  },
+  {
     id: "dead-foreign-holder-keeps-slot",
     probe: "turn-ledger.probe.spec.ts",
     file: "lib/turns/ledger.ts",

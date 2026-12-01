@@ -36,17 +36,24 @@ export const MAX_TOPIC_CHARS = 300;
  *  started. Lifted verbatim in intent from /api/recalibrate. */
 export class PromptUnavailable extends Error {}
 
-let cachedPrompt: string | null = null;
+/** Cached per ABSOLUTE PATH, as recalibrate's and frames' prompts are, for the
+ *  reason lib/turns/assemble/recalibrate.ts gives: one module-wide variable made
+ *  "the file is missing" observable only until anything had read it once, so a
+ *  process whose cwd has no pipeline/ was served another directory's prompt. */
+const cache = new Map<string, string>();
+
 export async function systemPrompt(): Promise<string> {
-  if (!cachedPrompt) {
-    const at = path.join(process.cwd(), "pipeline", "RESEARCH-PROMPT.md");
-    try {
-      cachedPrompt = await readFile(at, "utf8");
-    } catch {
-      throw new PromptUnavailable(`The research prompt could not be read from ${at}.`);
-    }
+  const at = path.join(process.cwd(), "pipeline", "RESEARCH-PROMPT.md");
+  const hit = cache.get(at);
+  if (hit !== undefined) return hit;
+  let text: string;
+  try {
+    text = await readFile(at, "utf8");
+  } catch {
+    throw new PromptUnavailable(`The research prompt could not be read from ${at}.`);
   }
-  return cachedPrompt;
+  cache.set(at, text);
+  return text;
 }
 
 /** The topic a request may be served, or the refusal it is owed — before
