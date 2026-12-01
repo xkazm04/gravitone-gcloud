@@ -111,6 +111,9 @@ export interface AnnouncerQueue {
   announce: (a: Announcement) => void;
   /** Stop draining. Idempotent. */
   stop: () => void;
+  /** Start draining again after a stop. Idempotent; a no-op on a queue that
+   *  was never stopped. */
+  resume: () => void;
   /** Inspection, for tests and diagnostics only — never read by the policy. */
   peek: () => { pending: Announcement[]; spoken: number };
 }
@@ -136,6 +139,9 @@ export function createAnnouncerQueue(
   let draining = false;
   let handle: unknown = null;
   let stopped = false;
+  /** Shifted off the queue and cleared for, but not yet written. A stop in
+   *  that window puts it back, so a resume speaks it instead of losing it. */
+  let inFlight: Announcement | null = null;
 
   const step = () => {
     if (stopped) return;
@@ -144,6 +150,7 @@ export function createAnnouncerQueue(
       draining = false;
       return;
     }
+    inFlight = next;
     const write = next.assertive ? sink.assertive : sink.polite;
     // CLEAR NOW, SPEAK ON THE NEXT TICK — two commits, never one.
     //
@@ -164,6 +171,7 @@ export function createAnnouncerQueue(
     write("");
     handle = sink.schedule(() => {
       if (stopped) return;
+      inFlight = null;
       write(next.text);
       handle = sink.schedule(step, drainMs);
     }, clearMs);
@@ -198,8 +206,29 @@ export function createAnnouncerQueue(
       }
     },
     stop() {
+      if (stopped) return;
       stopped = true;
       if (handle !== null) sink.cancel(handle);
+      handle = null;
+      if (inFlight) queue.unshift(inFlight);
+      inFlight = null;
+      draining = false;
+    },
+    // A STOP IS NOT THE END OF THE QUEUE'S LIFE. React runs an effect's setup,
+    // cleanup and setup again when a component mounts under Strict Mode - on by
+    // default for the App Router in development - and it keeps the component's
+    // refs across that simulated unmount. The provider below stops the queue in
+    // its cleanup, so without this the second setup found a queue that was
+    // stopped for good: on every dev server the regions stayed empty and the
+    // channel said nothing (measured in Chromium, 2026-12-01: the same tree
+    // spoke without StrictMode and was silent with it).
+    resume() {
+      if (!stopped) return;
+      stopped = false;
+      if (queue.length > 0) {
+        draining = true;
+        step();
+      }
     },
     peek: () => ({ pending: [...queue], spoken: spoken.size }),
   };
@@ -221,6 +250,9 @@ export function AnnouncerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const q = queue.current;
+    // Resume first: under Strict Mode this setup runs a second time, after the
+    // cleanup below has already stopped the queue (see `resume`).
+    q?.resume();
     // Stop on unmount so a drain scheduled a moment earlier cannot set state on
     // a dead component.
     return () => q?.stop();
