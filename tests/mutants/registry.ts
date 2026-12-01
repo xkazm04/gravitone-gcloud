@@ -37,7 +37,7 @@ export type Mutant = {
  * unguarded probe lowers the live count and the same probe asks for this number
  * to be lowered to match, so the gain is kept.
  */
-export const UNGUARDED_PROBE_BUDGET = 152;
+export const UNGUARDED_PROBE_BUDGET = 151;
 
 export const MUTANTS: Mutant[] = [
   {
@@ -623,5 +623,13 @@ export const MUTANTS: Mutant[] = [
     find: "      outChunks.push(c);",
     replace: '      outChunks.push(Buffer.from(c.toString("utf8"), "utf8"));',
     why: "An em dash or curly quote whose bytes straddle a pipe chunk lands in the engine's answer as replacement characters.",
+  },
+  {
+    id: "dead-foreign-holder-keeps-slot",
+    probe: "turn-ledger.probe.spec.ts",
+    file: "lib/turns/ledger.ts",
+    find: "    if (ownerAlive(r)) return r;",
+    replace: "    return r;",
+    why: "A second server that died mid-turn after the boot sweep holds its slot until this server restarts, and every start of that kind is refused.",
   },
 ];
