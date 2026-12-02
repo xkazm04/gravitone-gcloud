@@ -228,7 +228,9 @@ describe("a cut is planned to its track: the whole bed plays", () => {
   });
 
   it("a track outside the cut's length is refused with the length to ask for", () => {
-    expect(() => withTrack(planned(), "short", track(75), NOW)).toThrow(/75\.0 s and a short cut is 30 to 60 s/);
+    // A Short may run to 180 s when a bed sets its length (1580c395), so 75 s is inside it now.
+    expect(() => withTrack(planned(), "short", track(75), NOW)).not.toThrow();
+    expect(() => withTrack(planned(), "short", track(200), NOW)).toThrow(/200\.0 s and a short cut is 30 to 180 s/);
     expect(() => withTrack(planned(), "long", track(58), NOW)).toThrow(/a long cut is 120 to 240 s/);
   });
 
