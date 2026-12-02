@@ -4,15 +4,15 @@ GENERATED from [`pipeline/sound/ledger.json`](../../pipeline/sound/ledger.json) 
 
 **Evidence contract** ([knowledge/README.md](../README.md)): every strength below is **MEASURED** — counted from the ledger by the command above, n beside it — and **nothing with fewer than 3 judged takes is claimed**. Lessons are **INFERRED**: a person's claim, quoted verbatim with the evidence it was confirmed on. Fixture takes never reach the ledger.
 
-As of: 2026-11-23T15:59:37.354Z
+As of: 2026-11-26T15:48:25.611Z
 
 ## Music
 
-Judged takes in the ledger: **49**. Facets counted: genre, mood, instrument, technique.
+Judged takes in the ledger: **65**. Facets counted: genre, mood, instrument, technique.
 
 ### Strengths (MEASURED, n ≥ 3)
 
-No evidence yet: 49 judged takes, and no provider × term cell reaches n=3.
+No evidence yet: 65 judged takes, and no provider × term cell reaches n=3.
 
 ### Lessons (INFERRED)
 
