@@ -149,3 +149,14 @@ on the owner's confirm, beside the warning; Suno's own upload screening decides,
 **Not measured live:** every call above was exercised against a fake Suno; the upload session, `complete` and `covers`
 answers are parsed loosely and the first real send will say what they look like (a body that does not parse is refused
 quoting the first 300 characters). The credit cost per cover is the create's measure, not a cover's.
+
+## A playlist (2026-12-04)
+
+`/cover-playlist` (`.claude/skills/cover-playlist/SKILL.md`, CLI `pipeline/cover-playlist.mts`, logic `lib/sound/cover/playlist.ts`) runs a whole YouTube playlist through this route: one cover record and one `job:cover:<id>` per track, each take copied out as a 320 kbps mp3. Spark `playlist-mirror`.
+
+- **`plan <url> [--out <dir>] --rights <declared>`** lists the playlist with `yt-dlp --flat-playlist` (nothing downloaded) into `<dir>/cover-playlist.json`, default `foundry-out/cover-playlist/<list id>/`. Rights are declared once for the list, with no default, and warn as everywhere here. A re-plan keeps every row's style, lyrics, section and cover; a video gone from the list keeps its row.
+- **The style is the operator's, per track.** A row with an empty `style` is skipped, never guessed (the brief's lesson above: agreement is not truth). Optional per row: `lyrics`, `startS`, `endS`.
+- **`run <dir> --yes`** per ready row: the song through `fetchYouTubeAudio` (the link door's 20 min cap) to `<nn> <title>/source.mp3`, `createCover`, the $0 receipt confirmed, the job driven on this process with `driveProducer`. The section is the whole song when it fits 360 s, else its first 360 s. A lane another driver holds is waited on (`--wait-min`, default 240) by reading the record. The takes go out as `take-<n>.mp3`; a failed take's ComfyUI sentence goes on the row's `error`. Running again skips exported rows, collects a cover in flight and retries a failed one as the same job.
+- **`status <dir>`** reads the manifest beside each cover's state.
+
+Measured 2026-12-04 (temp stores, idle card): a 119 s song fetched, transcribed and rendered as five takes of 119-121 s in 452 s.
