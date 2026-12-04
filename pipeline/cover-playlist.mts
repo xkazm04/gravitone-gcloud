@@ -141,6 +141,12 @@ async function run(): Promise<number> {
     const c0 = await P.coverFor(out, m, t0);
     if (!c0.ok) {
       await fail(c0.error.message);
+      // YouTube's sign-in check holds for every video from this address for a while; asking for the next sixteen
+      // only keeps it on (measured 2026-12-04: after three downloads, all sixteen refused, still refused minutes on).
+      if (/confirm you.re not a bot|Sign in to confirm/i.test(c0.error.message)) {
+        log("  YouTube asks for sign-in: stopping here. Run again later; finished tracks are skipped.");
+        break;
+      }
       continue;
     }
     await save(t0.n, { coverId: c0.value.id }, ["error"]);

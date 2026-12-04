@@ -160,3 +160,5 @@ quoting the first 300 characters). The credit cost per cover is the create's mea
 - **`status <dir>`** reads the manifest beside each cover's state.
 
 Measured 2026-12-04 (temp stores, idle card): a 119 s song fetched, transcribed and rendered as five takes of 119-121 s in 452 s.
+
+**YouTube's sign-in check.** The first real list (2026-12-04, 19 tracks) fetched three songs, one every 15-25 min, then every download answered "Sign in to confirm you're not a bot", and still did minutes later. `run` now stops at the first such refusal instead of asking for every remaining track; running again later resumes, and finished tracks are skipped.
