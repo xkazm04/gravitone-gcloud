@@ -126,10 +126,15 @@ export function mergeListing(prev: PlaylistManifest | undefined, base: Omit<Play
   return { ...base, tracks };
 }
 
+/** Where a song longer than YuE2's 360 s is cut when its row names no section. */
+export const LONG_SONG_CUT_S = COVER_SECTION_MAX_S - 5;
+
 /** The section a track renders: its own, else the whole song up to 360 s. */
 export function sectionOf(t: PlaylistTrack, durationS: number): Result<{ readonly startS: number; readonly endS: number }> {
   const startS = t.startS ?? 0;
-  const endS = t.endS ?? Math.min(durationS, startS + COVER_SECTION_MAX_S);
+  // A song cut short ends 5 s under the ceiling: SheetSage2 refused a note the cut split at exactly 360.00 s
+  // ("note pitch=74 at 359.93-360.00 cannot be represented on the decoded subbeat grid", 2026-12-05).
+  const endS = t.endS ?? (durationS - startS <= COVER_SECTION_MAX_S ? durationS : startS + LONG_SONG_CUT_S);
   if (startS < 0 || endS > durationS + 0.01 || endS - startS < COVER_SECTION_MIN_S || endS - startS > COVER_SECTION_MAX_S) {
     return err("invalid", `section ${startS}-${endS} s does not fit a ${Math.round(durationS)} s song (${COVER_SECTION_MIN_S}-${COVER_SECTION_MAX_S} s long)`);
   }

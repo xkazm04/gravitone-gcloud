@@ -36,8 +36,8 @@ Default `<dir>`: `foundry-out/cover-playlist/<list id>/` (gitignored).
    DRAFT styles from what you know of a track, labelled as drafts - listener models and figures put the wrong
    genre on the first mirrored song and only the operator's ear caught it. Write the accepted styles into the
    manifest with Edit (optional per row: `lyrics`, `startS`, `endS`). No artist names in a style.
-5. **Run** in the background (`run_in_background`): it blocks on the GPU, about 7-8 min for a 2 min song
-   (measured 2026-12-04, five takes) and more for longer ones; a full 360 s section is several times that.
+5. **Run** in the background (`run_in_background`): it blocks on the GPU, about 5-10 min for a 2 min song and
+   20-30 min for a 4-5 min one (measured 2026-12-05 over 16 tracks, five takes each).
    A worker already driving `gpu.local` is waited on (`--wait-min`); a run killed midway is resumed by running
    it again - exported tracks are skipped, a cover in flight is collected, a failed one retried as the same job.
 6. **Report**: per track the take count and folder, every failure verbatim from the manifest's `error`, the
@@ -47,5 +47,5 @@ Default `<dir>`: `foundry-out/cover-playlist/<list id>/` (gitignored).
 
 - The STORE is the operator's real one (the covers land on the desk). A rehearsal or test sets
   `GRAVITONE_STORE_PATH` and `SOUND_STORE_DIR` to temp paths first.
-- Longer than 360 s: the first 360 s unless the row names `startS`/`endS` (YuE2's ceiling).
+- Longer than 360 s: the first 355 s unless the row names `startS`/`endS` (YuE2's ceiling is 360; a cut at exactly 360 s split a note SheetSage2 refused). A cover that failed at `transcribe` is retried as the same job with the same section, so to change its section, drop the row's `coverId` and run again (a new cover).
 - Never delete covers, takes or ComfyUI outputs; nothing here pushes, uploads or publishes.

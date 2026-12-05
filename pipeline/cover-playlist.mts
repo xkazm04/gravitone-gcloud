@@ -242,7 +242,9 @@ async function run(): Promise<number> {
       continue;
     }
     const bad = c.takes.filter((k) => k.state === "failed");
-    await save(t0.n, { exported: ex.value, ...(bad.length > 0 ? { error: bad.map((k) => `take ${k.n}: ${k.error ?? "failed"}`).join(" | ").slice(0, 2000) } : {}) }, bad.length > 0 ? [] : ["error"]);
+    // A job that failed before any take (the transcribe step) leaves no sentence on the record: point at the job.
+    const failure = bad.length > 0 ? bad.map((k) => `take ${k.n}: ${k.error ?? "failed"}`).join(" | ") : c.state === "failed" ? `the cover job failed before a take - ${jobId} in Runs, or ComfyUI's history, has the sentence` : "";
+    await save(t0.n, { exported: ex.value, ...(failure === "" ? {} : { error: failure.slice(0, 2000) }) }, failure === "" ? ["error"] : []);
     log(`  ${ex.value.length} takes -> ${path.join(out, P.trackFolder(t))} · ${Math.round((Date.now() - t1) / 1000)} s${c.state === "failed" ? ` · cover failed` : ""}`);
     if (ex.value.length === 0) failed++;
   }

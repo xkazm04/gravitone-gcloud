@@ -52,9 +52,10 @@ describe("mergeListing", () => {
 });
 
 describe("sectionOf and notReady", () => {
-  it("is the whole song up to 360 s, else its first 360 s, and a row's own section wins", () => {
+  it("is the whole song up to 360 s, else its first 355 s, and a row's own section wins", () => {
     expect(sectionOf(row(1, "x"), 200)).toEqual({ ok: true, value: { startS: 0, endS: 200 } });
-    expect(sectionOf(row(1, "x"), 432)).toEqual({ ok: true, value: { startS: 0, endS: 360 } });
+    expect(sectionOf(row(1, "x"), 432)).toEqual({ ok: true, value: { startS: 0, endS: 355 } });
+    expect(sectionOf(row(1, "x"), 360)).toEqual({ ok: true, value: { startS: 0, endS: 360 } });
     expect(sectionOf(row(1, "x", { startS: 60, endS: 120 }), 432)).toEqual({ ok: true, value: { startS: 60, endS: 120 } });
     expect(sectionOf(row(1, "x", { startS: 0, endS: 5 }), 432).ok).toBe(false);
   });
