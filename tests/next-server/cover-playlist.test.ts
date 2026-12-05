@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { netscapeCookies, signedIn } from "@/lib/sound/cover/link/cookies";
+import { ytdlpCookieArgs } from "@/lib/sound/cover/link/youtube";
 import { listPlaylist, mergeListing, notReady, parsePlaylistUrl, sectionOf, trackFolder, type PlaylistTrack } from "@/lib/sound/cover/playlist";
 
 const row = (n: number, videoId: string, extra: Partial<PlaylistTrack> = {}): PlaylistTrack => ({ n, videoId, title: `t${n}`, style: "", lyrics: "", ...extra });
@@ -65,5 +67,32 @@ describe("sectionOf and notReady", () => {
 describe("trackFolder", () => {
   it("numbers the folder and strips what Windows refuses", () => {
     expect(trackFolder({ n: 7, title: 'A: "B" / C?. ' })).toBe("07 A B C");
+  });
+});
+
+describe("ytdlpCookieArgs", () => {
+  it("is off unless the operator sets one, and a browser wins over a file", () => {
+    expect(ytdlpCookieArgs({})).toEqual([]);
+    expect(ytdlpCookieArgs({ YTDLP_COOKIES: "c.txt" })).toEqual(["--cookies", "c.txt"]);
+    expect(ytdlpCookieArgs({ YTDLP_COOKIES_FROM_BROWSER: "firefox", YTDLP_COOKIES: "c.txt" })).toEqual(["--cookies-from-browser", "firefox"]);
+  });
+  it("goes in front of the listing's arguments", async () => {
+    let seen: readonly string[] = [];
+    await listPlaylist("u", { spawn: async (_b, a) => ((seen = a), { ok: false, error: "x" }), ytdlp: "y", cookies: ["--cookies-from-browser", "edge"] });
+    expect(seen.slice(0, 2)).toEqual(["--cookies-from-browser", "edge"]);
+  });
+});
+
+describe("the YouTube profile's cookies", () => {
+  const c = (name: string, domain: string, extra: Partial<{ httpOnly: boolean; secure: boolean; expires: number }> = {}) => ({ name, value: "v", domain, path: "/", expires: -1, secure: false, httpOnly: false, ...extra });
+  it("is signed in only with a Google account cookie", () => {
+    expect(signedIn([c("PREF", ".youtube.com"), c("VISITOR_INFO1_LIVE", ".youtube.com")])).toBe(false);
+    expect(signedIn([c("__Secure-3PSID", ".google.com")])).toBe(true);
+    expect(signedIn([c("SID", ".example.com")])).toBe(false);
+  });
+  it("writes Netscape rows yt-dlp reads", () => {
+    expect(netscapeCookies([c("SID", ".youtube.com", { httpOnly: true, secure: true, expires: 1800000000.5 }), c("a", "www.youtube.com")])).toBe(
+      "# Netscape HTTP Cookie File\n#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1800000000\tSID\tv\nwww.youtube.com\tFALSE\t/\tFALSE\t0\ta\tv\n",
+    );
   });
 });

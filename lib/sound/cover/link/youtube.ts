@@ -29,11 +29,28 @@ export type LinkDeps = {
   readonly ffmpeg?: string;
   /** Where the temp folder is made (default the OS's). */
   readonly tmpRoot?: string;
+  /** yt-dlp's cookie arguments, from `ytdlpCookieArgs`: OFF unless the operator sets one. */
+  readonly cookies?: readonly string[];
 };
+
+/**
+ * YouTube's "Sign in to confirm you're not a bot" refusal (measured 2026-12-04, after three songs of a playlist) is
+ * answered by the operator's own signed-in session, and only when the operator opts in: `YTDLP_COOKIES_FROM_BROWSER`
+ * (yt-dlp's `--cookies-from-browser` spec, e.g. `firefox` or `chrome:Profile 1`) or `YTDLP_COOKIES` (a Netscape
+ * cookies.txt path). Unset, no cookie leaves this machine with a request. The downloads then run as that Google
+ * account, which is the operator's call; the value is never logged.
+ */
+export function ytdlpCookieArgs(env: Readonly<Record<string, string | undefined>> = process.env): readonly string[] {
+  const browser = env["YTDLP_COOKIES_FROM_BROWSER"]?.trim();
+  if (browser) return ["--cookies-from-browser", browser];
+  const file = env["YTDLP_COOKIES"]?.trim();
+  return file ? ["--cookies", file] : [];
+}
 
 export const linkDepsFrom = (env: Readonly<Record<string, string | undefined>> = process.env): LinkDeps => {
   const ffmpeg = env["FFMPEG"]?.trim();
-  return { spawn: realSpawn, ytdlp: binsFrom(env).ytdlp, ...(ffmpeg === undefined || ffmpeg === "" ? {} : { ffmpeg }) };
+  const cookies = ytdlpCookieArgs(env);
+  return { spawn: realSpawn, ytdlp: binsFrom(env).ytdlp, ...(ffmpeg === undefined || ffmpeg === "" ? {} : { ffmpeg }), ...(cookies.length === 0 ? {} : { cookies }) };
 };
 
 export type LinkAudio = { readonly bytes: Uint8Array; readonly mime: "audio/mpeg"; readonly name: string; readonly title: string; readonly durationS: number };
@@ -48,7 +65,7 @@ const clock = (s: number): string => `${Math.floor(s / MIN)}m${String(Math.round
 const missing = (error: string): boolean => /ENOENT|not recognized|cannot find/i.test(error);
 
 async function ytdlp(deps: LinkDeps, args: readonly string[], timeoutMs: number, maxBuffer: number): Promise<Result<{ stdout: string; stderr: string }>> {
-  const r = await deps.spawn(deps.ytdlp, args, { timeoutMs, maxBuffer });
+  const r = await deps.spawn(deps.ytdlp, [...(deps.cookies ?? []), ...args], { timeoutMs, maxBuffer });
   if (r.ok) return ok({ stdout: r.stdout.toString("utf8"), stderr: r.stderr });
   if (missing(r.error)) return err("unavailable", `yt-dlp: ${r.error} -> ${BIN_REMEDY.ytdlp}`);
   return err("unavailable", `yt-dlp: ${r.error}`);

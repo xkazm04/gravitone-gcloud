@@ -6,7 +6,7 @@ import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 
 import { BIN_REMEDY, binsFrom, realSpawn, YTDLP_JS, type Spawn } from "../../foundry/scout/ingest.ts";
 import { exportMp3 } from "./cut.ts";
-import { canonicalYouTubeUrl, fetchYouTubeAudio, linkDepsFrom, type LinkAudio } from "./link/youtube.ts";
+import { canonicalYouTubeUrl, fetchYouTubeAudio, linkDepsFrom, ytdlpCookieArgs, type LinkAudio } from "./link/youtube.ts";
 import { coverFileAbs, createCover, readCover } from "./store.ts";
 
 // A YOUTUBE PLAYLIST, MIRRORED (spark playlist-mirror, 2026-12-04). The cover route (docs/audio-cover.md) takes one
@@ -78,10 +78,10 @@ export function trackFolder(t: Pick<PlaylistTrack, "n" | "title">): string {
 }
 
 /** The flat listing, one row per entry: id, duration, title. Nothing is downloaded. */
-export async function listPlaylist(url: string, o: { readonly spawn?: Spawn; readonly ytdlp?: string } = {}): Promise<Result<readonly Omit<PlaylistTrack, "style" | "lyrics">[]>> {
+export async function listPlaylist(url: string, o: { readonly spawn?: Spawn; readonly ytdlp?: string; readonly cookies?: readonly string[] } = {}): Promise<Result<readonly Omit<PlaylistTrack, "style" | "lyrics">[]>> {
   const spawn = o.spawn ?? realSpawn;
   const bin = o.ytdlp ?? binsFrom(process.env).ytdlp;
-  const r = await spawn(bin, ["--no-warnings", "--flat-playlist", ...YTDLP_JS, "--encoding", "utf-8", "--print", "%(id)s\t%(duration)s\t%(title)s", url], { timeoutMs: 180_000, maxBuffer: 8 * 1024 * 1024 });
+  const r = await spawn(bin, [...(o.cookies ?? ytdlpCookieArgs()), "--no-warnings", "--flat-playlist", ...YTDLP_JS, "--encoding", "utf-8", "--print", "%(id)s\t%(duration)s\t%(title)s", url], { timeoutMs: 180_000, maxBuffer: 8 * 1024 * 1024 });
   if (!r.ok) return err("unavailable", /ENOENT|not recognized/i.test(r.error) ? `yt-dlp: ${r.error} -> ${BIN_REMEDY.ytdlp}` : `yt-dlp: ${r.error}`);
   const rows = r.stdout
     .toString("utf8")

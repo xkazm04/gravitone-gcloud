@@ -13,6 +13,13 @@
 //           A track already exported is skipped; a failed one is retried as the same job.
 //   status  the manifest beside each cover's state - a read.
 //
+//   --youtube-browser  (plan and run) the dedicated Chrome profile ~/.youtube-chrome (port YOUTUBE_CDP, 9337), signed
+//           in to YouTube once by the operator; its cookies go to yt-dlp in a temp file deleted at exit. The working
+//           route on Windows, where yt-dlp cannot read Chrome's or Edge's own cookies (measured 2026-12-05).
+//   --cookies-from-browser <browser>  (plan and run; or YTDLP_COOKIES_FROM_BROWSER / YTDLP_COOKIES in the env)
+//           yt-dlp uses the operator's signed-in YouTube session - the answer to "Sign in to confirm you're not a
+//           bot". Off unless given; the downloads then run as that Google account.
+//
 // Free: local models only, no vendor billed. --yes because it holds the card for minutes per track.
 // THE REAL STORE (music-video.mts's rule): the covers land on /audio's cover desk. A rehearsal sets
 // GRAVITONE_STORE_PATH and SOUND_STORE_DIR to temp paths first.
@@ -42,6 +49,19 @@ function loadEnv(root: string) {
 }
 process.env.NEXT_PUBLIC_GRAVITONE_DATA = "real";
 loadEnv(ROOT);
+// Opt-in only: the operator's signed-in browser session for yt-dlp (lib/sound/cover/link/youtube.ts ytdlpCookieArgs).
+{
+  const i = args.indexOf("--cookies-from-browser");
+  if (i >= 0) {
+    const v = args[i + 1];
+    if (v === undefined || v.startsWith("--")) {
+      console.error("cover-playlist: --cookies-from-browser needs a browser (firefox, chrome, edge, ...)");
+      process.exit(2);
+    }
+    process.env.YTDLP_COOKIES_FROM_BROWSER = v;
+    args.splice(i, 2);
+  }
+}
 const CALLER_CWD = process.cwd();
 process.chdir(ROOT);
 
@@ -68,6 +88,26 @@ const { readCover } = await import("../lib/sound/cover/store.ts");
 const { exportWarning } = await import("../lib/sound/cover/rights.ts");
 
 const log = (s: string) => console.log(s);
+
+// --youtube-browser: the dedicated YouTube profile's session (lib/sound/cover/link/cookies.ts), read into a temp
+// cookies.txt that is deleted when this process exits, however it exits.
+const YT_BROWSER = args.includes("--youtube-browser");
+if (YT_BROWSER) {
+  args.splice(args.indexOf("--youtube-browser"), 1);
+  if (cmd === "plan" || cmd === "run") {
+    const { youtubeCookies } = await import("../lib/sound/cover/link/cookies.ts");
+    const yc = await youtubeCookies();
+    if (!yc.ok) {
+      console.error(`cover-playlist: ${yc.error.message}`);
+      process.exit(1);
+    }
+    process.env.YTDLP_COOKIES = yc.value.file;
+    delete process.env.YTDLP_COOKIES_FROM_BROWSER;
+    process.on("exit", () => fs.rmSync(yc.value.file, { force: true }));
+    for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => process.exit(130));
+    log(`youtube: the signed-in profile's ${yc.value.count} cookies, for this run only`);
+  }
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function plan(): Promise<number> {
@@ -144,7 +184,7 @@ async function run(): Promise<number> {
       // YouTube's sign-in check holds for every video from this address for a while; asking for the next sixteen
       // only keeps it on (measured 2026-12-04: after three downloads, all sixteen refused, still refused minutes on).
       if (/confirm you.re not a bot|Sign in to confirm/i.test(c0.error.message)) {
-        log("  YouTube asks for sign-in: stopping here. Run again later; finished tracks are skipped.");
+        log(`  YouTube asks for sign-in: stopping here. Run again later${process.env.YTDLP_COOKIES_FROM_BROWSER || process.env.YTDLP_COOKIES ? "" : ", or with --youtube-browser"}; finished tracks are skipped.`);
         break;
       }
       continue;
