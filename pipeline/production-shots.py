@@ -9,6 +9,7 @@ One shot is one job file:
    "guides": [{"file": "pose.png", "at": 60}],                                     # optional further anchors
    "refAudios": [{"file": "slice.wav"}],                                         # optional <Audio N> references (the track's slice; say its role in the prompt)
    "lora": "<another turbo LoRA>", "shift": [6, 3],                                # optional: LoRA choice and [video, audio] flow shift
+   "loraStrength": 0.6, "sampler": "er_sde", "scheduler": "beta",                   # optional: the setting that removed the pasted second figure (docs/comfy-packs.md)
    "guideClip": {"file": "last22.mp4"},                                            # optional: a continuation's handover, the previous take's own last 5 / 22 / 39 frames (instead of "guide")
    "audio": "slice.wav",                                                           # optional: the track's slice for this shot, anchored at frame 0
    "control": "body-depth.mp4", "controlStrength": 1.0, "controlStart": 0.0, "controlEnd": 1.0,   # optional HARD control and its schedule
@@ -84,7 +85,7 @@ def graph(j):
          "clip": {"class_type": "CLIPLoader", "inputs": {"clip_name": CLIP, "type": "minimax", "device": "default"}},
          "vae": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
          "avae": {"class_type": "VAELoader", "inputs": {"vae_name": AVAE}},
-         "lora": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["unet", 0], "lora_name": j.get("lora", LORA), "strength_model": 1}}}
+         "lora": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["unet", 0], "lora_name": j.get("lora", LORA), "strength_model": j.get("loraStrength", 1)}}}
     c = {"clip": ["clip", 0], "vae": ["vae", 0], "audio_vae": ["avae", 0], "prompt": "".join(r.get("words", "") for r in refs + rv) + j["prompt"],
          "width": j.get("width", 1280), "height": j.get("height", 704), "length": j["frames"], "ref_image_size": "match"}
     for k, r in enumerate(refs):
@@ -116,8 +117,8 @@ def graph(j):
         g["cn"] = {"class_type": "MiniMaxH3FunControlNetApply", "inputs": {"model": model, "model_patch": ["mp", 0], "vae": ["vae", 0], "strength": j.get("controlStrength", 1.0),
                    "start_percent": j.get("controlStart", 0.0), "end_percent": j.get("controlEnd", 1.0), "control_video": video(g, "ctl", j["control"], f"{t}-ctrl.mp4")}}
         model = ["cn", 0]
-    g["ks"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "res_multistep"}}
-    g["sch"] = {"class_type": "BasicScheduler", "inputs": {"model": model, "scheduler": "simple", "steps": j.get("steps", 4), "denoise": 1}}
+    g["ks"] = {"class_type": "KSamplerSelect", "inputs": {"sampler_name": j.get("sampler", "res_multistep")}}
+    g["sch"] = {"class_type": "BasicScheduler", "inputs": {"model": model, "scheduler": j.get("scheduler", "simple"), "steps": j.get("steps", 4), "denoise": 1}}
     g["noise"] = {"class_type": "RandomNoise", "inputs": {"noise_seed": j.get("seed", 7700)}}
     g["gd"] = {"class_type": "BasicGuider", "inputs": {"model": model, "conditioning": pos}}
     g["sam"] = {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["noise", 0], "guider": ["gd", 0], "sampler": ["ks", 0], "sigmas": ["sch", 0], "latent_image": ["cond", 1]}}

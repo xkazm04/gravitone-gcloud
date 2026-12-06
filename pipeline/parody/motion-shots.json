@@ -1,0 +1,14 @@
+{
+ "note": "Film shots whose MOTION a robot shot borrows (spark parody-deviation). start is seconds in src/<file>.mp4; crop is the picture inside the letterbox, [w, h, x, y] (look at it: cropdetect counts a channel watermark in the bar as picture); frames sit on H3's 17k+5 grid.",
+ "shots": [
+  { "id": "titanic-s3", "film": "titanic", "who": ["him", "her"], "src": "titanic-bow", "url": "https://www.youtube.com/watch?v=1YGfrGKK9Mo", "start": 25.0, "frames": 107, "crop": [660, 363, 80, 58],
+    "scene": "At sunset at the very bow of the liner he stands close behind her, holding her arms out to the sides.",
+    "action": "He raises her arms slowly until they are stretched out wide, while the camera glides closer around the bow. Wind moves the rigging and cloth." },
+  { "id": "pulp-s5", "film": "pulp", "who": ["jules", "brett"], "src": "pulp-what", "url": "https://www.youtube.com/watch?v=qo5jnBJvGUs", "start": 50.3, "frames": 107, "crop": [1280, 704, 0, 8],
+    "scene": "Low angle in a cheap apartment: the preacher hitman stands over the smart speaker, which sits in a chair with its back to us.",
+    "action": "The hitman bends down from the waist over the chair, slowly and threateningly, until he is face to face with the one sitting in it, who shrinks back." },
+  { "id": "threehundred-s6", "film": "threehundred", "who": ["king", "envoy"], "src": "300-kick", "url": "https://www.youtube.com/watch?v=4Prc1UfuokY", "start": 130.4, "frames": 73, "crop": [960, 528, 0, 96],
+    "scene": "High angle over the city square: the king faces the envoy, who stands with his back to the edge of a giant round pit.",
+    "action": "In slow motion the king kicks the envoy in the chest with his iron work boot; the envoy folds, loses the ground and falls backward into the pit." }
+ ]
+}

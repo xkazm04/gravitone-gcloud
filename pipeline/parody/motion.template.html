@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion takes</title>
+<style>
+:root{--bg:#111;--panel:#1b1b1b;--raise:#262626;--ink:#e6e6e6;--dim:#a8a8a8;--keep:#3fbf7f;--reject:#e57a6a;--line:#333;--focus:#7db4ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.gap{flex:1}
+button,input[type=text]{font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:6px 12px}
+button{cursor:pointer}
+:is(button,input):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.shot{padding:18px 16px;border-bottom:2px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px}
+.bar h2{margin:0;font-size:20px;font-weight:600}.bar input[type=range]{flex:1;min-width:160px;max-width:420px;accent-color:var(--focus)}
+h3{margin:14px 0 6px;font-size:14px;font-weight:600;color:var(--dim)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:10px}
+figure{margin:0;background:var(--panel);border:2px solid var(--line);border-radius:6px;overflow:hidden}
+figure[data-v=keep]{border-color:var(--keep)}figure[data-v=reject]{border-color:var(--reject)}
+video{display:block;width:100%;aspect-ratio:1280/704;background:#181818}
+figcaption{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px}
+figcaption b{flex:1 0 100%;font-weight:600}
+figcaption label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;padding:4px 2px}
+figcaption input[type=text]{flex:1;min-width:120px}
+input[value=keep]{accent-color:var(--keep)}input[value=reject]{accent-color:var(--reject)}
+</style></head><body>
+<header><b>Motion takes</b><span id="tally" aria-live="polite"></span><span class="gap"></span><button id="save">Save motion-verdicts.json</button></header>
+<main id="list"></main>
+<script>
+const SHOTS=/*SHOTS*/[];
+const KEY="parody-motion-1";
+let V={};try{V=JSON.parse(localStorage.getItem(KEY)||"{}")}catch{}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(V))}catch{}};
+const ALL=SHOTS.flatMap(s=>s.takes);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const vid=(src,name)=>`<video muted playsinline preload="auto" src="${src}" aria-label="${esc(name)}"></video>`;
+const take=t=>{const v=V[t.id]||{};return `<figure data-id="${t.id}" data-v="${v.verdict||""}">${vid(t.src,t.name)}<figcaption><b>${esc(t.name)}</b>
+${["keep","reject"].map(k=>`<label><input type="radio" name="${t.id}" value="${k}" ${v.verdict===k?"checked":""}>${k==="keep"?"Keep":"Reject"}</label>`).join("")}
+<input type="text" data-note="${t.id}" value="${esc(v.note||"")}" placeholder="Note" aria-label="Note for ${esc(t.id)}"></figcaption></figure>`};
+document.getElementById("list").innerHTML=SHOTS.map(s=>`<section class="shot" id="${s.id}"><div class="bar"><h2>${esc(s.title)}</h2><button data-play>Play</button><input type="range" min="0" max="${s.frames-1}" value="0" aria-label="Frame, ${esc(s.title)}"></div>
+${[...new Set(s.takes.map(t=>t.seed))].map(k=>`<h3>Take ${k}</h3><div class="row"><figure>${vid(s.plate,"Film motion")}<figcaption><b>Film motion</b></figcaption></figure>${s.takes.filter(t=>t.seed===k).map(take).join("")}</div>`).join("")}</section>`).join("");
+const tally=()=>{const n=k=>ALL.filter(t=>(V[t.id]||{}).verdict===k).length;document.getElementById("tally").textContent=`${n("keep")} kept · ${n("reject")} rejected · ${ALL.length-n("keep")-n("reject")} open`};
+// The first video of a shot is its clock: the rest are pulled back to it when they drift over a frame and a half, and all loop together.
+for(const sec of document.querySelectorAll(".shot")){
+  const vs=[...sec.querySelectorAll("video")],[lead]=vs,btn=sec.querySelector("[data-play]"),bar=sec.querySelector("input[type=range]");
+  let on=false;
+  const all=t=>vs.forEach(v=>{v.currentTime=t});
+  const go=()=>vs.forEach(v=>v.play().catch(()=>{}));
+  const set=x=>{on=x;btn.textContent=x?"Pause":"Play";if(x){if(lead.ended)all(0);go();requestAnimationFrame(tick)}else{vs.forEach(v=>v.pause());all(lead.currentTime)}};
+  const tick=()=>{if(!on)return;bar.value=Math.floor(lead.currentTime*24);
+    if(lead.ended){all(0);go()}else for(const v of vs)if(!v.seeking&&!v.ended&&Math.abs(v.currentTime-lead.currentTime)>.0625)v.currentTime=lead.currentTime;
+    requestAnimationFrame(tick)};
+  btn.addEventListener("click",()=>{if(!on)document.querySelectorAll("[data-play]").forEach(b=>{if(b!==btn&&b.textContent==="Pause")b.click()});set(!on)});
+  bar.addEventListener("input",()=>{const t=(+bar.value+.5)/24;if(on)set(false);all(t)});
+}
+document.addEventListener("change",e=>{const t=e.target;if(t.type!=="radio")return;V[t.name]={...V[t.name],verdict:t.value};persist();t.closest("figure").dataset.v=t.value;tally()});
+document.addEventListener("input",e=>{const id=e.target.dataset.note;if(id){V[id]={...V[id],note:e.target.value};persist()}});
+document.getElementById("save").addEventListener("click",()=>{
+  const body={round:KEY,at:new Date().toISOString(),verdicts:Object.fromEntries(ALL.map(t=>[t.id,{verdict:(V[t.id]||{}).verdict||null,note:(V[t.id]||{}).note||""}]))};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(body,null,1)],{type:"application/json"}));a.download="motion-verdicts.json";a.click()});
+tally();
+</script></body></html>
