@@ -87,8 +87,9 @@ tones until the owner asks for spoken lines.
   `takes/takes.json`; a sketch with no bed has silent first two takes and the record says so.
   `rep mix <sketch>` writes `short.mp4` from the bed and the hits; `--tones` adds the tone speech. The owner
   dropped tone speech on the sound proof (desk, 2026-12-06: "use ElevenLabs for voice lines", "hits can be
-  reused"); spoken lines are a priced vendor call and wait for his order. A hits-only mix is sparse, and one of
-  three (off-on-tray) left the AAC encode at -0.2 dBTP, over the gate's -1.0.
+  reused"); spoken lines are a priced vendor call and wait for his order. The ceiling is held by measuring the written file: a sparse hits-only sum that
+  the gain would put over -1.5 dBTP is taken down by what it is over, and is then quieter than -14 LUFS (measured:
+  -15.9 on a 30 s scene with ten hits), which the sound gate reports until voices fill the track.
 - The shelf: `{id, file, kind, source, licence, lufs, peakDb, seconds}`. A sound with no source and no licence
   is not on the shelf. `rep shelf add <id> <file> --kind hit --source <page> --licence "<line>"`, or a list
   through `pipeline/rep/shelf-fetch.mts` (40 s between requests; Wikimedia answers 429 for ten minutes after a

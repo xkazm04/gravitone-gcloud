@@ -29,7 +29,7 @@
 // loudness is unchanged in the stereo sum and its sample peak reads 3 dB lower than in the mono file.
 
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -121,6 +121,9 @@ const db = (x: number): number => 10 ** (x / 20);
 // was asked for, and a sketch (a line, a gap, a clank) is wide. 50 is the filter's maximum.
 const NORM = `loudnorm=I=${String(MIX_LUFS)}:TP=${String(MIX_TRUE_PEAK_DB)}:LRA=50`;
 
+/** How far over the ceiling the one gain may put the peaks before the sum counts as sparse. */
+const SPARSE_OVER_DB = 6;
+
 /**
  * The filter chain that takes the float sum to MIX_LUFS under MIX_TRUE_PEAK_DB with ONE gain.
  * When the linear gain alone would put the peak over the ceiling, the gain is applied and the sum limited
@@ -130,13 +133,24 @@ const NORM = `loudnorm=I=${String(MIX_LUFS)}:TP=${String(MIX_TRUE_PEAK_DB)}:LRA=
 async function levelled(sum: string): Promise<string | undefined> {
   let pre = "";
   let applied = 0;
+  let toCeiling = "";
   for (let round = 0; ; round++) {
     const m = await firstPass(sum, pre);
     if (m === undefined) return undefined;
     const gain = MIX_LUFS - Number(m.i);
-    const second = `${pre}${NORM}:measured_I=${m.i}:measured_TP=${m.tp}:measured_LRA=${m.lra}:measured_thresh=${m.thresh}:linear=true`;
-    // After three rounds the chain stands as it is and loudnorm's own dynamic mode holds the ceiling.
-    if (Number(m.tp) + gain <= MIX_TRUE_PEAK_DB - 0.05 || round === 3) return second;
+    // A SPARSE sum (a few hits and nothing under them) cannot be brought to MIX_LUFS: the gain would put its peaks
+    // far over the ceiling and the limiter would flatten every hit (measured 2026-12-06: two hits-only sketches left
+    // the AAC encode at -0.2 and +0.4 dBTP). Past SPARSE_OVER_DB the sum is taken to the ceiling and no further; it
+    // is then quieter than MIX_LUFS, and the sound gate says so.
+    if (round === 0) toCeiling = `volume=${(MIX_TRUE_PEAK_DB - 1 - Number(m.tp)).toFixed(2)}dB`;
+    if (round === 0 && Number(m.tp) + gain > MIX_TRUE_PEAK_DB + SPARSE_OVER_DB) return toCeiling;
+    // The one gain is applied as a plain `volume`: loudnorm's second pass, asked for linear mode, left a sparse sum
+    // at +0.4 dBTP (measured 2026-12-06) - it had gone dynamic without saying so.
+    const second = `${pre}volume=${gain.toFixed(2)}dB`;
+    if (Number(m.tp) + gain <= MIX_TRUE_PEAK_DB - 0.05) return second;
+    // Three rounds of limiting that still leave the peak over: loudnorm's dynamic mode did NOT hold the ceiling
+    // (measured: +0.4 dBTP in the written WAV), so the sum goes to the ceiling instead and stays quieter.
+    if (round === 3) return toCeiling;
     applied += gain;
     // The limiter holds SAMPLE peaks and the ceiling is a TRUE peak: it starts 0.5 dB inside.
     const limit = db(MIX_TRUE_PEAK_DB - 0.5 - round * 0.4);
@@ -174,6 +188,15 @@ export async function mixTracks(tracks: readonly Track[], seconds: number, out: 
     if (chain === undefined) return await writeSilence();
     // loudnorm resamples to 192 kHz inside; the trim after it puts the file back on the exact sample count.
     await ffmpeg(["-i", sum, "-af", `${chain},aresample=${String(MIX_RATE)},apad,${exact}`, ...WAV_OUT, out]);
+    const got = await measureLoudness(out);
+    if (got.peakDb <= MIX_TRUE_PEAK_DB) return got;
+    // THE CEILING IS HELD BY MEASURING THE WRITTEN FILE. The chain's own arithmetic said -1.6 dBTP for a sparse
+    // hits-only sum and the file read +0.4 (2026-12-06): the limiter's peaks in the last run were not the ones the
+    // measuring pass saw. What is over is taken down by exactly that much, as one gain; the mix is then quieter
+    // than MIX_LUFS and the sound gate says so.
+    const safe = path.join(tmp, "safe.wav");
+    await ffmpeg(["-i", out, "-af", `volume=${(MIX_TRUE_PEAK_DB - got.peakDb - 0.1).toFixed(2)}dB`, ...WAV_OUT, safe]);
+    await copyFile(safe, out);
     return await measureLoudness(out);
   } finally {
     await rm(tmp, { recursive: true, force: true });
