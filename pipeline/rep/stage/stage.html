@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>stage</title>
+    <!-- No favicon request: a 404 is a console error, and shoot.mts refuses a render whose page said one. -->
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b0b10;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 1080px;
+        height: 1920px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" width="1080" height="1920" role="img" aria-label="sketch"></canvas>
+    <script type="module" src="stage.js"></script>
+  </body>
+</html>
