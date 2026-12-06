@@ -154,7 +154,7 @@ function camTarget(b, i) {
   // Clamped so the set always covers the frame: a cut-in on the door mark never shows the canvas behind it.
   return { z, cx: clamp(cur.mark.x, W / (2 * z), W - W / (2 * z)), cy: clamp(top + img.height * cur.mark.scale * CUT_IN_AT, H / (2 * z), H - H / (2 * z)) };
 }
-function camera(i) {
+function camCut(i) {
   let k = -1;
   for (let n = 0; n < camBeats.length; n++) if (camBeats[n].f <= i) k = n;
   if (k < 0) return WIDE;
@@ -162,6 +162,25 @@ function camera(i) {
   const from = camTarget(camBeats[k - 1], i);
   const e = easeOut(clamp((i - camBeats[k].f + 1) / CAM_FRAMES, 0, 1));
   return { z: from.z + (to.z - from.z) * e, cx: from.cx + (to.cx - from.cx) * e, cy: from.cy + (to.cy - from.cy) * e };
+}
+
+// THE CAMERA NEVER STANDS STILL. A pose card holds for seconds and its breath is 3.6 px: measured 2026-12-06 on
+// the fixture, ffmpeg freezedetect at -60 dB read 0.4 to 1.2 s of every held pose as a frozen picture, and so would
+// an eye. The hand-made grammar is held poses under a moving camera: a slow push in and out, a pure function of i,
+// always at or above the cut's zoom so the set still covers the frame. A truly frozen stretch is then a render
+// fault (lib/rep/gates/holds.ts), and a dead tableau is the data rule there: no beat for three seconds.
+// Zoom and pan run a quarter turn apart, so the picture is never at both turning points at once: a push alone
+// stood still for 0.4 s at each end of its swing (measured, same gate).
+const DRIFT_BASE = 1.05;
+const DRIFT_ZOOM = 0.03;
+const DRIFT_PAN = 10;
+const DRIFT_S = 9;
+function camera(i) {
+  const c = camCut(i);
+  const a = (2 * Math.PI * i) / (FPS * DRIFT_S);
+  const z = c.z * (DRIFT_BASE + DRIFT_ZOOM * Math.sin(a));
+  const cx = c.cx + (DRIFT_PAN / c.z) * Math.cos(a);
+  return { z, cx: clamp(cx, W / (2 * z), W - W / (2 * z)), cy: clamp(c.cy, H / (2 * z), H - H / (2 * z)) };
 }
 
 function drawCast(i, speaker) {

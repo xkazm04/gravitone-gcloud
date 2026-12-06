@@ -158,8 +158,11 @@ export type VerdictWord = (typeof VERDICTS)[number];
 /** A verdict as the desk page stores it: collection `rep`, doc id `<item>--<stage>`. Only the owner writes one. */
 export interface Verdict {
   readonly stage: VerdictStage;
-  readonly verdict: VerdictWord;
+  /** Absent when only a note or an edited field was written, or the owner took the verdict back. */
+  readonly verdict?: VerdictWord;
   readonly note?: string;
+  /** Fields the owner rewrote on the card, by name. */
+  readonly text?: Readonly<Record<string, string>>;
   readonly at: string;
 }
 

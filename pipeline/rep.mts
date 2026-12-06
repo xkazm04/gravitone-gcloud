@@ -10,7 +10,7 @@
 //   takes <sketch>              the sound proof, four ways: takes/<take>.mp4
 //   mix <sketch>                bed + tone speech + hits onto the animatic: short.mp4
 //   gate <sketch> [--file f]    every gate on the encoded file: gates.json; exit 1 when one fails
-//   key <in.png> <out.png>      a card on the key colour, keyed and trimmed
+//   key <in.png> <out.png> [--key #ff00ff]   a card on the key colour, keyed and trimmed (magenta for green parts)
 //   draw <cast> <pose> --state "<what the figure is doing>" [--skin s] [--style "<look>"] [--sketch id]
 //                               one image turn on the flat-rate seat, counted in ledger/image-turns.jsonl
 //   shelf list | shelf add <id> <file> --kind bed|hit --source <url|made here> --licence "<line>"
@@ -44,7 +44,7 @@ const opt = (name: string): string | undefined => {
   const v = i === -1 ? undefined : argv[i + 1];
   return v === undefined || v.startsWith("--") ? undefined : v;
 };
-const VALUE_FLAGS = new Set(["stills", "file", "state", "skin", "style", "sketch", "kind", "source", "licence"]);
+const VALUE_FLAGS = new Set(["stills", "file", "state", "skin", "style", "sketch", "kind", "source", "licence", "key"]);
 const positional = argv.filter((a, i) => !a.startsWith("--") && !(i > 0 && argv[i - 1]!.startsWith("--") && VALUE_FLAGS.has(argv[i - 1]!.slice(2))));
 
 class Usage extends Error {}
@@ -112,7 +112,7 @@ async function main(): Promise<number> {
     }
     case "key": {
       const out = need(b, "the output png");
-      const k = await keyCard(await readFile(need(a, "the input png")));
+      const k = await keyCard(await readFile(need(a, "the input png")), opt("key") !== undefined ? { key: opt("key")! } : {});
       await writeFile(out, k.png);
       say({ out, width: k.width, height: k.height }, `${out} - ${k.width}x${k.height}`);
       return 0;

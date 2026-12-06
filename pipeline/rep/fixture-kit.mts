@@ -55,7 +55,7 @@ export const FIXTURE_SKETCH: Sketch = {
   beats: [
     { t: 0, who: "r1", card: "stand", at: "counter", cam: "wide", say: "Next customer, please." },
     { t: 0.3, who: "h1", card: "stand", at: "door" },
-    { t: 1.3, who: "h1", card: "point", at: "window", say: "One coffee. No robot stuff." },
+    { t: 1.3, who: "h1", card: "point", at: "window", say: "Coffee. No robot stuff." },
     { t: 2.6, who: "r2", card: "look", at: "door" },
     { t: 3, who: "r1", card: "point", cam: "cut-in", say: "Define robot stuff." },
     { t: 4.2, who: "h1", card: "slump", cam: "wide" },
