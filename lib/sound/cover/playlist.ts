@@ -126,6 +126,14 @@ export function mergeListing(prev: PlaylistManifest | undefined, base: Omit<Play
   return { ...base, tracks };
 }
 
+/** One video appended to a manifest as the next row (the `add` verb); a video the manifest holds is refused. */
+export function addTrack(m: PlaylistManifest, listed: Omit<PlaylistTrack, "n" | "style" | "lyrics">, style = ""): Result<PlaylistManifest> {
+  const had = m.tracks.find((t) => t.videoId === listed.videoId);
+  if (had !== undefined) return err("conflict", `${listed.videoId} is row ${had.n} already (${had.title})`);
+  const n = Math.max(0, ...m.tracks.map((t) => t.n)) + 1;
+  return ok({ ...m, tracks: [...m.tracks, { ...listed, n, style, lyrics: "" }] });
+}
+
 /** Where a song longer than YuE2's 360 s is cut when its row names no section. */
 export const LONG_SONG_CUT_S = COVER_SECTION_MAX_S - 5;
 

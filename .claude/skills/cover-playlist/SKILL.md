@@ -16,6 +16,7 @@ the operator knows.
 ```
 npx tsx pipeline/cover-playlist.mts plan <playlist-url> --out <dir> --rights <declared> [--holder "<name>"]
 npx tsx pipeline/cover-playlist.mts run <dir> --yes [--only 1,3,5] [--limit N] [--wait-min 240]
+npx tsx pipeline/cover-playlist.mts add <dir> <video-url> [--style "<text>"]   # one more video, as the next row
 npx tsx pipeline/cover-playlist.mts status <dir>
 ```
 

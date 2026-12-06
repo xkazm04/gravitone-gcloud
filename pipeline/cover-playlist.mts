@@ -11,6 +11,8 @@
 //   run     per track with a style: download, a cover record + its $0 receipt confirmed, the job driven on this
 //           process (gpu.local's lease: a worker already driving it is waited on, up to --wait-min), takes -> mp3.
 //           A track already exported is skipped; a failed one is retried as the same job.
+//   add     one more video into a manifest as its next row (npx tsx pipeline/cover-playlist.mts add <dir> <video-url>
+//           [--style "<text>"]); a video already in it is refused.
 //   status  the manifest beside each cover's state - a read.
 //
 //   --youtube-browser  (plan and run) the dedicated Chrome profile ~/.youtube-chrome (port YOUTUBE_CDP, 9337), signed
@@ -71,6 +73,7 @@ function usage(msg?: string): never {
     "usage: npx tsx pipeline/cover-playlist.mts\n" +
       "  plan <playlist-url> [--out <dir>] --rights own|licensed|third-party-uncleared [--holder <name>]\n" +
       "  run <dir> --yes [--only 1,3] [--limit N] [--wait-min 240]\n" +
+      "  add <dir> <video-url> [--style <text>]\n" +
       "  status <dir>",
   );
   process.exit(2);
@@ -94,7 +97,7 @@ const log = (s: string) => console.log(s);
 const YT_BROWSER = args.includes("--youtube-browser");
 if (YT_BROWSER) {
   args.splice(args.indexOf("--youtube-browser"), 1);
-  if (cmd === "plan" || cmd === "run") {
+  if (cmd === "plan" || cmd === "run" || cmd === "add") {
     const { youtubeCookies } = await import("../lib/sound/cover/link/cookies.ts");
     const yc = await youtubeCookies();
     if (!yc.ok) {
@@ -252,6 +255,32 @@ async function run(): Promise<number> {
   return failed > 0 ? 1 : 0;
 }
 
+async function add(): Promise<number> {
+  const out = path.resolve(CALLER_CWD, args[1] ?? usage("add needs the folder plan wrote"));
+  const raw = args[2] ?? usage("add needs a video link");
+  const m = (await P.readManifest(out)) ?? usage(`no ${P.MANIFEST} in ${out}: run plan first`);
+  const { parseYouTubeUrl, canonicalYouTubeUrl } = await import("../lib/sound/cover/link/youtube.ts");
+  const link = parseYouTubeUrl(raw);
+  if (!link.ok) usage(link.error.message);
+  const listed = await P.listPlaylist(canonicalYouTubeUrl(link.value.id));
+  if (!listed.ok) {
+    console.error(listed.error.message);
+    return 1;
+  }
+  const first = listed.value[0];
+  if (first === undefined) return 1;
+  const { n: _n, ...row } = first;
+  const next = P.addTrack(m, row, flag("style") ?? "");
+  if (!next.ok) {
+    console.error(next.error.message);
+    return 1;
+  }
+  await P.writeManifest(out, next.value);
+  const t = next.value.tracks[next.value.tracks.length - 1];
+  log(`#${t?.n} ${fmt(t?.durationS)} ${t?.title}${t?.style ? "" : " - no style yet"}`);
+  return 0;
+}
+
 async function status(): Promise<number> {
   const out = path.resolve(CALLER_CWD, args[1] ?? usage("status needs the folder plan wrote"));
   const m = (await P.readManifest(out)) ?? usage(`no ${P.MANIFEST} in ${out}`);
@@ -264,5 +293,5 @@ async function status(): Promise<number> {
   return 0;
 }
 
-const code = cmd === "plan" ? await plan() : cmd === "run" ? await run() : cmd === "status" ? await status() : usage();
+const code = cmd === "add" ? await add() : cmd === "plan" ? await plan() : cmd === "run" ? await run() : cmd === "status" ? await status() : usage();
 process.exit(code);

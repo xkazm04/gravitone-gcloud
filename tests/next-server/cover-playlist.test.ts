@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { netscapeCookies, signedIn } from "@/lib/sound/cover/link/cookies";
 import { ytdlpCookieArgs } from "@/lib/sound/cover/link/youtube";
-import { listPlaylist, mergeListing, notReady, parsePlaylistUrl, sectionOf, trackFolder, type PlaylistTrack } from "@/lib/sound/cover/playlist";
+import { addTrack, listPlaylist, mergeListing, notReady, parsePlaylistUrl, sectionOf, trackFolder, type PlaylistTrack } from "@/lib/sound/cover/playlist";
 
 const row = (n: number, videoId: string, extra: Partial<PlaylistTrack> = {}): PlaylistTrack => ({ n, videoId, title: `t${n}`, style: "", lyrics: "", ...extra });
 const base = { url: "https://www.youtube.com/playlist?list=PLabcdefghij", listId: "PLabcdefghij", rights: "own" as const, listedAt: "2026-12-04T00:00:00Z" };
@@ -95,5 +95,14 @@ describe("the YouTube profile's cookies", () => {
     expect(netscapeCookies([c("SID", ".youtube.com", { httpOnly: true, secure: true, expires: 1800000000.5 }), c("a", "www.youtube.com")])).toBe(
       "# Netscape HTTP Cookie File\n#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1800000000\tSID\tv\nwww.youtube.com\tFALSE\t/\tFALSE\t0\ta\tv\n",
     );
+  });
+});
+
+describe("addTrack", () => {
+  it("appends the next row and refuses a video already held", () => {
+    const m = { ...base, tracks: [row(1, "aaaaaaaaaaa"), row(4, "bbbbbbbbbbb")] };
+    const r = addTrack(m, { videoId: "ccccccccccc", title: "new", durationS: 202 }, "pop");
+    expect(r.ok && r.value.tracks[2]).toEqual({ n: 5, videoId: "ccccccccccc", title: "new", durationS: 202, style: "pop", lyrics: "" });
+    expect(addTrack(m, { videoId: "aaaaaaaaaaa", title: "again" }).ok).toBe(false);
   });
 });
