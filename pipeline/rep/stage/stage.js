@@ -18,7 +18,8 @@
 //   breath   a held pose stretches a few pixels at the head on a slow sine, each cast id on its own phase,
 //            feet planted - a hold is a declared hold, not a frozen picture
 //   cut-in   the camera scales and re-centres on the beat's `who` over 6 frames; `wide` returns the same way
-//   light    while a cast member's caption is up a small light pulses on its card: visors, not mouths
+//   name     a caption carries its speaker's name on a tag: a pose card has no mouth to watch, and a light at
+//            a fixed place on the card sat on a wrench in one pose and on a man's forehead in another
 
 const W = 1080;
 const H = 1920;
@@ -32,16 +33,15 @@ const BREATH = 0.004; // of the card's height: 3.6 px at the head of a 900 px ca
 const BREATH_HZ = 0.4;
 const CAM_FRAMES = 6;
 const CUT_IN_ZOOM = 2.2;
-/** Where on a card the camera looks and the light sits, as fractions of its height from the top. */
+/** Where on a card the camera looks, as a fraction of its height from the top. */
 const CUT_IN_AT = 0.3;
-const LIGHT_AT = 0.16;
-const LIGHT_HZ = 3.5;
 
 // Captions: bottom third, inside a box inset 6% from every edge; 56 px, never under 44 at 1080 wide.
 const SAFE = 0.06;
 const CAP_SIZE = 56;
 const CAP_MIN = 44;
 const CAP_PAD = 28;
+const TAG_SIZE = 40;
 const CAP_CENTRE_Y = 1480;
 const CAP_FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const CAP_MIN_S = 1.2;
@@ -55,6 +55,7 @@ let sketch, set, frames;
 const plates = [];
 const cards = new Map(); // "<who>/<card>" -> ImageBitmap
 const beatsOf = new Map(); // who -> its beats, each with frame f and the mark it stands on
+const names = new Map(); // who -> the name on its caption tag
 let camBeats = [];
 let says = [];
 
@@ -86,6 +87,7 @@ async function image(url) {
 async function load() {
   const kit = await json("/data/kit.json");
   sketch = await json("/data/sketch.json");
+  for (const c of kit.cast) names.set(c.id, c.name);
   set = kit.sets.find((s) => s.id === sketch.set);
   if (!set) throw new Error(`set "${sketch.set}" is not in the kit`);
   frames = Math.round(sketch.seconds * FPS);
@@ -183,7 +185,7 @@ function camera(i) {
   return { z, cx: clamp(cx, W / (2 * z), W - W / (2 * z)), cy: clamp(c.cy, H / (2 * z), H - H / (2 * z)) };
 }
 
-function drawCast(i, speaker) {
+function drawCast(i) {
   const on = [];
   for (const who of beatsOf.keys()) {
     const b = current(who, i);
@@ -201,19 +203,6 @@ function drawCast(i, speaker) {
     ctx.translate(b.mark.x, b.mark.y);
     ctx.scale(s * sx, s * sy * breath);
     ctx.drawImage(img, -img.width / 2, -img.height);
-    if (speaker && speaker.who === b.who) {
-      const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(2 * Math.PI * ((i - speaker.f) / FPS) * LIGHT_HZ));
-      const y = -img.height * (1 - LIGHT_AT);
-      const r = img.width * 0.07;
-      const g = ctx.createRadialGradient(0, y, 0, 0, y, r);
-      g.addColorStop(0, `rgba(255,250,225,${pulse.toFixed(3)})`);
-      g.addColorStop(0.35, `rgba(255,236,150,${(pulse * 0.7).toFixed(3)})`);
-      g.addColorStop(1, "rgba(255,220,110,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, y, r, 0, 2 * Math.PI);
-      ctx.fill();
-    }
     ctx.restore();
   }
 }
@@ -255,6 +244,20 @@ function drawCaption(s) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 18);
   ctx.fill();
+  const name = names.get(s.who);
+  if (name) {
+    ctx.font = `700 ${TAG_SIZE}px ${CAP_FONT}`;
+    const tw = Math.ceil(ctx.measureText(name).width) + 32;
+    ctx.fillStyle = `hsl(${Math.round(phaseOf(s.who) * 360)} 70% 62%)`;
+    ctx.beginPath();
+    ctx.roundRect(x, y - TAG_SIZE - 22, tw, TAG_SIZE + 16, 10);
+    ctx.fill();
+    ctx.fillStyle = "#0b0b10";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(name, x + 16, y - TAG_SIZE / 2 - 13);
+    ctx.font = `700 ${size}px ${CAP_FONT}`;
+  }
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -273,7 +276,7 @@ function renderFrameAt(n) {
   ctx.fillRect(0, 0, W, H);
   ctx.setTransform(cam.z, 0, 0, cam.z, W / 2 - cam.cx * cam.z, H / 2 - cam.cy * cam.z);
   for (const p of plates) ctx.drawImage(p, 0, 0, W, H);
-  drawCast(i, speaker);
+  drawCast(i);
   // The caption is on the glass, not in the set: a cut-in must not scale it out of its safe box.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (captionsOn && speaker) drawCaption(speaker);

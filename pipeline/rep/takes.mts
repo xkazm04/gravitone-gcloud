@@ -42,6 +42,10 @@ const LAYERS: Readonly<Record<SoundTake, readonly Layer[]>> = {
   all: ["bed", "tones", "hits"],
 };
 
+/** What `rep mix` plays. The owner dropped tone speech on the sound proof (desk, 2026-12-06: "use ElevenLabs for
+ *  voice lines"), so a mix is bed + hits and the tones are asked for by name (`--tones`). */
+export const MIX_LAYERS: readonly Layer[] = ["bed", "hits"];
+
 /** What a sound assembly reads. The CLI's are the real ones; a test hands in a sketch and a stand-in picture. */
 export interface SoundDeps {
   readonly sketch: Sketch;
@@ -96,13 +100,13 @@ async function writeTones(deps: SoundDeps): Promise<string> {
 }
 
 /** `mixSketch` over handed-in parts. */
-export async function mixSketchWith(deps: SoundDeps): Promise<string> {
+export async function mixSketchWith(deps: SoundDeps, layers: readonly Layer[] = MIX_LAYERS): Promise<string> {
   const id = deps.sketch.id;
   const animatic = path.join(sketchDir(id), "animatic.mp4");
   if (!(await exists(animatic))) throw new RepError(`${id} has no animatic.mp4 to carry the mix; shoot it first.`);
   const tones = await writeTones(deps);
   const wav = path.join(takesDir(id), "mix.wav");
-  await mixTracks(tracksOf(deps.sketch, deps.shelf, tones, LAYERS.all), deps.sketch.seconds, wav);
+  await mixTracks(tracksOf(deps.sketch, deps.shelf, tones, layers), deps.sketch.seconds, wav);
   const out = path.join(sketchDir(id), "short.mp4");
   await muxSound(animatic, wav, out);
   return out;
@@ -153,7 +157,7 @@ export async function soundTakesWith(deps: SoundDeps): Promise<Takes> {
 export async function soundTakes(sketch: string): Promise<Takes> {
   return soundTakesWith(await realDeps(sketch));
 }
-/** The sketch's full mix (bed, tone speech, hits) muxed onto its animatic: `sketches/<id>/short.mp4`. */
-export async function mixSketch(sketch: string): Promise<string> {
-  return mixSketchWith(await realDeps(sketch));
+/** The sketch's mix (bed and hits; tone speech with `tones`) muxed onto its animatic: `sketches/<id>/short.mp4`. */
+export async function mixSketch(sketch: string, o: { readonly tones?: boolean } = {}): Promise<string> {
+  return mixSketchWith(await realDeps(sketch), o.tones === true ? LAYERS.all : MIX_LAYERS);
 }

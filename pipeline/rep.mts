@@ -8,11 +8,13 @@
 //                               the stage page draws the sketch: a SILENT animatic.mp4, or PNG stills
 //   tones <sketch>              the tone speech alone, as takes/tones.wav
 //   takes <sketch>              the sound proof, four ways: takes/<take>.mp4
-//   mix <sketch>                bed + tone speech + hits onto the animatic: short.mp4
+//   mix <sketch> [--tones]      bed + hits (and tone speech, when asked) onto the animatic: short.mp4
 //   gate <sketch> [--file f]    every gate on the encoded file: gates.json; exit 1 when one fails
 //   key <in.png> <out.png> [--key #ff00ff]   a card on the key colour, keyed and trimmed (magenta for green parts)
 //   draw <cast> <pose> --state "<what the figure is doing>" [--skin s] [--style "<look>"] [--sketch id]
 //                               one image turn on the flat-rate seat, counted in ledger/image-turns.jsonl
+//   sheet <cast> [--skin s]     the cast member's model sheet, the reference every later card attaches
+//   plate <set> [--skin s]      a set's back plate from kit/sets/<set>/chart.md, 1080x1920
 //   shelf list | shelf add <id> <file> --kind bed|hit --source <url|made here> --licence "<line>"
 //   desk                        desk/desk.json drawn as desk/reel.html
 //
@@ -24,7 +26,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { readTurns, drawCard, TURN_CAP_DEFAULT } from "../lib/rep/draw.ts";
+import { readTurns, drawCard, drawPlate, drawSheet, TURN_CAP_DEFAULT } from "../lib/rep/draw.ts";
 import { runGates } from "../lib/rep/gates/index.ts";
 import { keyCard } from "../lib/rep/key.ts";
 import { lintSketch, readKit, readSketch } from "../lib/rep/kit.ts";
@@ -101,7 +103,7 @@ async function main(): Promise<number> {
       return 0;
     }
     case "mix": {
-      const out = await mixSketch(need(a, "the sketch id"));
+      const out = await mixSketch(need(a, "the sketch id"), { tones: flag("tones") });
       say({ out }, out);
       return 0;
     }
@@ -129,6 +131,16 @@ async function main(): Promise<number> {
       say(r, r.file);
       return 0;
     }
+    case "sheet": {
+      const r = await drawSheet({ cast: need(a, "the cast id"), skin: opt("skin") ?? "house", ...(opt("style") !== undefined ? { style: opt("style")! } : {}) });
+      say(r, r.file);
+      return 0;
+    }
+    case "plate": {
+      const r = await drawPlate({ set: need(a, "the set id"), skin: opt("skin") ?? "house", ...(opt("style") !== undefined ? { style: opt("style")! } : {}) });
+      say(r, r.file);
+      return 0;
+    }
     case "shelf": {
       if (a === "list") {
         const shelf = await readShelf();
@@ -150,7 +162,7 @@ async function main(): Promise<number> {
       return 0;
     }
     default:
-      throw new Usage("verbs: status, lint, shoot, tones, takes, mix, gate, key, draw, shelf, desk");
+      throw new Usage("verbs: status, lint, shoot, tones, takes, mix, gate, key, draw, sheet, plate, shelf, desk");
   }
 }
 

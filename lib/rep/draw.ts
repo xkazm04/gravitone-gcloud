@@ -19,11 +19,13 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import sharp from "sharp";
+
 import { drawCodex } from "../imaging/local/codex.ts";
 
 import { KEY_COLOUR, keyCard } from "./key.ts";
-import { cardFile, castDir, imageTurnsFile, skinDir } from "./paths.ts";
-import { RepError, type ImageTurn } from "./types.ts";
+import { cardFile, castDir, imageTurnsFile, setDir, skinDir } from "./paths.ts";
+import { REP_HEIGHT, REP_WIDTH, RepError, type ImageTurn } from "./types.ts";
 
 /** The image turns the week may use; REP_TURN_CAP overrides. */
 export const TURN_CAP_DEFAULT = 300;
@@ -211,6 +213,34 @@ export async function drawSheet(o: { readonly cast: string; readonly skin: strin
     after: async (raw) => {
       await mkdir(path.dirname(file), { recursive: true });
       await writeFile(file, raw);
+      return { file };
+    },
+  });
+}
+
+/** A set's back plate: the place alone, no figure, read from `kit/sets/<set>/chart.md`; filed 1080x1920 as
+ *  `plate-0.png` under the skin. One turn, counted like a card. */
+export async function drawPlate(o: { readonly set: string; readonly skin: string; readonly style?: string }, deps: DrawDeps = {}): Promise<{ readonly file: string }> {
+  const chart = await readText(path.join(setDir(o.set), "chart.md"));
+  if (chart === undefined || chart === "") throw new RepError(`${o.set} has no description: ${path.join(setDir(o.set), "chart.md")} is missing or empty.`);
+  const look = o.style?.trim() || (await readText(path.join(skinDir(o.skin), "style.txt")));
+  const file = path.join(skinDir(o.skin), "sets", o.set, "plate-0.png");
+  const prompt = [
+    chart,
+    ...(look === undefined || look === "" ? [] : [look]),
+    `The place alone, seen straight on from standing height: no person, no robot, no figure of any kind, no text. The lower third of the picture is open, empty floor where figures will stand later. ${SEAT_RULE}`,
+  ].join("\n\n");
+  const now = deps.now ?? (() => new Date());
+  await underCap(now());
+  const draw = deps.draw ?? seatDraw;
+  return turn({
+    what: `sets/${o.set}/plate-0`,
+    skin: o.skin,
+    now,
+    draw: () => draw({ prompt, aspect: "9:16", refs: [] }),
+    after: async (raw) => {
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, await sharp(raw).resize(REP_WIDTH, REP_HEIGHT, { fit: "cover" }).png().toBuffer());
       return { file };
     },
   });

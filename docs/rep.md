@@ -10,7 +10,7 @@ Stage 2 (not built) is the daily loop: the pitch round from the owner's referenc
 door. Nothing in stage 1 spends, uploads or opens a store.
 
 CLI: `npx tsx pipeline/rep.mts <verb>` - `status`, `lint`, `shoot`, `tones`, `takes`, `mix`, `gate`, `key`,
-`draw`, `shelf`, `desk`. Code: `lib/rep/` (types, paths, kit, tones, mix, shelf, key, draw, gates/),
+`draw`, `sheet`, `plate`, `shelf`, `desk`. Code: `lib/rep/` (types, paths, kit, tones, mix, shelf, key, draw, gates/),
 `pipeline/rep/` (stage/, shoot, takes, desk, shelf-fetch, fixture-kit). Skill: `/rep`.
 
 ## Where it lives
@@ -60,15 +60,15 @@ Measured 2026-12-06 on the fixture: 52 ms a frame; frames 0, 90, 179 from two co
 | breath | a held card's height swells 0.4% at 0.4 Hz, feet planted |
 | cut-in | zoom 2.2 on the beat's `who`, eased over 6 frames; `wide` returns |
 | drift | the camera never stands still: zoom 1.02-1.08 and a 10 px pan a quarter turn apart, period 9 s |
-| light | while a member's caption is up, a light pulses at 3.5 Hz, 16% down its card |
+| name | a caption carries its speaker's name on a tag above the plate |
 
 The drift is there because of a measurement: with breath alone, `freezedetect` at -60 dB read 0.4 to 1.2 s of
 every held pose as a frozen picture. A push alone stood still at each end of its swing; zoom and pan in
 quadrature do not. Captions are 56 px bold on a dark plate, inside a box inset 6% from every edge, up for
 max(1.2 s, 0.35 s a word).
 
-Open: the light's place is a fixed fraction of the card, and it lights a human unit's face. A per-cast anchor
-is owed before real cards.
+The speech light is gone (2026-12-06): at a fixed place on the card it sat on a wrench in one pose and on a
+man's forehead in another. The name tag says who speaks.
 
 ## Sound
 
@@ -85,7 +85,10 @@ tones until the owner asks for spoken lines.
   sketch). Measured: -14.0 at 20 s; -13.9 to -13.6 at 6 s.
 - `rep takes <sketch>` writes the proof four ways, `takes/{bed,bed-captions,bed-captions-tones,all}.mp4`, and
   `takes/takes.json`; a sketch with no bed has silent first two takes and the record says so.
-  `rep mix <sketch>` writes `short.mp4`.
+  `rep mix <sketch>` writes `short.mp4` from the bed and the hits; `--tones` adds the tone speech. The owner
+  dropped tone speech on the sound proof (desk, 2026-12-06: "use ElevenLabs for voice lines", "hits can be
+  reused"); spoken lines are a priced vendor call and wait for his order. A hits-only mix is sparse, and one of
+  three (off-on-tray) left the AAC encode at -0.2 dBTP, over the gate's -1.0.
 - The shelf: `{id, file, kind, source, licence, lufs, peakDb, seconds}`. A sound with no source and no licence
   is not on the shelf. `rep shelf add <id> <file> --kind hit --source <page> --licence "<line>"`, or a list
   through `pipeline/rep/shelf-fetch.mts` (40 s between requests; Wikimedia answers 429 for ten minutes after a
@@ -122,6 +125,11 @@ Keying (`lib/rep/key.ts`) measures the ground from the picture's border, keys to
 and refuses a figure cut off at an edge. Anything on the figure as green as the ground becomes a hole: a cast
 member with green eyes or lights carries `#ff00ff` in `key.txt` and is drawn and keyed on magenta
 (`rep key in.png out.png --key #ff00ff` by hand).
+
+`rep sheet <cast>` draws the model sheet every later card attaches; `rep plate <set>` draws a set's back plate
+from `kit/sets/<set>/chart.md`. A card's pixels are its size on a mark, and a turn fills its frame whatever the
+pose, so a raised wrench shrinks the robot under it: the first kit's cards were resized by hand to one body
+height per cast member (`<pose>.keyed.png` is the card as keyed). A measured body height is owed.
 
 Every turn - drawn, failed, or refused by the keyer - appends a line to `ledger/image-turns.jsonl`; at
 `REP_TURN_CAP` turns in an ISO week (default 300) a draw is refused with the count. Measured, n=1: 47 s a turn.
