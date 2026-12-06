@@ -112,7 +112,7 @@ describe("buildDesk", () => {
     // read off the markup alone: the css names the pressed state, the generator never writes it
     expect(html.replace(/<style>[\s\S]*?<\/style>/, "")).not.toContain('aria-pressed="true"');
     expect(html.match(/aria-pressed="false"/g)).toHaveLength(10 * 2 + 2 * 2 + 3);
-    expect(html).toContain('<video controls loop muted playsinline preload="metadata" src="media/g1.mp4"');
+    expect(html).toContain('<video controls loop playsinline preload="metadata" src="media/g1.mp4"');
     expect(html).toContain('data-doc="g1--gag"');
     expect(html).toContain('data-doc="cel--style"');
     expect(html).toContain('poster="media/noir.png"');

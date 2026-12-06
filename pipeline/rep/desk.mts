@@ -169,7 +169,8 @@ function card(s: DeskStack, it: DeskItem): string {
     .join("");
   const clip =
     it.video !== undefined
-      ? `<div class="clip"><video controls loop muted playsinline preload="metadata" src="${esc(it.video)}"${it.image !== undefined ? ` poster="${esc(it.image)}"` : ""} aria-label="${esc(it.title)}"></video></div>`
+      // Never muted: half of what the owner judges here is sound (the first desk shipped its sound proof muted).
+      ? `<div class="clip"><video controls loop playsinline preload="metadata" src="${esc(it.video)}"${it.image !== undefined ? ` poster="${esc(it.image)}"` : ""} aria-label="${esc(it.title)}"></video></div>`
       : it.image !== undefined
         ? `<div class="clip"><img src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy"></div>`
         : "";
