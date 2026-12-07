@@ -70,6 +70,17 @@ trailers come from the thirteen saved concepts in `foundry-out/scout/contest-sho
    the robots. In the batch of 18 that followed, 107 frames took about 4 minutes with no clip and 11 to 12 with a loose
    reference (the samples took 29, cause not found); 73 frames took 3, 7 and, with strict control, 4. The look in a job
    covers ONE shot: the Titanic takes turned to night halfway because the trailer's look names sunset, then night.
+   **A scene (first shot rendered 2026-12-07, verdict open).** Several shots of one place, with speech. `scene-what.json`
+   ("Say 'what' again") holds six shots on one clip, the two camera sides of one empty room, and each shot's `say`. Draw the
+   rooms first; each start frame attaches the room of its side. A shot with `say` keeps the sound H3 makes.
+
+   ```bash
+   python pipeline/parody/motion.py rooms --set what      # then scout-codex.mts --queue .../scene-what/rooms.json --out .../scene-what/rooms --workers 1
+   python pipeline/parody/motion.py prep --set what       # then the start frames and jobs as above, each with --set what
+   ```
+
+   Shot w1 (124 frames, R1, sound): 13 to 14 minutes a take. Two seeds, no voice sample: the median pitch was 110 and 111 Hz
+   for the hitman, 260 and 239 Hz for the smart speaker. Pitch is not identity; the ear decides.
 5. **Nightly composition.** Channel card `foundry-out/scout-channels/P2.json` (local, gitignored). Once the picks
    are in, set the channel look with `scout.mts channel-look P2 "<text>"` and import one episode per trailer.
 

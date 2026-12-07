@@ -7,6 +7,10 @@ surface, figure and sound is ours. Four ways of handing that motion to local H3 
   python pipeline/production-shots.py <job.json> ...
   python pipeline/parody/motion.py page                     # <out>/verdict.html: the takes on disk beside the film's motion, played in step
 
+A SCENE is several shots of one place: --set <name> reads scene-<name>.json and writes foundry-out/parody-trailers/scene-<name>/.
+Its rooms are drawn empty first, every start frame attaches the room of its own angle, and a shot with a "say" keeps H3's sound:
+  python pipeline/parody/motion.py rooms --set what         # rooms.json for scout-codex.mts, --out <out>/rooms; then prep, jobs as above
+
 THE SOURCE IS TRANSIENT. The clip itself is never a model input: H3 sees it grey and blurred past any face, or as depth. Its sound is
 dropped at the cut. src/ and the plates are deleted after the verdicts; only motion-shots.json (which second of which clip) is tracked.
 
@@ -23,7 +27,10 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PT = os.path.join(ROOT, "foundry-out", "parody-trailers")
-OUT = os.path.join(PT, "motion-1")
+SRC = os.path.join(PT, "motion-1", "src")
+SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else None
+OUT = os.path.join(PT, f"scene-{SET}" if SET else "motion-1")
+SHOTS = os.path.join(HERE, f"scene-{SET}.json" if SET else "motion-shots.json")
 W, H = 1280, 704
 RECIPES = {"R0": "No clip, words only", "R1": "Blurred clip, loose guide", "R2": "Depth, loose guide", "R3": "Depth, strict control"}
 MOGE = "moge_2_vitl_normal_fp16.safetensors"
@@ -54,7 +61,7 @@ def count(p):
 def cut(s, to):
     """The film shot at 24 fps and H3's size, silent. A range that holds a cut is refused: H3 would copy the cut as a jump."""
     w, h, x, y = s["crop"]
-    ff("-ss", str(s["start"]), "-i", os.path.join(OUT, "src", s["src"] + ".mp4"), "-an", "-vf", f"crop={w}:{h}:{x}:{y},fps=24,scale={W}:{H}:flags=lanczos,setsar=1",
+    ff("-ss", str(s["start"]), "-i", os.path.join(SRC, s["src"] + ".mp4"), "-an", "-vf", f"crop={w}:{h}:{x}:{y},fps=24,scale={W}:{H}:flags=lanczos,setsar=1",
        "-frames:v", str(s["frames"]), "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", to)
     if count(to) != s["frames"]: raise RuntimeError(f"{s['id']}: {count(to)} frames, wanted {s['frames']}")
     cuts = subprocess.run(["ffmpeg", "-hide_banner", "-i", to, "-vf", "select='gt(scene,0.22)',showinfo", "-f", "null", "-"], capture_output=True, text=True, errors="replace").stderr.count("pts_time:")
@@ -109,6 +116,15 @@ def cast(s):
     return res, films[n]
 
 
+def room(s): return os.path.join(OUT, "rooms", "t1", "room", s["room"] + ".png") if s.get("room") else None
+
+
+def rooms(_):
+    """The empty set from each camera side. The first one comes from a kept picture; the others are chained to the first."""
+    sh = load(SHOTS); frames = [{"name": n, "prompt": r["prompt"], "refs": [os.path.join(PT, p) for p in r.get("refs", [])], "chain": i > 0} for i, (n, r) in enumerate(sh["rooms"].items())]
+    save(os.path.join(OUT, "rooms.json"), [{"id": "room", "tier": 1, "title": "room", "frames": frames}]); print(len(frames), "rooms")
+
+
 def prep(shots):
     sh = load(os.path.join(HERE, "shots.json")); items = []
     for s in shots:
@@ -120,7 +136,11 @@ def prep(shots):
             raw = os.path.join(d, "depth-raw.mp4"); moge(clip, f"pm-{s['id']}", raw); print(s["id"], "depth", steady(raw, depth), flush=True)
         who, film = cast(s); look = s.get("look") or next(f for f in sh["films"] if f["id"] == s["film"])["look"]
         lead = " ".join(f"Image {i + 1} is {r}: take only this character's build, materials, paint, costume and face design from it, never its pose, backdrop or framing." for i, (r, _) in enumerate(who))
-        items.append({"id": s["id"], "tier": 1, "title": s["id"], "frames": [{"name": v, "refs": [p for _, p in who] + [plate],
+        place = room(s)
+        if place:
+            if not os.path.exists(place): raise RuntimeError(f"{s['id']}: draw the rooms first, no {place}")
+            lead += f" Image {len(who) + 1} is this film's set, empty, from this side: build the background from its walls, furniture, colours and light, so this frame cuts together with the others; its camera is not this frame's camera."
+        items.append({"id": s["id"], "tier": 1, "title": s["id"], "frames": [{"name": v, "refs": [p for _, p in who] + ([place] if place else []) + [plate],
                       "prompt": f"{lead} {sh['plate']} {sh['frame'].replace('Keep the key figure and action inside the centre third of the frame, so a 9:16 vertical crop holds the shot. ', '')} This is {film['trailer']}. {look} {s['scene']} Every figure is a robot; no human skin, hair or faces."} for v in ("v1", "v2")]})
     save(os.path.join(OUT, "queue.json"), items); print(len(items), "shots prepared")
 
@@ -130,7 +150,8 @@ def job(s, recipe, seed, start):
     j = {"take": f"{s['id']}-{recipe}-{seed}", "out": os.path.join(OUT, "takes", f"{s['id']}-{recipe}-{seed}.mp4"),
          "refs": [{"file": p, "words": f"<Picture {i + 1}> is {r}, a robot: keep its build, materials, paint and face design. "} for i, (r, p) in enumerate(who)],
          "guide": {"file": start}, "frames": s["frames"], "width": W, "height": H, "seed": seed, "steps": 4, "loraStrength": 0.6, "sampler": "er_sde", "scheduler": "beta",
-         "prompt": f"{look} Photoreal practical animatronic robots on a real set. {s['scene']} {s['action']} One continuous shot. Every figure is a robot. No music, no speech."}
+         "prompt": f"{look} Photoreal practical animatronic robots on a real set. {s['scene']} {s['action']} One continuous shot. Every figure is a robot. {s.get('say', 'No music, no speech.')}"}
+    if s.get("say"): j["sound"] = True
     src = {"R1": "grey", "R2": "depth"}.get(recipe)
     if src:
         kind = {"grey": "a blurred grey recording", "depth": "a depth map recording, near is bright,"}[src]
@@ -162,7 +183,7 @@ def page(shots):
 
 
 if __name__ == "__main__":
-    only = arg("only"); shots = [s for s in load(os.path.join(HERE, "motion-shots.json"))["shots"] if not only or s["id"] in only.split(",")]
-    verb = {"prep": prep, "jobs": jobs, "page": page}.get(sys.argv[1] if len(sys.argv) > 1 else "")
+    only = arg("only"); shots = [s for s in load(SHOTS)["shots"] if not only or s["id"] in only.split(",")]
+    verb = {"rooms": rooms, "prep": prep, "jobs": jobs, "page": page}.get(sys.argv[1] if len(sys.argv) > 1 else "")
     if verb is None or not shots: sys.exit(__doc__)
     verb(shots)

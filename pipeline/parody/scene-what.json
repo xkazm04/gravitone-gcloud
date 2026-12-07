@@ -1,0 +1,34 @@
+{
+ "note": "\"Say 'what' again\": one scene of Pulp Fiction in six shots, all on the motion of one official clip (src, start: seconds in it). rooms are the two camera sides of one set; say is the shot's speech and sound. Voices are ours: never describe or imitate the actor's.",
+ "rooms": {
+  "A": { "refs": ["motion-1/starts/t1/pulp-s5/v1.png"],
+   "prompt": "Image 1 is a frame from a film. Paint the same set EMPTY: nobody in it, no robot, no prop gun. Low wide-angle 35mm view from knee height looking slightly up at the corner of a cheap 1990s apartment living room. Keep its peeling crimson walls, cream ceiling, the window with yellowed blinds and hard morning sun through them, the wall lamp, the cream door at far left, the cream-framed shelving alcove at right, and one dark red vinyl kitchen chair in the right foreground with its back to us. Photoreal, shot on film, a real practical set. No text, no border." },
+  "B": { "prompt": "the same EMPTY apartment seen from the opposite side, the camera where the cream alcove wall was left behind and now facing the kitchen end of the same room. Nobody in it. Eye level of a seated figure. Front centre-left: the same single dark red vinyl kitchen chair, now facing us. Behind it a long kitchen counter runs the width of the room under peeling crimson wall, with a yellowed fridge-top radio, a paper burger bag, a red-and-yellow soda cup and a coffee pot on it; a cream doorway at far right. The morning sun from the blinds, now behind the camera, throws warm slatted stripes across the counter and wall. Photoreal, shot on film, a real practical set. No text, no border." }
+ },
+ "shots": [
+  { "id": "w1", "film": "pulp", "who": ["jules", "brett"], "room": "A", "src": "pulp-what", "start": 75.3, "frames": 124, "crop": [1280, 704, 0, 8],
+    "scene": "Low angle in a cheap apartment: the preacher hitman stands over the smart speaker, which sits in the red chair with its back to us.",
+    "action": "The hitman looks down at it and speaks, his grille jaw moving with each word; the smart speaker leans away from him, its blue ring pulsing as it answers.",
+    "say": "The hitman asks in a deep, slow, menacing voice with a metallic loudspeaker rasp: \"What does Marsellus Wallace look like?\" Then, after a short soft chime, the smart speaker answers in a bright, polite, synthetic assistant voice: \"Sorry, I didn't catch that.\" Sound: quiet room, a faint electrical hum. No music." },
+  { "id": "w2", "film": "pulp", "who": ["brett", "jules", "vincent"], "room": "B", "src": "pulp-what", "start": 64.2, "frames": 56, "crop": [1280, 704, 0, 8],
+    "scene": "In the kitchen end of the apartment the smart speaker sits in the red chair facing us, arms crossed over its chest in fear. The dark suit of the preacher hitman, out of focus, edges the frame at far left; the partner in his black suit stands by the counter at far right.",
+    "action": "The smart speaker looks up at the hitman, trembling, and speaks; the mouth drawn on its screen moves with the words and its blue ring pulses.",
+    "say": "After a soft chime the smart speaker says in a bright, polite, synthetic assistant voice: \"Sorry, I didn't catch that.\" Sound: quiet room, a faint electrical hum. No music." },
+  { "id": "w3", "film": "pulp", "who": ["jules", "brett"], "room": "A", "src": "pulp-what", "start": 50.3, "frames": 107, "crop": [1280, 704, 0, 8],
+    "scene": "Low angle in a cheap apartment: the preacher hitman stands over the smart speaker, which sits in the red chair with its back to us.",
+    "action": "The hitman bends down from the waist over the chair, slowly and threateningly, until he is face to face with the one sitting in it, who shrinks back.",
+    "say": "Nobody speaks. Sound: servo motors whirring as he bends, suit cloth creaking, a faint electrical hum. No music." },
+  { "id": "w4", "film": "pulp", "who": ["jules", "brett"], "room": "A", "src": "pulp-what", "start": 31.2, "frames": 73, "crop": [1280, 704, 0, 8],
+    "scene": "Low angle in a cheap apartment: the preacher hitman at left points a pistol at the smart speaker, whose head and raised metal hand are at the bottom right edge. It is his only pistol: the holster on his belt is empty. Nobody else is in the room.",
+    "action": "The hitman holds the pistol steady and shouts, his grille jaw snapping with each word; the smart speaker cowers.",
+    "say": "The hitman shouts furiously in a deep, menacing voice with a metallic loudspeaker rasp: \"Say 'what' again. I dare you!\" Sound: metal rattling in his chest speaker. No music." },
+  { "id": "w5", "film": "pulp", "who": ["brett", "jules", "vincent"], "room": "B", "src": "pulp-what", "start": 83.5, "frames": 107, "crop": [1280, 704, 0, 8],
+    "scene": "In the kitchen end of the apartment the smart speaker sits in the red chair facing us, arms crossed over its chest in fear. The dark suit of the preacher hitman, out of focus, edges the frame at far left; the partner in his black suit stands by the counter at far right.",
+    "action": "The smart speaker stares up at the hitman, hesitates, then speaks; the mouth drawn on its screen moves with the words and its blue ring spins.",
+    "say": "After a soft chime the smart speaker says in a bright, polite, synthetic assistant voice: \"Playing 'What Again', by The Double Dares.\" Sound: quiet room, a faint electrical hum. No music." },
+  { "id": "w6", "film": "pulp", "who": ["jules"], "room": "A", "src": "pulp-what", "start": 105.5, "frames": 73, "crop": [1280, 704, 0, 8],
+    "scene": "Close-up of the preacher hitman's robot head against the out-of-focus cream door and crimson wall.",
+    "action": "He stares in disbelief, frozen, his jaw slowly dropping open; only his eyes move.",
+    "say": "Nobody speaks. Sound: one small servo whirr, a faint electrical hum. No music." }
+ ]
+}

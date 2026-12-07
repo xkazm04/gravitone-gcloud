@@ -11,6 +11,7 @@ One shot is one job file:
    "lora": "<another turbo LoRA>", "shift": [6, 3],                                # optional: LoRA choice and [video, audio] flow shift
    "loraStrength": 0.6, "sampler": "er_sde", "scheduler": "beta",                   # optional: the setting that removed the pasted second figure (docs/comfy-packs.md)
    "guideClip": {"file": "last22.mp4"},                                            # optional: a continuation's handover, the previous take's own last 5 / 22 / 39 frames (instead of "guide")
+   "sound": true,                                                                  # optional: keep the sound H3 made with the picture (speech, effects); without it the file is silent
    "audio": "slice.wav",                                                           # optional: the track's slice for this shot, anchored at frame 0
    "control": "body-depth.mp4", "controlStrength": 1.0, "controlStart": 0.0, "controlEnd": 1.0,   # optional HARD control and its schedule
    "prompt": "...", "frames": 73, "width": 1280, "height": 704, "seed": 1, "steps": 4, "turbo": true}
@@ -124,6 +125,8 @@ def graph(j):
     g["sam"] = {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["noise", 0], "guider": ["gd", 0], "sampler": ["ks", 0], "sigmas": ["sch", 0], "latent_image": ["cond", 1]}}
     g["dec"] = {"class_type": "VAEDecode", "inputs": {"samples": ["sam", 0], "vae": ["vae", 0]}}
     g["cv"] = {"class_type": "CreateVideo", "inputs": {"images": ["dec", 0], "fps": 24, "bit_depth": 8, "color_space": "sRGB", "codec": "none"}}
+    if j.get("sound"):
+        g["adec"] = {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["sam", 0], "vae": ["avae", 0]}}; g["cv"]["inputs"]["audio"] = ["adec", 0]
     g["save"] = {"class_type": "SaveVideo", "inputs": {"video": ["cv", 0], "filename_prefix": f"gravitone/{t}-out", "format": "auto", "codec": "auto"}}
     return g
 
@@ -136,9 +139,14 @@ def run(j, g, out):
         print(time.strftime("%H:%M:%S"), "queue busy; waiting before", j["take"], flush=True); time.sleep(30)
     t0 = time.time(); r = json.loads(req("/prompt", json.dumps({"prompt": g, "client_id": t + "-" + uuid.uuid4().hex}).encode(), {"content-type": "application/json"}))
     if "prompt_id" not in r: raise RuntimeError(f"refused: {json.dumps(r)[:1200]}")
-    pid = r["prompt_id"]; print(time.strftime("%H:%M:%S"), j["take"], "queued", pid, flush=True)
+    pid = r["prompt_id"]; print(time.strftime("%H:%M:%S"), j["take"], "queued", pid, flush=True); lost = 0
     while True:
-        time.sleep(10); h = json.loads(req(f"/history/{pid}"))
+        time.sleep(10)
+        try: h = json.loads(req(f"/history/{pid}")); lost = 0
+        except OSError as e:        # ComfyUI can stop answering while it loads models: the job itself runs on, so a missed poll is not its failure
+            lost += 1
+            if lost >= 10: raise RuntimeError(f"ComfyUI gone, prompt {pid}: {e}")
+            continue
         if pid not in h: continue
         st = h[pid].get("status", {})
         if st.get("status_str") == "error": raise RuntimeError(f"error: {json.dumps(st.get('messages'))[-1200:]}")
