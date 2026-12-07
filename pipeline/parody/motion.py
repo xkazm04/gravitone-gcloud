@@ -118,7 +118,7 @@ def prep(shots):
         ff("-i", grey, "-frames:v", "1", plate)
         if not os.path.exists(depth):
             raw = os.path.join(d, "depth-raw.mp4"); moge(clip, f"pm-{s['id']}", raw); print(s["id"], "depth", steady(raw, depth), flush=True)
-        who, film = cast(s); look = next(f for f in sh["films"] if f["id"] == s["film"])["look"]
+        who, film = cast(s); look = s.get("look") or next(f for f in sh["films"] if f["id"] == s["film"])["look"]
         lead = " ".join(f"Image {i + 1} is {r}: take only this character's build, materials, paint, costume and face design from it, never its pose, backdrop or framing." for i, (r, _) in enumerate(who))
         items.append({"id": s["id"], "tier": 1, "title": s["id"], "frames": [{"name": v, "refs": [p for _, p in who] + [plate],
                       "prompt": f"{lead} {sh['plate']} {sh['frame'].replace('Keep the key figure and action inside the centre third of the frame, so a 9:16 vertical crop holds the shot. ', '')} This is {film['trailer']}. {look} {s['scene']} Every figure is a robot; no human skin, hair or faces."} for v in ("v1", "v2")]})
@@ -126,7 +126,7 @@ def prep(shots):
 
 
 def job(s, recipe, seed, start):
-    d = os.path.join(OUT, s["id"]); who, _ = cast(s); look = next(f for f in load(os.path.join(HERE, "shots.json"))["films"] if f["id"] == s["film"])["look"]
+    d = os.path.join(OUT, s["id"]); who, _ = cast(s); look = s.get("look") or next(f for f in load(os.path.join(HERE, "shots.json"))["films"] if f["id"] == s["film"])["look"]
     j = {"take": f"{s['id']}-{recipe}-{seed}", "out": os.path.join(OUT, "takes", f"{s['id']}-{recipe}-{seed}.mp4"),
          "refs": [{"file": p, "words": f"<Picture {i + 1}> is {r}, a robot: keep its build, materials, paint and face design. "} for i, (r, p) in enumerate(who)],
          "guide": {"file": start}, "frames": s["frames"], "width": W, "height": H, "seed": seed, "steps": 4, "loraStrength": 0.6, "sampler": "er_sde", "scheduler": "beta",
@@ -152,7 +152,7 @@ def jobs(shots):
 def page(shots):
     res = []
     for s in shots:
-        takes = [{"id": f"{s['id']}-{r}-{k}", "name": n, "seed": k, "src": f"takes/{s['id']}-{r}-{k}.mp4"} for k in (1, 2) for r, n in RECIPES.items()]
+        takes = [{"id": f"{s['id']}-{r}-{k}", "name": n, "seed": k, "src": f"takes/{s['id']}-{r}-{k}.mp4"} for k in (1, 2, 3) for r, n in RECIPES.items()]
         takes = [t for t in takes if os.path.exists(os.path.join(OUT, t["src"]))]
         if takes: res.append({"id": s["id"], "title": next(f["real"] for f in load(os.path.join(HERE, "roster.json"))["films"] if f["id"] == s["film"]), "frames": s["frames"], "plate": f"{s['id']}/grey.mp4", "takes": takes})
     with open(os.path.join(HERE, "motion.template.html"), encoding="utf8") as f: html = f.read()

@@ -53,7 +53,7 @@ trailers come from the thirteen saved concepts in `foundry-out/scout/contest-sho
 
    The picked variant of each shot becomes that trailer's `/trailer-clip` keyframe; voices follow, with the narrator as
    one more voice to cast.
-4. **Motion from the film (test running, 2026-12-06).** A robot shot borrows a film shot's performance, timing and
+4. **Motion from the film (21 takes rendered 2026-12-06, verdicts open).** A robot shot borrows a film shot's performance, timing and
    camera; no source pixel or sound is in the output. `motion-shots.json` names the second of the clip, `motion.py` makes
    a grey blurred clip and a steadied depth clip from it, and the shared H3 runner renders the ways of feeding it in.
 
@@ -67,7 +67,9 @@ trailers come from the thirteen saved concepts in `foundry-out/scout/contest-sho
 
    First samples (one shot, one seed): the grey clip (R1) and the depth clip (R2) as loose references both looked very
    nice to the operator, almost the same; depth as strict control (R3) was lower quality and blurrier, and it reshaped
-   the robots. 107 frames took 29 minutes with a loose reference and 15 with strict control.
+   the robots. In the batch of 18 that followed, 107 frames took about 4 minutes with no clip and 11 to 12 with a loose
+   reference (the samples took 29, cause not found); 73 frames took 3, 7 and, with strict control, 4. The look in a job
+   covers ONE shot: the Titanic takes turned to night halfway because the trailer's look names sunset, then night.
 5. **Nightly composition.** Channel card `foundry-out/scout-channels/P2.json` (local, gitignored). Once the picks
    are in, set the channel look with `scout.mts channel-look P2 "<text>"` and import one episode per trailer.
 

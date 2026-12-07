@@ -1,7 +1,8 @@
 {
- "note": "Film shots whose MOTION a robot shot borrows (spark parody-deviation). start is seconds in src/<file>.mp4; crop is the picture inside the letterbox, [w, h, x, y] (look at it: cropdetect counts a channel watermark in the bar as picture); frames sit on H3's 17k+5 grid.",
+ "note": "Film shots whose MOTION a robot shot borrows (spark parody-deviation). start is seconds in src/<file>.mp4; crop is the picture inside the letterbox, [w, h, x, y] (look at it: cropdetect counts a channel watermark in the bar as picture); frames sit on H3's 17k+5 grid; look replaces the trailer's look where that one names more than one time of day (H3 plays every one of them inside the shot).",
  "shots": [
   { "id": "titanic-s3", "film": "titanic", "who": ["him", "her"], "src": "titanic-bow", "url": "https://www.youtube.com/watch?v=1YGfrGKK9Mo", "start": 25.0, "frames": 107, "crop": [660, 363, 80, 58],
+    "look": "1997 epic-romance trailer look: anamorphic 35mm, golden-hour sea, warm low sun, lens flare. The sunset light stays the same for the whole shot.",
     "scene": "At sunset at the very bow of the liner he stands close behind her, holding her arms out to the sides.",
     "action": "He raises her arms slowly until they are stretched out wide, while the camera glides closer around the bow. Wind moves the rigging and cloth." },
   { "id": "pulp-s5", "film": "pulp", "who": ["jules", "brett"], "src": "pulp-what", "url": "https://www.youtube.com/watch?v=qo5jnBJvGUs", "start": 50.3, "frames": 107, "crop": [1280, 704, 0, 8],
