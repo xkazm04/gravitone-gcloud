@@ -1,8 +1,8 @@
 // ONE JUDGED TAKE ON THE RUBRIC: its verdict, its brief held against its bytes, and a row of ten
 // per dimension (v1 app/playground/shared/Rubric.tsx's meter, re-expressed as pressable steps).
 // The score ships with its breakdown (./rubric.ts `readRubric`): every dimension the take has,
-// scored or not; the mean with how many of them it is over; "proven" when a kept take's mean
-// reaches 7. An unscored dimension draws no number - a zero would be a score nobody gave.
+// scored or not; the mean with how many of them it is over; "proven" when a kept take, every
+// dimension scored, has a mean that reaches 7 (a partial one is never proven). An unscored dimension draws no number - a zero would be a score nobody gave.
 //
 // The row is focusable, not a button: the number row scores the active dimension and the
 // arrows walk dimensions (the island binds them, mode `audio.rubric`). A step pressed again
