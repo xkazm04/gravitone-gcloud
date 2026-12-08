@@ -37,6 +37,7 @@ import { CapsHeading } from "../heading/CapsHeading.tsx";
 import { Tip } from "../hint/Tip.tsx";
 import { Keycaps } from "../keycaps/Keycaps.tsx";
 import { PipRow } from "../piprow/PipRow.tsx";
+import { Tally } from "../tally/Tally.tsx";
 import { ApproveSchedule } from "./ApproveSchedule.tsx";
 import { ArticlePage, EditNote } from "./ArticlePage.tsx";
 import { seedReasons, stepItems } from "./packetItems.ts";
@@ -62,6 +63,18 @@ export type PacketReviewProps = {
 export function keepVerdictOf(schedule: ScheduleIntent | null, notes: string, noteMax: number): BoardVerdict {
   if (schedule === null) return notes === "" || noteMax <= 0 ? { verdict: "keep", reasons: [] } : { verdict: "keep", reasons: [], note: notes.slice(0, noteMax) };
   return { verdict: "keep", reasons: [], note: encodeSchedule({ ...schedule, ...(notes === "" ? {} : { notes }) }).slice(0, noteMax) };
+}
+
+/** What an approve does to the attached notes: nothing, drops them (a source that keeps none), or
+ *  cuts them to the source's bound. `used` is the characters the note would hold, schedule line
+ *  included, which is the line that is never the part cut. */
+export type NoteFit = { readonly kind: "fits" | "dropped" | "cut"; readonly used: number; readonly max: number };
+
+export function noteFit(schedule: ScheduleIntent | null, notes: string, noteMax: number): NoteFit {
+  if (notes === "") return { kind: "fits", used: 0, max: noteMax };
+  if (noteMax <= 0) return { kind: "dropped", used: notes.length, max: 0 };
+  const used = schedule === null ? notes.length : encodeSchedule({ ...schedule, notes }).length;
+  return { kind: used > noteMax ? "cut" : "fits", used, max: noteMax };
 }
 
 /** The keymap facts a review holds: a draft to annotate, and a calendar slot the approve fills. */
@@ -133,7 +146,13 @@ export function PacketReview({ packet, verdicts, decide, onCommit, onSendPlan, b
   };
   const nameOf = (i: number) => view.items[i] === undefined ? "" : (present.items[view.items[i].id]?.label ?? view.items[i].id);
   // The attached notes ride with the approve, as the prototype's decide({notes}) kept them.
-  const keepVerdict = () => keepVerdictOf(schedule, plan.map((p) => `§${sectionNo(p.section)} ${p.directive}: ${p.text}`).join("\n"), view.reasons.noteMax);
+  const notesText = plan.map((p) => `§${sectionNo(p.section)} ${p.directive}: ${p.text}`).join("\n");
+  const fit = noteFit(schedule, notesText, view.reasons.noteMax);
+  const keepVerdict = () => {
+    if (fit.kind === "dropped") announce(`approve · ${plan.length} notes dropped, this source keeps none`);
+    else if (fit.kind === "cut") announce(`approve · notes cut to ${fit.max} characters`);
+    return keepVerdictOf(schedule, notesText, view.reasons.noteMax);
+  };
   const send = () => {
     // The same door as a verdict: returning the packet while its commit is in flight races it.
     if (busy) return;
@@ -241,6 +260,8 @@ export function PacketReview({ packet, verdicts, decide, onCommit, onSendPlan, b
             </>
           )}
           <CapsHeading text="edit plan" tally={{ value: plan.length, label: "notes" }} />
+          {fit.kind === "cut" && <Tally value={fit.used} of={fit.max} label="characters" />}
+          {fit.kind === "dropped" && <Tally value={0} of={plan.length} label="notes kept" />}
           {plan.map((p, i) => (
             <div key={`${p.section}:${i}`} className={s.noteChip}>
               <Chip label={`§${sectionNo(p.section)}`} />
