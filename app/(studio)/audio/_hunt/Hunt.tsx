@@ -199,6 +199,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
         selection={sel}
         reach={view.reach}
         playing={transport.playing}
+        loading={transport.loading}
         crowning={crowning}
         onPick={(id, mods: PickMods) => setSel((cur) => clickSelect(cur, order, id, mods))}
         onBranch={(ids) => setSel((cur) => toggleGroup(cur, order, ids))}
@@ -217,7 +218,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
             <Button label="Next" size="sm" onPress={() => step(1)} />
             <Chip label="one playhead" pressed={linked} onPress={() => setLinked((v) => !v)} />
           </div>
-          <HuntAudition heard={heard} takes={hunt.takes} playing={transport.playing} crowning={crowning} onPlay={play} onCrown={crown} />
+          <HuntAudition heard={heard} takes={hunt.takes} playing={transport.playing} loading={transport.loading} crowning={crowning} onPlay={play} onCrown={crown} />
         </section>
       )}
       <ContinueCrowned hunt={hunt} />

@@ -104,6 +104,7 @@ export function SongTrees({ read, acts }: SongTreesProps) {
               card={o.card}
               landed={o.landed}
               playing={transport.playing}
+              loading={transport.loading}
               busy={trees.busy}
               now={o.now}
               onFocus={o.setFocused}
@@ -119,7 +120,7 @@ export function SongTrees({ read, acts }: SongTreesProps) {
             />
           )}
         </section>
-        <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} onHold={hold} {...(placedHeld ? { drop: drop.bind("loose", { kind: "loose" }), dropOn: drop.over?.id === "loose" } : {})} />
+        <MatchDesk loose={placed.loose} songs={placed.songs} selected={o.selected} playing={transport.playing} loading={transport.loading} now={o.now} onSelect={o.setSelected} onPlay={play} onScore={trees.score} onMatch={o.match} onNewTree={o.newTree} onHold={hold} {...(placedHeld ? { drop: drop.bind("loose", { kind: "loose" }), dropOn: drop.over?.id === "loose" } : {})} />
         {trackMenu.menu}
         {manage.layer}
       </div>

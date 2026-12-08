@@ -192,6 +192,37 @@ describe("useTransport - a stop is not a failure", () => {
     h.unmount();
   });
 
+  it("a take asked for is loading until the element sounds; a dry spell is loading again; a stop clears it", async () => {
+    const { h, t } = await transport();
+    t.toggle("a", "/a.wav");
+    const asked = await h.settleUp();
+    expect([asked.playing, asked.loading]).toEqual(["a", "a"]);
+    FakeAudio.last?.dispatchEvent(new Event("playing"));
+    const sounding = await h.settleUp();
+    expect([sounding.playing, sounding.loading]).toEqual(["a", null]);
+    FakeAudio.last?.dispatchEvent(new Event("waiting"));
+    expect((await h.settleUp()).loading).toBe("a");
+    FakeAudio.last?.dispatchEvent(new Event("playing"));
+    expect((await h.settleUp()).loading).toBeNull();
+    FakeAudio.last?.dispatchEvent(new Event("stalled"));
+    expect((await h.settleUp()).loading).toBe("a");
+    (await h.settleUp()).toggle("a", "/a.wav");
+    const stopped = await h.settleUp();
+    expect([stopped.playing, stopped.loading]).toEqual([null, null]);
+    h.unmount();
+  });
+
+  it("a play that fails stops loading", async () => {
+    const { fails, h, t } = await transport();
+    t.toggle("a", "/a.wav");
+    await h.settleUp();
+    FakeAudio.last!.error = { code: 4 };
+    FakeAudio.last!.dispatchEvent(new Event("error"));
+    const after = await h.settleUp();
+    expect([after.playing, after.loading, fails.length]).toEqual([null, null, 1]);
+    h.unmount();
+  });
+
   it("a play carries its level: the element sounds at that volume, 1 when none is given", async () => {
     const { h, t } = await transport();
     t.toggle("a", "/a.wav", 0, 0.5);

@@ -11,7 +11,7 @@ import { Chip } from "../chip/Chip.tsx";
 import type { TrackMenuBind } from "../track-menu/useTrackMenu.tsx";
 import { cx } from "../cx.ts";
 import { Tally } from "../tally/Tally.tsx";
-import { PlayMark } from "./AudioPreview.tsx";
+import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { BriefDelta } from "./BriefDelta.tsx";
 import type { BriefCheck } from "./brief.ts";
 import { meanWord, SCORE_MAX, type RubricRead } from "./rubric.ts";
@@ -33,6 +33,8 @@ export type RubricCardProps = {
   /** The dimension the number row scores while this take is focused. */
   readonly dim: number;
   readonly playing: boolean;
+  /** Asked for and not sounding yet. */
+  readonly loading?: boolean;
   /** Dimensions whose write is in flight. */
   readonly busy: readonly string[];
   readonly onFocus: () => void;
@@ -44,14 +46,14 @@ export type RubricCardProps = {
 
 const STEPS = Array.from({ length: SCORE_MAX }, (_, i) => i + 1);
 
-export function RubricCard({ take, focused, dim, playing, busy, onFocus, onPlay, onScore, menu }: RubricCardProps) {
+export function RubricCard({ take, focused, dim, playing, loading = false, busy, onFocus, onPlay, onScore, menu }: RubricCardProps) {
   const r = take.rubric;
   return (
     <article className={cx(s.take, focused && s.focused)} tabIndex={0} data-take={take.id} aria-label={take.title} onFocus={onFocus} {...menu}>
       <div className={s.head}>
         {take.src !== null && (
-          <button type="button" className={cx(s.play, playing && s.playOn)} aria-label={`${playing ? "pause" : "play"} ${take.title}`} onClick={onPlay}>
-            <PlayMark on={playing} className={s.playMark} />
+          <button type="button" className={cx(s.play, playing && s.playOn)} aria-label={playWords(playing, loading, take.title)} aria-busy={loading || undefined} onClick={onPlay}>
+            <PlayMark on={playing} loading={loading} className={s.playMark} />
           </button>
         )}
         <span className={s.title}>{take.title}</span>

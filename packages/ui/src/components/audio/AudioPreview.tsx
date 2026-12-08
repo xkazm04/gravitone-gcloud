@@ -90,8 +90,20 @@ export function pressPlay(p: PressPort, seq: { n: number }): void {
 const W = 300;
 const H = 80;
 
-/** The play / pause mark, shared with the Arrange card's transport button. */
-export function PlayMark({ on, className = s.mark }: { readonly on: boolean; readonly className?: string | undefined }) {
+/** A play control's accessible name: the take is asked for but not sounding yet reads as loading. */
+export const playWords = (on: boolean, loading: boolean, title: string): string => `${loading ? "loading" : on ? "pause" : "play"} ${title}`;
+
+/** The play / pause mark, shared with the Arrange card's transport button; `loading` draws three dots in place of either glyph. */
+export function PlayMark({ on, loading = false, className = s.mark }: { readonly on: boolean; readonly loading?: boolean; readonly className?: string | undefined }) {
+  if (loading) {
+    return (
+      <svg viewBox="0 0 10 10" className={className} aria-hidden="true">
+        <circle cx="1.7" cy="5" r="1" />
+        <circle cx="5" cy="5" r="1" />
+        <circle cx="8.3" cy="5" r="1" />
+      </svg>
+    );
+  }
   return on ? (
     <svg viewBox="0 0 10 10" className={className} aria-hidden="true">
       <rect x="2" y="1" width="2.2" height="8" />

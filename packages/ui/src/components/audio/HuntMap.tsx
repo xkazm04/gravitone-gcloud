@@ -17,7 +17,7 @@ import { Chip } from "../chip/Chip.tsx";
 import { cx } from "../cx.ts";
 import { ErrorLine } from "../errorline/ErrorLine.tsx";
 import { Wave } from "../wave/Wave.tsx";
-import { PlayMark } from "./AudioPreview.tsx";
+import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { AskedChips } from "./HuntAudition.tsx";
 import { buildTree, headTake, lengthOf, type AuditionTake, type HuntLeafView, type Reach, type Selection } from "./hunt.ts";
 import s from "./Hunt.module.css";
@@ -30,6 +30,7 @@ export type HuntMapProps = {
   readonly selection: Selection;
   readonly reach: Readonly<Record<string, Reach>>;
   readonly playing: string | null;
+  readonly loading?: string | null;
   /** Leaves whose crown is in flight. */
   readonly crowning: ReadonlySet<string>;
   readonly onPick: (id: string, mods: PickMods) => void;
@@ -94,6 +95,7 @@ function Leaf({ leaf, p }: { readonly leaf: HuntLeafView; readonly p: HuntMapPro
   const st = STATE_WORD[leaf.state];
   const hand = p.reach[leaf.provider] === "hand";
   const on = take !== undefined && p.playing === take.id;
+  const wait = take !== undefined && p.loading === take.id;
   return (
     <div className={cx(s.leaf, s[`leaf_${leaf.state}`], picked && s.picked, leaf.winner && s.won)} data-leaf={leaf.id} role="group" aria-label={leaf.label}>
       <div className={s.leafHead}>
@@ -116,8 +118,8 @@ function Leaf({ leaf, p }: { readonly leaf: HuntLeafView; readonly p: HuntMapPro
       {take !== undefined && (
         <div className={s.leafActs}>
           {take.src !== null && (
-            <button type="button" className={cx(s.play, on && s.playOn)} aria-label={`${on ? "pause" : "play"} ${leaf.label}`} onClick={() => p.onPlay(take)}>
-              <PlayMark on={on} className={s.playMark} />
+            <button type="button" className={cx(s.play, on && s.playOn)} aria-label={playWords(on, wait, leaf.label)} aria-busy={wait || undefined} onClick={() => p.onPlay(take)}>
+              <PlayMark on={on} loading={wait} className={s.playMark} />
             </button>
           )}
           <span className={s.wave}>

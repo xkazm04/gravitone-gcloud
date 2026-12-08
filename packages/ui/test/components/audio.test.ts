@@ -8,7 +8,7 @@ import { describe, expect, test } from "vitest";
 
 import { disagreements, energyBand, fmtDur, measureCells, type AudioFacts } from "../../src/components/audio/audio.ts";
 import { AudioMeasures } from "../../src/components/audio/AudioMeasures.tsx";
-import { AudioPreview, mediaErrorWords, pressPlay } from "../../src/components/audio/AudioPreview.tsx";
+import { AudioPreview, mediaErrorWords, PlayMark, playWords, pressPlay } from "../../src/components/audio/AudioPreview.tsx";
 import { AudioPrompt } from "../../src/components/audio/AudioPrompt.tsx";
 import { DraftList } from "../../src/components/audio/DraftList.tsx";
 import { VariationList } from "../../src/components/audio/VariationList.tsx";
@@ -311,5 +311,16 @@ describe("repeated acts carry what they act on", () => {
       h(ReferenceList, { refs: [{ id: "r1", artist: "A", title: "T", truth: { tempo: 120, key: "A minor" }, methods: [{ id: "m1", label: "onset", tempo: 60, key: "C major" }, { id: "m2", label: "chroma", tempo: 121, key: "A minor" }], kept: 1, rejected: 0 }], onSeed: () => {} }),
     );
     expect([...refs.matchAll(/role="group" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["onset 60.0 bpm C major", "chroma 121.0 bpm A minor"]);
+  });
+});
+
+describe("a play control that is still loading", () => {
+  test("names itself as loading, not pause, and draws its own mark", () => {
+    expect(playWords(true, true, "Salt")).toBe("loading Salt");
+    expect(playWords(true, false, "Salt")).toBe("pause Salt");
+    expect(playWords(false, false, "Salt")).toBe("play Salt");
+    const dots = renderToStaticMarkup(h(PlayMark, { on: true, loading: true }));
+    expect(dots.match(/<circle/g)).toHaveLength(3);
+    expect(dots).not.toContain("<rect");
   });
 });

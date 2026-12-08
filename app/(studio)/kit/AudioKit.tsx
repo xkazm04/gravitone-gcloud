@@ -166,6 +166,7 @@ function ArrangeSpecimen() {
         <Row label="play mark">
           <PlayMark on={false} />
           <PlayMark on />
+          <PlayMark on loading />
         </Row>
       </Spec>
       <Spec names={["RoundTrip", "LabelPrompt"]} source="audio/RoundTrip.tsx · LabelPrompt.tsx · v1 arrange/RoundTrip.tsx, LabelPrompt.tsx">

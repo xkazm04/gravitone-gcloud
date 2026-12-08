@@ -10,7 +10,7 @@ import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { cx } from "@gt/ui/components/cx.ts";
 import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
-import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
+import { PlayMark, playWords } from "@gt/ui/components/audio/AudioPreview.tsx";
 
 import { meanOf } from "../place.ts";
 import type { PlacedLoose, PlacedSong, TrackHow, TrackKey } from "../view.ts";
@@ -29,6 +29,7 @@ export type MatchDeskProps = {
   readonly songs: readonly PlacedSong[];
   readonly selected: TrackKey | null;
   readonly playing: string | null;
+  readonly loading?: string | null;
   readonly now: number;
   readonly onSelect: (key: TrackKey) => void;
   readonly onPlay: (key: TrackKey, src: string) => void;
@@ -42,7 +43,7 @@ export type MatchDeskProps = {
   readonly dropOn?: boolean;
 };
 
-function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect" | "onHold" | "drop" | "dropOn"> & { readonly l: PlacedLoose }) {
+function LooseDetail({ l, loose, songs, playing, loading = null, now, onPlay, onScore, onMatch, onNewTree }: Omit<MatchDeskProps, "selected" | "onSelect" | "onHold" | "drop" | "dropOn"> & { readonly l: PlacedLoose }) {
   const t = l.track;
   // A suggested song not stored yet (`derived:<peer>`) is named by its first track: the loose peer.
   const titleOf = (id: string, parent: TrackKey): string => {
@@ -55,8 +56,8 @@ function LooseDetail({ l, loose, songs, playing, now, onPlay, onScore, onMatch, 
     <section className={s.detail} aria-label={`${t.title} placing`}>
       <div className={s.detailHead}>
         {t.src !== null && (
-          <button type="button" className={cx(s.play, playing === t.key && s.playOn)} aria-label={`${playing === t.key ? "pause" : "play"} ${t.title}`} onClick={() => t.src !== null && onPlay(t.key, t.src)}>
-            <PlayMark on={playing === t.key} className={s.playMark} />
+          <button type="button" className={cx(s.play, playing === t.key && s.playOn)} aria-label={playWords(playing === t.key, loading === t.key, t.title)} aria-busy={loading === t.key || undefined} onClick={() => t.src !== null && onPlay(t.key, t.src)}>
+            <PlayMark on={playing === t.key} loading={loading === t.key} className={s.playMark} />
           </button>
         )}
         <span className={s.detailTitle}>{t.title}</span>
@@ -120,7 +121,7 @@ export function MatchDesk(p: MatchDeskProps) {
           ))}
         </ul>
       )}
-      {sel !== null && <LooseDetail l={sel} loose={p.loose} songs={p.songs} playing={p.playing} now={p.now} onPlay={p.onPlay} onScore={p.onScore} onMatch={p.onMatch} onNewTree={p.onNewTree} />}
+      {sel !== null && <LooseDetail l={sel} loose={p.loose} songs={p.songs} playing={p.playing} loading={p.loading ?? null} now={p.now} onPlay={p.onPlay} onScore={p.onScore} onMatch={p.onMatch} onNewTree={p.onNewTree} />}
     </aside>
   );
 }
