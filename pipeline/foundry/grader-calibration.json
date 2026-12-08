@@ -9,109 +9,11 @@
     "margin": 0.1
   },
   "ledger_rows": 87,
-  "series": {
-    "unstamped": {
-      "series": "unstamped",
-      "n": 87,
-      "fields": {
-        "craft": {
-          "all": {
-            "n_keep": 24,
-            "n_reject": 63,
-            "auc": 0.288,
-            "ci": [
-              0.18,
-              0.408
-            ],
-            "status": "inverted"
-          },
-          "by_mechanism": {
-            "ref-early": {
-              "n_keep": 9,
-              "n_reject": 35,
-              "auc": 0.295,
-              "ci": [
-                0.11,
-                0.498
-              ],
-              "status": "inverted"
-            },
-            "text": {
-              "n_keep": 15,
-              "n_reject": 28,
-              "auc": 0.269,
-              "ci": [
-                0.135,
-                0.421
-              ],
-              "status": "inverted"
-            }
-          }
-        },
-        "style_score": {
-          "all": {
-            "n_keep": 24,
-            "n_reject": 63,
-            "auc": 0.584,
-            "ci": [
-              0.454,
-              0.702
-            ],
-            "status": "chance"
-          },
-          "by_mechanism": {
-            "ref-early": {
-              "n_keep": 9,
-              "n_reject": 35,
-              "auc": 0.629,
-              "ci": [
-                0.427,
-                0.817
-              ],
-              "status": "chance"
-            },
-            "text": {
-              "n_keep": 15,
-              "n_reject": 28,
-              "auc": 0.565,
-              "ci": [
-                0.4,
-                0.724
-              ],
-              "status": "chance"
-            }
-          }
-        },
-        "has_text": {
-          "all": {
-            "n_keep": 24,
-            "n_reject": 63,
-            "auc": null,
-            "ci": null,
-            "status": "insufficient",
-            "short": "constant"
-          },
-          "by_mechanism": {
-            "ref-early": {
-              "n_keep": 9,
-              "n_reject": 35,
-              "auc": null,
-              "ci": null,
-              "status": "insufficient",
-              "short": "constant"
-            },
-            "text": {
-              "n_keep": 15,
-              "n_reject": 28,
-              "auc": null,
-              "ci": null,
-              "status": "insufficient",
-              "short": "constant"
-            }
-          }
-        }
-      },
-      "other_graders": {}
-    }
-  }
+  "human_rows": 0,
+  "excluded": {
+    "auto": 0,
+    "model": 0,
+    "legacy": 87
+  },
+  "series": {}
 }

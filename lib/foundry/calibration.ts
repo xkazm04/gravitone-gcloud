@@ -75,7 +75,7 @@ export const CALIBRATION_METHOD = {
   margin: 0.1,
 } as const;
 
-export type CalibrationRow = Pick<LedgerRow, "mechanism" | "verdict" | "craft" | "style_score" | "has_text"> & {
+export type CalibrationRow = Pick<LedgerRow, "mechanism" | "verdict" | "craft" | "style_score" | "has_text" | "by" | "auto"> & {
   grader?: string | null;
   grader_digest?: string | null;
 };
@@ -105,9 +105,23 @@ export interface Calibration {
   other_graders: Record<string, number>;
 }
 
+/** The ledger rows a calibration did not hear, by why. The question is whether the grader predicts
+ *  the HUMAN, so only a row a human decided is measured. */
+export interface CalibrationExcluded {
+  /** Commit-minted rejects: nobody decided them. */
+  auto: number;
+  /** Decided by a model. */
+  model: number;
+  /** No `by` at all: from before the field, the decider unknown. Counted, never assumed human. */
+  legacy: number;
+}
+
 export interface GraderCalibrationFile {
   method: typeof CALIBRATION_METHOD;
   ledger_rows: number;
+  /** Rows a human decided: the ones the series below are measured on. Absent on a file from before the field. */
+  human_rows?: number;
+  excluded?: CalibrationExcluded;
   series: Record<string, Calibration>;
 }
 
@@ -265,10 +279,18 @@ export function calibrate(
  *  pipeline/foundry/grader-calibration.json. No timestamp, deliberately: the
  *  same ledger must give the same bytes. */
 export function calibrationFile(rows: readonly CalibrationRow[]): GraderCalibrationFile {
-  const keys = [...new Set(rows.map(seriesKey))].sort();
+  const excluded: CalibrationExcluded = { auto: 0, model: 0, legacy: 0 };
+  const human: CalibrationRow[] = [];
+  for (const r of rows) {
+    if (r.auto) excluded.auto++;
+    else if (r.by === "human") human.push(r);
+    else if (r.by === "model") excluded.model++;
+    else excluded.legacy++;
+  }
+  const keys = [...new Set(human.map(seriesKey))].sort();
   const series: Record<string, Calibration> = {};
-  for (const k of keys) series[k] = calibrate(rows, { series: k });
-  return { method: CALIBRATION_METHOD, ledger_rows: rows.length, series };
+  for (const k of keys) series[k] = calibrate(human, { series: k });
+  return { method: CALIBRATION_METHOD, ledger_rows: rows.length, human_rows: human.length, excluded, series };
 }
 
 /** The grade stamp a ledger row carries, from the candidate's grade. Only a

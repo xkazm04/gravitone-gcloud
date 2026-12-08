@@ -494,6 +494,8 @@ test("Case 11: commitRun writes the rows the plan projected (minus the stamp) an
     const stamped = deriveForgeCommit(run, { "sc0/haze--ref--s0": { verdict: "keep", at: "v" } }, { styles: [styleDef("haze")], ledger: [] }, "reject", "T");
     expect(stamped.plan.ledgerRows.map((r) => r.at)).toEqual(["T", "T", "T"]);
     expect(stamped.autoRejected.length).toBe(2);
+    // The decider rides the row: a stored verdict with no `by` is a human's; a commit-minted reject is nobody's.
+    expect(plan.ledgerRows.map((r) => [r.scene, r.by ?? null, r.auto ?? false])).toEqual([["sc0", "human", false], ["sc1", "human", false], ["sc2", null, true]]);
     const res = await commitRun(runId, "reject");
     const written = (JSON.parse(readFileSync(path.join(foundryDir(), "ledger.json"), "utf8")) as { rows: LedgerRow[] }).rows.filter((r) => r.run === runId);
     const bare = (rows: LedgerRow[]) => rows.map(({ at: _at, ...r }) => r);

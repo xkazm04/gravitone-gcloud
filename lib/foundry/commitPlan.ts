@@ -77,7 +77,7 @@ export function deriveForgeCommit(
   if (undecidedAs === "reject") {
     for (const c of withFile) {
       if (!effectiveVerdicts[c.id]) {
-        effectiveVerdicts[c.id] = { verdict: "reject", at: at ?? "" };
+        effectiveVerdicts[c.id] = { verdict: "reject", at: at ?? "", auto: true };
         autoRejected.push(c.id);
       }
     }
@@ -111,6 +111,9 @@ export function deriveForgeCommit(
     style_score: c.grade?.style?.score ?? null,
     has_text: c.grade?.veto?.has_text ?? null,
     at: at ?? (effectiveVerdicts[c.id].at || ""),
+    // A stored verdict with no `by` is a human's (a record older than the field); a commit-minted
+    // reject is nobody's, and the calibration must not hear it as a vote.
+    ...(effectiveVerdicts[c.id].auto ? { auto: true as const } : { by: effectiveVerdicts[c.id].by ?? ("human" as const) }),
     ...graderStamp(c.grade),
   }));
 

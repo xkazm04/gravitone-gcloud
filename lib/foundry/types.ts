@@ -173,6 +173,10 @@ export interface VerdictRecord {
   at: string;
   note?: string;
   by?: VerdictBy;
+  /** Minted by a forge commit for a candidate nobody decided ("reject" mode). It
+   *  rides the commit's own derivation only: the verdict kernel logs it as `auto`
+   *  and the ledger row carries it, so it is never a vote. */
+  auto?: true;
 }
 /** Keyed by candidate id. Absent = undecided. */
 export type Verdicts = Record<string, VerdictRecord>;
@@ -207,6 +211,11 @@ export interface LedgerRow {
   style_score: number | null;
   has_text: boolean | null;
   at: string;
+  /** Who decided the row's verdict. Absent on a row from before the field, which the
+   *  grader's calibration leaves out and counts (the decider is unknown, not assumed human). */
+  by?: VerdictBy;
+  /** A commit-minted reject: nobody decided it. */
+  auto?: true;
   /** Who graded the row's scores -- the grade's `grader` and `grader_digest`.
    *  Optional: the forge commit writes them from a stamped grade, and every
    *  row before that is the `unstamped` calibration series (lib/foundry/calibration.ts). */
