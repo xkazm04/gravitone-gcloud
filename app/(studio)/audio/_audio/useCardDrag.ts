@@ -12,9 +12,12 @@
 // anywhere else, `pointercancel` and Escape are the cancel, and every exit clears the highlight.
 // One drag at a time (drag-lifecycle): a press while a drag is live is inert; a press that never
 // travelled (released off the card, so its own pointerup never came) is reaped by the next one.
+// A drag cannot outlive what it was started on: window blur and the tab going hidden are the
+// same cancel as Escape (the release would land where no one is looking), and an unmount with a
+// drag live runs the drag's own `end`, so no listener stays on the card or the document.
 // A press that starts on a control inside the card (`data-nodrag`: play, versions, the round
 // trip, the label prompt) is that control's, never a drag.
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { CELL_ATTR } from "@gt/ui/components/audio/ArrangeBoard.tsx";
 
@@ -36,6 +39,8 @@ export function useCardDrag(onDrop: (id: string, cellKey: string) => void): {
   const [over, setOver] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
 
+  useEffect(() => () => live.current?.end(), []);
+
   const start = (id: string, e: ReactPointerEvent<HTMLElement>): void => {
     if (e.button !== 0 || (e.target instanceof Element && e.target.closest("[data-nodrag]") !== null)) return;
     const cur = live.current;
@@ -49,6 +54,8 @@ export function useCardDrag(onDrop: (id: string, cellKey: string) => void): {
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", cancel);
       document.removeEventListener("keydown", key);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("blur", cancel);
       if (live.current?.end === end) live.current = null;
       setOver(null);
       setDragging(null);
@@ -78,11 +85,16 @@ export function useCardDrag(onDrop: (id: string, cellKey: string) => void): {
     const key = (ev: KeyboardEvent): void => {
       if (ev.key === "Escape") end();
     };
+    const hide = (): void => {
+      if (document.hidden) end();
+    };
     live.current = { id, x: e.clientX, y: e.clientY, started: false, over: null, end };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", cancel);
     document.addEventListener("keydown", key);
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("blur", cancel);
   };
 
   return { over, dragging, start };

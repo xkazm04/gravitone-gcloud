@@ -81,7 +81,8 @@ describe("inFlight - one write per card", () => {
 const CELL = "pending|drone";
 const g = globalThis as Record<string, unknown>;
 g["Element"] ??= class Element {};
-g["document"] ??= Object.assign(new EventTarget(), { elementFromPoint: () => ({ closest: () => ({ getAttribute: () => CELL }) }) });
+g["document"] ??= Object.assign(new EventTarget(), { hidden: false, elementFromPoint: () => ({ closest: () => ({ getAttribute: () => CELL }) }) });
+g["window"] ??= new EventTarget();
 
 type Card = EventTarget & { setPointerCapture: (id: number) => void };
 const card = (): Card => Object.assign(new EventTarget(), { setPointerCapture: () => {} });
@@ -125,6 +126,58 @@ describe("useCardDrag - the drag's exits", () => {
     b.dispatchEvent(pointer("pointerup", 20));
     a.dispatchEvent(pointer("pointerup", 20));
     expect(drops).toEqual([`a@${CELL}`]);
+  });
+
+  it("window blur and a hidden tab cancel a live drag: the release after drops nothing", async () => {
+    for (const exit of ["blur", "hidden"] as const) {
+      const { drops, d } = await drag();
+      const el = card();
+      d.start("a", press(el));
+      el.dispatchEvent(pointer("pointermove", 20));
+      if (exit === "blur") (g["window"] as EventTarget).dispatchEvent(new Event("blur"));
+      else {
+        (g["document"] as { hidden: boolean }).hidden = true;
+        (g["document"] as EventTarget).dispatchEvent(new Event("visibilitychange"));
+        (g["document"] as { hidden: boolean }).hidden = false;
+      }
+      el.dispatchEvent(pointer("pointerup", 20));
+      expect(drops, exit).toEqual([]);
+    }
+  });
+
+  it("a visibilitychange that leaves the tab visible does not cancel", async () => {
+    const { drops, d } = await drag();
+    const el = card();
+    d.start("a", press(el));
+    el.dispatchEvent(pointer("pointermove", 20));
+    (g["document"] as EventTarget).dispatchEvent(new Event("visibilitychange"));
+    el.dispatchEvent(pointer("pointerup", 20));
+    expect(drops).toEqual([`a@${CELL}`]);
+  });
+
+  it("an unmount during a drag removes every listener the drag added", async () => {
+    const adds: string[] = [];
+    const removes: string[] = [];
+    const watch = (target: EventTarget, tag: string): void => {
+      const add = target.addEventListener.bind(target);
+      const rm = target.removeEventListener.bind(target);
+      target.addEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => (adds.push(`${tag}:${type}`), add(type, fn))) as typeof target.addEventListener;
+      target.removeEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => (removes.push(`${tag}:${type}`), rm(type, fn))) as typeof target.removeEventListener;
+    };
+    const drops: string[] = [];
+    const h = harness(() => useCardDrag((id, key) => drops.push(`${id}@${key}`)));
+    const d = await h.settleUp();
+    const el = card();
+    watch(el, "card");
+    watch(g["document"] as EventTarget, "doc");
+    watch(g["window"] as EventTarget, "win");
+    d.start("a", press(el));
+    el.dispatchEvent(pointer("pointermove", 20));
+    expect(adds.length).toBeGreaterThan(0);
+    h.unmount();
+    expect([...removes].sort()).toEqual([...adds].sort());
+    el.dispatchEvent(pointer("pointerup", 20));
+    expect(drops).toEqual([]);
   });
 
   it("a press that never travelled does not block the next drag", async () => {
