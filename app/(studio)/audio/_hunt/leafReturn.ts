@@ -18,6 +18,7 @@ import { loopOf } from "@gt/ui/components/audio/hunt.ts";
 
 import { HUNT_OP_RE } from "../../../../lib/sound/huntRender.ts";
 import { readHunts, SoundError, withStore } from "../../../../lib/sound/store.ts";
+import { analyzeBytes, soundMeasured, type AnalyzeFn } from "../../../../lib/sound/suno/measure.ts";
 import { createTake, type IncomingFile } from "../../../../lib/sound/takes.ts";
 import type { Hunt, HuntNode, SoundTake } from "../../../../lib/sound/types.ts";
 
@@ -43,7 +44,7 @@ export function returnProblem(hunt: Hunt, node: HuntNode | undefined, nodeId: st
   return null;
 }
 
-export async function fileLeafReturn(kernel: Store, input: LeafReturnInput, actor: Actor, now: Date): Promise<Result<LeafReturned>> {
+export async function fileLeafReturn(kernel: Store, input: LeafReturnInput, actor: Actor, now: Date, analyze?: AnalyzeFn): Promise<Result<LeafReturned>> {
   if (!HUNT_OP_RE.test(input.opId)) return err("invalid", "a return carries the operator's op id");
   const read = await guarded(async () => ok((await readHunts()).hunts.find((h) => h.id === input.huntId)));
   if (!read.ok) return read;
@@ -52,6 +53,9 @@ export async function fileLeafReturn(kernel: Store, input: LeafReturnInput, acto
   const node = hunt.nodes.find((n) => n.id === input.nodeId);
   const problem = returnProblem(hunt, node, input.nodeId);
   if (problem !== null || node === undefined) return err("refused", problem ?? `${input.nodeId} is not a leaf of this hunt`);
+  // Measured before it is filed: a file that does not decode is refused in the analyser's words, with no take.
+  const heard = await analyzeBytes(input.file, analyze);
+  if (!heard.ok) return heard;
   const made = await guarded(async () =>
     ok(
       await createTake(
@@ -65,6 +69,8 @@ export async function fileLeafReturn(kernel: Store, input: LeafReturnInput, acto
           technique: [...node.technique],
           prompt: node.prompt,
           negative: node.negative,
+          durationS: heard.value.durationS,
+          measured: soundMeasured(heard.value),
           terms: { genre: [...node.terms.genre], mood: [...node.terms.mood], instrument: [...node.terms.instrument], sfxCategory: node.terms.sfxCategory },
           tempoBpm: hunt.kind === "sfx" ? null : node.tempoBpm,
           key: hunt.kind === "sfx" ? null : node.key,

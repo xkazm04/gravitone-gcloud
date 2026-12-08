@@ -32,6 +32,8 @@ import type { Store } from "@gt/kernel/store";
 import { editGroups, fileReturn, moveTake } from "../../lib/sound/arrange.ts";
 import type { SoundTake } from "../../lib/sound/types.ts";
 
+import { failingAnalyze, stubAnalyze } from "./_audioAnalysis.ts";
+
 const SOUND = path.join(ROOT, "sound");
 const NOW = new Date("2026-10-17T12:00:00.000Z");
 const OP = { kind: "operator", id: "op" } as const;
@@ -179,23 +181,34 @@ describe("the Suno round trip", () => {
   it("a returned file becomes the stack's next version, kept, in the stage it was dropped on", async () => {
     seed([take("a", { stage: "remaster", group: "drone" })]);
     const k = kernel();
-    const r = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0007", file: wav }, OP, NOW);
+    const r = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0007", file: wav }, OP, NOW, stubAnalyze);
     expect(r.ok && [r.value.version, r.value.created, r.value.take.parentId, r.value.take.origin, r.value.take.verdict, r.value.take.stage, r.value.take.group]).toEqual([2, true, "a", "suno-return", "kept", "edit", "drone"]);
-    const again = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0007", file: wav }, OP, NOW);
+    const again = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0007", file: wav }, OP, NOW, stubAnalyze);
     expect(again.ok && [again.value.version, again.value.created]).toEqual([2, false]);
     expect(onDisk()).toHaveLength(2);
     expect(ledger(k).filter((e) => e.type === "take.returned")).toHaveLength(1);
   });
 
+  it("measures the file before it is filed: the take carries the measures, and a file that does not decode files nothing", async () => {
+    seed([take("a", { stage: "remaster", group: "drone" })]);
+    const k = kernel();
+    const bad = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0013", file: wav }, OP, NOW, failingAnalyze("audio sidecar analyze: could not decode the file"));
+    expect(bad.ok ? null : bad.error.message).toBe("return.wav could not be measured: audio sidecar analyze: could not decode the file");
+    expect(onDisk()).toHaveLength(1);
+    expect(ledger(k).filter((e) => e.type === "take.returned")).toHaveLength(0);
+    const good = await fileReturn(k, { headId: "a", stage: "edit", opId: "op0013", file: wav }, OP, NOW, stubAnalyze);
+    expect(good.ok && good.value.take.measured).toEqual({ tempoBpm: 120, key: "A minor", energy: null, durationS: 2, lufs: -14.2, truePeakDb: -1.5 });
+  });
+
   it("is refused two stages on, onto an old version, and into finalized without a label", async () => {
     seed([take("a", { stage: "remaster" }), take("b", { parentId: "a", stage: "remaster" })]);
     const k = kernel();
-    const far = await fileReturn(k, { headId: "b", stage: "finalized", opId: "op0008", file: wav }, OP, NOW);
+    const far = await fileReturn(k, { headId: "b", stage: "finalized", opId: "op0008", file: wav }, OP, NOW, stubAnalyze);
     expect(far.ok ? null : far.error.code).toBe("invalid");
-    const old = await fileReturn(k, { headId: "a", stage: "remaster", opId: "op0009", file: wav }, OP, NOW);
+    const old = await fileReturn(k, { headId: "a", stage: "remaster", opId: "op0009", file: wav }, OP, NOW, stubAnalyze);
     expect(old.ok ? null : old.error.code).toBe("conflict");
     seed([take("e", { stage: "edit" })]);
-    const nolabel = await fileReturn(k, { headId: "e", stage: "finalized", opId: "op0010", file: wav }, OP, NOW);
+    const nolabel = await fileReturn(k, { headId: "e", stage: "finalized", opId: "op0010", file: wav }, OP, NOW, stubAnalyze);
     expect(nolabel.ok ? null : nolabel.error.message).toBe("a finalized take needs a library label");
     expect(onDisk()).toHaveLength(1);
   });
@@ -205,8 +218,8 @@ describe("the Suno round trip", () => {
     const k = kernel();
     // Two tabs (or two machines' drops) answer the same card at once, under different ops.
     const [x, y] = await Promise.all([
-      fileReturn(k, { headId: "a", stage: "edit", opId: "op0011", file: wav }, OP, NOW),
-      fileReturn(k, { headId: "a", stage: "edit", opId: "op0012", file: wav }, OP, NOW),
+      fileReturn(k, { headId: "a", stage: "edit", opId: "op0011", file: wav }, OP, NOW, stubAnalyze),
+      fileReturn(k, { headId: "a", stage: "edit", opId: "op0012", file: wav }, OP, NOW, stubAnalyze),
     ]);
     const outcomes = [x, y].map((r) => (r.ok ? `v${r.value.version}` : r.error.code)).sort();
     expect(outcomes).toEqual(["conflict", "v2"]);
