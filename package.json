@@ -44,7 +44,7 @@
     "test:mutants": "npx tsx pipeline/probe-mutants.mts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "lint:ratchet": "node pipeline/lint-ratchet.mjs",
+    "lint:ratchet": "node --max-old-space-size=8192 pipeline/lint-ratchet.mjs",
     "test": "playwright test",
     "test:live": "playwright test -c playwright.live.config.ts",
     "verify": "node pipeline/run-gates.mts",
