@@ -10777,4 +10777,12 @@ export const MUTANTS: UnitMutant[] = [
     replace: "const cancel = (): void => undefined;",
     why: "A cue drag the browser cancelled would stay armed, and a later unrelated lift would move the cue to where the pointer last was.",
   },
+  {
+    id: "w7c-plan-queue-stops-at-a-refusal",
+    test: "tests/next-server/plan-and-import.test.ts",
+    file: "app/(studio)/projects/_plan/Plan.tsx",
+    find: "if (r.error.code === \"conflict\") return;",
+    replace: "return;",
+    why: "One refused units or model write would leave every other part's queued edit unsent until the next keystroke, with nothing on screen to say so.",
+  },
 ];
