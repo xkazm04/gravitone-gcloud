@@ -16,7 +16,26 @@
 // is the single truth — but the FILE is still the contract: the page polls it
 // while the engine rewrites it.
 
-import type { Aspect, ProviderId } from "@/lib/imaging/types";
+import type { Aspect, ProviderId, RerouteStep as ImagingReroute } from "@/lib/imaging/types";
+import type { RerouteStep as TextReroute } from "@/lib/text/types";
+
+/* ── What one paid call leaves behind ─────────────────────────────────────── */
+
+/** The sha256 and length of the exact text a call sent. The text itself is
+ *  already on the round (recipe, prompt) where there is one; for a read or the
+ *  synthesis it is the digest that says which instruction a run saw. */
+export interface PromptRecord {
+  digest: string;
+  chars: number;
+}
+
+/** One paid call's trail: the prompt it sent and, when a later vendor served
+ *  it, the routers' own account of who dropped out. A dry or stub call has no
+ *  reroute and still has its digest. */
+export interface CallTrail {
+  prompt: PromptRecord;
+  reroutedFrom?: ReadonlyArray<ImagingReroute | TextReroute>;
+}
 
 /* ── The style vocabulary ─────────────────────────────────────────────────── */
 
@@ -108,6 +127,8 @@ export interface ExtractSource {
    *  of this frame is asked for in. */
   aspect: Aspect;
   readback: Readback | null;
+  /** The read's call: its instruction digest and any reroute. */
+  read_call?: CallTrail;
   error: string | null;
 }
 
@@ -143,6 +164,9 @@ export interface ReplicaRound extends Scored {
   recipe: string;
   prompt: string;
   critique: Critique | null;
+  /** The draw's call, and the critique's: digest sent, reroute taken. */
+  generate_call?: CallTrail;
+  critique_call?: CallTrail;
   generator: string | null;
   vision: string | null;
   error: string | null;
@@ -162,6 +186,8 @@ export interface Transfer extends Scored {
   file: string | null;
   prompt: string;
   readback: Readback | null;
+  generate_call?: CallTrail;
+  readback_call?: CallTrail;
   generator: string | null;
   vision: string | null;
   error: string | null;
@@ -275,6 +301,8 @@ export interface ExtractManifest {
   styles: ExtractedStyle[];
   /** Which engines served, by capability, once known. */
   engines: { vision?: string; generator?: string; reasoner?: string };
+  /** The synthesis turn's call: the prompt digest and the reroute behind `engines.reasoner`. */
+  group_call?: CallTrail;
   /** WHO WAS DRIVING, on a run started before Phase 4. The app and the CLI
    *  stamped every save and refused each other's fresh stamp (lease.ts). Since
    *  L29 a run is driven by its kernel JOB (`job` below), whose slot lease is

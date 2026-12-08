@@ -3,7 +3,7 @@
 // and adopt the best-scoring recipe. The loop around this round is in
 // units.ts (next, replicaSettled); this file performs one round of it.
 
-import type { EngineIO } from "./engine";
+import { callTrail, type EngineIO } from "./engine";
 import { tripped } from "./breaker";
 import { log } from "./journal";
 import { bestRound, hash, scoreOf } from "./helpers";
@@ -47,6 +47,7 @@ export async function performReplica(m: ExtractManifest, io: EngineIO, unit: Ext
   try {
     const g = await io.generate(prompt, st.negative, src.aspect, seed);
     book(m, io, "replica", "generate", g);
+    round.generate_call = callTrail(g, prompt);
     await io.writeImage(file, g.value);
     round.file = file;
     round.generator = g.model;
@@ -68,8 +69,10 @@ export async function performReplica(m: ExtractManifest, io: EngineIO, unit: Ext
   }
   try {
     const img = await io.readImage(file);
-    const c = await io.recognize(img, critiqueInstruction(st, recipe), CRITIQUE_SCHEMA);
+    const instruction = critiqueInstruction(st, recipe);
+    const c = await io.recognize(img, instruction, CRITIQUE_SCHEMA);
     book(m, io, "replica", "recognize", c);
+    round.critique_call = callTrail(c, instruction);
     if (!isReadback(c.value)) throw new Error("the critique did not carry every observable");
     round.critique = { ...(c.value as Critique), vocabVersion: VOCAB_VERSION };
     round.vision = c.model;

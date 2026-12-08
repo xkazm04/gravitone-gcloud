@@ -9,7 +9,7 @@
 // paid for). Every source lands in exactly one style, so the late reader is
 // placed by the partition's own rule, or stands as a style of its own.
 
-import type { EngineIO } from "./engine";
+import { callTrail, type EngineIO } from "./engine";
 import { log } from "./journal";
 import { msg, passDeath, setStage } from "./performCommon";
 import { synthesisPrompt } from "./prompts";
@@ -60,8 +60,10 @@ export async function performGroup(m: ExtractManifest, io: EngineIO): Promise<vo
   const hint = groups.map((g) => g.map((i) => readable[i].id));
   let styles: Omit<ExtractedStyle, "replicas" | "transfers">[] | null = null;
   try {
-    const r = await io.reason(synthesisPrompt(readable, hint), SYNTHESIS_SCHEMA);
+    const prompt = synthesisPrompt(readable, hint);
+    const r = await io.reason(prompt, SYNTHESIS_SCHEMA);
     book(m, io, "group", "reason", r);
+    m.group_call = callTrail(r, prompt);
     m.engines.reasoner = r.model;
     const v = validateSynthesis(r.value, readable.map((s) => s.id));
     if ("styles" in v) {

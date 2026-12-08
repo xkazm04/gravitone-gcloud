@@ -3,7 +3,7 @@
 // Scenes are fixed in prompts.ts (TRANSFER_SCENES); a transfer carries no
 // reference image either.
 
-import type { EngineIO } from "./engine";
+import { callTrail, type EngineIO } from "./engine";
 import { tripped } from "./breaker";
 import { log } from "./journal";
 import { hash } from "./helpers";
@@ -27,6 +27,7 @@ export async function performTransfer(m: ExtractManifest, io: EngineIO, unit: Ex
   try {
     const g = await io.generate(prompt, st.negative, "16:9", seed);
     book(m, io, "transfer", "generate", g);
+    t.generate_call = callTrail(g, prompt);
     await io.writeImage(file, g.value);
     t.file = file;
     t.generator = g.model;
@@ -44,8 +45,10 @@ export async function performTransfer(m: ExtractManifest, io: EngineIO, unit: Ex
   }
   try {
     const img = await io.readImage(file);
-    const r = await io.recognize(img, readbackInstruction(), READBACK_SCHEMA);
+    const instruction = readbackInstruction();
+    const r = await io.recognize(img, instruction, READBACK_SCHEMA);
     book(m, io, "transfer", "recognize", r);
+    t.readback_call = callTrail(r, instruction);
     if (!isReadback(r.value)) throw new Error("the readback did not carry every observable");
     t.readback = { ...r.value, vocabVersion: VOCAB_VERSION };
     t.vision = r.model;
