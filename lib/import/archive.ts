@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 
 import { z } from "zod";
 
+import { ARCHIVE_CAPS, type ArchiveCaps } from "../studioArchiveFormat.ts";
 import { parseJsonAt } from "@gt/domain/door";
 import { AppError, err, errorMessage, ok, type Result } from "@gt/domain/errors";
 
@@ -38,9 +39,9 @@ export const V1_DB_VERSION = 5;
 export const SECTIONS = ["projects", "steps", "themes", "assets", "uploads"] as const;
 export type Section = (typeof SECTIONS)[number];
 
-export type ArchiveCaps = { readonly bodyBytes: number; readonly plainBytes: number; readonly lines: number };
-/** A composed cut is ~5 MB of plates (v1 studioDb); an account of a few dozen projects fits well inside. */
-export const ARCHIVE_CAPS: ArchiveCaps = { bodyBytes: 128 * 2 ** 20, plainBytes: 512 * 2 ** 20, lines: 250_000 };
+// The caps live in the node-free lib/studioArchiveFormat.ts so the browser's reader holds the
+// same budget; re-exported here for the route and the importer that already name them.
+export { ARCHIVE_CAPS, type ArchiveCaps };
 
 export type RefusalCode = "not-an-archive" | "newer-format" | "newer-db-version" | "malformed" | "truncated" | "corrupt-section" | "too-large";
 

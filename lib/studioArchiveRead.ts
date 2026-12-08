@@ -7,7 +7,9 @@
 import { readUploadPointer } from "@/lib/shelfPointers";
 import { openDb } from "@/lib/studioDb";
 import {
+  ARCHIVE_CAPS,
   ARCHIVE_FORMAT,
+  ARCHIVE_LINE_CHARS,
   ARCHIVE_KIND,
   ArchiveRefused,
   MANIFEST_KIND,
@@ -17,6 +19,7 @@ import {
   sectionDigest,
   sha256Hex,
   through,
+  type ArchiveCaps,
   type ArchiveHeader,
   type ArchiveManifest,
   type ArchiveSection,
@@ -31,6 +34,16 @@ function toStream(src: ArchiveSource): ReadableStream<Uint8Array> {
   if (src instanceof Uint8Array) return new Blob([src as Uint8Array<ArrayBuffer>]).stream();
   if (src instanceof ArrayBuffer) return new Blob([src]).stream();
   return src;
+}
+
+const tooLarge = (what: string) => new ArchiveRefused("too-large", what);
+
+/** The compressed size, when the source states it before a byte is read. */
+function declaredBytes(src: ArchiveSource): number | undefined {
+  if (typeof src === "string") return src.length;
+  if (src instanceof Blob) return src.size;
+  if (src instanceof Uint8Array || src instanceof ArrayBuffer) return src.byteLength;
+  return undefined;
 }
 
 /** The archive's bytes, un-gzipped when they start with the gzip magic. */
@@ -59,20 +72,35 @@ async function plainStream(src: ArchiveSource): Promise<ReadableStream<Uint8Arra
   return through(body, new DecompressionStream("gzip"));
 }
 
-async function* readLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+/** Split the inflated stream into lines under the budget: inflated bytes, line count and one line's
+ *  length are each counted as they arrive, so a gzip bomb is refused before it is fully read. */
+async function* readLines(stream: ReadableStream<Uint8Array>, caps: ArchiveCaps): AsyncGenerator<string> {
   const reader = stream.getReader();
   const dec = new TextDecoder("utf-8", { fatal: true });
   let buf = "";
+  let inflated = 0;
+  let count = 0;
+  const counted = (): void => {
+    if (++count > caps.lines) throw tooLarge(`the archive holds more than ${caps.lines} lines`);
+  };
   try {
     for (;;) {
       const { done, value } = await reader.read();
+      if (!done) {
+        inflated += value.byteLength;
+        if (inflated > caps.plainBytes) throw tooLarge(`the archive inflates past ${caps.plainBytes} bytes`);
+      }
       buf += done ? dec.decode() : dec.decode(value, { stream: true });
       let nl: number;
       while ((nl = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, nl).replace(/\r$/, "");
         buf = buf.slice(nl + 1);
-        if (line) yield line;
+        if (line) {
+          counted();
+          yield line;
+        }
       }
+      if (buf.length > ARCHIVE_LINE_CHARS) throw tooLarge(`a line of the archive runs past ${ARCHIVE_LINE_CHARS} characters`);
       if (done) break;
     }
   } catch (e) {
@@ -80,7 +108,10 @@ async function* readLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<st
     throw new ArchiveRefused("malformed", `the archive could not be read: ${(e as Error)?.message ?? e}`);
   }
   const tail = buf.replace(/\r$/, "");
-  if (tail) yield tail;
+  if (tail) {
+    counted();
+    yield tail;
+  }
 }
 
 export interface ParsedArchive {
@@ -108,8 +139,16 @@ function checkRow(s: ArchiveSection, r: unknown): string | null {
 }
 
 /** Read, validate and digest-check a whole archive. Throws `ArchiveRefused`. */
-export async function parseArchive(src: ArchiveSource, liveDbVersion: number): Promise<ParsedArchive> {
-  const lines = readLines(await plainStream(src));
+export async function parseArchive(
+  src: ArchiveSource,
+  liveDbVersion: number,
+  caps: ArchiveCaps = ARCHIVE_CAPS,
+): Promise<ParsedArchive> {
+  const declared = declaredBytes(src);
+  if (declared !== undefined && declared > caps.bodyBytes) {
+    throw tooLarge(`the archive is ${declared} bytes; an import takes at most ${caps.bodyBytes}`);
+  }
+  const lines = readLines(await plainStream(src), caps);
   const rows: Record<ArchiveSection, Row[]> = { projects: [], steps: [], themes: [], assets: [], uploads: [] };
   const digests: Record<ArchiveSection, string[]> = { projects: [], steps: [], themes: [], assets: [], uploads: [] };
   const ids: Record<ArchiveSection, Set<string>> = {

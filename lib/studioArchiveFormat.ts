@@ -1,8 +1,9 @@
-"use client";
-
 // The studio archive's vocabulary: the format constants, the header, manifest and
 // report shapes, and the byte/hash helpers the export, read and import halves
 // share. The format and its rules are documented in lib/studioArchive.ts.
+//
+// No directive and no node import: the server's reader (lib/import/archive.ts) takes the
+// sizing caps from here, and a "use client" module would reach it as a client reference.
 
 export const ARCHIVE_KIND = "gravitone-archive";
 export const MANIFEST_KIND = "gravitone-archive-manifest";
@@ -11,6 +12,15 @@ export const MANIFEST_KIND = "gravitone-archive-manifest";
 export const ARCHIVE_FORMAT = 1;
 /** The suggested file extension. The content is NDJSON, usually gzipped. */
 export const ARCHIVE_EXT = ".gravitone";
+
+export type ArchiveCaps = { readonly bodyBytes: number; readonly plainBytes: number; readonly lines: number };
+/** Sizing caps that guard an untrusted parse, held by the server's reader and the browser's alike.
+ *  A composed cut is ~5 MB of plates; an account of a few dozen projects fits well inside. */
+export const ARCHIVE_CAPS: ArchiveCaps = { bodyBytes: 128 * 2 ** 20, plainBytes: 512 * 2 ** 20, lines: 250_000 };
+/** The longest single line the browser reader holds while it looks for the next newline. An upload
+ *  row carries its bytes as base64, so a line is legitimately megabytes; a stream that never breaks
+ *  is not an archive. */
+export const ARCHIVE_LINE_CHARS = 32 * 2 ** 20;
 
 export const SECTIONS = ["projects", "steps", "themes", "assets", "uploads"] as const;
 export type ArchiveSection = (typeof SECTIONS)[number];
@@ -40,7 +50,8 @@ export type RefusalCode =
   | "malformed"
   | "truncated"
   | "corrupt-section"
-  | "gzip-unsupported";
+  | "gzip-unsupported"
+  | "too-large";
 
 /** An archive this code will not import, and why. Nothing was written. */
 export class ArchiveRefused extends Error {

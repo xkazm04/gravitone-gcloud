@@ -4596,6 +4596,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A small gzip that inflates to gigabytes is parsed whole on the server before anything refuses it.",
   },
   {
+    id: "studio-archive-browser-inflate-cap",
+    test: "tests/next-server/studio-archive-caps.test.ts",
+    file: "lib/studioArchiveRead.ts",
+    find: "if (inflated > caps.plainBytes) throw",
+    replace: "if (false as boolean) throw",
+    why: "A small gzip that inflates to gigabytes is inflated whole in the browser by the page's pre-upload check, before any refusal.",
+  },
+  {
     id: "import-idempotent-by-v1-id",
     test: "tests/next-server/import-roundtrip.test.ts",
     file: "lib/import/project.ts",
