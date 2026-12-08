@@ -78,7 +78,7 @@ export async function writeSession(slotId: string, sessionUri: string, sha256: s
     await retryTransientFs(() => move(tmp, file.value), RENAME_RETRY);
   } catch (e) {
     // A write that never lands must not leave its tmp: nothing reads a .tmp name, so it would sit here forever.
-    await rm(tmp, { force: true }).catch(() => undefined);
+    await rm(tmp, { force: true }).catch(() => undefined /* drop: the write's own error is the one to surface, not the cleanup's */);
     throw e;
   }
 }
