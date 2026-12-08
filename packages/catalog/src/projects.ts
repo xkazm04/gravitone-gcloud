@@ -46,11 +46,11 @@ export const DISCIPLINE_LABEL: Record<Discipline, string> = {
 
 /** The one line the create dialog shows under each discipline pill. */
 export const DISCIPLINE_NOTE: Record<Discipline, string> = {
-  educational: "an argument explained well — the craft library measured these",
+  educational: "an argument explained well: the craft library measured these",
   trailer: "a promotional cut that opens a debt another artifact pays",
-  free: "no craft template — your own discipline; the studio only keeps time",
-  "music-video": "one track, one poster brought to life — beat-driven, not hand-animated",
-  ads: "one idea that sells — picked from options, drawn as stills, then animated and finished",
+  free: "no craft template: your own discipline; the studio only keeps time",
+  "music-video": "one track, one poster brought to life: beat-driven, not hand-animated",
+  ads: "one idea that sells: picked from options, drawn as stills, then animated and finished",
 };
 
 /* ── Templates (knowledge/templates/*) ────────────────────────────────────── */
@@ -62,21 +62,21 @@ export const TEMPLATES = [
     /** Target the brief asks for; `range` is what the craft library measured. */
     defaultS: 30,
     range: [15, 60] as const,
-    note: "≤60s, target ≤30s — usually derived from a mid-length video",
+    note: "≤60s, target ≤30s, usually derived from a mid-length video",
   },
   {
     id: "short-educational-video",
     label: "Short educational",
     defaultS: 120,
     range: [60, 180] as const,
-    note: "one idea, explained well — a question chain with facts hung on it",
+    note: "one idea, explained well: a question chain with facts hung on it",
   },
   {
     id: "mid-educational-video",
     label: "Mid-length educational",
     defaultS: 300,
     range: [180, 360] as const,
-    note: "3–6 min — the shortest length that holds a full argument",
+    note: "3–6 min: the shortest length that holds a full argument",
   },
 
   // ── The promotional formats ───────────────────────────────────────────────
@@ -113,7 +113,7 @@ export const TEMPLATES = [
      *  library can reach — see the template's evidence gap. */
     defaultS: 60,
     range: [15, 60] as const,
-    note: "≤60s, one hook — imagery and tone, light on story",
+    note: "≤60s, one hook: imagery and tone, light on story",
   },
   {
     id: "trailer",
@@ -122,7 +122,7 @@ export const TEMPLATES = [
      *  two minutes, which is why the default is 120 rather than the midpoint. */
     defaultS: 120,
     range: [90, 150] as const,
-    note: "90–150s — the full spine, and it may spell out plot",
+    note: "90–150s: the full spine, and it may spell out plot",
   },
   {
     id: "cinematic",
@@ -132,7 +132,7 @@ export const TEMPLATES = [
      *  proportionally for 60 s"), and it overlaps `trailer` on purpose. */
     defaultS: 120,
     range: [60, 120] as const,
-    note: "imagery when the footage does not exist yet — a stage, not a length",
+    note: "imagery when the footage does not exist yet: a stage, not a length",
   },
 
   // ── The free discipline ───────────────────────────────────────────────────
@@ -146,7 +146,7 @@ export const TEMPLATES = [
     label: "Free form",
     defaultS: 90,
     range: [15, 600] as const,
-    note: "no craft template — your own discipline; the studio only keeps time",
+    note: "no craft template: your own discipline; the studio only keeps time",
   },
 
   // ── The music-video discipline ────────────────────────────────────────────
@@ -160,7 +160,7 @@ export const TEMPLATES = [
     label: "Music video",
     defaultS: 120,
     range: [60, 240] as const,
-    note: "one track, one poster animated to it — length follows the mp3",
+    note: "one track, one poster animated to it; length follows the mp3",
   },
 
   // ── The ads discipline ────────────────────────────────────────────────────
@@ -182,7 +182,7 @@ export const TEMPLATES = [
     label: "Spot",
     defaultS: 30,
     range: [20, 45] as const,
-    note: "16:9 or 1:1 — room for a small arc and an end-card",
+    note: "16:9 or 1:1: room for a small arc and an end-card",
   },
 ] as const;
 
