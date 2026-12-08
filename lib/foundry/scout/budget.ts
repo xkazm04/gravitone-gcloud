@@ -10,7 +10,7 @@ import { DEFAULT_CALL_ESTIMATE_USD } from "@gt/producers/extract/units";
 import { parseSceneRequest, readStep, SCENE_REQUEST } from "@gt/producers/scout-scene/define";
 
 import { TRANSFER_SCENES } from "../extract/prompts";
-import type { Night } from "./types";
+import { MAX_CEILING_USD, type Night } from "./types";
 
 // THE NIGHT'S MONEY - what is left of its ceiling, read from the kernel's own
 // records over the jobs the night launched (`night.jobs`), never from a figure the
@@ -60,6 +60,8 @@ import type { Night } from "./types";
 
 export type NightBudget = {
   readonly ceilingUsd: number;
+  /** Set when night.json held a ceiling above MAX_CEILING_USD and the read held it to the cap: the stored value. */
+  readonly clampedFrom?: number;
   /** Gemini only: what the ceiling caps. */
   readonly settledUsd: number;
   /** Booked to vendors the ceiling does not cap (the Claude seat, Leonardo's credits). */
@@ -172,5 +174,7 @@ export function nightBudget(store: Store, night: Night): Result<NightBudget> {
   const uncappedUsd = usd6(money.value.reduce((a, m) => a + m.uncappedUsd, 0));
   const heldUsd = usd6(money.value.reduce((a, m) => a + m.heldUsd, 0));
   const clipsUsed = night.candidates.filter((c) => c.kind === "scene" && c.clipRequested === true && c.status !== "failed").length;
-  return ok({ ceilingUsd: night.ceilingUsd, settledUsd, uncappedUsd, heldUsd, remainingUsd: usd6(Math.max(0, night.ceilingUsd - settledUsd - heldUsd)), clipsUsed, clipCap: night.clipCap });
+  // A hand-edited night.json cannot lift the guard: the stored ceiling is read through the cap.
+  const ceilingUsd = Math.min(night.ceilingUsd, MAX_CEILING_USD);
+  return ok({ ceilingUsd, ...(night.ceilingUsd > MAX_CEILING_USD ? { clampedFrom: night.ceilingUsd } : {}), settledUsd, uncappedUsd, heldUsd, remainingUsd: usd6(Math.max(0, ceilingUsd - settledUsd - heldUsd)), clipsUsed, clipCap: night.clipCap });
 }

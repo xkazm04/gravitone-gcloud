@@ -43,6 +43,8 @@ export const CANDIDATE_ID_RE = /^c-\d{2,3}$/;
 
 /** The operator's night (spark media-training-loop, waves 2 and 4). */
 export const DEFAULT_CEILING_USD = 15;
+/** The most a night may be opened with: the operator's standing grant is $15 a night (SKILL.md, 2026-10-22); no flag or hand edit lifts it. */
+export const MAX_CEILING_USD = 15;
 export const DEFAULT_TARGET = 20;
 export const DEFAULT_CLIP_CAP = 2;
 /** Game assets a night briefs while every 3D engine is still being profiled (spark game-3d-assets, wave 3). */
