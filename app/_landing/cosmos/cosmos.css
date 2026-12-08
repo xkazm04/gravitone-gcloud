@@ -311,6 +311,8 @@
 .pc .cat.real::after{right:-2%;transform:rotate(34deg)}
 .pc .cat .lk{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb, var(--pc-sheet-ink) 82%, transparent);display:grid;place-items:center;color:var(--pc-bone)}
 .pc .cat .lk svg{width:15px;height:15px}
+.pc .cat.unk{outline:3px dashed var(--ltx,var(--pc-sheet-ink));outline-offset:-5px}
+.pc .cat.unk canvas.ready,.pc .cat.unk img{opacity:.55}
 .pc .locked .cat{filter:grayscale(.55) brightness(.9)}
 .pc .lockbig{position:absolute;right:calc(var(--pad)*2.4);top:calc(var(--S)*.035);width:calc(var(--S)*.07);height:calc(var(--S)*.07);color:var(--ltx,var(--pc-sheet-ink));opacity:.85}
 .pc .emptytray{position:absolute;left:50%;top:50%;width:min(62%,calc(var(--S)*.9));aspect-ratio:4/3;transform:translate(-50%,-50%)}

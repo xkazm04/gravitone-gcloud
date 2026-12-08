@@ -1422,3 +1422,24 @@ describe("Cosmos.tsx: an engine that fails to load says so", () => {
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Retry<\/button>/);
   });
 });
+
+describe("library.ts: a category with an unknown count is not drawn as an average one", () => {
+  test("unknown counts take the floor tile, known small counts keep theirs, known large counts keep their share", async () => {
+    const { catWeights } = await import("../../app/_landing/cosmos/engine/library.ts");
+    const vals = [100, 300, 0, 2];
+    const avg = 200;
+    const w = catWeights(vals, avg);
+    expect(w[2]).toBe(avg * 0.2);
+    expect(w[2]).toBeLessThan(avg);
+    expect(w[3]).toBe(avg * 0.2);
+    expect(w[0]).toBe(100);
+    expect(w[1]).toBe(300);
+    expect(catWeights([0, 0], 1)).toEqual([0.2, 0.2]);
+  });
+
+  test("an unknown tile is classed and named as unknown", () => {
+    const src = readFileSync(path.join(ROOT, "app/_landing/cosmos/engine/library.ts"), "utf8");
+    expect(src).toContain('(unknown ? " unk" : "")');
+    expect(src).toContain('", count unknown"');
+  });
+});
