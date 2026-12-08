@@ -143,6 +143,17 @@ describe("kernel/decision - undo", () => {
     expect(verdicts(s)).toEqual({ [k("s1/a")]: null, [k("s1/b")]: null });
   });
 
+  it("names the revision it saw: a write that raced it is a conflict, never undone in its stead", () => {
+    const s = decided();
+    must(s.tx((t) => patch(t, { ...agent, key: k("s1/b"), verdict: "keep", baseRev: 1 })));
+    const lost = must(s.tx((t) => undo(t, { ...operator, packetId: P, baseRev: 1 })));
+    expect(!lost.ok && lost.error.code).toBe("conflict");
+    expect(verdicts(s)[k("s1/b")]).toBe("keep");
+    expect(must(s.read((r) => currentDecisions(r, P).rev))).toBe(2);
+    expect(must(s.tx((t) => undo(t, { ...operator, packetId: P, baseRev: 2 }))).ok).toBe(true);
+    expect(verdicts(s)[k("s1/b")]).toBe("reject");
+  });
+
   it("is refused on a committed packet", () => {
     const s = decided();
     must(commitAs(s, "t-1"));

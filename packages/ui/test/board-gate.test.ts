@@ -169,6 +169,24 @@ describe("the revision", () => {
   });
 });
 
+describe("an undo that loses a race", () => {
+  test("is refused once, never re-sent on the new revision, and the other writer's verdict stands", async () => {
+    const { gate, calls, state, elsewhere } = setup();
+    await gate.select(PID);
+    gate.decide("a", keep);
+    await gate.flush();
+    elsewhere("c", { verdict: "reject", reasons: [] });
+    expect(gate.undo()).toBe(true);
+    await gate.flush();
+    await tick(5);
+    expect(calls.undo).toBe(1);
+    expect(calls.loads).toBe(1);
+    expect(gate.getSnapshot().save).toBe("error");
+    expect(state.map.get("a")).toEqual(keep);
+    expect(state.map.get("c")).toEqual({ verdict: "reject", reasons: [] });
+  });
+});
+
 describe("the commit", () => {
   test("no preview, no commit", async () => {
     const { gate, calls } = setup();

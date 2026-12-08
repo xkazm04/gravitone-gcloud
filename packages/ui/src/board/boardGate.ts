@@ -104,10 +104,17 @@ export function createBoardGate(port: BoardPort, beacon: Beacon, mintTicket: () 
   };
   const revOf = async (id: string): Promise<number> => revs.get(id) ?? (await load(id)).view.rev;
 
-  /** A write on the revision this tab saw; on `conflict`, re-read once and send it again. */
-  async function revised(id: string, send: (baseRev: number) => Promise<PortResult<{ readonly rev: number }>>): Promise<number> {
+  /**
+   * A write on the revision this tab saw; on `conflict`, re-read once and send it again - for a patch,
+   * whose keys name what it means to say. NEVER for an undo (`retry: false`): the kernel undoes the
+   * newest act whoever wrote it, so an undo re-sent on the new revision would take back the verdict
+   * that raced it, one this tab never saw. The refusal reaches the gate as a failed write, and the
+   * revision this tab holds stays the one it saw, so a second undo is refused the same way until the
+   * packet is read again.
+   */
+  async function revised(id: string, send: (baseRev: number) => Promise<PortResult<{ readonly rev: number }>>, retry = true): Promise<number> {
     let r = await send(await revOf(id));
-    if (!r.ok && r.error.code === "conflict") r = await send((await load(id)).view.rev);
+    if (retry && !r.ok && r.error.code === "conflict") r = await send((await load(id)).view.rev);
     const rev = value(r).rev;
     revs.set(id, rev);
     return rev;
@@ -141,7 +148,7 @@ export function createBoardGate(port: BoardPort, beacon: Beacon, mintTicket: () 
     },
     history: {
       async undo(id) {
-        await revised(id, (baseRev) => port.undo({ id, baseRev }));
+        await revised(id, (baseRev) => port.undo({ id, baseRev }), false);
         return load(id);
       },
       undoable: (p) => p.view.canUndo,
