@@ -3,7 +3,7 @@
 import type { Rect } from "../../lib/games/shellCheck.ts";
 
 export type Hit = { readonly box: Rect; /** The part of it that is on the glass and in no clip. */ readonly seen: Rect; /** What a press at its centre lands on, when that is something else. */ readonly under?: string };
-export type Words = { readonly part: ".name" | ".label" | ".value"; readonly text: string; /** Type size on the glass. */ readonly px: number; readonly box: Rect; readonly glyphs: readonly { readonly c: string; readonly box: Rect; readonly ink: number }[] };
+export type Words = { readonly part: ".name" | ".label" | ".value" | ".cues"; readonly text: string; /** Type size on the glass. */ readonly px: number; readonly box: Rect; readonly glyphs: readonly { readonly c: string; readonly box: Rect; readonly ink: number }[] };
 export type Sideways = { readonly element: string; readonly by: number; readonly items: boolean };
 
 const plain = (r: DOMRectReadOnly): Rect => ({ left: r.left, top: r.top, width: r.width, height: r.height });
@@ -102,6 +102,22 @@ export function textsOf(shell: HTMLElement, item: HTMLElement): readonly Words[]
     if (el !== null && (el.textContent ?? "") !== "") out.push(wordsOf(el, part));
   }
   return out;
+}
+
+/** The buttons' own marks and words, and the names of a menu's entries not in hand: an entry that stands whole on the glass
+ *  is read whole, and one a list has scrolled half away is not asked. */
+export const ASIDE = { cues: ".cues :is(i, span)", rest: ".item:not([data-in]) .label" } as const;
+export function asideOf(shell: HTMLElement, which: keyof typeof ASIDE): readonly Words[] {
+  const glass = { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const whole = (el: Element): boolean => {
+    const [b, s] = [el.getBoundingClientRect(), seenPart(el, glass)];
+    return b.width > 1 && b.height > 1 && s.width >= b.width - 1 && s.height >= b.height - 1;
+  };
+  // A button that is off the glass is the way back's own finding, not one of its words.
+  const inSight = (el: Element): boolean => Math.min(seenPart(el, glass).width, seenPart(el, glass).height) >= 1;
+  return [...shell.querySelectorAll<HTMLElement>(ASIDE[which])]
+    .filter((e) => (e.textContent ?? "").trim() !== "" && (which === "cues" ? inSight(e.closest("button") ?? e) : whole(e.closest(".press") ?? e)))
+    .map((e) => wordsOf(e, which === "cues" ? ".cues" : ".label"));
 }
 
 const WORDS = ".name, .count, .mark, .label, .note, .speaker, .text, .chose, .fact, .value, .cues span";

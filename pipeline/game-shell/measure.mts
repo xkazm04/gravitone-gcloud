@@ -5,7 +5,7 @@ import type { Page } from "playwright";
 import { apart, coverage, either, FLOOR, readInk, type Finding, type Glyph, type Pixels, type Rect, type View } from "../../lib/games/shellCheck.ts";
 import type { ShellPage } from "../../packages/domain/src/gameShell.ts";
 import { DEVICES, glass, shoot, type Device, type Shot } from "./browser.mts";
-import type { Fill, InHand, PageFacts, Setup } from "./harness.tsx";
+import type { Fill, PageFacts, Setup, Whose } from "./harness.tsx";
 import type { Hit, Words } from "./dom.ts";
 
 export type Measured = { readonly view: View; readonly items: number; readonly findings: readonly Finding[]; readonly shot: Buffer; readonly worst: readonly { readonly finding: Finding; readonly shot: Buffer }[] };
@@ -15,11 +15,13 @@ const ARROWS = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"] as const;
 const n = (v: number): string => (Math.round(v * 10) / 10).toString();
 const quoted = (part: string, text: string): string => `${part} "${text.length > 34 ? `${text.slice(0, 33)}…` : text}"`;
 
-export async function measurePage(page: Page, setup: Setup, which: ShellPage): Promise<Measured> {
+export async function measurePage(page: Page, setup: Setup, which: ShellPage, at = 0): Promise<Measured> {
   const d: Device = setup.device;
   const view: View = { page: which, device: d, size: setup.size };
   const facts = await page.evaluate(([s, p]) => window.gtShell.open(s, p), [setup, which] as const);
+  if (at > 0) await page.evaluate((x) => window.gtShell.hold(x), Math.min(at, facts.items.length - 1));
   const shot = await glass(page, d);
+  if (at > 0) await page.evaluate(() => window.gtShell.hold(0));
   const findings: Finding[] = [];
   const worst = new Map<string, { finding: Finding; shot: Buffer }>();
   // A finding is photographed the first time its kind is met on a part, with the item it was met on still in hand.
@@ -31,6 +33,9 @@ export async function measurePage(page: Page, setup: Setup, which: ShellPage): P
   };
 
   await atRest(page, say);
+  await read(page, d, await page.evaluate(() => window.gtShell.aside("cues")), say, "cues");
+  // A slot's or a passage's name may wait until it is in hand; an entry of a menu is chosen by its name.
+  if (which === "title" || which === "menu") await read(page, d, await page.evaluate(() => window.gtShell.aside("rest")), say, "rest");
   for (let i = 0; i < facts.items.length; i += 1) {
     await page.evaluate((x) => window.gtShell.hold(x), i);
     const now = await page.evaluate(() => window.gtShell.inHand());
@@ -38,7 +43,7 @@ export async function measurePage(page: Page, setup: Setup, which: ShellPage): P
     // What moved while it was photographed was not where it was looked for: said of nothing, and read again.
     for (let tries = 0, at = now; tries < 3; tries += 1) {
       const heard: Parameters<Say>[] = [];
-      await read(page, d, at, async (...x) => void heard.push(x));
+      await read(page, d, at.words, async (...x) => void heard.push(x));
       const after = await page.evaluate(() => window.gtShell.inHand());
       const still = after.words.every((w, k) => Math.abs(w.box.left - (at.words[k]?.box.left ?? 0)) + Math.abs(w.box.top - (at.words[k]?.box.top ?? 0)) < 1);
       at = after;
@@ -117,10 +122,10 @@ const around = (rs: readonly Rect[]): Rect => {
 };
 const padded = (r: Rect, by: number): Rect => ({ left: r.left - by, top: r.top - by, width: r.width + 2 * by, height: r.height + 2 * by });
 
-async function read(page: Page, d: Device, now: InHand, say: Say): Promise<void> {
+async function read(page: Page, d: Device, words: readonly Words[], say: Say, whose: Whose = "measured"): Promise<void> {
   const { width, height } = DEVICES[d];
   const seen: Words[] = [];
-  for (const w of now.words) {
+  for (const w of words) {
     const boxes = w.glyphs.map((g) => g.box).filter((b) => shortOf(b) > 0);
     const whole = boxes.length === 0 ? undefined : around(boxes);
     const off = whole === undefined ? w.text.length : w.glyphs.filter((g) => g.box.left + g.box.width <= 0 || g.box.top + g.box.height <= 0 || g.box.left >= width || g.box.top >= height).length;
@@ -135,8 +140,8 @@ async function read(page: Page, d: Device, now: InHand, say: Say): Promise<void>
     for (const p of parts) out.push(await shoot(page, d, p));
     return out;
   };
-  const filled = async (how: Fill, whose: "measured" | "others" = "measured"): Promise<readonly Shot[]> => {
-    await page.evaluate(([f, w]) => window.gtShell.fill(f, w), [how, whose] as const);
+  const filled = async (how: Fill, of: Whose = whose): Promise<readonly Shot[]> => {
+    await page.evaluate(([f, w]) => window.gtShell.fill(f, w), [how, of] as const);
     return shots();
   };
   const drawn = await shots();
@@ -151,8 +156,8 @@ async function read(page: Page, d: Device, now: InHand, say: Say): Promise<void>
   // Ink the first key does not show may stand on a ground of that colour, so the other is asked before anything is said.
   const doubted = runs.some((r) => (readInk(r.a, r.b, r.cover, r.glyphs)?.painted.share ?? 1) < FLOOR.painted);
   const second = doubted ? await filled(KEYS[1].fill) : [];
-  await page.evaluate(() => window.gtShell.fill("drawn"));
-  const others = (await page.evaluate(() => window.gtShell.others())) > 0;
+  await page.evaluate((w) => window.gtShell.fill("drawn", w), whose);
+  const others = whose === "measured" && (await page.evaluate(() => window.gtShell.others())) > 0;
   const [without, withThem] = others ? [await filled("none", "others"), await filled(KEYS[0].fill, "others")] : [[], []];
   if (others) await page.evaluate(() => window.gtShell.fill("drawn", "others"));
 

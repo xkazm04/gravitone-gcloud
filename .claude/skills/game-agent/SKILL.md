@@ -222,11 +222,14 @@ and phone. The words, pictures, focus and buttons are the engine's; the design i
 
    It draws all eight pages on the three targets at the normal and the largest text, with this game's
    pictures, and takes two to ten minutes (a blur over the whole glass is the slow end): run it in the
-   background. `--page load,save --device phone` is quick while fixing. Exit 0 is clean, 1 is
+   background. `--page load,save --device desktop,phone` is quick while fixing (a TV differs from a desktop
+   in its buttons). Exit 0 is clean, 1 is
    findings (each names the page, the target, the element and the number against its floor), 2 is that it
    could not run. If it says the type was measured in a fallback face, say so in your turn.
-4. **Look at `contact.png` with your own eyes**, then at each `found-*.png`. The check reads the
-   heading, the name in hand and a preference's value; a line, a date or a note lying under the next item passes
+4. **Look at `contact.png` with your own eyes**, then at each `found-*.png`. It shows each page as it opens;
+   `--at 3` with another `--out` shows the fourth item in hand, and a menu is judged steered. The check reads the
+   heading, the name in hand, a preference's value, the buttons, and every entry's name on the title and
+   pause pages; a rule drawn through a word, a line, a date or a note lying under the next item passes
    it, and so does a page that is empty, crowded, ugly or the same as the next one's. Those are yours to see.
    Fix what it found and what you saw, and measure again, whole. Never answer a finding by hiding the words
    it was about.

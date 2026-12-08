@@ -3,7 +3,7 @@
 // parser sees is read off the pixels: an item no arrow comes to, a press that lands on something else, a name cut short or
 // lost on its picture. An agent runs it before it proposes a menu (.claude/skills/game-agent). $0: no vendor, no model, no network.
 //
-//   node pipeline/game-shell.mts <slug> (--css <file> | --id <shell | plain>) [--out <dir>] [--page a,b] [--device a,b] [--json]
+//   node pipeline/game-shell.mts <slug> (--css <file> | --id <shell | plain>) [--out <dir>] [--page a,b] [--device a,b] [--at <n>] [--json]
 //   node pipeline/game-shell.mts <slug> --prove     the instrument against one planted fault per kind of finding
 //
 // The store: GAMES_STORE_DIR, else <cwd>/foundry-out/games. The pictures: the blobs beside the kernel store file
@@ -30,17 +30,17 @@ import type { Setup } from "./game-shell/harness.tsx";
 import { measurePage, type Measured } from "./game-shell/measure.mts";
 import { PLANTS } from "./game-shell/plants.mts";
 
-const USAGE = "usage: node pipeline/game-shell.mts <slug> (--css <file> | --id <shell | plain> | --prove) [--out <dir>] [--page a,b] [--device a,b] [--json]";
+const USAGE = "usage: node pipeline/game-shell.mts <slug> (--css <file> | --id <shell | plain> | --prove) [--out <dir>] [--page a,b] [--device a,b] [--at <n>] [--json]";
 const SIZES = [1, 1.5] as const;
 
-type Args = { slug: string; css?: string; id?: string; out?: string; pages: readonly ShellPage[]; devices: readonly Device[]; json: boolean; prove: boolean };
+type Args = { slug: string; css?: string; id?: string; out?: string; pages: readonly ShellPage[]; devices: readonly Device[]; at: number; json: boolean; prove: boolean };
 const some = <T extends string>(all: readonly T[], said: string | undefined): readonly T[] | undefined => {
   const named = said?.split(",") ?? [];
   const got = all.filter((x) => named.includes(x));
   return got.length === 0 || got.length !== named.length ? undefined : got;
 };
 function args(argv: readonly string[]): Args | undefined {
-  const a: Args = { slug: "", pages: SHELL_PAGES, devices: Object.keys(DEVICES).filter((d): d is Device => d in DEVICES), json: false, prove: false };
+  const a: Args = { slug: "", pages: SHELL_PAGES, devices: Object.keys(DEVICES).filter((d): d is Device => d in DEVICES), at: 0, json: false, prove: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i] ?? "";
     if (flag === "--json") a.json = true;
@@ -54,6 +54,8 @@ function args(argv: readonly string[]): Args | undefined {
       if (flag === "--css") a.css = v;
       else if (flag === "--id") a.id = v;
       else if (flag === "--out") a.out = v;
+      // The item the pictures show in hand, counted from 0: a menu is judged steered, not only as it opens.
+      else if (flag === "--at" && /^\d{1,3}$/.test(v)) a.at = Number(v);
       else if (flag === "--page" || flag === "--device") {
         const pages = flag === "--page" ? some(SHELL_PAGES, v) : a.pages;
         const devices = flag === "--device" ? some(a.devices, v) : a.devices;
@@ -106,7 +108,7 @@ async function drawn(stage: Stage, base: Omit<Setup, "device" | "size">, a: Args
     columns.map(async (c) => {
       const page = await stage.page(c.device);
       const mine: Measured[] = [];
-      for (const p of a.pages) mine.push(await answered(viewName({ page: p, ...c }), measurePage(page, { ...base, ...c }, p)));
+      for (const p of a.pages) mine.push(await answered(viewName({ page: p, ...c }), measurePage(page, { ...base, ...c }, p, a.at)));
       await page.context().close();
       return mine;
     }),

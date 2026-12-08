@@ -165,6 +165,6 @@ describe("the guide", () => {
     expect(g).toContain(".shell[data-page=...]: title | menu | load");
     expect(g).toContain(SHELL_EXAMPLE);
     expect(refusal(SHELL_EXAMPLE)).toBe("admitted");
-    expect(g.length).toBeLessThan(8000);
+    expect(g.length).toBeLessThan(9500);
   });
 });

@@ -20,6 +20,9 @@ export const PLANTS: readonly Plant[] = [
   { kind: "overprint", page: "title", device: "tv", css: on("title", "& .item[data-in] .note { bottom: calc(6cqh + 2.6 * var(--u)); left: calc(5.4cqw + 2 * var(--u)); animation: none }") },
   { kind: "type", page: "title", device: "tv", css: on("title", "& .item .label { font-size: calc(1 * var(--u)); line-height: calc(4.32 * var(--u)) }") },
   { kind: "contrast", page: "title", device: "tv", css: on("title", "& .item[data-in] .label { color: color-mix(in srgb, var(--plate-text) 35%, var(--plate)) }") },
+  // Words nobody holds: the buttons' own, and an entry beside the one in hand.
+  { kind: "contrast", page: "load", device: "tv", css: on("load", "& .cues { color: var(--dark) }") },
+  { kind: "unpainted", page: "title", device: "tv", css: on("title", "& .item:not([data-in]) .label { max-width: calc(11 * var(--u)); overflow: hidden }") },
   { kind: "in-hand", page: "title", device: "tv", css: on("title", "& .item[data-in] .label { color: inherit; background: none; box-shadow: none } & .note { visibility: hidden }") },
   { kind: "sideways", page: "title", device: "tv", css: on("title", "& .items::after { content: \"\"; flex: none; width: 240cqw }") },
   { kind: "motion", page: "title", device: "tv", css: `@keyframes sway { from { transform: none } to { transform: translateX(2cqw) } } ${on("title", "& .deco-1 { display: block; animation: sway 2s infinite alternate }")}`, unguarded: true },

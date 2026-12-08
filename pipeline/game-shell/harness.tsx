@@ -17,11 +17,13 @@ import { sampleOf, type Sample } from "../../packages/player/src/shell/sample.ts
 import { prefRows } from "../../packages/player/src/shell/prefs.ts";
 import type { Device } from "../../packages/player/src/shell/skin.ts";
 import { testStore, type SaveStore } from "../../packages/player/src/state/store.ts";
-import { hitOf, overprinting, scrollersOf, seenPart, textsOf, type Hit, type Sideways, type Words } from "./dom.ts";
+import { ASIDE, asideOf, hitOf, overprinting, scrollersOf, seenPart, textsOf, type Hit, type Sideways, type Words } from "./dom.ts";
 
 export type Setup = { readonly game: PlayerGame; readonly hud?: HudStyle; readonly device: Device; readonly size: number; readonly sheet?: string; /** The proof's alone: without the guard a sheet can move what must stand still. */ readonly unguarded?: boolean };
 export type PageFacts = { readonly items: readonly { readonly name: string; readonly like: string }[]; readonly back: boolean };
 export type InHand = { readonly at: number; readonly name: string; readonly press: Hit; readonly words: readonly Words[]; readonly item: DOMRectReadOnly };
+/** Whose words: what must be read of the item in hand, what may lie over it, the buttons, the entries not in hand. */
+export type Whose = "measured" | "others" | keyof typeof ASIDE;
 /** What words are painted with: as drawn, nothing, or a key colour. */
 export type Fill = "drawn" | "none" | "#ff00ff" | "#00ff00";
 
@@ -122,13 +124,14 @@ const harness = {
     const b = [...shell().querySelectorAll(".cues button")].at(-1);
     return b === undefined ? undefined : hitOf(b, roots());
   },
+  aside: (which: keyof typeof ASIDE): readonly Words[] => asideOf(shell(), which),
   sideways: (): readonly Sideways[] => scrollersOf(shell()),
   moving: (): readonly string[] => running().map((a) => (a.effect instanceof KeyframeEffect ? `.${a.effect.target?.className ?? ""}${a.effect.pseudoElement ?? ""}` : "an animation")),
 
   /** How many other words stand where the measured ones do, by their boxes: whether any shows there is for the pixels. */
   others: (): number => overprinting(shell()).length,
-  fill(how: Fill, whose: "measured" | "others" = "measured"): void {
-    const all = whose === "others" ? overprinting(shell()) : shell().querySelectorAll<HTMLElement>(".name, .item[data-in] .label, .item[data-in] .value");
+  fill(how: Fill, whose: Whose = "measured"): void {
+    const all = whose === "others" ? overprinting(shell()) : shell().querySelectorAll<HTMLElement>(whose === "measured" ? ".name, .item[data-in] .label, .item[data-in] .value" : ASIDE[whose]);
     for (const el of all) {
       for (const p of ["-webkit-text-fill-color", "-webkit-text-stroke-color", "background", "transition"]) el.style.removeProperty(p);
       if (how === "drawn") continue;
