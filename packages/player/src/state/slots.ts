@@ -1,10 +1,9 @@
-import { parseJsonAt } from "@gt/domain/door";
-import { err, ok, type Result } from "@gt/domain/errors";
+import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Play } from "@gt/domain/gameRun";
 import { SAVE_SLOTS, type GameSave, type Profile } from "@gt/domain/gameSave";
-import { gameSaveSchema, parseGameSave, parseProfile } from "@gt/domain/gameSave.schema";
 
 import { standing, type PlayerGame } from "../game.ts";
+import { saveDoor, type SaveDoor } from "./door.ts";
 
 // THE SLOTS (spark game-engine WP-B2), pure: what a play looks like as a save, which slot an autosave or a quick save takes,
 // the order they are shown in, and the file a player carries them in.
@@ -54,26 +53,32 @@ export const withSave = (saves: readonly GameSave[], one: GameSave): readonly Ga
 export type SaveFile = { readonly saves: readonly GameSave[]; readonly profile: Profile };
 
 const FILE = "save file";
-/** Any object: its parts go through their own doors, which say by version why a newer one is refused. */
-const anyObject = gameSaveSchema.pick({}).loose();
 
 export const fileText = (slug: string, f: SaveFile): string => JSON.stringify({ v: 1, slug, saves: f.saves, profile: f.profile });
 
 /** A file the player chose: every part read, or the first reason it cannot be. Never half taken. */
-export function readFile(slug: string, text: string): Result<SaveFile> {
-  const raw = parseJsonAt(FILE, anyObject, text);
-  if (!raw.ok) return raw;
-  const f: Readonly<Record<string, unknown>> = raw.value;
+export async function readFile(slug: string, text: string): Promise<Result<SaveFile>> {
+  try {
+    return partsOf(await saveDoor(), slug, JSON.parse(text));
+  } catch (e) {
+    return err("invalid", `${FILE}: ${errorMessage(e)}`, { cause: e });
+  }
+}
+
+/** Its parts go through their own doors, which say by version why a newer one is refused. */
+function partsOf(door: SaveDoor, slug: string, raw: unknown): Result<SaveFile> {
+  if (typeof raw !== "object" || raw === null) return err("invalid", `${FILE}: it holds no saves`);
+  const f: Readonly<Record<string, unknown>> = { ...raw };
   if (typeof f["v"] === "number" && f["v"] > 1) return err("unavailable", `${FILE}: written by a newer version of the player (${f["v"]}); this one reads 1`);
   if (!Array.isArray(f["saves"])) return err("invalid", `${FILE}: it holds no saves`);
   if (f["slug"] !== slug) return err("invalid", `${FILE}: its saves are of "${String(f["slug"])}", not of "${slug}"`);
   const saves: GameSave[] = [];
   for (const one of f["saves"] as readonly unknown[]) {
-    const s = parseGameSave(one);
+    const s = door.parseGameSave(one);
     if (!s.ok) return s;
     if (s.value.slug !== slug) return err("invalid", `${FILE}: slot ${s.value.slot} is of "${s.value.slug}", not of "${slug}"`);
     saves.push(s.value);
   }
-  const profile = parseProfile(f["profile"]);
+  const profile = door.parseProfile(f["profile"]);
   return profile.ok ? ok({ saves, profile: { ...profile.value, slug } }) : profile;
 }

@@ -167,8 +167,8 @@ export class Player extends Story {
     return fileText(this.s.game.slug, { saves: this.s.saves, profile: this.s.profile });
   }
   /** A file the player chose: all of it or none, asked about when it replaces saves. */
-  fileIn(text: string): void {
-    const r = readFile(this.s.game.slug, text);
+  async fileIn(text: string): Promise<void> {
+    const r = await readFile(this.s.game.slug, text);
     if (!r.ok) return this.set({ trouble: r.error.message });
     const over = r.value.saves.filter((s) => this.s.unread.includes(s.slot) || this.s.saves.some((x) => x.slot === s.slot)).length;
     const go = (): void => void this.takeFile(r.value.saves, mergeProfiles(this.s.profile, r.value.profile));

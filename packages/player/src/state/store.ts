@@ -1,6 +1,7 @@
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import { DEFAULT_PREFS, emptyProfile, mergeProfiles, type GameSave, type Prefs, type Profile } from "@gt/domain/gameSave";
-import { parseGameSave, parsePrefs, parseProfile } from "@gt/domain/gameSave.schema";
+
+import { saveDoor, type SaveDoor } from "./door.ts";
 
 // WHERE A PLAYER'S SAVES ARE KEPT (spark game-engine WP-B2): the browser's IndexedDB, one transaction per write, answered
 // when the transaction is complete and not before. Everything read comes through the door, as input from outside.
@@ -70,9 +71,10 @@ export function browserStore(factory: () => IDBFactory = () => indexedDB): SaveS
   };
 
   /** One transaction: `work` asks, and the answer is given once all of it is on disk. */
-  async function within<T>(mode: IDBTransactionMode, work: (tx: IDBTransaction, answer: (r: Result<T>) => void) => void): Promise<Result<T>> {
+  async function within<T>(mode: IDBTransactionMode, work: (tx: IDBTransaction, answer: (r: Result<T>) => void, door: SaveDoor) => void): Promise<Result<T>> {
     try {
-      const d = await open();
+      // Both before the transaction: one that waits for anything but its own requests closes itself.
+      const [d, door] = await Promise.all([open(), saveDoor()]);
       return await new Promise<Result<T>>((done, fail) => {
         const tx = d.transaction([...ALL], mode);
         let said: Result<T> | undefined;
@@ -81,7 +83,7 @@ export function browserStore(factory: () => IDBFactory = () => indexedDB): SaveS
         work(tx, (r) => {
           said = r;
           if (!r.ok) tx.abort();
-        });
+        }, door);
       });
     } catch (e) {
       return err("unavailable", wordsOf(e), { cause: e });
@@ -89,11 +91,11 @@ export function browserStore(factory: () => IDBFactory = () => indexedDB): SaveS
   }
 
   /** The profile already kept and `p` as one, put by the same transaction. One that cannot be read is not written over. */
-  const merge = (tx: IDBTransaction, p: Profile, answer: (r: Result<true>) => void): void => {
+  const merge = (tx: IDBTransaction, p: Profile, answer: (r: Result<true>) => void, door: SaveDoor): void => {
     const store = tx.objectStore(DB.profiles);
     const had = store.get(p.slug);
     had.onsuccess = () => {
-      const was = had.result === undefined ? ok(emptyProfile(p.slug)) : parseProfile(had.result);
+      const was = had.result === undefined ? ok(emptyProfile(p.slug)) : door.parseProfile(had.result);
       if (!was.ok) return answer(was);
       store.put(mergeProfiles(was.value, p));
       answer(ok(true));
@@ -102,20 +104,20 @@ export function browserStore(factory: () => IDBFactory = () => indexedDB): SaveS
 
   return {
     read: (slug) =>
-      within<Kept>("readonly", (tx, answer) => {
+      within<Kept>("readonly", (tx, answer, door) => {
         const saves = tx.objectStore(DB.saves).index(DB.bySlug).getAll(slug);
         const profile = tx.objectStore(DB.profiles).get(slug);
         const prefs = tx.objectStore(DB.prefs).get(DB.prefsKey);
         // Requests of one transaction answer in the order they were made.
-        prefs.onsuccess = () => answer(ok(readKept(slug, saves.result, profile.result, prefs.result)));
+        prefs.onsuccess = () => answer(ok(readKept(door, slug, saves.result, profile.result, prefs.result)));
       }),
     putSaves: (saves, seen) =>
-      within<true>("readwrite", (tx, answer) => {
+      within<true>("readwrite", (tx, answer, door) => {
         for (const s of saves) tx.objectStore(DB.saves).put(s);
         if (seen === undefined) answer(ok(true));
-        else merge(tx, seen, answer);
+        else merge(tx, seen, answer, door);
       }),
-    mergeProfile: (p) => within<true>("readwrite", (tx, answer) => merge(tx, p, answer)),
+    mergeProfile: (p) => within<true>("readwrite", (tx, answer, door) => merge(tx, p, answer, door)),
     putPrefs: (p) =>
       within<true>("readwrite", (tx, answer) => {
         tx.objectStore(DB.prefs).put(p, DB.prefsKey);
@@ -124,11 +126,11 @@ export function browserStore(factory: () => IDBFactory = () => indexedDB): SaveS
   };
 }
 
-function readKept(slug: string, rawSaves: readonly unknown[], rawProfile: unknown, rawPrefs: unknown): Kept {
+function readKept(door: SaveDoor, slug: string, rawSaves: readonly unknown[], rawProfile: unknown, rawPrefs: unknown): Kept {
   const saves: GameSave[] = [];
   const refused: Refused[] = [];
   for (const raw of rawSaves) {
-    const s = parseGameSave(raw);
+    const s = door.parseGameSave(raw);
     if (s.ok) {
       saves.push(s.value);
       continue;
@@ -136,8 +138,8 @@ function readKept(slug: string, rawSaves: readonly unknown[], rawProfile: unknow
     const slot: unknown = typeof raw === "object" && raw !== null ? Reflect.get(raw, "slot") : undefined;
     refused.push({ ...(typeof slot === "string" ? { slot } : {}), message: s.error.message });
   }
-  const profile = rawProfile === undefined ? ok(emptyProfile(slug)) : parseProfile(rawProfile);
-  const prefs = rawPrefs === undefined ? ok(DEFAULT_PREFS) : parsePrefs(rawPrefs);
+  const profile = rawProfile === undefined ? ok(emptyProfile(slug)) : door.parseProfile(rawProfile);
+  const prefs = rawPrefs === undefined ? ok(DEFAULT_PREFS) : door.parsePrefs(rawPrefs);
   for (const r of [profile, prefs]) if (!r.ok) refused.push({ message: r.error.message });
   return { saves, profile: profile.ok ? profile.value : emptyProfile(slug), prefs: prefs.ok ? prefs.value : DEFAULT_PREFS, refused };
 }

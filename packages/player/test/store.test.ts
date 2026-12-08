@@ -89,18 +89,18 @@ describe("slots and the file", () => {
     expect(inOrder([save("10"), save("2"), ...all]).map((s) => s.slot)).toEqual(["auto-1", "auto-4", "auto-3", "auto-5", "auto-2", "2", "10"]);
   });
 
-  it("reads its own file back, and refuses another game's, a newer one and a broken one whole", () => {
+  it("reads its own file back, and refuses another game's, a newer one and a broken one whole", async () => {
     const f = { saves: [save("1"), save("quick-1")], profile: { ...emptyProfile("ferry"), endings: ["s-901"] } };
-    expect(readFile("ferry", fileText("ferry", f))).toEqual({ ok: true, value: f });
-    const why = (slug: string, text: string): string => {
-      const r = readFile(slug, text);
+    expect(await readFile("ferry", fileText("ferry", f))).toEqual({ ok: true, value: f });
+    const why = async (slug: string, text: string): Promise<string> => {
+      const r = await readFile(slug, text);
       return r.ok ? "taken" : r.error.message;
     };
-    expect(why("other", fileText("ferry", f))).toContain('of "ferry", not of "other"');
+    expect(await why("other", fileText("ferry", f))).toContain('of "ferry", not of "other"');
     // With no save in it, only its own name says whose endings it holds.
-    expect(why("other", fileText("ferry", { ...f, saves: [] }))).not.toBe("taken");
-    expect(why("ferry", JSON.stringify({ v: 2, slug: "ferry" }))).toContain("newer version");
-    expect(why("ferry", "{")).not.toBe("taken");
-    expect(why("ferry", JSON.stringify({ v: 1, slug: "ferry", saves: [save("1"), { slot: "2" }], profile: f.profile }))).not.toBe("taken");
+    expect(await why("other", fileText("ferry", { ...f, saves: [] }))).not.toBe("taken");
+    expect(await why("ferry", JSON.stringify({ v: 2, slug: "ferry" }))).toContain("newer version");
+    expect(await why("ferry", "{")).not.toBe("taken");
+    expect(await why("ferry", JSON.stringify({ v: 1, slug: "ferry", saves: [save("1"), { slot: "2" }], profile: f.profile }))).not.toBe("taken");
   });
 });
