@@ -4,22 +4,21 @@ import { z } from "zod";
 
 import { err, ok, type Result } from "@gt/domain/errors";
 import { gameStageOf, type Game, type GameConcept, type Screen } from "@gt/domain/game";
-import { parseConcept, parseProposal, parseScreen } from "@gt/domain/game.schema";
+import { parseConcept, parseGame, parseProposal, parseScreen } from "@gt/domain/game.schema";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
-import { patchScreens, readGame, writeGame, type Saved } from "../../../../lib/games/store.ts";
+import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
-import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, guard, mergeScreens, screenIdArg, slugArg } from "./gamesShape.ts";
+import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, screenIdArg, slugArg } from "./gamesShape.ts";
 
 // THE `games` WRITES AND ASKS (spark games WP2; the reads and the relay are ./games.ts). Every write goes through
 // the store (lib/games/store.ts), which reads it through the game door and answers the validator's findings; the
 // agent is told what the graph lacks, never refused for it. What the agent may not touch - a picked concept, a
 // drawn picture, a recorded take, a cast voice - is held by ./gamesShape.ts.
 //
-// A write that is more than screens is read-merge-write (writeGame), not under one lock with the read: the owner's
-// edit landing between the two is lost. S1 has no owner edits but the pick; S2's screen modal needs a
-// compare-and-swap on updatedAt in the store (said in the WP2 report).
+// Every write is one mutateGame (spark game-engine E1-0): what the agent may touch is judged on the game as it is under
+// its lock, and written there, so an owner's pick or edit and a job's landing are never written over.
 //
 // THE ASKS PRICE AND STOP. ask_art and ask_lines answer lib/games/jobs.ts's receipt; confirmAsk is not imported
 // here, and no op launches one: the owner confirms in the app. An ask is priced on the door's own store (deps).
@@ -72,10 +71,6 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: WRITES,
     writes: true,
     run: async ({ slug, concepts }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const done = r.value.concepts.find((c) => c.picked === true);
-      if (done !== undefined) return err("refused", `${slug}: the owner picked ${done.id} (${done.title}); the concepts are settled`);
       const out: GameConcept[] = [];
       for (const raw of concepts) {
         const c = parseConcept(raw);
@@ -84,7 +79,10 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         if (out.some((x) => x.id === c.value.id)) return err("invalid", `concept id ${c.value.id} repeats; three concepts need three ids`);
         out.push(c.value);
       }
-      const w = await guard(() => writeGame({ ...r.value, concepts: out }));
+      const w = await mutateGame(slug, (g) => {
+        const done = g.concepts.find((c) => c.picked === true);
+        return done === undefined ? ok({ ...g, concepts: out }) : err("refused", `${slug}: the owner picked ${done.id} (${done.title}); the concepts are settled`);
+      });
       return w.ok ? ok(saved(w.value, { concepts: out.map((c) => c.id) })) : w;
     },
   }),
@@ -106,34 +104,29 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: WRITES,
     writes: true,
     run: async ({ slug, start, flags, roles, locations, screens }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      const p = picked(g);
-      if (!p.ok) return p;
-      const raws = screens === undefined ? undefined : agentScreens(g, screens);
-      if (raws !== undefined && !raws.ok) return raws;
-      const written = raws === undefined ? [] : raws.value.map((s) => String((s as { id?: unknown }).id));
-      if (start === undefined && flags === undefined && roles === undefined && locations === undefined) {
-        if (raws === undefined) return err("invalid", "games write: send screens, flags, roles, locations or start");
-        const w = await guard(() => patchScreens(slug, raws.value));
-        return w.ok ? ok(saved(w.value, { written })) : w;
-      }
-      const rs = roles === undefined ? ok(undefined) : agentRoles(g, roles);
-      if (!rs.ok) return rs;
-      const ls = locations === undefined ? ok(undefined) : agentLocations(g, locations);
-      if (!ls.ok) return ls;
-      const sc = screensOf(raws?.value ?? []);
-      if (!sc.ok) return sc;
-      const next = {
-        ...g,
-        ...(start === undefined ? {} : { start }),
-        ...(flags === undefined ? {} : { flags }),
-        ...(rs.value === undefined ? {} : { roles: rs.value }),
-        ...(ls.value === undefined ? {} : { locations: ls.value }),
-        screens: mergeScreens(g.screens, sc.value),
-      };
-      const w = await guard(() => writeGame(next));
+      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined)
+        return err("invalid", "games write: send screens, flags, roles, locations or start");
+      const written = (screens ?? []).map((x) => String((x as { id?: unknown } | null)?.id));
+      const w = await mutateGame(slug, (g) => {
+        const p = picked(g);
+        if (!p.ok) return p;
+        const raws = agentScreens(g, screens ?? []);
+        if (!raws.ok) return raws;
+        const rs = roles === undefined ? ok(undefined) : agentRoles(g, roles);
+        if (!rs.ok) return rs;
+        const ls = locations === undefined ? ok(undefined) : agentLocations(g, locations);
+        if (!ls.ok) return ls;
+        const sc = screensOf(raws.value);
+        if (!sc.ok) return sc;
+        return parseGame({
+          ...g,
+          ...(start === undefined ? {} : { start }),
+          ...(flags === undefined ? {} : { flags }),
+          ...(rs.value === undefined ? {} : { roles: rs.value }),
+          ...(ls.value === undefined ? {} : { locations: ls.value }),
+          screens: mergeScreens(g.screens, sc.value),
+        });
+      });
       return w.ok ? ok(saved(w.value, { written })) : w;
     },
   }),
@@ -146,18 +139,17 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: DESTROYS,
     writes: true,
     run: async ({ slug, ids }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      for (const id of ids) {
-        const s = g.screens.find((x) => x.id === id);
-        if (s === undefined) return err("not-found", `${slug} has no screen ${id}`);
-        if (g.start === id) return err("refused", `${id} is the start screen; write another start first`);
-        if ((s.image?.variants.length ?? 0) > 0) return err("refused", `${id} has drawn pictures; removing it is the owner's`);
-        if (s.lines.some((l) => l.takes.length > 0)) return err("refused", `${id} has recorded takes; removing it is the owner's`);
-      }
       const drop = new Set(ids);
-      const w = await guard(() => writeGame({ ...g, screens: g.screens.filter((s) => !drop.has(s.id)) }));
+      const w = await mutateGame(slug, (g) => {
+        for (const id of ids) {
+          const s = g.screens.find((x) => x.id === id);
+          if (s === undefined) return err("not-found", `${slug} has no screen ${id}`);
+          if (g.start === id) return err("refused", `${id} is the start screen; write another start first`);
+          if ((s.image?.variants.length ?? 0) > 0) return err("refused", `${id} has drawn pictures; removing it is the owner's`);
+          if (s.lines.some((l) => l.takes.length > 0)) return err("refused", `${id} has recorded takes; removing it is the owner's`);
+        }
+        return ok({ ...g, screens: g.screens.filter((s) => !drop.has(s.id)) });
+      });
       return w.ok ? ok(saved(w.value, { removed: ids })) : w;
     },
   }),
@@ -170,23 +162,23 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: WRITES,
     writes: true,
     run: async ({ slug, from, options }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      const p = picked(g);
-      if (!p.ok) return p;
-      if (!g.screens.some((s) => s.id === from)) return err("not-found", `${slug} has no screen ${from} to branch from`);
-      const opts: (readonly unknown[])[] = [];
-      for (const o of options) {
-        const a = agentScreens(g, o);
-        if (!a.ok) return a;
-        opts.push(a.value);
-      }
-      const proposal = parseProposal({ id: mintProposalId(Date.now()), from, options: opts });
-      if (!proposal.ok) return proposal;
-      const bp = proposal.value;
-      const w = await guard(() => writeGame({ ...g, proposals: [...(g.proposals ?? []), bp] }));
+      const proposalId = mintProposalId(Date.now());
+      const w = await mutateGame(slug, (g) => {
+        const p = picked(g);
+        if (!p.ok) return p;
+        if (!g.screens.some((s) => s.id === from)) return err("not-found", `${slug} has no screen ${from} to branch from`);
+        const opts: (readonly unknown[])[] = [];
+        for (const o of options) {
+          const a = agentScreens(g, o);
+          if (!a.ok) return a;
+          opts.push(a.value);
+        }
+        const bp = parseProposal({ id: proposalId, from, options: opts });
+        return bp.ok ? ok({ ...g, proposals: [...(g.proposals ?? []), bp.value] }) : bp;
+      });
       if (!w.ok) return w;
+      const bp = w.value.game.proposals?.find((x) => x.id === proposalId);
+      if (bp === undefined) return err("internal", `${slug} was saved without the proposal ${proposalId}`);
       const asIfKept = bp.options.map((o) => ({ screens: o.map((s) => s.id), findings: validateGame({ ...w.value.game, screens: mergeScreens(w.value.game.screens, o) }) }));
       return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept }));
     },

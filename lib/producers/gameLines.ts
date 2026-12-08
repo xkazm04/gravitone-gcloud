@@ -20,7 +20,8 @@ import { madePaid } from "@gt/producers/research/partAct";
 import { failureOf, meteredCall } from "@gt/producers/research/metered";
 
 import type { LineScope } from "../games/jobs.ts";
-import { patchScreens, readGame } from "../games/store.ts";
+import { landTake } from "../games/land.ts";
+import { readGame } from "../games/store.ts";
 import { isMusicConfigured } from "../music/elevenlabs";
 import { MusicError } from "../music/errors";
 import { releaseTts, reserveTts, settleTts } from "../music/ttsBudget";
@@ -41,7 +42,7 @@ import { silentWav } from "./voice.ts";
 // is UNPRICED with the row's sentence, never $0 and never the v2 rate; the step carries a credit reason so a USD ceiling
 // admits it, and the take records what the API said it consumed.
 //
-// A take lands through `patchScreens`, appended to the line, never replacing one; its id derives from the job and the
+// A take lands through lib/games/land.ts (one locked read and write), appended to the line, never replacing one; its id derives from the job and the
 // line, so a re-run finds it and speaks nothing twice. DRY: a silent take of the line's spoken length, the vendor never
 // asked.
 
@@ -175,11 +176,11 @@ async function lineAct(store: Store, e: LinesEngines, req: LinesRequest, u: Line
   if (!put.ok) throw put.error;
   const take: Take = { id: takeId, blobSha: put.value.sha256, voiceId: u.voiceId, chars: u.chars, at: new Date().toISOString() };
   fence(ctx);
-  const now = await readGame(req.slug);
-  const screen = now.screens.find((s) => s.id === u.screenId);
-  const cur = screen?.lines.find((l) => l.id === u.lineId);
-  if (screen === undefined || cur === undefined) return madePaid(data({ line: at, gone: `${at} is no longer in ${now.slug}` }), ctx);
-  if (!cur.takes.some((t) => t.id === takeId)) await patchScreens(req.slug, [{ ...screen, lines: screen.lines.map((l) => (l.id === u.lineId ? { ...l, takes: [...l.takes, take] } : l)) }]);
+  const landed = await landTake(req.slug, u.screenId, u.lineId, take);
+  if (!landed.ok) {
+    if (landed.error.code === "not-found") return madePaid(data({ line: at, gone: landed.error.message }), ctx);
+    throw landed.error;
+  }
   return madePaid(data({ line: at, take: takeId, sha: take.blobSha, voiceId: u.voiceId, chars: u.chars, dry: spoken.dry, ...(spoken.used === undefined ? {} : { creditsUsed: spoken.used }) }), ctx);
 }
 

@@ -157,8 +157,16 @@ export const MUTANTS: UnitMutant[] = [
     file: "lib/producers/gameArt.ts",
     find: "const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed));",
     replace:
-      'const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed)); await patchScreens(c.req.slug, [{ ...s, image: { variants: [...(s.image?.variants ?? []), { id: "v3", blobSha: drawn.sha, prompt: prompt.value, refs: refsOf(g, s), at: new Date().toISOString() }], picked: "v3" } }]);',
-    why: "A style sample also lands as its screen's picked picture: one press on a proposed art style repaints the game's own screen in a look nobody picked, and the player shows it.",
+      'const gone = await goneOr(landSample(c.req.slug, want.artId, { screenId: s.id, sha: drawn.sha, dry: drawn.dry }, want.seed)); await landVariant(c.req.slug, s.id, { id: "v3", blobSha: drawn.sha, prompt: prompt.value, refs: refsOf(g, s), at: new Date().toISOString() });',
+    why: "A style sample also lands among its screen's own variants: one press on a proposed art style spends a picture slot of the game's screen on a look nobody picked, and the owner is offered it as a draw they asked for.",
+  },
+  {
+    id: "game-land-second-sheet-replaces-first",
+    test: "tests/next-server/games-land.test.ts",
+    file: "lib/games/land.ts",
+    find: "held = role.sheetSha ?? sha;",
+    replace: "held = sha;",
+    why: "Two art chunks that both find a role's sheet missing each land their own: the second replaces the first after screens were drawn against it, so one character is drawn from two references and nothing says which.",
   },
   {
     id: "game-art-draws-ignore-picked-style",
