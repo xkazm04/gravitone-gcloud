@@ -50,12 +50,3 @@ export const refusalBody: Schema<{ readonly error: string }> = {
     return { success: true, data: { error } };
   },
 };
-
-/** `enum(values)`. */
-export const oneOf = <T extends string>(values: readonly T[]): Schema<T> => ({
-  safeParse(input) {
-    const hit = values.find((v) => v === input);
-    if (hit !== undefined) return { success: true, data: hit };
-    return { success: false, error: { issues: [{ path: [], message: `Invalid option: expected one of ${values.map((v) => JSON.stringify(v)).join("|")}` }] } };
-  },
-});

@@ -7,10 +7,9 @@
 // agreement (lib/identityEviction.ts, tests/golden-path/identity-and-writes). Here the
 // registration is the only write path, so the agreement is structural.
 
-import { DEVICE_IDS } from "@gt/ui/components/device/devices.ts";
 import { defineKey, type KeyDef } from "@gt/ui/storage/store";
 // Hand-written, not zod: this file is in the shell's client bundle (see ./plain.ts).
-import { nonEmptyString, oneOf } from "./plain.ts";
+import { nonEmptyString } from "./plain.ts";
 
 /**
  * Who this browser last saw signed in to the new world, by durable uid. Compared on every
@@ -29,8 +28,10 @@ export const LAST_IDENTITY = defineKey({
 // 2026-10-24, when the badge left the header (./HeaderBar.tsx). A browser that wrote it keeps
 // the stale integer; nothing reads it.
 
-/** The target the games room previews on, and whether its limits are drawn. */
-export const GAMES_TARGET = defineKey({ key: "gravitone.next.games.target", scope: "identity", schema: oneOf(DEVICE_IDS), why: "the games room opens on the device last previewed on" });
-export const GAMES_LIMITS = defineKey({ key: "gravitone.next.games.limits", scope: "identity", schema: oneOf(["on", "off"]), why: "the games room keeps the device's limits drawn or not" });
+/**
+ * The target the games room previews on: a device id, then " limits" when its limits are drawn. A plain string here:
+ * the device table would ship on every studio route, so games/[slug]/_player/devices/useTarget.ts narrows what it reads.
+ */
+export const GAMES_TARGET = defineKey({ key: "gravitone.next.games.target", scope: "identity", schema: nonEmptyString, why: "the device last previewed on" });
 
-export const KEYS: readonly KeyDef[] = [LAST_IDENTITY, GAMES_TARGET, GAMES_LIMITS];
+export const KEYS: readonly KeyDef[] = [LAST_IDENTITY, GAMES_TARGET];
