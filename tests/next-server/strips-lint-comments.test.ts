@@ -47,3 +47,17 @@ describe("lintStrip: the comment-aware matcher never hides a real call", () => {
     expect(f?.excerpt).toBe(`line ${line}: Math.random(`);
   });
 });
+
+describe("lintStrip: the page contract is read from code, not from comments", () => {
+  const bare = "<!doctype html><html><body><script>\nvar s = 1;\n</script></body></html>";
+  it.each([
+    ["renderFrameAt", "window.renderFrameAt = function (i) {};", "api: window.renderFrameAt is not defined"],
+    ["STRIP_READY", "window.STRIP_READY = true;", "api: window.STRIP_READY is never set"],
+    ["strip-frame", "addEventListener('strip-frame', () => {});", "api: no strip-frame message listener"],
+  ])("%s named only in a comment is still missing", (_name, line, rule) => {
+    expect(rules(bare.replace("var s = 1;", `// ${line}\nvar s = 1;`))).toContain(rule);
+    expect(rules(bare.replace("var s = 1;", `/* ${line} */\nvar s = 1;`))).toContain(rule);
+    expect(rules(bare.replace("</body>", `<!-- ${line} --></body>`))).toContain(rule);
+    expect(rules(bare.replace("var s = 1;", `${line}\nvar s = 1;`))).not.toContain(rule);
+  });
+});

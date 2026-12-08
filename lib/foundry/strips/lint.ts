@@ -149,11 +149,11 @@ export function lintStrip(page: string, o: LintOptions = {}): LintFinding[] {
       if (out.filter((f) => f.rule === r.rule).length >= 3) break;
     }
   }
-  if (!/window\.renderFrameAt\s*=/.test(page) && !/renderFrameAt\s*[:=]\s*(?:async\s*)?(?:function|\()/.test(page)) {
+  if (!/window\.renderFrameAt\s*=/.test(html) && !/renderFrameAt\s*[:=]\s*(?:async\s*)?(?:function|\()/.test(html)) {
     out.push({ rule: "api: window.renderFrameAt is not defined", excerpt: "" });
   }
-  if (!/STRIP_READY/.test(page)) out.push({ rule: "api: window.STRIP_READY is never set", excerpt: "" });
-  if (!/strip-frame/.test(page)) out.push({ rule: "api: no strip-frame message listener", excerpt: "" });
+  if (!/STRIP_READY/.test(html)) out.push({ rule: "api: window.STRIP_READY is never set", excerpt: "" });
+  if (!/strip-frame/.test(html)) out.push({ rule: "api: no strip-frame message listener", excerpt: "" });
   return [...out, ...stripFramesRule(page, o.frames)];
 }
 
