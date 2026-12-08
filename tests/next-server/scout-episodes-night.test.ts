@@ -177,8 +177,8 @@ describe("storyboard from an episode - the door", () => {
 
   it("takes fromEpisode in place of fromIdea, and refuses both, neither, a twice-named episode and a bad id", () => {
     expect(at([brief({ fromEpisode: "F1-01" })])).toBe("ok");
-    expect(at([brief({ fromEpisode: "F1-01", fromIdea: "2026-09-20/c-01" })])).toBe("storyboard 1: fromEpisode: a brief names exactly one of fromIdea (a kept idea) and fromEpisode (a channel episode)");
-    expect(at([brief({})])).toBe("storyboard 1: fromEpisode: a brief names exactly one of fromIdea (a kept idea) and fromEpisode (a channel episode)");
+    expect(at([brief({ fromEpisode: "F1-01", fromIdea: "2026-09-20/c-01" })])).toBe("storyboard 1: fromEpisode: a brief names exactly one of fromIdea (a kept idea), fromEpisode (a channel episode) and fromLoop (an idea-loop idea)");
+    expect(at([brief({})])).toBe("storyboard 1: fromEpisode: a brief names exactly one of fromIdea (a kept idea), fromEpisode (a channel episode) and fromLoop (an idea-loop idea)");
     expect(at([brief({ fromEpisode: "F1-01" }), brief({ fromEpisode: "F1-01" })])).toBe("storyboard 2: fromEpisode: F1-01 is storyboard 1's too; one storyboard per episode");
     expect(at([brief({ fromEpisode: "F1-1" })])).toMatch(/^storyboard 1: fromEpisode: /);
   });
