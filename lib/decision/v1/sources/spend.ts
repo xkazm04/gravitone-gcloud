@@ -182,7 +182,9 @@ export function makeSpendAdapter(deps: SpendDeps): DecisionAdapter<SpendV1> {
     const priced = await doors.price(req.subject);
     if (!priced.ok) return record(store.failed(req.id, priced.error.message, BOARD));
     // The stop point is the card's: the receipt the first read in this apply prices, which the commit's
-    // digest held equal to the one the operator saw. A stale token re-reads ONCE, at the same stop point.
+    // digest held equal to the one the operator saw. A stale token re-reads ONCE, at the same stop point,
+    // and only when the fresh receipt still names the provider/model lines the card showed: a keep
+    // never launches a vendor the operator did not see.
     const ceilingUsd = shownUsd(priced.value.receipt);
     let receipt = priced.value.receipt;
     for (let attempt = 0; ; attempt++) {
@@ -190,6 +192,9 @@ export function makeSpendAdapter(deps: SpendDeps): DecisionAdapter<SpendV1> {
       if (!out.ok) return record(store.failed(req.id, out.error.message, BOARD));
       if (out.value.kind === "launched") return record(store.launched(req.id, out.value.jobIds, BOARD));
       if (attempt >= 1) return record(store.failed(req.id, "what this launch would do changed since its receipt; read the fresh receipt", BOARD));
+      const shown = linesWords(priced.value.receipt);
+      const fresh = linesWords(out.value.fresh);
+      if (fresh !== shown) return record(store.failed(req.id, `what this launch would run changed since the card: it showed ${shown}; the fresh receipt names ${fresh}`, BOARD));
       receipt = out.value.fresh;
     }
   }
