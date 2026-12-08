@@ -7,7 +7,7 @@ import { validateGame } from "@gt/domain/gameValidate";
 
 import { createGame, listGames, ownedOf, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
-import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, shellRead, slugArg } from "./gamesShape.ts";
+import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, screensRead, shellRead, slugArg } from "./gamesShape.ts";
 import { GAMES_CAST_OPS } from "./gamesCast.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
@@ -106,7 +106,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "read",
     title: "Read a game",
-    description: "A game: stage, concepts, flags, roles, locations, compact outline (offset, limit<=500), proposals, look, findings; full screens only for ids in screens (<=50). shell = guide (how to write one) or a held shell's id (its css): only that.",
+    description: "A game: stage, concepts, flags, roles, locations, outline (offset, limit<=500), proposals, look, findings. screens = ids (<=50): only those, whole, with pictures (GET) and recorded lines. shell = guide or a shell id: only that.",
     input: z
       .object({
         slug: slugArg,
@@ -123,12 +123,11 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
       if (!r.ok) return r;
       const g = r.value;
       if (shell !== undefined) return shellRead(g, shell);
+      if (screens !== undefined && screens.length > 0) return ok(screensRead(g, new Set(screens)));
       const owned = await guard(() => ownedOf(g));
       if (!owned.ok) return owned;
       const from = offset ?? 0;
       const to = from + (limit ?? OUTLINE_MAX);
-      const asked = new Set(screens ?? []);
-      const missing = [...asked].filter((id) => !g.screens.some((s) => s.id === id));
       return ok({
         slug: g.slug,
         title: g.title,
@@ -142,8 +141,6 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         screenCount: g.screens.length,
         outline: g.screens.slice(from, to).map(outlineOf),
         ...(to < g.screens.length ? { truncated: true, next: to } : {}),
-        ...(asked.size === 0 ? {} : { screens: g.screens.filter((s) => asked.has(s.id)) }),
-        ...(missing.length === 0 ? {} : { missing }),
         proposals: (g.proposals ?? []).map((p) => ({ id: p.id, from: p.from, options: p.options.map((o) => o.map((s) => s.id)), ...(p.kept === undefined ? {} : { kept: p.kept }) })),
         ...(g.look === undefined ? {} : { look: lookRead(g.look) }),
         // The sound a screen may name, the walks `check` plays, and the ids no new screen may take.

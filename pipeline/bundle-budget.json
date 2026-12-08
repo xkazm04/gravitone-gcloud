@@ -38,7 +38,7 @@
     "/reels/[slug]": 195500,
     "/reels/new": 185930,
     "/games": 181125,
-    "/games/[slug]": 228057,
+    "/games/[slug]": 232712,
     "/games/[slug]/play": 170995,
     "/games/new": 196758
   },
@@ -63,5 +63,6 @@
   "games": "2026-11-23 (spark games, S2): the /games routes seeded at measurement on a real build of 7334b740 - /games 180309 (posters, pipeline, atlas), /games/[slug] 206282 (the production room: ribbon and atlas canvases, stage, inspector, production page, the owner's acts and the conversation shell), /games/[slug]/play 174907, /games/new 175281. /scout/canvas raised 252351 -> 254649 (+2.3 KB): the Games basin's lane, row and open-the-room act on the lanes canvas. Earned weight; no new library.",
   "games-s3": "2026-11-23 (spark games S3): /games/[slug] raised 206282 -> 222915 (+16.6 KB, measured on a real build): the play-through player on device frames (TV/phone/desktop, safe areas, pad caps, owner hatch) and the Look desk (HUD channel strips, monitor, channel editor, compare), the card context menu, and the @gt/ui Stepper, Swatch and device kit they use. Earned weight; no new library; HUD fonts are self-hosted CSS, not JS.",
   "games-s3-look": "2026-11-23 (spark games S3 WP-L2..L4), measured on a real build: /games/new 175281 -> 192532 (+17.3 KB: the Look step reuses the room's desk - input bay, channel strips, monitor, receipts and asks); /games/[slug] 222915 -> 228057 (+5.1 KB: sample and ornament draws, round labels, the shared preview and ask host); /games 180309 -> 181125 (+0.8 KB, the overview's shared look types); /games/[slug]/play lowered 174907 -> 170995 to its measurement (now a redirect). Earned weight; no new library.",
-  "game-engine-menus": "2026-12-08 (spark game-engine WP-B3), measured on a real build of 9c5a6b67: /games/new 192532 -> 196758 (+4.2 KB; it stood at 192836 before the menus). The Look step gains the menus beside its HUDs: the bank switch, the menus' state and pick, and next/dynamic, which the step did not carry before. Cut first: the bank, its pages, the comparison, the monitor and every preview load when opened (-1.0 KB); an input diff over the step found nothing else that grew. No other entry moved."
+  "game-engine-menus": "2026-12-08 (spark game-engine WP-B3), measured on a real build of 9c5a6b67: /games/new 192532 -> 196758 (+4.2 KB; it stood at 192836 before the menus). The Look step gains the menus beside its HUDs: the bank switch, the menus' state and pick, and next/dynamic, which the step did not carry before. Cut first: the bank, its pages, the comparison, the monitor and every preview load when opened (-1.0 KB); an input diff over the step found nothing else that grew. No other entry moved.",
+  "game-engine-authoring": "2026-12-09 (spark game-engine WP-V2, WP-E), measured on a real build of 2fd3e4a6: /games/[slug] 228057 -> 232712 (+4.7 KB). About 1.7 KB is the casting in the room (43100913 and before), 2.9 KB what the selected screen now shows at once: its conditions and writes in words, its staging and poses. The staging desk, the tracks, the state search and the casting board load when opened."
 }

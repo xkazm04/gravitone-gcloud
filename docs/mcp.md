@@ -450,7 +450,7 @@ the ops are `gt_games_<op>`.
 | games | `cast_propose` | `slug`, `roleId` (or `narrator`), `brief`, `lines?` (3..5), `candidates` (4..10 with the kept ones), `replying?` | yes |
 | games | `cast_read` | `slug`, `roleId`, `slateId?` | |
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
-| games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000) | |
+| games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000), `endingPicks?` (each ending with the picks that reach it) | |
 | games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
@@ -463,10 +463,12 @@ the ops are `gt_games_<op>`.
   and `at`, refuses a `replyTo` the game never heard, and refuses a game that does not exist.
 - **Every write answers the validator's findings** (`@gt/domain/gameValidate`): `{slug, stage, findings, view}`
   plus what it wrote. A graph that parses but cannot be played is written and named, never refused.
-- **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
+- **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `act`, `locationId`, `to`,
   `ending`, the flags it `reads` and `writes`, `lines`, `staging`, `picture`: picked, drawn or none), paged by
-  `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
-  It also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids. A shell in
+  `offset`/`limit` (`truncated` and `next` past the page), and no full screens. With `screens` (ids) it answers
+  those alone, as `write` takes them back: no prompts and no takes, but `pictures` (the picked one's address, for a GET with
+  the same token) and `recorded` (`<screen>/<line>` with a take).
+  The compact answer also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids. A shell in
   `look` comes without its `css`. With `shell`, `read` answers that alone: `{slug, guide}`, or `{slug, shell, picked}`.
 - **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
   confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).

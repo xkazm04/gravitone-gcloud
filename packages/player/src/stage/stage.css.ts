@@ -36,7 +36,7 @@ export const STAGE_CSS = `
 .veil { pointer-events: none }
 .veil[data-mood=night] { background: linear-gradient(to bottom, #0a1436b0, #0a143670); mix-blend-mode: multiply }
 .veil[data-mood=memory] { background: radial-gradient(circle, transparent 46%, #f3e2c0a0), #b8935a38 }
-.veil[data-mood=danger] { background: radial-gradient(circle, transparent 40%, #8c0f0fb0) }
+.veil[data-mood=danger] { background: radial-gradient(circle, transparent 52%, #6e101080) }
 .veil[data-mood=dream] { background: radial-gradient(circle, transparent 30%, #c9b8ff80), #6f5fd02e }
 
 @keyframes b-shake { 10%, 90% { transform: translate(-.4%, .2%) } 30%, 70% { transform: translate(-1.2%, -.5%) } 50% { transform: translate(1.2%, .5%) } }

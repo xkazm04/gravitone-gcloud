@@ -137,10 +137,13 @@ describe("a round trip", () => {
     const findings = out.structuredContent["findings"] as { kind: string; screenId?: string }[];
     expect(findings).toContainEqual(expect.objectContaining({ kind: "dead-end", screenId: "s-3" }));
 
-    const read = await games("read", { slug: "lighthouse", screens: ["s-3", "s-99"] });
-    expect(read.structuredContent).toMatchObject({ stage: "art", start: "s-1", screenCount: 3, missing: ["s-99"] });
-    expect((read.structuredContent["outline"] as unknown[])[0]).toEqual({ id: "s-1", title: "A boat at the rocks", to: ["s-2", "s-3"], lines: 1, picture: "none" });
-    expect((read.structuredContent["screens"] as { id: string }[]).map((s) => s.id)).toEqual(["s-3"]);
+    const read = await games("read", { slug: "lighthouse" });
+    expect(read.structuredContent).toMatchObject({ stage: "art", start: "s-1", screenCount: 3 });
+    expect((read.structuredContent["outline"] as unknown[])[0]).toEqual({ id: "s-1", title: "A boat at the rocks", act: 1, locationId: "lamp", to: ["s-2", "s-3"], lines: 1, picture: "none" });
+    const full = (await games("read", { slug: "lighthouse", screens: ["s-3", "s-99"] })).structuredContent;
+    expect((full["screens"] as { id: string }[]).map((s) => s.id)).toEqual(["s-3"]);
+    expect(full).toMatchObject({ missing: ["s-99"], pictures: {}, recorded: [] });
+    expect(full["outline"]).toBeUndefined();
 
     expect(read.structuredContent["look"]).toBeUndefined();
     // The look (WP-L1) is read whole: proposals, the owner's tuned HUDs and the picks.
@@ -170,6 +173,13 @@ describe("a round trip", () => {
     const take = { id: "t1", blobSha: SHA, voiceId: "v-1", chars: 25, at: "2026-11-22T10:00:00.000Z" };
     const variant = { id: "v1", blobSha: SHA, prompt: "the lamp room", refs: ["plate:lamp"], at: "2026-11-22T10:00:00.000Z" };
     await writeGame({ ...g, screens: g.screens.map((s) => (s.id === "s-2" ? { ...s, image: { variants: [variant], picked: "v1" }, lines: s.lines.map((l) => ({ ...l, takes: [take] })) } : s)) });
+
+    // A full screen is written back as it was read, and nothing of it moves.
+    const was = (await readGame("lighthouse")).screens;
+    const full = (await games("read", { slug: "lighthouse", screens: ["s-1", "s-2"] })).structuredContent;
+    expect(full).toMatchObject({ pictures: { "s-2": `/api/blob/${SHA}?w=1280` }, recorded: ["s-2/s-2-l1"] });
+    expect((await games("write", { slug: "lighthouse", screens: full["screens"] })).isError).toBeUndefined();
+    expect((await readGame("lighthouse")).screens).toEqual(was);
 
     const withImage = { ...screen("s-2", "They land", [], { kind: "good", name: "Safe harbour" }), image: { variants: [] } };
     expect((await games("write", { slug: "lighthouse", screens: [withImage] })).structuredContent).toMatchObject({ code: "refused" });

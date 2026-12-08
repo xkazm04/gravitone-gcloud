@@ -76,7 +76,8 @@ describe("gt_games check", () => {
     const before = readFileSync(file, "utf8");
     const r = await games("check", { slug: "planted" }, READER);
     expect(r.isError).toBeUndefined();
-    expect(r.structuredContent["search"]).toMatchObject({ complete: true, stuck: [{ screenId: "s-3", picks: ["leave", "climb"] }], endings: [{ screenId: "s-9", picks: ["take", "open", "unlock"] }], unreached: [], neverOffered: [] });
+    expect(r.structuredContent["search"]).toMatchObject({ complete: true, stuck: [{ screenId: "s-3", picks: ["leave", "climb"] }], endings: ["s-9"], unreached: [], neverOffered: [] });
+    expect((await games("check", { slug: "planted", endingPicks: true }, READER)).structuredContent["search"]).toMatchObject({ endings: [{ screenId: "s-9", picks: ["take", "open", "unlock"] }] });
     expect(readFileSync(file, "utf8")).toBe(before);
   });
   it("clears may-strand where the finished search left no one stuck, and only there", async () => {

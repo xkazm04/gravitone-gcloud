@@ -40,11 +40,11 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "check",
     title: "Check a game",
-    description: "Search every state a player can reach and play the saved walks: stuck screens and endings with the picks that lead there, screens never reached, choices never open. complete:false = the rest is unknown.",
-    input: z.object({ slug: slugArg, maxStates: z.number().int().min(1).max(CHECK_STATES_MAX).optional() }).strict(),
+    description: "Search every state a player can reach and play the saved walks: stuck screens with their picks, endings (endingPicks: true adds theirs), screens never reached, choices never open. complete:false = the rest is unknown.",
+    input: z.object({ slug: slugArg, maxStates: z.number().int().min(1).max(CHECK_STATES_MAX).optional(), endingPicks: z.boolean().optional() }).strict(),
     annotations: READS,
     writes: false,
-    run: async ({ slug, maxStates }) => {
+    run: async ({ slug, maxStates, endingPicks }) => {
       const r = await guard(() => readGame(slug));
       if (!r.ok) return r;
       const g = r.value;
@@ -56,7 +56,8 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
           complete: x.complete,
           states: x.states,
           ...some("stuck", x.stuck, WITNESSES_MAX),
-          ...some("endings", x.endings, WITNESSES_MAX),
+          // A long game's way to an ending is dozens of ids: wanted for a saved walk, and in the way otherwise.
+          ...some("endings", endingPicks === true ? x.endings : x.endings.map((e) => e.screenId), WITNESSES_MAX),
           ...(x.complete ? { ...some("unreached", x.unreached, IDS_MAX), ...some("neverOffered", x.neverOffered, IDS_MAX) } : {}),
         },
         tests: await played(g),

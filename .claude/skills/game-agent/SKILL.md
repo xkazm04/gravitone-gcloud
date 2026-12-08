@@ -38,10 +38,12 @@ the door `game.schema.ts`, the validator `gameValidate.ts` (`FINDING_KINDS`).
    says nobody answered), every later one with `after` = the last answer's `next`. An empty `says` is not an
    error: call again. Without `slug` it answers every game's says.
 2. **Read the game:** `gt_games {op: "read", slug}`. It answers `stage`, the concepts, flags, roles,
-   locations, a compact `outline` (per screen: `to`, `ending`, flags it `reads` and `writes`, `lines`,
+   locations, a compact `outline` (per screen: its `act`, `locationId`, `to`, `ending`, flags it `reads` and `writes`, `lines`,
    `picture`, and its own `staging`), the proposals, the `tracks` staging may play, the saved walks (`tests`), the
    staging the owner decided (`owned`) and the validator's `findings`. Ask for full screens only by id
-   (`screens: ["s-12", "s-13"]`, at most 50); a 300-screen game read whole is a waste of your context.
+   (`screens: ["s-12", "s-13"]`, at most 50): that answer is those screens alone, as `write` takes them, with `pictures`
+   (an address each) and `recorded` (lines that have takes). Keys with nothing to say (`tracks`, `tests`, `owned`) are left out.
+   **To see a picture**, GET its address on the door's host with the same Authorization header, save it and open it.
    A `truncated` outline gives `next`: pass it as `offset`.
 3. **Act** for the stage the game is at (below).
 4. **Answer once** per say: `gt_games {op: "turn", slug, replyTo: <the say's turnId>, text, screens?,
@@ -90,7 +92,7 @@ roles: [{name, card}]}`:
 `{id, title, happens, locationId, roleIds, lines: [{id, roleId, text, direction?, when?}], choices: [{id, label,
 to, when?, sets?, once?, closed?, closedNote?}], next?: [{id, to, when?, sets?}], sets?, timer?: {seconds, choiceId},
 ending?}`. **A write replaces the screen's words and graph whole**: a line, choice, route, `when` or `timer` you leave
-out is gone, so read the full screen first and send all of it. Staging you leave out stays (see "staging"). `roleId` is a role id or `narrator`; `roleIds`' first two are the
+out is gone, so read the full screen first and send back all of what `read` gave. Its picture and takes stay by themselves. Staging you leave out stays (see "staging"). `roleId` is a role id or `narrator`; `roleIds`' first two are the
 foreground (their sheets are drawn into the picture).
 
 - **Budgets** (`GAME_MAX`): title 60, happens 600, choice label 80, line 240, direction 80, 12 lines and
@@ -128,8 +130,8 @@ foreground (their sheets are drawn into the picture).
 an ending: add choices or make it an ending), `orphan` (nothing reaches it: link it or remove it),
 `leads-nowhere`, `ending-unreachable`, `missing-target`, the `flag-*` kinds, `false-choice`,
 `unknown-role`, `unknown-location`, `over-budget`, `duplicate-id`, `timer-choice-gated`, `ending-has-choices`,
-`write-unread`. `may-strand` (every way out has a condition) is a question, and `check` answers it. Zero findings
-is the bar; if one must stay (the owner
+`write-unread`. `may-strand` (every way out has a condition) is a question, and only `check` answers it: `read` and `write`
+go on listing it. Zero findings in `check` is the bar; if one must stay (the owner
 asked for it), say which and why in the turn.
 
 `gt_games {op: "remove_screens", slug, ids}` removes screens you wrote. The start screen, and any screen
@@ -149,7 +151,8 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   your turn, never "safe". Ask once more with `maxStates: 2000000`; if that stops too, an `add` in a loop is the
   usual cause.
 - `tests` are saved walks, yours and the owner's. One that fails after your write is a promise you broke: fix the
-  story, do not rewrite the walk. Save one for each ending you author: `write {tests: [{id, name, picks, expect:
+  story, do not rewrite the walk. Save one for each ending you author (`check` with
+  `endingPicks: true` gives the picks): `write {tests: [{id, name, picks, expect:
   {screen}}]}`.
 
 ### staging - how a screen plays
@@ -164,7 +167,7 @@ the rest stand. Use it for all staging; `write` is for the story (a `staging` se
 | --- | --- | --- |
 | `enter` | how time or place moves. No value = cut: same scene, next moment. `dissolve`: time passed. `fade`: a chapter closes or opens. `wipe`: elsewhere, meanwhile. `push`: on to the next place | the scene goes on |
 | `motion` | one thing the eye should do. `push-in`: a realisation or a threat. `pull-out`: alone, or how big it is. `pan-left`, `pan-right`: a wide place, towards what matters in it. `drift`: unease, waiting | the lines carry the screen |
-| `mood` | a colour over the picture. `memory` and `dream`: not now, not real. `danger`: it can go wrong here. `night`: a picture drawn lighter than the hour | the picture already says it |
+| `mood` | a colour over the whole picture or its edges, strong enough to change it. `memory` and `dream`: not now, not real. `danger`: it can go wrong here. `night`: a picture drawn lighter than the hour | the picture already says it |
 | `weather` | particles over the picture: `rain`, `snow`, `dust`, `embers`, `petals` | set on the location already |
 | `lines[].pose` | the speaker's portrait: `neutral`, `glad`, `angry`, `afraid`, `sad`, `surprised`, `sly`, `tired` | the face is neutral |
 | `lines[].beat` | one blow on one line. `shake`: an impact. `flash`: light, a shot, a shock. `zoom`: the word that changes it | always, but for a handful of lines |
@@ -172,22 +175,26 @@ the rest stand. Use it for all staging; `write` is for the story (a `staging` se
 
 **How to stage an act:**
 
-1. Read the outline, then the act's screens in full by id, 50 at a time, and follow them as a player would: along
+1. An act is the `act` in the outline. Read its screens in full by id, 50 at a time, look at the pictures of those you may
+   move, and follow them as a player would: along
    `to`, not by number. Two screens are neighbours when a choice or a route joins them.
 2. **Locations first.** Weather and music belong to the place: every screen there has them, and the music goes on unbroken
    from screen to screen. A place indoors gets no rain. Then `weather: "none"` on the screen at that location that is
-   under a roof, and `music: "none"` where silence is the point.
+   under a roof, **in every act**: the outline's `locationId` finds them. Also `music: "none"` where silence is the point.
 3. Find the three to five moments the act turns on. Stage those fully: they are what the rest is quiet for.
-4. Then the seams: an `enter` where time or place changes, and nowhere else.
-5. Then the faces. A pose is what the speaker shows, not what the scene feels like; a liar is `glad`. Change it when
-   the feeling changes, not on every line. Use poses the role has (`roles[].portraits`): an undrawn one plays as
+4. Then the seams: an `enter` where time or place changes, and nowhere else. It belongs to the screen, not to the way in: if
+   players also come to it from the same scene, leave it a cut.
+5. Then the faces. A pose is what the speaker shows, not what the scene feels like; a liar is `glad`. It holds
+   for its own line only, and the next line without one is `neutral`: a face that lasts is set on each line it lasts for. Use poses the role has (`roles[].portraits`): an undrawn one plays as
    `neutral` and is the finding `unknown-pose`. If a moment needs one, ask for it (`ask_art` portraits).
 6. Look at your list again in story order and take things out.
+7. **See it played.** `<host>/games/<slug>?play=s-63` opens the player on a screen. If you can drive a browser, photograph each
+   screen you gave a mood or a move and undo what hurts the picture; if you cannot, say in your turn that it is unseen.
 
 **Traps:**
 
-- **Back-to-back effects cost their force.** After a screen with a `beat`, a `danger` or a `push-in`, leave the next one or
-  two plain. Never two beats on one screen. If a third of the act moves, nothing does.
+- **Back-to-back effects cost their force.** After a screen with a `beat` or a move, leave the next one or
+  two without either (a mood may run on). Never two beats on one screen. If a third of the act moves, nothing does.
 - A `mood` belongs to a stretch: set it on each screen of the memory and stop where the memory ends. Scattered, it
   looks like a fault.
 - Do not stage what is painted: rain in the picture is enough unless the whole place should move.

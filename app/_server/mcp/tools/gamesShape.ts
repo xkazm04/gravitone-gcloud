@@ -5,6 +5,7 @@ import type { Game, Line, Location, Role, Screen } from "@gt/domain/game";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
 import { leavesOf } from "@gt/domain/gameExpr";
 import type { GameLook, ShellStyle } from "@gt/domain/gameLook";
+import { actOf } from "@gt/domain/gameRoom";
 import { shellGuide } from "@gt/domain/gameShell.guide";
 import type { McpFamily } from "@gt/domain/mcp";
 
@@ -46,6 +47,8 @@ export async function guard<T>(f: () => Promise<T>): Promise<Result<T>> {
 export type OutlineRow = {
   readonly id: string;
   readonly title: string;
+  readonly act: number;
+  readonly locationId: string;
   readonly to: readonly string[];
   readonly ending?: Screen["ending"];
   readonly reads?: readonly string[];
@@ -65,6 +68,8 @@ export function outlineOf(s: Screen): OutlineRow {
   return {
     id: s.id,
     title: s.title,
+    act: actOf(s.id),
+    locationId: s.locationId,
     to: ways.map((c) => c.to),
     ...(s.ending === undefined ? {} : { ending: s.ending }),
     ...(reads.length === 0 ? {} : { reads }),
@@ -72,6 +77,26 @@ export function outlineOf(s: Screen): OutlineRow {
     lines: s.lines.length,
     ...(s.staging === undefined ? {} : { staging: s.staging }),
     picture: s.image?.picked !== undefined ? "picked" : (s.image?.variants.length ?? 0) > 0 ? "drawn" : "none",
+  };
+}
+
+/** Full screens as `read` answers them: what `write` takes back, and nothing it refuses. The prompts and takes a screen
+ *  carries are most of its bytes and the agent may not send them, so a picture is an address and a take a line's id. */
+export function screensRead(g: Game, ids: ReadonlySet<string>): Obj {
+  const held = g.screens.filter((s) => ids.has(s.id));
+  const missing = [...ids].filter((id) => !held.some((s) => s.id === id));
+  const pictures = held.flatMap((s) => {
+    const v = s.image?.variants.find((x) => x.id === s.image?.picked);
+    return v === undefined ? [] : [[s.id, `/api/blob/${v.blobSha}?w=1280`] as const];
+  });
+  const recorded = held.flatMap((s) => s.lines.filter((l) => l.takes.length > 0).map((l) => `${s.id}/${l.id}`));
+  return {
+    slug: g.slug,
+    screens: held.map(({ image: _i, ...s }) => ({ ...s, lines: s.lines.map(({ takes: _t, active: _a, ...l }) => l) })),
+    pictures: Object.fromEntries(pictures),
+    recorded,
+    ...(missing.length === 0 ? {} : { missing }),
+    updatedAt: g.updatedAt,
   };
 }
 
