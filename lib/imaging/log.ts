@@ -116,7 +116,7 @@ export function formatCall(l: CallLog): string {
   if (!l.kind) f.push(`cost=${l.costUsd === undefined ? "unpriced" : `$${l.costUsd.toFixed(4)}`}`);
 
   if (l.tried?.length) {
-    const trail = l.tried.map((t) => `${t.provider}:${t.why}`).join(",");
+    const trail = l.tried.map((t) => `${t.provider}:${t.why}${t.origin === "adapter" ? ":adapter" : ""}`).join(",");
     // On a success the trail IS the re-route: someone was tried and lost.
     f.push(`${l.kind ? "tried" : "rerouted"}=${trail}`);
   }

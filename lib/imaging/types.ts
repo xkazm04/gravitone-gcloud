@@ -126,6 +126,8 @@ export interface RerouteStep {
   why: ImagingErrorKind | "constraint";
   /** The stage the vendor said blocked, when it named one (errors.ts StopStage). */
   stage?: StopStage;
+  /** `adapter` when the vendor answered and billed, and our own adapter then failed on the answer. */
+  origin?: "adapter";
 }
 
 /**

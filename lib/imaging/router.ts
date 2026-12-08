@@ -482,7 +482,7 @@ async function run<T extends { provenance: Provenance }>(
           hold = undefined;
         }
         first ??= err;
-        const step: RerouteStep & { origin?: "adapter" } = {
+        const step: RerouteStep = {
           provider: id,
           why: err.kind,
           ...(err.stage ? { stage: err.stage } : {}),
