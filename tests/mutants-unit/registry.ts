@@ -10633,4 +10633,20 @@ export const MUTANTS: UnitMutant[] = [
     replace: "",
     why: "A t3 moodboard spends three seat turns on a prompt with an empty frame transcript.",
   },
+  {
+    id: "disk-lock-release-unconditional",
+    test: "tests/next-server/disk-tx-lock.test.ts",
+    file: "lib/diskTx.ts",
+    find: "if (await holds()) await rm(lockFile, { force: true });",
+    replace: "await rm(lockFile, { force: true });",
+    why: "A holder whose stale lock was broken deletes the next holder's lock, and two writers share a money-bearing store.",
+  },
+  {
+    id: "ledger-v1-log-note-unscrubbed",
+    test: "tests/next-server/ledger-v1-scrub.test.ts",
+    file: "lib/ledger/v1/facts.ts",
+    find: "note: vendorText(line.msg) }",
+    replace: "note: line.msg }",
+    why: "A vendor's log line carrying an API key lands in the append-only hash-chained ledger and can never be removed.",
+  },
 ];

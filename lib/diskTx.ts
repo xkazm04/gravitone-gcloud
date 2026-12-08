@@ -15,7 +15,7 @@
 //     `{pid, at, by}` JSON; nothing reads it but a human, the protocol is the
 //     file's existence and its mtime.
 // A lock whose mtime is older than `staleMs` belongs to a holder that died
-// mid-mutation (a mutation is milliseconds of JSON) and is broken. A live lock
+// mid-mutation (a mutation is milliseconds of JSON) and is broken by renaming it to a tomb (one contender wins) and deleting the tomb, so a holder whose lock was broken can never delete its successor's. A live lock
 // held past `waitMs` is the caller's error to report — `onTimeout` lets each
 // store say it in its own error type.
 //
@@ -23,7 +23,8 @@
 // catalogue; DEFAULT_LOCK_TIMING is the number both sides agree on, and the
 // foundry selftest reads it from this file rather than restating it.
 
-import { mkdir, open, rm, stat } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { link, mkdir, open, readFile, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { sleep } from "./sleep";
 
@@ -54,18 +55,61 @@ export interface LockOptions {
   onTimeout?: (lockFile: string, waitMs: number) => Error;
 }
 
+/** A held lock: release it, or ask whether it is still ours. */
+export interface LockHandle {
+  /** This holder's nonce, as written in the lock body. */
+  readonly nonce: string;
+  /** True while the lock file still carries this holder's nonce. */
+  holds(): Promise<boolean>;
+  /** Delete the lock file only if it still carries this holder's nonce. */
+  release(): Promise<void>;
+}
+
+async function bodyNonce(file: string): Promise<string | undefined> {
+  try {
+    const n = (JSON.parse(await readFile(file, "utf8")) as { nonce?: unknown }).nonce;
+    return typeof n === "string" ? n : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Break a stale lock: rename it to a tomb only this contender names (one
+ *  rename wins, the loser sees ENOENT and retries), then delete the tomb. The
+ *  rename can land on a lock that was re-taken after our stat; the tomb's own
+ *  mtime says so, and a live lock is put back. */
+async function breakStale(lockFile: string, staleMs: number, nonce: string): Promise<void> {
+  const tomb = `${lockFile}.tomb.${nonce}`;
+  try {
+    await rename(lockFile, tomb);
+  } catch {
+    return; // drop: the rename lost the race, another contender holds the tomb
+  }
+  const age = await stat(tomb).then((s) => Date.now() - s.mtimeMs).catch(() => Infinity);
+  if (age <= staleMs) await link(tomb, lockFile).catch(() => undefined /* drop: a newer lock already exists; its holder fences itself */);
+  await rm(tomb, { force: true });
+}
+
 /** Take `lockFile` by exclusive create, breaking it when stale; resolves to
- *  the release function. */
-export async function acquireLock(lockFile: string, opts: LockOptions = {}): Promise<() => Promise<void>> {
+ *  the holder's handle. */
+export async function acquireLockHandle(lockFile: string, opts: LockOptions = {}): Promise<LockHandle> {
   const { staleMs, waitMs } = opts.timing ?? DEFAULT_LOCK_TIMING;
   await mkdir(path.dirname(lockFile), { recursive: true });
   const started = Date.now();
+  const nonce = randomUUID();
   for (;;) {
     try {
       const fh = await open(lockFile, "wx");
-      await fh.writeFile(JSON.stringify({ pid: process.pid, at: new Date().toISOString(), ...(opts.by ? { by: opts.by } : {}) }));
+      await fh.writeFile(JSON.stringify({ pid: process.pid, at: new Date().toISOString(), nonce, ...(opts.by ? { by: opts.by } : {}) }));
       await fh.close();
-      return () => rm(lockFile, { force: true });
+      const holds = async () => (await bodyNonce(lockFile)) === nonce;
+      return {
+        nonce,
+        holds,
+        release: async () => {
+          if (await holds()) await rm(lockFile, { force: true });
+        },
+      };
     } catch (e) {
       // EPERM/EBUSY: Windows answers a create that races the holder's delete
       // (a pending-delete file) with these instead of EEXIST. Contention, not failure.
@@ -73,13 +117,18 @@ export async function acquireLock(lockFile: string, opts: LockOptions = {}): Pro
       if (code !== "EEXIST" && code !== "EPERM" && code !== "EBUSY") throw e;
       const age = await stat(lockFile).then((s) => Date.now() - s.mtimeMs).catch(() => 0);
       if (age > staleMs) {
-        await rm(lockFile, { force: true });
+        await breakStale(lockFile, staleMs, nonce);
         continue;
       }
       if (Date.now() - started > waitMs) throw opts.onTimeout ? opts.onTimeout(lockFile, waitMs) : new LockTimeout(lockFile, waitMs);
       await sleep(20 + Math.random() * 30);
     }
   }
+}
+
+/** `acquireLockHandle`, resolving to just the release function. */
+export async function acquireLock(lockFile: string, opts: LockOptions = {}): Promise<() => Promise<void>> {
+  return (await acquireLockHandle(lockFile, opts)).release;
 }
 
 /** A FIFO for async work in this process. A failed job does not poison the
