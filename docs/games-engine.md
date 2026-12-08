@@ -2,7 +2,7 @@
 
 Spark `game-engine`, 2026-12-08. Follows spark `games` (S1 and S2 on main, S3 on `worktree-spark-games`).
 Reference engine: Ren'Py, commit 4eda02ec. We take its concepts and none of its code.
-Built so far: E1-0's code and the E1-1 contract, on `worktree-spark-game-engine`.
+Built so far: all of E1's code, on `worktree-spark-game-engine` (see "E1 as built"). E2 to E5 are plan.
 
 ## Summary
 
@@ -22,6 +22,8 @@ Finished games leave Gravitone as a web build, later also as a Ren'Py project fo
 | Staging | Full pictures plus speaker portraits, 3-5 expressions per main role |
 | Release | Web build, then Ren'Py export |
 | First version | Player shell, sound and motion, story logic. Languages come later |
+| Menus (2026-12-08) | "Doors" for The Lantern Quarter; and every game can have menus a model designs for it, three at a time, the owner picks |
+| Voices (2026-12-08) | George and Eldrin rejected. Every role and the narrator is cast from a round of several voices a model puts together, in games and in productions |
 
 ## The rule that makes one engine out of three modes
 
@@ -246,6 +248,25 @@ stage joins it, then E.
 
 **E1 is done when** The Lantern Quarter plays from title to an ending with music, motion, portraits and a save that
 survives an agent edit, and the owner has played it.
+
+#### E1 as built (2026-12-09)
+
+What changed against the packages above, and where it lives.
+
+- **Menus are a stylesheet** over one fixed tree the engine draws (`packages/domain/src/gameShell*.ts`, `packages/player/src/shells`). A
+  model designs all of the look and none of the words, focus or buttons, so a menu cannot break play. The door reads the
+  whole sheet; `node pipeline/game-shell.mts <slug> --css <file>` draws its 8 pages on 3 targets at 2 text sizes and measures what no
+  parser sees. An agent proposes only menus that exit 0. A trial agent made three from the guide alone.
+- **Casting is a slate**: a round of library and designed voices on the same lines (`packages/domain/src/voiceSlate.ts`, `lib/games/cast.ts`,
+  `lib/producers/voiceSlate*.ts`). The agent proposes (`voice_search`, `cast_propose`), the owner confirms the receipt, hears, marks and picks
+  on the board (`@gt/ui` `components/audition`, opened by `_room/CastingSheet.tsx` and `scout/productions/_productions/SlateSheet.tsx`).
+  Library voices speak on `eleven_v4`; a designed voice stays on `eleven_v3`, the model it was designed and heard on. A designed voice takes a
+  voice slot when it is picked, a library one none. Not yet run against the vendor.
+- **The owner's staging is held.** Each field the owner sets on the staging desk is marked in `<slug>/owned.json`, and every write
+  ends in `lib/games/store.ts` `commit`, which puts a marked field back. The marks stay on the device that owns the game.
+- **The state search is one at a time per server** (`lib/games/check.ts`), shared by the room's Checks and `gt_games check`.
+- **Known gaps:** no real gamepad, phone or listened mix has been tried; recasting a role does not record its existing takes again;
+  dry sheets, plates and picture variants carry no dry mark; the menu check does not read secondary text.
 
 ### E2 - the web build
 
