@@ -15,7 +15,8 @@ import { blobStore, type BlobStore } from "@gt/kernel/blob";
 import { get } from "@gt/kernel/job";
 import { openKernel, type Kernel } from "@gt/kernel/kernel";
 import { readPart, writePart } from "@gt/kernel/parts/driver";
-import { compose } from "@gt/kernel/records/write";
+import { compose, setPart } from "@gt/kernel/records/write";
+import { modelOptions } from "@gt/kernel/records/options";
 import { closeProcessKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
 
@@ -137,5 +138,31 @@ describe("a part job reads the blobs of the store it runs on", () => {
       closeProcessKernel();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+// A clip's price is the price table's figure unless the vendor billed it: the meter books the basis
+// the engine names, and a call that names none must not read as money the vendor reported.
+describe("a clip books the basis its vendor record carries", () => {
+  async function clipJob(id: string, costBasis: "estimated" | "vendor-reported"): Promise<number> {
+    const { store, blobs } = await universe(id, ["the shape eases right"]);
+    // The strips option rides a cloud lane: Wan (the default) is the GPU's and refuses LIVE.
+    const strips = modelOptions("motion", "2026-10-16").find((o) => o.key.includes("strips"));
+    if (strips === undefined) throw new Error("no strips option");
+    const rev = (must(store.read((r) => r.all("SELECT rev FROM projects WHERE id = ?", id))) as { rev: number }[])[0]?.rev ?? 1;
+    must(setPart(store, { id, baseRev: rev, partId: `${id}/motion`, patch: { option: strips.key } }, OP));
+    const eng: MotionEngines = { ...LIVE_MOTION, leonardoClip: async () => ({ bytes: new Uint8Array(600), mime: "video/mp4", model: "hailuo-03", costUsd: 0.4, costBasis }) };
+    const jobId = await act(store, id, "render-clip", { target: "u1", live: true });
+    const run = must(await driveStep((lane, hooks) => motionProducer(lane, hooks, eng, blobs), store, jobId, { dryOnly: false }));
+    expect(run.outcome).toBe("done");
+    const job = must(get(store, jobId as never)).job;
+    expect(job.spend.usd).toBeCloseTo(0.4, 6);
+    return job.spend.basis === "estimate" ? 1 : job.spend.basis === "reported" ? 2 : 0;
+  }
+  it("the v1 clip record's estimate books as an estimate", async () => {
+    expect(await clipJob("m7", "estimated")).toBe(1);
+  });
+  it("a vendor-reported figure books as reported", async () => {
+    expect(await clipJob("m8", "vendor-reported")).toBe(2);
   });
 });

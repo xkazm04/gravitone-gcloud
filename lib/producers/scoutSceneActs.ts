@@ -238,7 +238,7 @@ async function clipAct(e: SceneEngines, req: SceneRequest, ctx: StepContext): Pr
           stand: () => ({ bytes: DRY_CLIP, mime: "video/mp4", model: "dry stand-in" }),
           live: async () => {
             const r = await e.clip(send);
-            return { value: r, ...(r.costUsd === undefined ? { unpriced: "the clip vendor reported no cost; it stays held at its estimate" } : { usd: r.costUsd }) };
+            return { value: r, ...(r.costUsd === undefined ? { unpriced: "the clip vendor reported no cost; it stays held at its estimate" } : { usd: r.costUsd, costBasis: r.costBasis }) };
           },
         });
   const usd = local ? 0 : clip.costUsd;

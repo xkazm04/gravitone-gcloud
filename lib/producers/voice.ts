@@ -166,7 +166,7 @@ async function performLine(ctx: StepContext, unit: ActPlan["units"][number], eng
       // here so no path can reach a vendor the catalog names no voice for.
       if (provider !== SPEAKS || voiceId === undefined) throw new Error(NO_VOICE_ENGINE);
       const s = await eng.speak(line, { voiceId, modelId: model });
-      return { value: s, ...(s.usd === undefined ? { unpriced: s.unpriced ?? `${model} reached no price for ${s.characters} characters` } : { usd: s.usd }) };
+      return { value: s, ...(s.usd === undefined ? { unpriced: s.unpriced ?? `${model} reached no price for ${s.characters} characters` } : { usd: s.usd, costBasis: s.costBasis }) };
     },
   });
   const bytes = spoken?.bytes ?? silentWav(spokenS(line));

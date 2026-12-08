@@ -5,6 +5,7 @@ import type { FrameClip } from "@/lib/frames/frames";
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { ResourceLane } from "@gt/domain/lane";
+import type { CostBasis } from "@gt/kernel/pricing/quote";
 import { blobStore, type BlobStore } from "@gt/kernel/blob";
 import type { Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
 import type { PartSnapshot } from "@gt/kernel/parts/driver";
@@ -40,7 +41,7 @@ import { adTemplateOf, asData, field, jobBlobRoot, must, partFacts, priceOf, rec
 // The picture clip lands with v1's own status word, "rendered" (lib/studio/projectTypes.ts).
 
 /** The clip a renderer made: its bytes and what the vendor reported. */
-export type RenderedClip = { readonly bytes: Uint8Array; readonly mime: string; readonly costUsd?: number; readonly model: string };
+export type RenderedClip = { readonly bytes: Uint8Array; readonly mime: string; readonly costUsd?: number; readonly costBasis?: CostBasis; readonly model: string };
 export type ClipRequest = { readonly projectId: string; readonly image: ImageRef; readonly motion: string; readonly aspect: "16:9" | "9:16" };
 
 export type MotionEngines = ImagingEngines & {
@@ -55,7 +56,7 @@ async function leonardoClip(req: ClipRequest): Promise<RenderedClip> {
   const rec = await started.done;
   if (rec.status !== "done") throw new ImagingError(rec.error ?? `the clip ended ${rec.status}`, rec.status === "refused" ? "refused" : "failed");
   const final = (await readClip(started.clipId)) ?? rec;
-  return { bytes: new Uint8Array(await readFile(clipPath(started.clipId))), mime: "video/mp4", model: final.model, ...(typeof final.costUsd === "number" ? { costUsd: final.costUsd } : {}) };
+  return { bytes: new Uint8Array(await readFile(clipPath(started.clipId))), mime: "video/mp4", model: final.model, ...(typeof final.costUsd === "number" ? { costUsd: final.costUsd, costBasis: final.costBasis } : {}) };
 }
 
 export const LIVE_MOTION: MotionEngines = { ...LIVE_IMAGING, leonardoClip };
@@ -154,7 +155,7 @@ async function clipUnit(ctx: StepContext, unit: ActUnit, req: ClipRequest, extra
     stand: (): RenderedClip => ({ bytes: DRY_CLIP, mime: "video/mp4", model: "dry stand-in" }),
     live: async () => {
       const c = await eng.leonardoClip(req);
-      return { value: c, ...(c.costUsd === undefined ? { unpriced: "the clip vendor reported no cost" } : { usd: c.costUsd }) };
+      return { value: c, ...(c.costUsd === undefined ? { unpriced: "the clip vendor reported no cost" } : { usd: c.costUsd, costBasis: c.costBasis }) };
     },
   });
   const blob = must(await ctx.fx.blob(clip.bytes, clip.mime));
