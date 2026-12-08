@@ -3,7 +3,8 @@
 // closed receipt keeps its words (the region fades them out) but not its ledger door.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { noReceipt, receipt, showToast, subscribeReceipts, TOAST_MS } from "../../app/(studio)/_shell/toast.ts";
+import { createAnnouncerQueue } from "../../lib/announcer.tsx";
+import { noReceipt, receipt, receiptAnnouncement, showToast, subscribeReceipts, TOAST_MS } from "../../app/(studio)/_shell/toast.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -55,5 +56,27 @@ describe("the shell's toast queue", () => {
 
   it("the server snapshot is closed", () => {
     expect(noReceipt()).toEqual({ message: "", open: false, seq: 0 });
+  });
+});
+
+describe("the receipt's voice", () => {
+  it("hands the announcer the toast text, politely, and nothing while closed", () => {
+    const spoken: string[] = [];
+    const q = createAnnouncerQueue({ polite: (t) => spoken.push(t), assertive: () => {}, schedule: (fn) => { fn(); return 0; }, cancel: () => {} });
+    showToast("queued 3 jobs");
+    const a = receiptAnnouncement(receipt());
+    expect(a).toEqual({ key: `toast:${receipt().seq}`, text: "queued 3 jobs" });
+    if (a !== null) q.announce(a);
+    expect(spoken).toContain("queued 3 jobs");
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(receiptAnnouncement(receipt())).toBeNull();
+    expect(receiptAnnouncement(noReceipt())).toBeNull();
+  });
+
+  it("an identical repeat is a new announcement", () => {
+    showToast("kept");
+    const one = receiptAnnouncement(receipt());
+    showToast("kept");
+    expect(receiptAnnouncement(receipt())?.key).not.toBe(one?.key);
   });
 });

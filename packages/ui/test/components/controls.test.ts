@@ -243,9 +243,10 @@ describe("navigation", () => {
 });
 
 describe("containers", () => {
-  test("Toast is always a polite region, empty while closed", () => {
-    expect(html(h(Toast, { message: "kept 12", open: false }))).toBe(`<div class="${toast.toast}" role="status" aria-live="polite"></div>`);
-    expect(html(h(Toast, { message: "kept 12", open: true }))).toBe(`<div class="${toast.toast} ${toast.on}" role="status" aria-live="polite">kept 12</div>`);
+  test("Toast draws its words and owns no live region unless asked; empty while closed", () => {
+    expect(html(h(Toast, { message: "kept 12", open: false }))).toBe(`<div class="${toast.toast}"></div>`);
+    expect(html(h(Toast, { message: "kept 12", open: true }))).toBe(`<div class="${toast.toast} ${toast.on}">kept 12</div>`);
+    expect(html(h(Toast, { message: "kept 12", open: true, live: true }))).toBe(`<div class="${toast.toast} ${toast.on}" role="status" aria-live="polite">kept 12</div>`);
   });
 
   test("Toast keys its words by the receipt's seq, so a repeat of the same words is a remount", () => {
