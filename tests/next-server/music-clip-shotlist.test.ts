@@ -74,4 +74,30 @@ describe("shot plan -> shot list", () => {
     list.shots[1] = { ...list.shots[1], startS: list.shots[1].startS + 0.1 };
     expect(checkList(list, tl).some((e) => /gap or overlap/.test(e))).toBe(true);
   });
+
+  it("checkList names a one-second window with more than three cuts", () => {
+    const { list } = expandPlan(plan("bar"), tl);
+    const clean = checkList(list, tl);
+    expect(clean.some((e) => /cut rate/.test(e))).toBe(false);
+    // Five shots of 0.2 s from 4 s: cuts at 4, 4.2, 4.4, 4.6, 4.8 inside one second.
+    const at = 4;
+    const strobe = [
+      ...list.shots.filter((s) => s.endS <= at),
+      ...[0, 1, 2, 3, 4].map((k) => ({ ...list.shots[0], id: `x-${k}`, startS: at + k * 0.2, endS: at + (k + 1) * 0.2 })),
+      ...list.shots.filter((s) => s.startS >= at + 1).map((s, k) => (k === 0 ? { ...s, startS: at + 1 } : s)),
+    ];
+    const errors = checkList({ ...list, shots: strobe }, tl).filter((e) => /cut rate/.test(e));
+    expect(errors).toEqual(["cut rate: 5 cuts in the second from 4 s, over the 3 per second limit"]);
+  });
+
+  it("three cuts in a second (4, 4.4, 4.8 s; the fourth lands at 5.2 s) is the limit, not over it", () => {
+    const { list } = expandPlan(plan("bar"), tl);
+    const at = 4;
+    const edge = [
+      ...list.shots.filter((s) => s.endS <= at),
+      ...[0, 1, 2, 3].map((k) => ({ ...list.shots[0], id: `y-${k}`, startS: at + k * 0.4, endS: at + (k + 1) * 0.4 })),
+      ...list.shots.filter((s) => s.startS >= at + 1.6).map((s, k) => (k === 0 ? { ...s, startS: at + 1.6 } : s)),
+    ];
+    expect(checkList({ ...list, shots: edge }, tl).filter((e) => /cut rate/.test(e))).toEqual([]);
+  });
 });
