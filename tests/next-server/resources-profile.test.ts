@@ -20,7 +20,7 @@ import type { ProfilePorts } from "@gt/producers/profile/define";
 
 import { driveProfile, launchProfile } from "../../lib/producers/profile.ts";
 import { comfyFree } from "../../lib/resources/comfyFree.ts";
-import { busyBetween, machineAdmission, machineProbe, machineProfile, parseCim, parseQueue, parseSmi, type ProbePorts } from "../../lib/resources/probe.ts";
+import { busyBetween, machineAdmission, machineProbe, machineProfile, machineTunablesRefusal, parseCim, parseQueue, parseSmi, type ProbePorts } from "../../lib/resources/probe.ts";
 
 const DIR = mkdtempSync(path.join(tmpdir(), "gt-resources-"));
 afterAll(() => rmSync(DIR, { recursive: true, force: true }));
@@ -128,11 +128,22 @@ describe("machineProbe", () => {
 });
 
 describe("the held-head clocks and the ComfyUI unload (spark scout-vision S6)", () => {
-  it("reads GPU_SKIP_AHEAD_MS and COMFY_UNLOAD_AFTER_MS beside the marks; unset or not a whole number leaves the kernel's default", () => {
+  it("reads GPU_SKIP_AHEAD_MS and COMFY_UNLOAD_AFTER_MS beside the marks; unset leaves the kernel's default", () => {
     const set = machineAdmission(fakePorts({ env: { GPU_SKIP_AHEAD_MS: "120000", COMFY_UNLOAD_AFTER_MS: "300000" } }), async () => {});
     expect([set.skipAheadMs, set.unloadAfterMs]).toEqual([120_000, 300_000]);
-    const bad = machineAdmission(fakePorts({ env: { GPU_SKIP_AHEAD_MS: "ten", COMFY_UNLOAD_AFTER_MS: "-5" } }), async () => {});
-    expect([bad.skipAheadMs, bad.unloadAfterMs]).toEqual([undefined, undefined]);
+    const unset = machineAdmission(fakePorts({ env: {} }), async () => {});
+    expect([unset.skipAheadMs, unset.unloadAfterMs]).toEqual([undefined, undefined]);
+  });
+
+  // This case used to lock in the silent fallback (a malformed clock left the default); a set-but-malformed value is now a named refusal.
+  it("refuses a set-but-malformed threshold by name and value, at the binding and in the refusal sentence; unset or blank is the default", () => {
+    expect(() => machineAdmission(fakePorts({ env: { GPU_SKIP_AHEAD_MS: "ten" } }), async () => {})).toThrow(/GPU_SKIP_AHEAD_MS="ten"/);
+    expect(machineTunablesRefusal({ COMFY_UNLOAD_AFTER_MS: "-5" })).toMatch(/COMFY_UNLOAD_AFTER_MS="-5" is not a positive whole number/);
+    expect(machineTunablesRefusal({ MACHINE_MEM_HIGH: "80" })).toMatch(/MACHINE_MEM_HIGH="80" is not a fraction/);
+    expect(machineTunablesRefusal({ MACHINE_MEM_LOW: "abc" })).toMatch(/MACHINE_MEM_LOW="abc"/);
+    expect(machineTunablesRefusal({ MACHINE_CPU_HIGH: "0" })).toMatch(/MACHINE_CPU_HIGH/);
+    expect(machineTunablesRefusal({})).toBeUndefined();
+    expect(machineTunablesRefusal({ MACHINE_MEM_HIGH: "", GPU_SKIP_AHEAD_MS: "120000", MACHINE_CPU_HIGH: "0.9" })).toBeUndefined();
   });
 
   it("POSTs /free with unload_models and free_memory at COMFY_URL, and refuses while a prompt is queued or the answer is not 2xx", async () => {

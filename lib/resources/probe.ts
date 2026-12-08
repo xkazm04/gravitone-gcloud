@@ -195,6 +195,33 @@ export function machineProbe(ports: ProbePorts = nodePorts, opts: { readonly cac
   return { read, probe: async () => (await read()).load };
 }
 
+const TUNABLES: readonly { readonly name: string; readonly want: string; readonly ok: (v: number) => boolean }[] = [
+  { name: "MACHINE_COMMIT_LIMIT_GB", want: "a positive number", ok: (v) => v > 0 },
+  { name: "MACHINE_VRAM_GB", want: "a positive number", ok: (v) => v > 0 },
+  { name: "MACHINE_CORES", want: "a positive number", ok: (v) => v > 0 },
+  { name: "MACHINE_MEM_HIGH", want: "a fraction above 0 and at most 1", ok: (v) => v > 0 && v <= 1 },
+  { name: "MACHINE_MEM_LOW", want: "a fraction above 0 and at most 1", ok: (v) => v > 0 && v <= 1 },
+  { name: "MACHINE_CPU_HIGH", want: "a fraction above 0 and at most 1", ok: (v) => v > 0 && v <= 1 },
+  { name: "GPU_SKIP_AHEAD_MS", want: "a positive whole number of milliseconds", ok: (v) => Number.isInteger(v) && v > 0 },
+  { name: "COMFY_UNLOAD_AFTER_MS", want: "a positive whole number of milliseconds", ok: (v) => Number.isInteger(v) && v > 0 },
+];
+
+/**
+ * The sentence for the first machine threshold that is SET and malformed, or undefined when every
+ * one is unset (the default applies) or well-formed. An empty value counts as unset, as an `.env`
+ * line left blank does. The readers below still fall back to a default; this is what stops a
+ * worker, or the profile CLI, from ever reaching them with a value that would be silently ignored.
+ */
+export function machineTunablesRefusal(env: ProbePorts["env"] = process.env): string | undefined {
+  for (const t of TUNABLES) {
+    const raw = env[t.name];
+    if (raw === undefined || raw.trim() === "") continue;
+    const v = Number(raw);
+    if (!Number.isFinite(v) || !t.ok(v)) return `${t.name}=${JSON.stringify(raw)} is not ${t.want}; fix or unset it`;
+  }
+  return undefined;
+}
+
 /** A fraction from the environment, or the default when it is unset or not one. */
 function fraction(env: ProbePorts["env"], name: string, dflt: number): number {
   const raw = env[name];
@@ -244,6 +271,8 @@ export function machineAdmission(
   ports: ProbePorts = nodePorts,
   free: () => Promise<void> = comfyFree(ports.env),
 ): { probe(): Promise<MachineLoad>; readonly machine: MachineProfile; readonly skipAheadMs?: number; readonly unloadAfterMs?: number; free(): Promise<void> } {
+  const refused = machineTunablesRefusal(ports.env);
+  if (refused !== undefined) throw new Error(refused);
   const p = machineProbe(ports);
   const skipAheadMs = msFrom(ports.env, "GPU_SKIP_AHEAD_MS");
   const unloadAfterMs = msFrom(ports.env, "COMFY_UNLOAD_AFTER_MS");
