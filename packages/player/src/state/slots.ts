@@ -59,16 +59,16 @@ export const fileText = (slug: string, f: SaveFile): string => JSON.stringify({ 
 /** A file the player chose: every part read, or the first reason it cannot be. Never half taken. */
 export async function readFile(slug: string, text: string): Promise<Result<SaveFile>> {
   try {
-    return partsOf(await saveDoor(), slug, JSON.parse(text));
+    const door = await saveDoor();
+    const raw = door.parseSaveFile(text);
+    return raw.ok ? partsOf(door, slug, raw.value) : raw;
   } catch (e) {
-    return err("invalid", `${FILE}: ${errorMessage(e)}`, { cause: e });
+    // The door itself did not load.
+    return err("unavailable", `${FILE}: ${errorMessage(e)}`, { cause: e });
   }
 }
 
-/** Its parts go through their own doors, which say by version why a newer one is refused. */
-function partsOf(door: SaveDoor, slug: string, raw: unknown): Result<SaveFile> {
-  if (typeof raw !== "object" || raw === null) return err("invalid", `${FILE}: it holds no saves`);
-  const f: Readonly<Record<string, unknown>> = { ...raw };
+function partsOf(door: SaveDoor, slug: string, f: Readonly<Record<string, unknown>>): Result<SaveFile> {
   if (typeof f["v"] === "number" && f["v"] > 1) return err("unavailable", `${FILE}: written by a newer version of the player (${f["v"]}); this one reads 1`);
   if (!Array.isArray(f["saves"])) return err("invalid", `${FILE}: it holds no saves`);
   if (f["slug"] !== slug) return err("invalid", `${FILE}: its saves are of "${String(f["slug"])}", not of "${slug}"`);

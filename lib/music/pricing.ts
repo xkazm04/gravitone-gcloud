@@ -180,7 +180,7 @@ export const MUSIC_PRICES: readonly MusicPriceRow[] = [
     op: "voice-design",
     model: "eleven_ttv_v3",
     bills: "credits",
-    source: `${VOICE_CREDITS_REASON}: a design on this model answers no character-cost header (2026-12-08), so its consumption is the subscription's delta, or unread. No rate is declared.`,
+    source: `${VOICE_CREDITS_REASON}: a design on this model answers no character-cost header (checked 2026-12-08), so its consumption is the subscription's delta, or unread. No rate is declared.`,
     checked: "2026-12-08",
   },
 ];

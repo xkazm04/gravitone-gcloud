@@ -1,6 +1,6 @@
-import { array, boolean, enum as zEnum, gte, int, literal, lte, maxLength, minLength, number, optional, record, regex, strictObject, string, union, type ZodMiniType } from "zod/mini";
+import { array, boolean, enum as zEnum, gte, int, literal, looseObject, lte, maxLength, minLength, number, optional, record, regex, strictObject, string, union, type ZodMiniType } from "zod/mini";
 
-import { parseAt } from "./door.ts";
+import { parseAt, parseJsonAt } from "./door.ts";
 import { err, type Result } from "./errors.ts";
 import { GAME_SLUG_RE } from "./game.ts";
 import { SAVE_SLOT_RE, type GameSave, type Prefs, type Profile } from "./gameSave.ts";
@@ -64,3 +64,7 @@ function versioned<T>(what: string, schema: ZodMiniType<T>, input: unknown): Ret
 export const parseGameSave = (input: unknown): Result<GameSave> => versioned("game save", gameSaveSchema, input) as Result<GameSave>;
 export const parseProfile = (input: unknown): Result<Profile> => versioned("game profile", profileSchema, input);
 export const parsePrefs = (input: unknown): Result<Prefs> => versioned("game preferences", prefsSchema, input);
+
+/** The file a player carries saves in, as any object: its parts go through the doors above, which say by version why a
+ *  newer one is refused. */
+export const parseSaveFile = (text: string): Result<Readonly<Record<string, unknown>>> => parseJsonAt("save file", looseObject({}), text);
