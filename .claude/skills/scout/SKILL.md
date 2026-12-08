@@ -171,6 +171,7 @@ its five beats and its spec. Take them oldest first, spread across channels, up 
      **S1**: the brand is the spec's fictional one; never a real brand, logo or product. **K1**: stylised, gentle,
      never photoreal children, nothing frightening left unresolved;
    - `use` / `aim` - omit them: the channel's name and promise are filled in.
+   A brief from `fromIdea` or `fromLoop` may carry `look` (<= 400 chars, one line): it leads every panel as a channel's look does; with `fromEpisode` it is refused.
    When the channel holds a look (`channel show <id> --json`: `channel.look`) the door writes it in front of every panel: do not
    repeat its words in `panels`, only the subject, staging, framing and light.
    The words are craft, not content: no person, studio, title or franchise. In `panels` write lower case after each
