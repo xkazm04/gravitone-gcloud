@@ -46,7 +46,7 @@ export const EXEMPT: Record<string, string> = {
   // are pure and tested in packages/domain/test/gamePlay.test.ts and gameLook.test.ts; the store side of the look is
   // tests/next-server/games-look.test.ts.
   "app/(studio)/games/[slug]/_look/useLook.ts": "files the owner's look acts through the room's Server Actions and draws their answer over a mounted room, which this DOM-less lane has none of",
-  "app/(studio)/games/[slug]/_player/usePlayer.ts": "plays takes through @gt/ui useEar, which owns an HTMLAudioElement this DOM-less lane cannot produce",
+  "app/(studio)/games/[slug]/_player/usePlayer.ts": "holds one @gt/player over IndexedDB and the picked stylesheet over a Server Action; the player itself is tested with no page in packages/player/test/player.test.ts",
   "app/(studio)/games/[slug]/_player/useRoomPlayer.ts": "writes the open player into the address with window.history.replaceState, which this DOM-less lane has none of",
   "app/(studio)/games/[slug]/_player/devices/useTarget.ts": "two remembered choices over browser storage, with no rule of its own to drive",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,

@@ -5,5 +5,6 @@
 
 export type MediaKind = "picture" | "portrait" | "voice" | "track" | "ornament";
 
-/** The address of a blob, or undefined when its bytes are not here: the player shows what it can without them. */
-export type MediaResolver = (blobSha: string, kind: MediaKind) => string | undefined;
+/** The address of a blob, or undefined when its bytes are not here: the player shows what it can without them. `width` is
+ *  how wide a picture is drawn, in pixels, for whoever holds smaller copies; absent = the whole picture. */
+export type MediaResolver = (blobSha: string, kind: MediaKind, width?: number) => string | undefined;

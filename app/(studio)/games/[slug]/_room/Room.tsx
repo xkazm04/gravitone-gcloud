@@ -18,7 +18,7 @@ import type { RoomLive } from "../_live/types.ts";
 import { LookHost } from "../_look/LookHost.tsx";
 import { shownLook, type LookOverlay } from "../_look/overlay.ts";
 import { useTarget } from "../_player/devices/useTarget.ts";
-import { PlayerHost } from "../_player/PlayerHost.tsx";
+import { LazyPlayer } from "../_player/LazyPlayer.tsx";
 import { useRoomPlayer } from "../_player/useRoomPlayer.ts";
 import type { RoomActs } from "./acts.ts";
 import { AgentBar } from "./AgentBar.tsx";
@@ -238,7 +238,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
-            {player.from !== null && <PlayerHost view={played} from={player.from} target={target} onExit={player.exit} />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} target={target} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

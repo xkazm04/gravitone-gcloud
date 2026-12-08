@@ -67,6 +67,11 @@ function PhoneLimits() {
   );
 }
 
+/** A target's limits, laid over whatever stands on its screen. */
+export function Limits({ device }: { readonly device: DeviceId }) {
+  return device === "tv" ? <TvSafe /> : device === "phone" ? <PhoneLimits /> : null;
+}
+
 export function DeviceScreen({ device, feed, safe, width = 1280 }: { readonly device: DeviceId; readonly feed: ScreenFeed; readonly safe: boolean; readonly width?: number }) {
   const pad = device === "tv";
   const choices = pad ? feed.choices.map((c) => (c.key === undefined ? c : { ...c, cap: <PadCap n={c.key} /> })) : feed.choices;
@@ -90,8 +95,7 @@ export function DeviceScreen({ device, feed, safe, width = 1280 }: { readonly de
       >
         {feed.over}
       </HudFrame>
-      {safe && device === "tv" && <TvSafe />}
-      {safe && device === "phone" && <PhoneLimits />}
+      {safe && <Limits device={device} />}
     </div>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
 // THE PLAYER - CONSOLE (spark games S3; the owner's pick of the round's three directions). The game as a shipped
-// product on real hardware: the play-through runs inside a target - a TV across the room on a pad (the choices on
-// A B X Y), a phone in portrait under a thumb (the HUD re-flowed, choices as tap targets in reach), a desktop window
-// under a mouse - and the HUD is judged by how it survives there: the target's safe limits laid over it, and its type
-// sizes read off on the spec plate. The target is the room's, so the Look department's monitor stands on the same
-// one. The owner's tools stay in a service hatch, shut until asked (D).
+// product on real hardware: @gt/player runs inside a target - a TV across the room on a pad, a phone in portrait under
+// a thumb, a desktop window under a mouse - and the HUD is judged by how it survives there: the target's safe limits
+// laid over it, and its type sizes read off on the spec plate. The target is the room's, so the Look department's
+// monitor stands on the same one. The owner's tools stay in a service hatch, shut until asked (D), and only over a
+// test: a flag turned by hand must not end in a player's save.
+import { useEffect, useState, useSyncExternalStore } from "react";
+
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { DeviceShell } from "@gt/ui/components/device/DeviceShell.tsx";
 import { DeviceSwitch } from "@gt/ui/components/device/DeviceSwitch.tsx";
@@ -13,51 +15,71 @@ import { Readout } from "@gt/ui/components/device/Readout.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
+import { useKeys } from "@gt/ui/keymap/dispatch";
 
-import { DeviceScreen } from "./devices/DeviceScreen.tsx";
+import type { Play } from "@gt/domain/gameRun";
+import { GamePlayer } from "@gt/player/components/GamePlayer.tsx";
+import { standing } from "@gt/player/game";
+import { strandedAt } from "@gt/player/state/moves";
+
+import { hudFamily } from "../../_fonts/family.ts";
+import type { RoomHud, RoomView } from "../../_port/types.ts";
+import { hudInForce } from "../_look/hud.ts";
+import { Limits } from "./devices/DeviceScreen.tsx";
 import { readoutOf } from "./devices/target.ts";
-import { feedOf } from "./feed.ts";
-import { EndingBanner } from "./parts.tsx";
+import type { Target } from "./devices/useTarget.ts";
+import type { Origin } from "./origin.ts";
+import { PlayFrame } from "./PlayFrame.tsx";
 import { ServicePanel } from "./ServicePanel.tsx";
-import type { PlayerProps } from "./types.ts";
+import { usePlayer } from "./usePlayer.ts";
 import c from "./player.module.css";
 
-export function Player(props: PlayerProps) {
-  const { game, look, hud, player, acts, target } = props;
+export type PlayConsoleProps = {
+  readonly view: RoomView;
+  readonly from: string;
+  /** Where a test begins; absent = the whole game. */
+  readonly origin: Origin | undefined;
+  readonly target: Target;
+  /** Where a picture whose bytes are not here was drawn. */
+  readonly elsewhere: string;
+  readonly onWhole: (whole: boolean) => void;
+  readonly onAt: (play: Play | undefined) => void;
+};
+
+export function PlayConsole({ view, from, origin, target, elsewhere, onWhole, onAt }: PlayConsoleProps) {
+  const { player, media, sheet } = usePlayer(view, origin);
+  const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
+  const [owner, setOwner] = useState(false);
   const { device, safe } = target;
-  const s = player.screen;
-  const feed = feedOf(props);
-  const ended = player.linesDone && s.ending !== undefined;
+  const game = view.game;
+  const at = standing(game, s.play);
+  useEffect(() => onAt(s.play), [onAt, s.play]);
+  useKeys("gameplay", { drawer: () => (origin === undefined ? false : setOwner((o) => !o)) });
+  // The game's picked HUD (with the room's pending pick over it, ../_look/overlay.ts), else the first proposed.
+  const hud: RoomHud | undefined = hudInForce(view.look.hud, view.look.pickedHud);
   return (
-    <div className={c.console} data-owner={player.drawerOpen ? "" : undefined}>
+    <div className={c.console} data-owner={owner ? "" : undefined}>
       <div className={c.bench}>
         <div className={c.rail}>
           <DeviceSwitch device={device} onDevice={target.setDevice} safe={safe} onSafe={target.setSafe} />
-          <span className={c.where}>
-            <b>{s.id}</b> {s.title}
-          </span>
-          {!player.reached && <Chip label={`not reached from ${game.start ?? "the start"}`} tone="amber" casing="lower" />}
-          {player.linesDone && s.ending === undefined && s.choices.length === 0 && <Chip label="no choices and no ending" tone="rose" casing="lower" />}
-          <span className={c.owner}>
-            <Toggle label="owner" on={player.drawerOpen} onToggle={() => acts.toggleDrawer()} shortcut={{ mode: "gameplay", verb: "drawer" }} controls="console-service" />
-          </span>
+          <Toggle label="whole game" on={origin === undefined} onToggle={onWhole} />
+          {at !== undefined && (
+            <span className={c.where}>
+              <b>{at.screen.id}</b> {at.screen.title}
+            </span>
+          )}
+          {origin?.reached === false && <Chip label={`not reached from ${game.start ?? "the start"}`} tone="amber" casing="lower" />}
+          {strandedAt(game, s.play) && <Chip label="no way on and no ending" tone="rose" casing="lower" />}
+          {origin !== undefined && (
+            <span className={c.owner}>
+              <Toggle label="owner" on={owner} onToggle={setOwner} shortcut={{ mode: "gameplay", verb: "drawer" }} controls="console-service" />
+            </span>
+          )}
         </div>
         <div className={c.stand}>
           <DeviceShell device={device} title={game.title}>
-            <DeviceScreen
-              device={device}
-              safe={safe}
-              feed={{
-                hud,
-                picture: s.picture,
-                alt: s.title,
-                absent: s.drawn ? game.elsewhere : "not drawn",
-                ...feed,
-                onChoose: acts.choose,
-                onAdvance: acts.next,
-                over: ended && s.ending !== undefined ? <EndingBanner ending={s.ending} onRestart={acts.startOver} /> : undefined,
-              }}
-            />
+            {sheet !== undefined && <GamePlayer player={player} device={device} hud={hud} faces={hudFamily} media={media} sheet={sheet.css} frame={(v) => <PlayFrame v={v} absent={elsewhere} />} />}
+            {safe && <Limits device={device} />}
           </DeviceShell>
         </div>
         <Readout
@@ -66,17 +88,18 @@ export function Player(props: PlayerProps) {
           trail={
             <>
               <span>{hud?.name ?? "studio type"}</span>
-              {look.source === "fixture" && hud !== undefined && <SourceTag kind="fixture" />}
-              <span>
-                line {Math.min(player.line + 1, s.lines.length)}/{s.lines.length} · step {player.walk.length}
-              </span>
-              {!player.voice.on && <span className={c.mute}>voice off</span>}
+              {view.look.source === "fixture" && hud !== undefined && <SourceTag kind="fixture" />}
+              {at !== undefined && s.play !== undefined && (
+                <span>
+                  line {Math.min(s.play.line + 1, at.lines.length)}/{at.lines.length} · step {s.play.walk.length}
+                </span>
+              )}
             </>
           }
         />
-        {player.voice.failed !== null && <ErrorLine message={player.voice.failed} live />}
+        {sheet?.failed !== undefined && <ErrorLine message={sheet.failed} live />}
       </div>
-      {player.drawerOpen && <ServicePanel {...props} />}
+      {owner && origin !== undefined && s.play !== undefined && <ServicePanel view={view} from={from} origin={origin} player={player} play={s.play} elsewhere={elsewhere} />}
     </div>
   );
 }

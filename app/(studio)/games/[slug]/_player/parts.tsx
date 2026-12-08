@@ -1,14 +1,14 @@
 "use client";
 
 // THE PLAYER'S SHARED PARTS (spark games S2 WP6b, moved under the player in S3 P0; the analytic half of the S2 play-
-// through), mounted by the service hatch (./ServicePanel.tsx) and the screen (./Player.tsx): a screen's lines in order
-// (a take plays where one is here; otherwise the line reads as text), the ending banner, the path walked as pictures
+// through), mounted by the service hatch (./ServicePanel.tsx): a screen's lines in order
+// (a take plays where one is here; otherwise the line reads as text), the path walked as pictures
 // (each a step to go back to), and the flag state on the screen in hand - editable, the owner's what-if, so a gate can
 // be tried from both sides without replaying the road to it.
 import { Plate, PlateMissing } from "@gt/ui/components/desk/Plate.tsx";
 import { Field, Select } from "@gt/ui/components/field/Field.tsx";
 
-import type { Ending, Flag, FlagValue } from "@gt/domain/game";
+import type { Flag, FlagValue } from "@gt/domain/game";
 import type { FlagState, Walk } from "@gt/domain/gamePlay";
 
 import type { PlayLine, PlayScreen } from "./playView.ts";
@@ -38,21 +38,6 @@ export function Lines({ lines, playing, onPlay, unheard }: { readonly lines: rea
         );
       })}
     </ol>
-  );
-}
-
-export function EndingBanner({ ending, onRestart }: { readonly ending: Ending; readonly onRestart: () => void }) {
-  return (
-    <div className={p.ending} data-kind={ending.kind}>
-      <span className={p.endKind}>
-        <i className={p.diamond} aria-hidden="true" />
-        {ending.kind} ending
-      </span>
-      <span className={p.endName}>{ending.name}</span>
-      <button type="button" className={p.restart} onClick={onRestart}>
-        start again
-      </button>
-    </div>
   );
 }
 

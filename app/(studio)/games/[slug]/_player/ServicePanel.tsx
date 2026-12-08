@@ -1,45 +1,73 @@
 "use client";
 
-// THE SERVICE HATCH (spark games S3, the console direction): the owner's side of the player, shut until asked (key D
-// or the owner toggle) - the transport (back, again from the screen it was opened on, over from the start, the voice), the road walked as
-// pictures to jump back along, the screen's script with its takes, and the flags on the screen in hand, editable.
-// The path, the flags and the script are the shared parts (./parts.tsx), mounted in this rack.
-import { Button } from "@gt/ui/components/button/Button.tsx";
-import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
-import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
+// THE SERVICE HATCH (spark games S3, the console direction): the owner's side of a test, shut until asked (key D or the
+// owner toggle) - again from the screen it was opened on, over from the start, the road walked as pictures to jump back
+// along, the screen's script with its takes, and the flags on the screen in hand, editable. The path, the flags and the
+// script are the shared parts (./parts.tsx), mounted in this rack. Every act puts the player at a position
+// (@gt/player Player.place); the story's own moves stay the player's.
+import { useMemo, useState } from "react";
 
+import { useEar } from "@gt/ui/components/audio/useEar.ts";
+import { Button } from "@gt/ui/components/button/Button.tsx";
+import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
+import { CapsHeading } from "@gt/ui/components/heading/CapsHeading.tsx";
+
+import { changedFlags, hereOf } from "@gt/domain/gamePlay";
+import { arrive, type Play } from "@gt/domain/gameRun";
+import type { Player } from "@gt/player/player";
+
+import type { RoomView } from "../../_port/types.ts";
+import type { Origin } from "./origin.ts";
 import { FlagPanel, Lines, PathStrip } from "./parts.tsx";
-import type { PlayerProps } from "./types.ts";
+import { playView } from "./playView.ts";
 import s from "./service.module.css";
 
-export function ServicePanel({ game, screens, player, acts }: Pick<PlayerProps, "game" | "screens" | "player" | "acts">) {
-  const sc = player.screen;
+export type ServicePanelProps = { readonly view: RoomView; readonly from: string; readonly origin: Origin; readonly player: Player; readonly play: Play; readonly elsewhere: string };
+
+const NONE: ReadonlySet<string> = new Set();
+
+export function ServicePanel({ view, from, origin, player, play, elsewhere }: ServicePanelProps) {
+  const screens = useMemo(() => new Map(playView(view).screens.map((x) => [x.id, x])), [view]);
+  const ear = useEar();
+  const [heard, setHeard] = useState<string | null>(null);
+  const here = hereOf(play.walk);
+  const sc = screens.get(here?.screen ?? "");
+  if (here === undefined || sc === undefined) return null;
+  const { flags, start } = view.game;
+  const steps = origin.play.walk.length - 1;
+  const onPlay = (id: string): void => {
+    const take = sc.lines.find((l) => l.id === id)?.take;
+    if (take === undefined) return;
+    setHeard(id);
+    ear.toggle(take);
+  };
   return (
     <aside id="console-service" className={s.hatch} aria-label="Owner">
       <div className={s.transport}>
-        <Button label="back" size="sm" disabled={player.walk.length < 2} onPress={acts.back} />
-        <Button label={`again from ${player.from}`} size="sm" onPress={acts.restart} />
-        <Button label={`over from ${game.start ?? "the start"}`} size="sm" onPress={acts.startOver} />
-        <Toggle label="voice" on={player.voice.on} onToggle={() => acts.toggleVoice()} />
+        <Button label={`again from ${from}`} size="sm" onPress={() => player.place(origin.play)} />
+        <Button label={`over from ${start ?? "the start"}`} size="sm" onPress={() => player.newGame()} />
       </div>
       <section className={s.bay} aria-label="Path walked">
-        <CapsHeading text="path" tally={{ value: player.walk.length, label: "steps" }} />
-        <PathStrip label="Path walked" walk={player.walk} screens={screens} elsewhere={game.elsewhere} onJump={acts.jump} />
-        {player.reached ? (
+        <CapsHeading text="path" tally={{ value: play.walk.length, label: "steps" }} />
+        <PathStrip label="Path walked" walk={play.walk} screens={screens} elsewhere={elsewhere} onJump={(at) => player.place(arrive(play.walk.slice(0, at + 1)))} />
+        {origin.reached ? (
           <span className={s.origin}>
-            flags from the shortest path to {player.from} · {player.origin.length - 1} {player.origin.length === 2 ? "choice" : "choices"}
+            flags from the shortest path to {from} · {steps} {steps === 1 ? "step" : "steps"}
           </span>
         ) : (
           <span className={s.origin} data-unreached="">
-            no play-through from {game.start ?? "the start"} reaches {player.from} · initial flags
+            no play-through from {start ?? "the start"} reaches {from} · initial flags
           </span>
         )}
       </section>
       <section className={s.bay} aria-label="Script">
-        <CapsHeading text={`${sc.id} · script`} tally={{ value: Math.min(player.line + 1, sc.lines.length), of: sc.lines.length, label: "line" }} />
-        <Lines lines={sc.lines} playing={player.voice.playing} onPlay={acts.playLine} unheard={player.voice.unheard} />
+        <CapsHeading text={`${sc.id} · script`} tally={{ value: sc.lines.length, label: "lines" }} />
+        <Lines lines={sc.lines} playing={ear.at === null ? null : heard} unheard={NONE} onPlay={onPlay} />
+        {ear.failed !== null && <ErrorLine message={ear.failed} live />}
       </section>
-      {game.flags.length > 0 && <FlagPanel flags={game.flags} state={player.here.flags} changed={player.changed} onSet={acts.setFlag} />}
+      {flags.length > 0 && (
+        <FlagPanel flags={flags} state={here.flags} changed={changedFlags(play.walk)} onSet={(name, value) => player.place({ ...play, walk: [...play.walk.slice(0, -1), { ...here, flags: { ...here.flags, [name]: value } }], future: [] })} />
+      )}
     </aside>
   );
 }
