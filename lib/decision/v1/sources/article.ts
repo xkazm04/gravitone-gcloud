@@ -393,7 +393,7 @@ export function makeArticleAdapter(deps: ArticleAdapterDeps = {}): DecisionAdapt
         const again = await relaunch(run.value, ["approved"]);
         return again.ok ? landed(id.value, claim) : again;
       }
-      const r = await v1Call(() => approveRun(id.value, patches, engine()));
+      const r = await v1Call(() => approveRun(id.value, patches, engine(), OPERATOR_ACT));
       if (!r.ok) return r;
       return launch(id.value);
     }
