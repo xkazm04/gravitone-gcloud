@@ -39,7 +39,7 @@
     "lib/diskTx.ts": 1,
     "lib/export/headless.ts": 3,
     "lib/firebase.ts": 1,
-    "lib/foundry/local-draws/read.ts": 2,
+    "lib/foundry/local-draws/read.ts": 1,
     "lib/foundry/scout/acts.ts": 1,
     "lib/foundry/scout/asset.ts": 1,
     "lib/foundry/scout/concepts.ts": 2,
