@@ -15,6 +15,7 @@
 import { useEffect, useRef } from "react";
 
 import { KEYMAP } from "./bindings.ts";
+import { isNotAShortcut } from "./chord.ts";
 import { pageMode, route } from "./route.ts";
 import { targetInfo, type ElementLike } from "./target.ts";
 import { closeLayer, layerStack } from "../layers/live.ts";
@@ -40,6 +41,7 @@ function factsNow(): ReadonlySet<string> {
 }
 
 function onKeyDown(e: KeyboardEvent): void {
+  if (isNotAShortcut(e)) return;
   const el: ElementLike | null = e.target instanceof Element ? e.target : null;
   const layers = layerStack();
   const decision = route(

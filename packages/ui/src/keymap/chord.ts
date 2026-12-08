@@ -85,12 +85,23 @@ export type KeyEventLike = {
 };
 
 /**
+ * A keydown that is not a shortcut: the one that commits or continues an IME composition (the
+ * Enter that picks a CJK candidate, keyCode 229 on engines that omit `isComposing`), or one that
+ * carries no `key` (browser autofill).
+ */
+export function isNotAShortcut(e: { readonly isComposing?: boolean; readonly keyCode?: number; readonly key?: unknown }): boolean {
+  return e.isComposing === true || e.keyCode === 229 || typeof e.key !== "string";
+}
+
+/**
  * The chords a press makes, best reading first, or [] when it belongs to the OS
  * (Alt, a dead key, a bare modifier). A shifted digit-row key has TWO readings: the
  * character it typed (`/` is ⇧7 on a German board) and the digit it sits on (`!` is
  * ⇧1 on a US board, where the design binds ⇧1). The character is tried first.
  */
 export function chordsOf(e: KeyEventLike): Chord[] {
+  // An autofill or extension keydown can arrive with no `key` at all.
+  if (typeof e.key !== "string") return [];
   const ctrl = e.ctrlKey === true;
   const alt = e.altKey === true;
   const raw = e.key.length === 1 ? e.key.toLowerCase() : e.key;
