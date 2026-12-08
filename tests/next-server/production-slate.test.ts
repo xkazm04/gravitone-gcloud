@@ -227,7 +227,7 @@ describe("a production's slate, live over fakes", () => {
     // Cast again after a re-cast: the voice made already, with the same facts, and no second slot.
     must(recastRole(store, id, role.id, OP));
     must(pickCast(store, { id, roundId: round.id, character: "c-1", voice: "r2-v1-p2", saveToLibrary: false, by: "op", actor: OP, dryOnly: false }));
-    expect(roleOf(store, id).cast?.voice?.model).toBe("eleven_v4");
+    expect(roleOf(store, id).cast?.voice?.model).toBe("eleven_v3");
     expect(log.filter((x) => x.startsWith("create"))).toHaveLength(1);
   });
 });
