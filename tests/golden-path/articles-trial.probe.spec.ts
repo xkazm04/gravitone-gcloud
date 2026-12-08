@@ -22,7 +22,7 @@
 //     the subject; candidates are deterministic and leave claimed subjects out
 //   · the CLI: status and candidates --json shapes, exec's exit code passthrough and clean
 //     stdout, `--` keeps the command's own flags, run --trial's usage and refusal
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -32,7 +32,7 @@ import { trialSubjectDir } from "@/lib/articles/ingestDraft";
 import { trialTechniquePath } from "@/lib/articles/prompt";
 import { ArticleError } from "@/lib/articles/store";
 import { manifestKnowledgeDomains, rankTrialCandidates, trialScore } from "@/lib/articles/trial/candidates";
-import { checkTrial, closeTrial, dropTrial, execTrial, openTrial, readExecs, readTrial, scanTrials, sealTrial, trialDir } from "@/lib/articles/trial/store";
+import { checkTrial, closeTrial, describeTrial, dropTrial, execTrial, openTrial, readExecs, readTrial, scanTrials, sealTrial, trialDir } from "@/lib/articles/trial/store";
 import { BOOTSTRAP, computeVerdict, sampleSd, validatePrereg, validateResults } from "@/lib/articles/trial/verdict";
 import type { TrialPrereg, TrialResults, TrialValidity } from "@/lib/articles/types";
 
@@ -398,6 +398,54 @@ test("the harness sees no credential-looking variable, and the wall cap kills th
   await expect.poll(() => alive(pids.child) || alive(pids.grandchild), { timeout: 15_000 }).toBe(false);
   expect((await readExecs(dir)).at(-1)).toEqual(r);
   expect(readFileSync(path.join(dir, "exec-logs", "2.log"), "utf8")).toContain("wall cap of 2 s reached");
+});
+
+test("a killed exec is recorded as interrupted and charged to the sealed budget; the next exec logs on its own", async () => {
+  const { id, dir } = await framedTrial();
+  await sealTrial(id);
+  mkdirSync(path.join(dir, "harness"), { recursive: true });
+  const cli = spawn(`npx tsx pipeline/article.mts trial exec ${id} -- node -e \"require('fs').writeFileSync('sleeper.pid', String(process.pid)); setTimeout(() => {}, 60000)\"`, { cwd: ROOT, shell: true, env: process.env, stdio: "ignore" });
+  let leasePid = 0;
+  await expect
+    .poll(
+      () => {
+        try {
+          leasePid = (JSON.parse(readFileSync(path.join(dir, ".exec-run"), "utf8")) as { pid: number }).pid;
+          return leasePid > 0;
+        } catch {
+          return false;
+        }
+      },
+      { timeout: 90_000 },
+    )
+    .toBe(true);
+  if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(leasePid), "/T", "/F"], { stdio: "ignore" });
+  else process.kill(leasePid, "SIGKILL");
+  // the shell, npx and tsx above the lease holder go too: any of them still alive writes into the sandbox
+  if (process.platform === "win32" && cli.pid) spawnSync("taskkill", ["/PID", String(cli.pid), "/T", "/F"], { stdio: "ignore" });
+  else cli.kill("SIGKILL");
+  await new Promise<void>((resolve) => (cli.exitCode !== null || cli.signalCode !== null ? resolve() : cli.once("exit", () => resolve())));
+  const sleeper = Number(readFileSync(path.join(dir, "harness", "sleeper.pid"), "utf8"));
+  if (alive(sleeper)) process.kill(sleeper, "SIGKILL");
+  await expect.poll(() => alive(leasePid) || alive(sleeper), { timeout: 15_000 }).toBe(false);
+  expect(await readExecs(dir), "the dead exec has recorded nothing yet").toEqual([]);
+
+  const next = await execTrial(id, [NODE, "-e", "process.stdout.write('second')"], { now: () => new Date(Date.now() + 90_000) });
+  expect(next).toMatchObject({ pilot: false, exitCode: 0 });
+  const execs = await readExecs(dir);
+  expect(execs).toHaveLength(2);
+  expect(execs[0]).toMatchObject({ interrupted: true, exitCode: null, pilot: false, timedOut: false });
+  expect(execs[0].cmd.slice(0, 2)).toEqual(["node", "-e"]);
+  expect(execs[0].durationMs, "from its start to the moment the lease was broken").toBeGreaterThanOrEqual(90_000);
+  expect((await readTrial(id)).status).toBe("sealed");
+  expect(readFileSync(path.join(dir, "exec-logs", "2.log"), "utf8"), "the next exec does not inherit the killed one's log").toBe("second");
+
+  // the budget (5 min) is charged the interrupted exec's time
+  const view = await describeTrial(id);
+  expect(view.measuredMs).toBeGreaterThanOrEqual(90_000);
+  const slow = { ...execs[0], durationMs: 5 * 60_000 };
+  writeFileSync(path.join(dir, "exec.jsonl"), `${JSON.stringify(slow)}\n`);
+  expect((await refusal(execTrial(id, [NODE, "-e", "1"]))).code).toBe("budget-spent");
 });
 
 /* ── close and drop ────────────────────────────────────────────────────────── */

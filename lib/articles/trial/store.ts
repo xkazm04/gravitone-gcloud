@@ -191,16 +191,45 @@ const withTrialLock = <T>(dir: string, fn: () => Promise<T>) => withLock(path.jo
  * run side by side on one machine compete for it, which is a confound the controls cannot name.
  * A lease whose pid is gone is a killed CLI, and is broken (the article store's driver lease).
  */
-async function acquireExecLease(dir: string): Promise<() => Promise<void>> {
+async function acquireExecLease(dir: string, now: () => Date): Promise<() => Promise<void>> {
   const file = path.join(dir, ".exec");
   // Liveness is by pid, not by age: a measured exec may hold the lease for the whole wall budget.
   // A lease whose pid is gone is a killed CLI and is broken here; the exclusive create itself is
   // lib/diskTx's, with no age-based breaking and no waiting (a second exec is refused, not queued).
-  if (!(await execRunning(dir))) await rm(file, { force: true });
+  if (!(await execRunning(dir))) await breakDeadLease(dir, now);
   return acquireLock(file, {
     by: "trial exec",
     timing: { staleMs: Number.MAX_SAFE_INTEGER, waitMs: 0 },
     onTimeout: () => new ArticleError(`trial ${path.basename(dir)} is running another exec`, 409, "exec-busy"),
+  });
+}
+
+/** What the running exec left beside its lease: the lock body is diskTx's (pid, at), so the
+ *  command and its pilot flag live here. Written before the command starts, removed when it ends. */
+const EXEC_RUN = ".exec-run";
+
+/** A dead lease whose command had started: that exec ran, used wall time and wrote part of a log.
+ *  Record it as interrupted, so the sealed budget is charged for it and the next exec takes the
+ *  next log number. A lease with no sidecar died before spawning anything: nothing ran. */
+async function breakDeadLease(dir: string, now: () => Date): Promise<void> {
+  await withTrialLock(dir, async () => {
+    if (await execRunning(dir)) return;
+    const run = await readJsonFile<{ at?: string; cmd?: string[]; pilot?: boolean } | null>(path.join(dir, EXEC_RUN), null).catch(() => null /* drop: an unreadable sidecar is a lease that never ran a command */);
+    if (run && typeof run.at === "string" && Array.isArray(run.cmd)) {
+      const started = Date.parse(run.at);
+      const record: TrialExecRecord = {
+        at: run.at,
+        cmd: run.cmd,
+        pilot: !!run.pilot,
+        exitCode: null,
+        durationMs: Number.isFinite(started) ? Math.max(0, now().getTime() - started) : 0,
+        timedOut: false,
+        interrupted: true,
+      };
+      await appendFile(path.join(dir, TRIAL_FILES.execs), `${JSON.stringify(record)}\n`, "utf8");
+    }
+    await rm(path.join(dir, EXEC_RUN), { force: true });
+    await rm(path.join(dir, ".exec"), { force: true });
   });
 }
 
@@ -711,7 +740,7 @@ export async function execTrial(id: string, cmd: string[], opts: ExecOptions = {
   if (!pilot && (rec.status !== "sealed" || !rec.seal)) {
     throw new ArticleError(`trial ${id} is ${rec.status}: a measured exec runs only after \`trial seal\` (a pilot is --pilot)`, 409, "not-sealed");
   }
-  const release = await acquireExecLease(dir);
+  const release = await acquireExecLease(dir, now);
   try {
     const before = await readExecs(dir);
     let cap = PILOT_CAP_MS;
@@ -729,9 +758,11 @@ export async function execTrial(id: string, cmd: string[], opts: ExecOptions = {
     await mkdir(path.join(dir, TRIAL_FILES.execLogs), { recursive: true });
     const logFile = path.join(dir, TRIAL_FILES.execLogs, `${before.length + 1}.log`);
     const at = now().toISOString();
+    await writeFile(path.join(dir, EXEC_RUN), JSON.stringify({ pid: process.pid, at, cmd, pilot }), "utf8");
     const r = await runCapped(cmd, harness, cap, logFile, opts);
     const record: TrialExecRecord = { at, cmd: [...cmd], pilot, exitCode: r.exitCode, durationMs: r.durationMs, timedOut: r.timedOut };
     await appendFile(path.join(dir, TRIAL_FILES.execs), `${JSON.stringify(record)}\n`, "utf8");
+    await rm(path.join(dir, EXEC_RUN), { force: true });
     return record;
   } finally {
     await release();
@@ -771,7 +802,7 @@ export async function closeTrial(id: string, now: Date = new Date()): Promise<Tr
     if (await execRunning(dir)) throw new ArticleError(`trial ${id} is running an exec; close it when the measurement is done`, 409, "exec-busy");
     const bytes = await assertSealHolds(dir, rec.seal);
     const prereg = JSON.parse(bytes.toString("utf8").replace(/^\uFEFF/, "")) as TrialPrereg;
-    const measured = (await readExecs(dir)).filter((e) => !e.pilot && e.at >= rec.seal!.at);
+    const measured = (await readExecs(dir)).filter((e) => !e.pilot && !e.interrupted && e.at >= rec.seal!.at);
     if (!measured.length) throw new ArticleError(`trial ${id} has no measured exec since its seal at ${rec.seal.at}: results.json must come from \`trial exec\``, 409, "no-measurement");
     const { raw } = await readAgentJson(dir, TRIAL_FILES.results, "bad-results");
     const results = validateResults(raw, prereg);

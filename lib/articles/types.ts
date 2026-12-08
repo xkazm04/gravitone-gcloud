@@ -663,6 +663,10 @@ export interface TrialExecRecord {
   exitCode: number | null;
   durationMs: number;
   timedOut: boolean;
+  /** The exec's process died before it could record itself (a killed CLI); written by the next
+   *  exec that broke its lease. `durationMs` is the wall time from its start to that moment, an
+   *  upper bound, and is charged to the sealed budget like any measured exec. */
+  interrupted?: boolean;
 }
 
 export interface TrialArmResult {
