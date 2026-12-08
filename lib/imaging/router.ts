@@ -23,7 +23,8 @@
 // fallback when the preferred vendor has no key; what it may never do is leave
 // anyone unable to find out that it did.
 
-import { ImagingError, noAlternative, noKey, presumedBilled, unsupported } from "./errors";
+import { ImagingError, noAlternative, noKey, presumedBilled, unexpectedFailure, unsupported } from "./errors";
+import { withAnswerLedger, type AnswerLedger } from "./http";
 import {
   estimatePendingUsd,
   reachByCapability,
@@ -399,9 +400,10 @@ async function run<T extends { provenance: Provenance }>(
         }
       }
       const current = hold;
+      const answers: AnswerLedger = { answered: false };
 
       try {
-        const out = call(provider);
+        const out = withAnswerLedger(answers, () => call(provider));
         if (out === undefined) throw unsupported(id, cap);
         const served = await out;
         // The re-route is kept WITH the result, not only in the log: an asset
@@ -447,10 +449,7 @@ async function run<T extends { provenance: Provenance }>(
         });
         return served;
       } catch (e) {
-        const err =
-          e instanceof ImagingError
-            ? e
-            : new ImagingError(`${id} failed unexpectedly.`, "failed", id, String(e));
+        const err = e instanceof ImagingError ? e : unexpectedFailure(id, e, answers.answered);
         // BOOK THE FAILURE IF THE VENDOR RAN IT (added 2026-08-24).
         //
         // Spend used to be booked only on the branch above, so a call that
@@ -483,7 +482,13 @@ async function run<T extends { provenance: Provenance }>(
           hold = undefined;
         }
         first ??= err;
-        trail.push({ provider: id, why: err.kind, ...(err.stage ? { stage: err.stage } : {}) });
+        const step: RerouteStep & { origin?: "adapter" } = {
+          provider: id,
+          why: err.kind,
+          ...(err.stage ? { stage: err.stage } : {}),
+          ...(err.origin === "adapter" ? { origin: "adapter" as const } : {}),
+        };
+        trail.push(step);
         if (!err.reroutable) throw err;
         // else: try the next configured vendor
       }
