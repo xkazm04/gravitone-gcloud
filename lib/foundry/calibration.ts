@@ -112,14 +112,16 @@ export interface CalibrationExcluded {
   auto: number;
   /** Decided by a model. */
   model: number;
-  /** No `by` at all: from before the field, the decider unknown. Counted, never assumed human. */
+  /** No `by` at all: from before the field, the decider unknown. MEASURED as before (dropping them
+   *  emptied every series: 87 of 87 tracked rows, 2026-12-08) and counted here, so a reader sees how
+   *  much of a series predates attribution. Rows known auto or model are never measured. */
   legacy: number;
 }
 
 export interface GraderCalibrationFile {
   method: typeof CALIBRATION_METHOD;
   ledger_rows: number;
-  /** Rows a human decided: the ones the series below are measured on. Absent on a file from before the field. */
+  /** Rows the series below are measured on: human-decided plus legacy (unattributed) rows. Absent on a file from before the field. */
   human_rows?: number;
   excluded?: CalibrationExcluded;
   series: Record<string, Calibration>;
@@ -285,7 +287,10 @@ export function calibrationFile(rows: readonly CalibrationRow[]): GraderCalibrat
     if (r.auto) excluded.auto++;
     else if (r.by === "human") human.push(r);
     else if (r.by === "model") excluded.model++;
-    else excluded.legacy++;
+    else {
+      excluded.legacy++;
+      human.push(r);
+    }
   }
   const keys = [...new Set(human.map(seriesKey))].sort();
   const series: Record<string, Calibration> = {};

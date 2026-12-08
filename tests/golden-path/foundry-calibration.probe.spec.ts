@@ -170,21 +170,21 @@ test("a row graded by another grader version is excluded and counted in other_gr
   expect(file.series["g@aaaa1111bbbb2222"].n).toBe(24);
 });
 
-test("calibration hears only a human's verdicts, and counts the rows it left out", () => {
+test("calibration never hears an auto-reject or a model's verdict, and counts the rows it left out", () => {
   const human = rows(12, 12, { digest: "aaaa1111bbbb2222" });
   const auto = rows(0, 30, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: undefined, auto: true as const }));
   const model = rows(5, 0, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: "model" as const }));
   const legacy = rows(4, 6, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: undefined }));
   const withNoise = calibrationFile([...human, ...auto, ...model, ...legacy]);
-  const clean = calibrationFile(human);
-  expect(withNoise.human_rows).toBe(24);
+  const clean = calibrationFile([...human, ...legacy]);
+  expect(withNoise.human_rows).toBe(34);
   expect(withNoise.excluded).toEqual({ auto: 30, model: 5, legacy: 10 });
   expect(withNoise.ledger_rows).toBe(69);
-  expect(withNoise.series, "the auto-rejects, the model's keeps and the unattributed rows move no AUC").toEqual(clean.series);
-  // A ledger of nothing but legacy rows measures nothing: absence, not an assumed human.
+  expect(withNoise.series, "the auto-rejects and the model's keeps move no AUC").toEqual(clean.series);
+  // Legacy rows (no `by`, from before attribution) are measured and counted: dropping them emptied
+  // every tracked series (87 of 87 rows, 2026-12-08). The count says how much of a series predates it.
   const old = calibrationFile(legacy);
-  expect(old.human_rows).toBe(0);
-  expect(old.series).toEqual({});
+  expect(old.human_rows).toBe(10);
   expect(old.excluded?.legacy).toBe(10);
 });
 
