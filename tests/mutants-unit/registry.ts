@@ -10689,4 +10689,28 @@ export const MUTANTS: UnitMutant[] = [
     replace: "",
     why: "A holder whose lock was lost presses Generate in the studio anyway.",
   },
+  {
+    id: "ledger-grid-no-active-descendant",
+    test: "tests/next-server/ledger-screen.test.ts",
+    file: "app/(studio)/ledger/_ledger/List.tsx",
+    find: "{...(activeId === undefined ? {} : { \"aria-activedescendant\": activeId })}",
+    replace: "",
+    why: "J and K move the selection but a screen reader on the focused events grid never hears which row it landed on.",
+  },
+  {
+    id: "imaging-answer-not-recorded",
+    test: "tests/next-server/imaging-adapter-crash-booked.test.ts",
+    file: "lib/imaging/http.ts",
+    find: "if (ledger) ledger.answered = true;",
+    replace: "if (ledger) ledger.answered = false;",
+    why: "A call the vendor answered and billed, then crashed in our adapter, books nothing and the hold is released.",
+  },
+  {
+    id: "imaging-adapter-crash-undispatched",
+    test: "tests/next-server/imaging-adapter-crash-booked.test.ts",
+    file: "lib/imaging/errors.ts",
+    find: "err.origin = \"adapter\";",
+    replace: "err.origin = \"vendor\";",
+    why: "An answered-then-crashed call reads as unbilled and the trail blames the vendor.",
+  },
 ];
