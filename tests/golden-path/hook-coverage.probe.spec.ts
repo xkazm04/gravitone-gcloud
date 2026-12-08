@@ -42,6 +42,13 @@ export const EXEMPT: Record<string, string> = {
   "app/(studio)/_chat/useChatThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
   "app/(studio)/audio/_songlab/useLabThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
   "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
+  // spark games S3: the player and the Look department over the production room. The walk and the look's acts they run
+  // are pure and tested in packages/domain/test/gamePlay.test.ts and gameLook.test.ts; the store side of the look is
+  // tests/next-server/games-look.test.ts.
+  "app/(studio)/games/[slug]/_look/useLook.ts": "files the owner's look acts through the room's Server Actions and draws their answer over a mounted room, which this DOM-less lane has none of",
+  "app/(studio)/games/[slug]/_player/usePlayer.ts": "plays takes through @gt/ui useEar, which owns an HTMLAudioElement this DOM-less lane cannot produce",
+  "app/(studio)/games/[slug]/_player/useRoomPlayer.ts": "writes the open player into the address with window.history.replaceState, which this DOM-less lane has none of",
+  "app/(studio)/games/[slug]/_player/devices/useTarget.ts": "two remembered choices over browser storage, with no rule of its own to drive",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,
   "app/(studio)/audio/_audio/useTransport.ts": NEEDS_DOM,
   // spark reel-studio: two <video> elements on one clock (the phone at half rate, pulled back on drift), read per frame.

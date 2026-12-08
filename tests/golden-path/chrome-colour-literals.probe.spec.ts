@@ -32,6 +32,8 @@ import { stripComments } from "./_helpers";
 const STYLE_PALETTE =
   "STYLE PALETTE DATA - fixture/specimen styles' palettes (content a generated image wears, drawn as swatches and designed faces), not this app's chrome.";
 
+const GAME_HUD = "GAME HUD DATA - a fixture/specimen game's subtitle, panel and choice colours (content of the game being previewed), not this app's chrome.";
+
 const EXEMPT: Record<string, string> = {
   "components/ui/tokens.ts":
     "The declaring file. This is where chrome colour is allowed to be spelled.",
@@ -46,6 +48,10 @@ const EXEMPT: Record<string, string> = {
   "app/(studio)/library/_port/fixtureCorpus.ts": STYLE_PALETTE,
   "app/(studio)/library/_port/fixtureData.ts": STYLE_PALETTE,
   "app/(studio)/library/style/_port/fixtureData.ts": STYLE_PALETTE,
+  // A game's HUD colours (HudStyle.colors) are content chosen per game, drawn over its pictures; the real side reads
+  // them from game.json. These two hold a fixture's proposals and a specimen's game frame.
+  "app/(studio)/games/_port/fixtureLook.ts": GAME_HUD,
+  "app/(studio)/kit/DeviceKit.tsx": GAME_HUD,
   // A fixture model's poster: an SVG stand-in for the render the real side reads from disk - an
   // image of the asset (content), never the studio's chrome.
   "app/(studio)/library/_port/fixtureModels.ts":

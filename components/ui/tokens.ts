@@ -66,6 +66,8 @@
 //     like item 2's palettes, not furniture: the landing's chrome reads the
 //     --pc-* tokens below. Every engine module takes its paint from that one
 //     file so the exemption stays one file wide.
+//     And for a game's HUD colours (spark games S3): `fixtureLook.ts` and the kit's
+//     `DeviceKit.tsx` hold what a fixture or specimen GAME wears over its pictures.
 //
 // (The music-video compositor's particle and bloom colours - a GENERATED
 // VIDEO's overlay, content like item 2's palettes - were item 6 until L75 moved
