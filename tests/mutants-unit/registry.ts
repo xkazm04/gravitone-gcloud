@@ -2314,6 +2314,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "The text seat's four sessions schedule as one, so every ETA and queue position on a multi-slot lane is wrong by the slot count.",
   },
   {
+    id: "records-schedule-failed-loses-its-clock",
+    test: "packages/kernel/test/records.options.test.ts",
+    file: "packages/kernel/src/records/schedule.ts",
+    find: "if (it.endedAt !== undefined) {",
+    replace: "if (false as boolean) {",
+    why: "A job that failed three days ago is drawn as starting now, so the real Floor and Runs bars disagree with the fixture's.",
+  },
+  {
     id: "plan-gate-opens-early",
     test: "packages/domain/test/plan.test.ts",
     file: "packages/domain/src/plan.ts",

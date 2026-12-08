@@ -9,7 +9,10 @@ import type { ResourceLane } from "@gt/domain/lane";
 // history keeps its clock, running work holds a slot until its estimated end, and the rest is
 // placed repeatedly - the earliest-ready item first, ties broken by queue order - on the
 // earliest-free slot of its lane. Kept: an item behind a failed or paused upstream is drawn from
-// NOW and holds no slot (the prototype's `blockedBy`); a gate or slot is drawn 20 minutes wide
+// NOW and holds no slot (the prototype's `blockedBy`). A stuck item that has an `endedAt` (failed,
+// interrupted) is drawn where it ran, so a job that failed three days ago is not drawn as starting
+// now; it stays `stuck`, so its dependents still read blocked and it still holds no slot. A stuck
+// item with no end (paused) has no clock to keep and is drawn from now; a gate or slot is drawn 20 minutes wide
 // (its "drawn width only - the verdict is the operator's"). Upgraded: capacity is the kernel's
 // LANE_CAPACITY (one table for the lease and the schedule), a queue position counts running slots
 // as ahead (COMMON decision 5: computed, never stored), and the whole thing is deterministic -
@@ -27,7 +30,8 @@ export type SchedItem = {
   readonly order: number;
   /**
    * `pending` is placed by the scheduler; `running` holds a slot from `startedAt`; `done` keeps
-   * its recorded times; `stuck` (failed, paused, interrupted) is drawn from now and holds nothing.
+   * its recorded times; `stuck` (failed, paused, interrupted) holds nothing: drawn at its recorded
+   * times when it has an `endedAt`, from now when it has none.
    */
   readonly status: "pending" | "running" | "done" | "stuck";
   readonly startedAt?: number;
@@ -73,7 +77,13 @@ export function schedule(input: ScheduleInput): Map<string, Placed> {
       placed.set(it.key, { start, end, blocked: false, stuck: false });
       if (it.lane !== null) take(it.lane, end);
     } else if (it.status === "stuck") {
-      placed.set(it.key, { start: now, end: now + Math.max(600, it.seconds) * 1000, blocked: false, stuck: true });
+      if (it.endedAt !== undefined) {
+        // a job that failed or was interrupted keeps the clock it ran on
+        const end = it.endedAt;
+        placed.set(it.key, { start: it.startedAt ?? end - it.seconds * 1000, end, blocked: false, stuck: true });
+      } else {
+        placed.set(it.key, { start: now, end: now + Math.max(600, it.seconds) * 1000, blocked: false, stuck: true });
+      }
     }
   }
 
