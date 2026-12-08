@@ -61,7 +61,7 @@ afterEach(() => {
 const timing = { staleMs: 5 * 60_000, waitMs: 500 };
 const steal = (f: string) => writeFileSync(f, JSON.stringify({ pid: 1, at: "x", nonce: "the-new-holder", by: "other" }));
 const until = async (p: () => boolean) => {
-  for (let i = 0; i < 200 && !p(); i++) await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < 500 && !p(); i++) await new Promise((r) => setTimeout(r, 10));
 };
 
 describe("the studio lock is fenced", () => {
@@ -100,11 +100,12 @@ describe("the studio lock is fenced", () => {
 
   it("a driver that loses the lock mid-flight stops before its next action", async () => {
     const f = lockFile();
+    let held: AbortSignal | undefined;
     onGoto = async () => {
       steal(f);
-      await new Promise((r) => setTimeout(r, 80));
+      await until(() => held?.aborted === true);
     };
-    const run = withStudioLock(() => studioGenerate("a still", "16:9"), { file: f, timing, touchMs: 15 });
+    const run = withStudioLock((s) => ((held = s), studioGenerate("a still", "16:9")), { file: f, timing, touchMs: 15 });
     await expect(run).rejects.toThrow(/lock was lost/);
     expect(calls).toEqual(["attach", "newPage", "route", "on", "goto"]);
     expect(JSON.parse(readFileSync(f, "utf8")).nonce).toBe("the-new-holder");
