@@ -15,13 +15,15 @@ import { packetIdOf } from "./links.ts";
 
 // THE HEADERS' FACTS, read on the server (prototype shell.js `header({next, spend})`):
 //
-//   spend  every priced ledger act in the last 24 hours, drawn by the studio header on every
-//          (studio) page AND by the Scout header. The kernel prices acts too (job.step-done,
-//          spend.booked, receipt.settled), so the header reads ONE family, the v1 spend
-//          projection's `spend.book` (lib/ledger/v1/sources/spend.ts books a `cost`) - the
-//          operator's period meters, in or out of a job - and counts no dollar twice. It is
-//          not the Ledger toolbar's family (the kernel meter's booking; ledger/_ledger/vocab.ts).
-//          The read is that source's acts in the window, paged by time; past SPEND_PAGES pages the sum is reported as a floor.
+//   spend  every priced act in the last 24 hours, drawn by the studio header on every (studio)
+//          page AND by the Scout header. It is the Ledger's figure: the acts are read by TYPE
+//          (SPEND_TYPES - the kernel meter's `spend.booked` / `spend.settled` and the suno
+//          `receipt.settled`) and summed by the Ledger's own `costOf` over `isEcho`
+//          (ledger/_ledger/vocab.ts, imported, one implementation), so a dollar is counted once and
+//          the chip equals the Ledger's COST. The v1 projection's `spend.book` is an echo of a
+//          booking the meter already holds, and is not read. KNOWN UNDERCOUNT, the Ledger's too: a
+//          v1 call made outside a kernel job is booked only as a `spend.book` row, so it is in
+//          neither sum. Read by time, paged; past SPEND_PAGES pages the sum is a floor.
 //          React's request cache makes the second header in one render take the first's read.
 //   next   the Scout header's NEXT (spark scout-storyboards WP2): the oldest scout or seeds pile
 //          waiting on the operator (./facts.ts nextScoutPile) and the packet it opens as; the
@@ -44,6 +46,8 @@ import { packetIdOf } from "./links.ts";
 const DAY_MS = 86_400_000;
 const PAGE = 1000;
 export const SPEND_PAGES = 5;
+/** The acts the Ledger counts as spend (vocab.ts: every other priced act is an echo of one of these). */
+export const SPEND_TYPES = ["spend.booked", "spend.settled", "receipt.settled"];
 
 export type SpendFacts = {
   readonly spend: Spend | null;
@@ -60,7 +64,7 @@ export type ScoutHeaderFacts = SpendFacts & {
   readonly nextProblems: readonly string[];
 };
 
-/** The last 24 hours' priced acts, as of `now`. */
+/** The last 24 hours' priced acts (the Ledger's family), as of `now`. */
 export function readSpend(now: number): SpendFacts {
   const k = kernel();
   if (!k.ok) return { spend: null, problems: [`kernel: ${k.error.message}`] };
@@ -69,7 +73,7 @@ export function readSpend(now: number): SpendFacts {
   let cursor: TimeCursor | undefined;
   let capped = false;
   for (let i = 0; i < SPEND_PAGES; i++) {
-    const page = queryEvents(store, { source: ["spend"], since: new Date(now - DAY_MS).toISOString(), by: "time", order: "desc", limit: PAGE, ...(cursor === undefined ? {} : { cursor }) });
+    const page = queryEvents(store, { type: SPEND_TYPES, since: new Date(now - DAY_MS).toISOString(), by: "time", order: "desc", limit: PAGE, ...(cursor === undefined ? {} : { cursor }) });
     if (!page.ok) return { spend: null, problems: [`ledger: ${page.error.message}`] };
     events.push(...page.value.events);
     cursor = page.value.cursor;
