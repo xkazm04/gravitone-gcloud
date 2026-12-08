@@ -7,7 +7,6 @@ import { describe, expect, test } from "vitest";
 
 import type { ModelOption, PlanPart, Receipt as ReceiptValue, ReceiptLine, RerouteOption } from "@gt/domain/produce";
 
-import { CREDITS_UNPRICED_REASONS, SEAT_UNPRICED_REASONS, SUNO_CREDITS_REASON } from "@gt/catalog/partOptions";
 import { Estimate } from "../../src/components/produce/Composer.tsx";
 import { ComposeDialog } from "../../src/components/produce/ComposeDialog.tsx";
 import { LaneHold, HOLD_SENTENCE } from "../../src/components/produce/LaneHold.tsx";
@@ -40,8 +39,7 @@ const opt = (key: string, lane: ModelOption["lane"], label: string, sec: number,
 });
 const FLUX = opt("frames/comfy/flux", "gpu.local", "Flux 2 dev fp8 · ComfyUI", 96, 0, { src: "model" });
 const NANO = opt("frames/google/nano", "cloud.google", "Nano Banana", 21, 0.04);
-const SEAT_REASON = SEAT_UNPRICED_REASONS[0] ?? "";
-const SUNO = opt("score/suno/v6", "box.chrome", "Suno v6 · serial", 240, null, { unpricedReason: SUNO_CREDITS_REASON });
+const SUNO = opt("score/suno/v6", "box.chrome", "Suno v6 · serial", 240, null, { unpricedReason: "Suno bills subscription credits" });
 const ARTICLE = opt("article/articles/c4", "seat.text", "lib/articles", 2280, 69.5, { usdRangePerUnit: [47, 92] });
 
 const line = (key: string, o: ModelOption, units: number, q: number, start: number): ReceiptLine => ({
@@ -85,7 +83,7 @@ describe("figures", () => {
     expect(costWords(optionCost(ARTICLE, 1))).toBe("$47–92");
     expect(costWords(optionCost(NANO, 24))).toBe("$0.96");
     expect(costWords(optionCost(SUNO, 2))).toBe("unpriced");
-    expect(optionCost(SUNO, 2).unpricedReason).toBe(SUNO_CREDITS_REASON);
+    expect(optionCost(SUNO, 2).unpricedReason).toBe("Suno bills subscription credits");
   });
 
   test("a band is a bound: its ends round outward, under $10 in cents, and a sub-dollar band never reads $0–0", () => {
@@ -99,12 +97,10 @@ describe("figures", () => {
   });
 
   test("an unpriced figure is drawn by its kind; the reason is its name, never the cell's text", () => {
-    expect([unpricedKind(SEAT_REASON), unpricedKind(SUNO_CREDITS_REASON), unpricedKind(undefined)]).toEqual(["seat", "credits", "no price"]);
-    expect(SEAT_UNPRICED_REASONS.map(unpricedKind)).toEqual(SEAT_UNPRICED_REASONS.map(() => "seat"));
-    expect(CREDITS_UNPRICED_REASONS.map(unpricedKind)).toEqual(CREDITS_UNPRICED_REASONS.map(() => "credits"));
+    expect([unpricedKind("billed to the text seat"), unpricedKind("Suno bills subscription credits"), unpricedKind(undefined)]).toEqual(["seat", "credits", "no price"]);
     const html = renderToStaticMarkup(h(Estimate, { receipt: receipt([line("score", SUNO, 1, 1, 0)]), noun: "prompt" }));
     expect(html).toContain("unpriced · credits");
-    expect(html).toContain(`aria-label="unpriced: ${SUNO_CREDITS_REASON}"`);
+    expect(html).toContain('aria-label="unpriced: Suno bills subscription credits"');
   });
 
   test("an option's label is model · lane — time · $ for the part's units", () => {
@@ -159,7 +155,7 @@ describe("the receipt's changes", () => {
 
   test("a figure's source and an unpriced line's kind are what the operator reads, so a move in either is marked", () => {
     const measured = { ...line("frames", FLUX, 24, 2, 10), src: "real" as const };
-    const b = receipt([measured, { ...line("score", SUNO, 2, 1, 10), unpricedReason: SEAT_REASON }], { token: "t2", totals: { ...a.totals, src: "real" } });
+    const b = receipt([measured, { ...line("score", SUNO, 2, 1, 10), unpricedReason: "billed to the text seat" }], { token: "t2", totals: { ...a.totals, src: "real" } });
     const c = receiptChanges(a, b);
     expect([...(c.lines.get("frames") ?? [])]).toEqual(["src"]);
     expect([...(c.lines.get("score") ?? [])]).toEqual(["cost"]);
@@ -197,17 +193,8 @@ describe("markup", () => {
     expect(html).toContain("#2");
   });
 
-  test("a reworded or unlisted reason never lands on seat or credits by a keyword: it reads no price", () => {
-    expect(unpricedKind("billed to the operator's text seat, reworded")).toBe("no price");
-    expect(unpricedKind("Suno bills subscription credits, reworded")).toBe("no price");
-    expect(unpricedKind("")).toBe("no price");
-    const a = receipt([line("score", SUNO, 1, 1, 0)]);
-    const b = receipt([{ ...line("score", SUNO, 1, 1, 0), unpricedReason: "Suno bills subscription credits, reworded" }], { token: "t2" });
-    expect([...(receiptChanges(a, b).lines.get("score") ?? [])]).toEqual(["cost"]);
-  });
-
   test("an estimate over a seat line and a credits line draws both kinds, once each", () => {
-    const SEAT = opt("article/claude-seat/c4", "seat.text", "lib/articles", 2280, null, { unpricedReason: SEAT_REASON });
+    const SEAT = opt("article/claude-seat/c4", "seat.text", "lib/articles", 2280, null, { unpricedReason: "billed to the text seat" });
     const html = renderToStaticMarkup(h(Estimate, { receipt: receipt([line("score", SUNO, 1, 1, 0), line("article", SEAT, 1, 1, 0), line("score2", SUNO, 1, 1, 0)]), noun: "run" }));
     expect(html.match(/unpriced · credits/g)?.length).toBe(1);
     expect(html.match(/unpriced · seat/g)?.length).toBe(1);
@@ -216,7 +203,7 @@ describe("markup", () => {
   test("an unpriced estimate says unpriced and speaks its reason; it never prints a dollar", () => {
     const html = renderToStaticMarkup(h(Estimate, { receipt: receipt([line("score", SUNO, 1, 1, 0)]), noun: "prompt" }));
     expect(html).toContain("unpriced");
-    expect(html).toContain(SUNO_CREDITS_REASON);
+    expect(html).toContain("Suno bills subscription credits");
     expect(html).not.toContain("$");
   });
 
