@@ -379,6 +379,8 @@ export function makeArticleAdapter(deps: ArticleAdapterDeps = {}): DecisionAdapt
     if (!run.ok) return run;
     const { approval, rejection, status } = run.value;
     if (post?.verdict === "keep") {
+      // An approval pushes a branch and opens a pull request in another repository: an operator's act alone.
+      if (post.by !== "operator") return refused(`run ${id.value}: a post is approved by an operator; an agent's verdict is no keep`);
       const patches = [...decided].filter(([c, d]) => c.startsWith(PATCH) && d.verdict === "keep").map(([c]) => c.slice(PATCH.length));
       // approveRun records a trial run's required patch beside the chosen ones; it is not this packet's to name.
       const required = await v1Call(async () => (approval === undefined ? [] : (await getRunDetail(id.value)).patches.filter((p) => p.required).map((p) => p.id)));
