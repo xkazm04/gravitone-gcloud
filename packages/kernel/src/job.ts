@@ -261,8 +261,11 @@ export function get(store: Store, id: JobId): Result<{ job: Job; terms: JobTerms
   return store.read((r) => loadJob(r, id));
 }
 
-/** Jobs in queue order (the operator's `ord`, then enqueue order), filtered by lane and/or state. */
-export function list(store: Store, filter: { lane?: ResourceLane; state?: JobState } = {}): Result<Job[]> {
+/**
+ * Jobs in queue order (the operator's `ord`, then enqueue order), filtered by lane and/or state.
+ * With `limit`, the newest `limit` by queue order, still returned in queue order.
+ */
+export function list(store: Store, filter: { lane?: ResourceLane; state?: JobState; limit?: number } = {}): Result<Job[]> {
   return store.read((r) => {
     const where: string[] = [];
     const params: string[] = [];
@@ -274,7 +277,9 @@ export function list(store: Store, filter: { lane?: ResourceLane; state?: JobSta
       where.push("state = ?");
       params.push(filter.state);
     }
-    const sql = `SELECT record FROM jobs${where.length === 0 ? "" : ` WHERE ${where.join(" AND ")}`} ORDER BY ord, n`;
+    const from = `FROM jobs${where.length === 0 ? "" : ` WHERE ${where.join(" AND ")}`}`;
+    const limit = filter.limit === undefined ? undefined : Math.max(0, Math.floor(filter.limit));
+    const sql = limit === undefined ? `SELECT record ${from} ORDER BY ord, n` : `SELECT record FROM (SELECT record, ord, n ${from} ORDER BY ord DESC, n DESC LIMIT ${limit}) ORDER BY ord, n`;
     return r.all(sql, ...params).map((row) => must(parseJsonAt("job record", jobSchema, String(row["record"]))));
   });
 }

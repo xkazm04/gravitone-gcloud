@@ -86,6 +86,19 @@ describe("planned jobs wait on upstream work", () => {
   });
 });
 
+describe("list with a limit", () => {
+  it("returns the newest N by queue order, in queue order, and composes with a filter", () => {
+    const w = world();
+    for (const id of ["a", "b", "c", "d"]) put(w, id, "gpu.local");
+    put(w, "t", "seat.text");
+    put(w, "z", "gpu.local", { order: 0.5 });
+    expect(ids(must(list(w.store, { lane: "gpu.local" })))).toEqual(["z", "a", "b", "c", "d"]);
+    expect(ids(must(list(w.store, { lane: "gpu.local", limit: 3 })))).toEqual(["b", "c", "d"]);
+    expect(ids(must(list(w.store, { limit: 0 })))).toEqual([]);
+    expect(must(list(w.store, { limit: 99 }))).toHaveLength(6);
+  });
+});
+
 describe("queue order and position", () => {
   it("queueOf follows the order column; an explicit order places a job; position counts running slots ahead", async () => {
     const w = world();
