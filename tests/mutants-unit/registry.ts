@@ -7412,6 +7412,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A reject reopened on a claim starts without the reasons already recorded for it.",
   },
 {
+    id: "scout-ingest-keeps-stale-frames",
+    test: "tests/next-server/scout-ingest-engine.test.ts",
+    file: "lib/foundry/scout/ingest.ts",
+    find: "for (const stale of (await readdir(work)).filter(isCutFrame)) await rm(path.join(work, stale));",
+    replace: "void rm;",
+    why: "Frames a dead worker left are read as this cut's: a source gains keyframes of another cut, with no time.",
+  },
+  {
     id: "scout-ingest-duplicate-gate-off",
     test: "packages/producers/test/scout-ingest.test.ts",
     file: "packages/producers/src/scout-ingest/gates.ts",

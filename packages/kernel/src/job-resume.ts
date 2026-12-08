@@ -50,7 +50,9 @@ export const MAX_AUTO_RESUMES = 2;
  *   scout-scene,
  *   scout-asset         the still engine is the resuming worker's env (stillEngine.ts), not the job's: Leonardo credits.
  *   scout-sheet         its judge eye falls from ollama to Gemini the same way.
- *   scout-ingest        a crash leaves .media/frames the second run's ffmpeg (no -y) refuses: a false `failed`.
+ *   scout-ingest        a crash leaves .media/frames. ffmpeg (no -y) does not refuse an image sequence: it overwrote and
+ *                       exited 0, stale tail kept (seen 2026-12-08, ffmpeg 9.0.2). The engine now clears its frames
+ *                       before a cut (ingest.ts `keyframes`); whether it may resume unattended is not decided.
  *   profile             it runs an arbitrary argv; an orphan child inflates the new run's peaks.
  *   forge, dojo         Python drivers adopt "a PNG on disk" as finished, and a copy cut short is a torn PNG.
  */

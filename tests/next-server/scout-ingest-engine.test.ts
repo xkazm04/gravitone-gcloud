@@ -1,6 +1,6 @@
-import { JPEG, disposeRoot, fakeWeb, png, resolve, stubTools } from "./scout-cli-harness.ts";
+import { FRAMES, JPEG, disposeRoot, fakeWeb, png, resolve, stubTools } from "./scout-cli-harness.ts";
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -62,6 +62,30 @@ describe("a video", () => {
     expect(s?.error).toBe(`ffmpeg: ${said}`);
     expect(s?.files).toEqual([]);
     expect(existsSync(path.join(nightDir(id), "sources", "s-01", ".media"))).toBe(false);
+  });
+
+  it("frames a dead worker left are cleared before the cut, and only they are", async () => {
+    const id = await nightWith("https://youtu.be/crashed", "video");
+    const work = path.join(nightDir(id), "sources", "s-01", ".media", "frames");
+    mkdirSync(work, { recursive: true });
+    // The first attempt found seven cuts; this one finds FRAMES' five, and ffmpeg leaves 6 and 7 as they were.
+    for (let i = 1; i <= 7; i++) writeFileSync(path.join(work, `f-${String(i).padStart(5, "0")}.jpg`), JPEG);
+    writeFileSync(path.join(work, "other.txt"), "not a frame");
+    const t = stubTools();
+    let atCut: string[] = [];
+    const spawn: typeof t.spawn = async (bin, args) => {
+      if (bin === "ffmpeg" && args.includes("-fps_mode")) atCut = readdirSync(work);
+      const r = await t.spawn(bin, args);
+      if (!r.ok || !args.includes("rawvideo")) return r;
+      // As ffmpeg does, one thumbnail per file in the sequence: a stale one is a picture of its own.
+      const stale = readdirSync(work).filter((n) => n.startsWith("f-")).length - FRAMES.length;
+      const px = Buffer.from(FRAMES[0]?.px ?? []).reverse();
+      return { ...r, stdout: Buffer.concat([r.stdout, ...Array.from({ length: stale }, () => px)]) };
+    };
+    const r = await ingestSource(id, "s-01", { ...t.deps, spawn });
+    expect((await readNight(id)).sources[0]?.at).toEqual({ "sources/s-01/k-001.jpg": 1, "sources/s-01/k-002.jpg": 9.75 });
+    expect(r).toEqual({ ok: true, value: { status: "ingested", files: 2 } });
+    expect(atCut).toEqual(["other.txt"]);
   });
 
   it("a video over twenty minutes is refused with its length, before anything is downloaded", async () => {
