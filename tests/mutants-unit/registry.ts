@@ -4612,6 +4612,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A steps store without its by-project index passes the door and fails later in deleteProject with an IndexedDB error that names nothing.",
   },
   {
+    id: "library-prune-keeps-held-prefix",
+    test: "tests/next-server/library-prune-keeping.test.ts",
+    file: "lib/library/project.ts",
+    find: "return (id) => seen.has(id) || held.some((p) => id.startsWith(p));",
+    replace: "return (id) => seen.has(id);",
+    why: "The items of a feed the scan could not read this sync are pruned as if gone, and come back only on the next good scan.",
+  },
+  {
     id: "import-idempotent-by-v1-id",
     test: "tests/next-server/import-roundtrip.test.ts",
     file: "lib/import/project.ts",

@@ -91,15 +91,12 @@ async function ingest(store: Store, blobs: BlobStore, file: { abs: string; mime:
   return ok(ref.value);
 }
 
-/** The ids a prune keeps: those read, and any under a prefix the feed could not read this time.
- *  A set whose membership answers the prefixes too, so the index's ids need no second read. */
-function keepSet(read: readonly string[], held: readonly string[]): ReadonlySet<string> {
-  if (held.length === 0) return new Set(read);
-  return new (class extends Set<string> {
-    override has(id: string): boolean {
-      return super.has(id) || held.some((p) => id.startsWith(p));
-    }
-  })(read);
+/** What a prune keeps: the ids read, and any id under a prefix the feed could not read this time.
+ *  A predicate, not a Set that lies about `has`: pruneFeed asks one question of it, so nothing that
+ *  iterates or sizes the kept ids can silently drop the held items of a feed the scan could not read. */
+export function keeping(read: readonly string[], held: readonly string[]): (id: string) => boolean {
+  const seen = new Set(read);
+  return (id) => seen.has(id) || held.some((p) => id.startsWith(p));
 }
 
 async function entriesOf(store: Store, blobs: BlobStore, feed: string, items: readonly FeedItem[]): Promise<Result<{ entries: LibraryEntry[]; ingested: number; missing: number }>> {
@@ -170,7 +167,7 @@ export async function syncLibrary(store: Store, blobs: BlobStore, feeds: readonl
     }
     // Pruned only after a whole, clean read: a half-written feed keeps what it had, and so does
     // a record the feed listed but could not read (its `held` prefixes).
-    const pruned = failed === undefined ? pruneFeed(store, r.feed, keepSet(built.value.entries.map((e) => e.item.id), r.read.held ?? [])) : ok(0);
+    const pruned = failed === undefined ? pruneFeed(store, r.feed, keeping(built.value.entries.map((e) => e.item.id), r.read.held ?? [])) : ok(0);
     if (!pruned.ok) failed = pruned.error.message;
     reports.push({
       feed: r.feed,
