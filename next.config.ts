@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   // The new version's workspace packages (packages/*) ship TypeScript source, not
   // builds: they run under Node 24 native type stripping for CLIs and workers,
   // and Next transpiles them here. docs/next/migration-plan.md §9.
-  transpilePackages: ["@gt/catalog", "@gt/domain", "@gt/kernel", "@gt/ui"],
+  transpilePackages: ["@gt/catalog", "@gt/domain", "@gt/kernel", "@gt/ui", "@gt/player"],
   // Page tools belong to the studio alone (app/(studio)/_shell/AgentNav.tsx registers them): every other response -
   // the landing, the API, the file doors - says `tools=()`, so a page served there cannot register a tool.
   async headers() {

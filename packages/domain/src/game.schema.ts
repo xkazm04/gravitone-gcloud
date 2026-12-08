@@ -4,7 +4,6 @@ import { parseAt } from "./door.ts";
 import type { Result } from "./errors.ts";
 import {
   ASSIGN_OPS,
-  COND_OPS,
   ENDING_KINDS,
   FLAG_TYPES,
   GAME_MAX,
@@ -13,7 +12,9 @@ import {
   type GameConcept,
   type Screen,
 } from "./game.ts";
+import { COND_OPS, depthOf, EXPR_MAX, leavesOf, type Expr } from "./gameExpr.ts";
 import { gameLookSchema } from "./gameLook.schema.ts";
+import { ENTERS, LINE_BEATS, MOODS, MOTIONS, NO_MUSIC, POSES, STAGING_MAX, TRACK_KINDS, WEATHERS } from "./gameStaging.ts";
 
 // THE GAME'S ONE DOOR (spark games). Everything that writes a game.json passes here first: the agent's writes
 // through the MCP door, the screen modal's edits, a fixture. Budgets are held here; graph defects are not - a
@@ -37,15 +38,40 @@ const flag = z.strictObject({
   initial: value,
 });
 const cond = z.strictObject({ flag: id, op: z.enum(COND_OPS), value });
+const node: z.ZodType<Expr> = z.lazy(() =>
+  z.union([
+    cond,
+    z.strictObject({ all: z.array(node).min(1).max(EXPR_MAX.leaves) }),
+    z.strictObject({ any: z.array(node).min(1).max(EXPR_MAX.leaves) }),
+    z.strictObject({ not: node }),
+  ]),
+);
+/** A condition: one comparison, or `all` / `any` / `not` over conditions. */
+export const exprSchema = node
+  .refine((x) => depthOf(x) <= EXPR_MAX.depth, { message: `a condition nests at most ${EXPR_MAX.depth} deep` })
+  .refine((x) => leavesOf(x).length <= EXPR_MAX.leaves, { message: `a condition holds at most ${EXPR_MAX.leaves} comparisons` });
 const assign = z.strictObject({ flag: id, op: z.enum(ASSIGN_OPS), value });
+const sets = z.array(assign).max(8);
 const choice = z.strictObject({
   id,
   label: words(GAME_MAX.choice),
   to: screenId,
-  when: cond.optional(),
-  sets: z.array(assign).max(8).optional(),
+  when: exprSchema.optional(),
+  closed: z.enum(["hide", "lock"]).optional(),
+  closedNote: words(GAME_MAX.closedNote).optional(),
+  once: z.literal(true).optional(),
+  sets: sets.optional(),
 });
-const take = z.strictObject({ id, blobSha: sha, voiceId: z.string().min(1).max(64), chars: z.number().int().min(0), at });
+const route = z.strictObject({ id, to: screenId, when: exprSchema.optional(), sets: sets.optional() });
+const staging = z.strictObject({
+  enter: z.enum(ENTERS).optional(),
+  motion: z.enum(MOTIONS).optional(),
+  mood: z.enum(MOODS).optional(),
+  weather: z.enum(WEATHERS).optional(),
+  music: id.optional(),
+  sfx: id.optional(),
+});
+const take = z.strictObject({ id, blobSha: sha, voiceId: z.string().min(1).max(64), chars: z.number().int().min(0), at, textHash: z.string().regex(/^[0-9a-f]{14}$/).optional(), dry: z.literal(true).optional() });
 const line = z.strictObject({
   id,
   roleId: id,
@@ -53,6 +79,10 @@ const line = z.strictObject({
   direction: words(GAME_MAX.direction).optional(),
   takes: z.array(take).max(20),
   active: id.optional(),
+  when: exprSchema.optional(),
+  pose: z.enum(POSES).optional(),
+  sfx: id.optional(),
+  beat: z.enum(LINE_BEATS).optional(),
 });
 const drift = z.strictObject({
   identity: z.enum(["holds", "drifts"]),
@@ -83,6 +113,10 @@ export const screenSchema = z.strictObject({
   image: z
     .strictObject({ variants: z.array(variant).max(GAME_MAX.variants), picked: id.optional() })
     .optional(),
+  sets: sets.optional(),
+  next: z.array(route).min(1).max(GAME_MAX.routes).optional(),
+  timer: z.strictObject({ seconds: z.number().int().min(STAGING_MAX.timerMin).max(STAGING_MAX.timerMax), choiceId: id }).optional(),
+  staging: staging.optional(),
 });
 
 export const conceptSchema = z.strictObject({
@@ -101,6 +135,25 @@ const proposal = z.strictObject({
   kept: z.array(z.number().int().min(0).max(2)).max(3).optional(),
 });
 
+const seconds = z.number().finite().min(0).max(3600);
+const track = z.strictObject({
+  id: id.refine((x) => x !== NO_MUSIC, { message: `a track may not be called ${NO_MUSIC}: that is a screen's word for silence` }),
+  name: words(GAME_MAX.title),
+  kind: z.enum(TRACK_KINDS),
+  blobSha: sha,
+  seconds,
+  loopFrom: seconds.optional(),
+  loopTo: seconds.optional(),
+  gainDb: z.number().finite().min(-40).max(12).optional(),
+  takeId: z.string().min(1).max(128).optional(),
+});
+const walkTest = z.strictObject({
+  id,
+  name: words(GAME_MAX.title),
+  picks: z.array(id).max(500),
+  expect: z.strictObject({ screen: screenId.optional(), flags: z.array(cond).max(16).optional() }),
+});
+
 export const gameSchema = z.strictObject({
   slug: z.string().regex(GAME_SLUG_RE),
   title: words(GAME_MAX.title),
@@ -116,11 +169,17 @@ export const gameSchema = z.strictObject({
         characterId: z.string().regex(/^chr:[a-z0-9][a-z0-9_-]{0,63}$/).optional(),
         voiceId: z.string().min(1).max(64).optional(),
         sheetSha: sha.optional(),
+        portraits: z
+          .array(z.strictObject({ pose: z.enum(POSES), blobSha: sha, at, dry: z.literal(true).optional() }))
+          .max(POSES.length)
+          .refine((ps) => new Set(ps.map((p) => p.pose)).size === ps.length, { message: "a role holds two portraits of one pose" })
+          .optional(),
+        voiceDry: z.literal(true).optional(),
       }),
     )
     .max(24),
   locations: z
-    .array(z.strictObject({ id, name: words(GAME_MAX.title), card: words(GAME_MAX.card), plateSha: sha.optional() }))
+    .array(z.strictObject({ id, name: words(GAME_MAX.title), card: words(GAME_MAX.card), plateSha: sha.optional(), music: id.optional(), weather: z.enum(WEATHERS).optional() }))
     .max(64),
   screens: z
     .array(screenSchema)
@@ -128,6 +187,13 @@ export const gameSchema = z.strictObject({
     .refine((ss) => new Set(ss.map((s) => s.id)).size === ss.length, { message: "two screens share one id" }),
   proposals: z.array(proposal).max(200).optional(),
   look: gameLookSchema.optional(),
+  tracks: z
+    .array(track)
+    .max(STAGING_MAX.tracks)
+    .refine((ts) => new Set(ts.map((t) => t.id)).size === ts.length, { message: "two tracks share one id" })
+    .optional(),
+  retired: z.array(screenId).max(10_000).optional(),
+  tests: z.array(walkTest).max(GAME_MAX.tests).optional(),
   readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
   createdAt: at,
   updatedAt: at,

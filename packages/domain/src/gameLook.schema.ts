@@ -56,6 +56,7 @@ export const hudStyleSchema = z.strictObject({
   colors: z.strictObject({ subtitle: color, speaker: color, panel: color, choice: color, choiceText: color, accent: color }),
   panel: z.strictObject({ shape: z.enum(HUD_PANEL_SHAPES), position: z.enum(HUD_PANEL_POSITIONS), width: bounded(HUD_BOUNDS.width) }),
   choices: z.strictObject({ shape: z.enum(HUD_CHOICE_SHAPES), layout: z.enum(HUD_CHOICE_LAYOUTS) }),
+  portrait: z.strictObject({ side: z.enum(["left", "right"]), shape: z.enum(["square", "round"]) }).optional(),
   ornaments: z.strictObject({ corner: ornament.optional(), frame: ornament.optional(), buttonPlate: ornament.optional() }).optional(),
   round,
 });
@@ -83,6 +84,7 @@ const parentsHeld = (hs: readonly { readonly id: string; readonly parent?: strin
 };
 
 export const gameLookSchema = z.strictObject({
+  title: z.strictObject({ screenId }).optional(),
   hud: z
     .array(hudStyleSchema)
     .max(LOOK_MAX.hud)

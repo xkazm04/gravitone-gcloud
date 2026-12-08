@@ -1,4 +1,5 @@
 import type { Assign, Cond, Flag, FlagValue, Game } from "./game.ts";
+import { leavesOf } from "./gameExpr.ts";
 import { walk, type GameGraph } from "./gameValidate.graph.ts";
 
 // THE FLAG CONTRACT (registry state-variable-declaration-contract): every name a cond or an assign uses is
@@ -85,9 +86,9 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
   };
   g.screens.forEach((s, i) => {
     for (const c of s.choices) {
-      if (c.when !== undefined) {
-        occurrenceFindings(g, flags, i, c.id, c.when, true, emit);
-        use(c.when.flag, { screen: i, choice: c.id, read: true });
+      for (const x of leavesOf(c.when)) {
+        occurrenceFindings(g, flags, i, c.id, x, true, emit);
+        use(x.flag, { screen: i, choice: c.id, read: true });
       }
       for (const a of c.sets ?? []) {
         occurrenceFindings(g, flags, i, c.id, a, false, emit);

@@ -23,6 +23,8 @@ const seeded: ReadonlyArray<readonly [fixture: string, file: string, line: numbe
   ["boundaries--alias-import", "packages/domain/src/a.ts", 1],
   ["boundaries--upward-layer", "packages/domain/src/a.ts", 1],
   ["boundaries--ui-other-package", "packages/ui/src/e.ts", 1],
+  ["boundaries--player-imports-ui", "packages/player/src/p.ts", 1],
+  ["boundaries--player-imports-next", "packages/player/src/p.ts", 1],
   ["boundaries--relative-out", "packages/kernel/src/k.ts", 1],
   ["cycles--cycle", "packages/domain/src/a.ts", 1],
   ["hygiene--as-unknown-as", "packages/domain/src/a.ts", 1],

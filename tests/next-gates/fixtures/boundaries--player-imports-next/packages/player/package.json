@@ -1,0 +1,7 @@
+{
+  "name": "@gt/player",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

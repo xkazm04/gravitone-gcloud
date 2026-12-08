@@ -14,7 +14,7 @@
     "style-contract": "node pipeline/style-contract.mts",
     "worker": "node workers/runner.mts",
     "worker:gpu": "python pipeline/foundry/worker.py",
-    "typecheck:next": "tsc -b packages/catalog packages/domain packages/kernel packages/producers packages/ui",
+    "typecheck:next": "tsc -b packages/catalog packages/domain packages/kernel packages/producers packages/ui packages/player",
     "next-structure": "node pipeline/next-gates.mts",
     "tokens:gen": "node pipeline/gen-tokens.mts",
     "tokens:check": "node pipeline/check-tokens.mts",

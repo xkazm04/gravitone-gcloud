@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useEar } from "@gt/ui/components/audio/useEar.ts";
 
 import type { FlagValue } from "@gt/domain/game";
-import { back as stepBack, changedFlags, choose as chooseIn, flagsOnShortestPath, hereOf, initialFlags, offered, startWalk, type FlagState, type Walk } from "@gt/domain/gamePlay";
+import { back as stepBack, changedFlags, choose as chooseIn, flagsOnShortestPath, hereOf, initialFlags, offered, startWalk, takenOn, type FlagState, type Walk } from "@gt/domain/gamePlay";
 
 import type { PlayView } from "./playView.ts";
 import type { PlayerActs, PlayerState } from "./types.ts";
@@ -122,7 +122,7 @@ export function usePlayer(view: PlayView, from: string, onExit: (screenId: strin
     walk: pos.walk,
     here,
     screen,
-    offered: offered(screen, here.flags),
+    offered: offered(screen, here.flags, takenOn(pos.walk)),
     changed: changedFlags(pos.walk),
     line: Math.min(pos.line, lines),
     linesDone: pos.line >= lines,

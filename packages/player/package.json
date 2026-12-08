@@ -1,0 +1,16 @@
+{
+  "name": "@gt/player",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./components/*": "./src/components/*",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@gt/domain": "0.0.0"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  }
+}

@@ -111,11 +111,11 @@ export function PathStrip({ walk, screens, elsewhere, onJump, label }: { readonl
         const here = i === walk.length - 1;
         return (
           <li key={`${i}-${st.screen}`} className={p.step} data-here={here && onJump !== undefined ? "" : undefined}>
-            <button type="button" className={p.stepBtn} disabled={here || onJump === undefined} onClick={() => onJump?.(i)} aria-label={`${i + 1}. ${s?.title ?? st.screen}${st.via === undefined ? "" : `, by ${st.via.label}`}`}>
+            <button type="button" className={p.stepBtn} disabled={here || onJump === undefined} onClick={() => onJump?.(i)} aria-label={`${i + 1}. ${s?.title ?? st.screen}${st.via !== undefined && "choice" in st.via ? `, by ${st.via.label}` : ""}`}>
               {s?.picture !== undefined ? <Plate src={s.picture} alt="" width={160} lazy className={p.stepPic} /> : <PlateMissing label={s?.drawn === true ? elsewhere : "not drawn"} className={p.stepPic} />}
               <span className={p.stepNo}>{i + 1}</span>
             </button>
-            {st.via !== undefined && i > 0 && <span className={p.stepVia}>{st.via.label}</span>}
+            {st.via !== undefined && "choice" in st.via && i > 0 && <span className={p.stepVia}>{st.via.label}</span>}
           </li>
         );
       })}

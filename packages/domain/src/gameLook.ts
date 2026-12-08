@@ -113,6 +113,8 @@ export type HudStyle = {
   readonly colors: HudColors;
   readonly panel: HudPanel;
   readonly choices: HudChoices;
+  /** Where the speaker's portrait sits; absent = left, square. */
+  readonly portrait?: { readonly side: "left" | "right"; readonly shape: "square" | "round" };
   /** Absent until drawn. */
   readonly ornaments?: HudOrnaments;
   /** The agent's proposal round it came in (1, 2, ...), per kind, stamped by the door's act (WP-L2); absent on a
@@ -136,6 +138,8 @@ export type ArtStyle = {
 };
 
 export type GameLook = {
+  /** The screen whose picture the title page wears; absent = the start screen's. */
+  readonly title?: { readonly screenId: string };
   readonly hud?: readonly HudStyle[];
   readonly art?: readonly ArtStyle[];
   /** A HudStyle id / an ArtStyle id. */

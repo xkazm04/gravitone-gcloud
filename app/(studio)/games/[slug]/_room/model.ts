@@ -4,6 +4,7 @@
 // where each flag is written and read, and a search haystack. Nothing here is written back onto the records (the
 // winner hung `_d/_x/_y` on its screen objects, room.js 25-46): every figure is a Map beside them.
 import { NARRATOR, type Assign, type Choice, type Line, type Screen } from "@gt/domain/game";
+import { leavesOf } from "@gt/domain/gameExpr";
 import type { GameSpeaker } from "@gt/domain/gameRoom";
 
 import type { RoomScreen, RoomView } from "../../_port/types.ts";
@@ -91,7 +92,7 @@ export function roomModel(view: RoomView): RoomModel {
   for (const s of g.screens) {
     const outs: string[] = [];
     s.choices.forEach((c, index) => {
-      if (c.when !== undefined) flags.get(c.when.flag)?.reads.push({ screen: s.id, choice: c, index });
+      for (const f of new Set(leavesOf(c.when).map((x) => x.flag))) flags.get(f)?.reads.push({ screen: s.id, choice: c, index });
       for (const a of c.sets ?? []) flags.get(a.flag)?.writes.push({ screen: s.id, choice: c, index, assign: a });
       if (!screen.has(c.to) || c.to === s.id) return;
       edges.push({ from: s.id, to: c.to, index, gated: c.when !== undefined });
@@ -158,7 +159,7 @@ export function matches(m: RoomModel, f: Filter, id: string): boolean {
   const s = m.screen.get(id);
   if (s === undefined) return false;
   if (f.kind === "voice") return s.lines.some((l) => l.roleId === f.id);
-  return s.choices.some((c) => c.when?.flag === f.id || (c.sets ?? []).some((a) => a.flag === f.id));
+  return s.choices.some((c) => leavesOf(c.when).some((x) => x.flag === f.id) || (c.sets ?? []).some((a) => a.flag === f.id));
 }
 
 /** The speakers of a screen, each once, in line order. */
@@ -168,7 +169,7 @@ export const speakersOf = (s: Screen): readonly string[] => [...new Set(s.lines.
 export function flagsOf(s: Screen): readonly { readonly flag: string; readonly way: "read" | "write"; readonly cond?: Choice["when"]; readonly assign?: Assign }[] {
   const seen = new Map<string, { flag: string; way: "read" | "write"; cond?: Choice["when"]; assign?: Assign }>();
   for (const c of s.choices) {
-    if (c.when !== undefined) seen.set(`${c.when.flag}|r`, { flag: c.when.flag, way: "read", cond: c.when });
+    for (const x of leavesOf(c.when)) seen.set(`${x.flag}|r`, { flag: x.flag, way: "read", cond: x });
     for (const a of c.sets ?? []) seen.set(`${a.flag}|w`, { flag: a.flag, way: "write", assign: a });
   }
   return [...seen.values()];

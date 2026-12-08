@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Game } from "../src/game.ts";
-import { applySets, back, changedFlags, choose, flagsOnShortestPath, hereOf, holds, initialFlags, offered, startWalk, type Walk } from "../src/gamePlay.ts";
+import { applySets, back, changedFlags, choose, flagsOnShortestPath, hereOf, holds, initialFlags, offered, startWalk, wayOf, type Walk } from "../src/gamePlay.ts";
 import { CLEAN, bend, choice, screen } from "./fixtures/game.clean.ts";
 
 // A PLAY-THROUGH (spark games S2 WP6b): the walk carries the declared flags from their initial values, a screen offers
@@ -71,7 +71,7 @@ describe("a walk", () => {
 
   it("records the choice that led to each step, and the flags it changed", () => {
     const w = walkTo(CLEAN, ["c1", "c3"]);
-    expect(w.map((s) => s.via?.choice)).toEqual([undefined, "c1", "c3"]);
+    expect(w.map(wayOf)).toEqual([undefined, "c1", "c3"]);
     expect([...changedFlags(w)]).toEqual(["coins"]);
     expect([...changedFlags(w.slice(0, 1))]).toEqual([]);
   });
@@ -93,7 +93,7 @@ describe("the shortest path to a screen", () => {
   it("walks the fewest choices, ties to the earlier choice, and carries the writes", () => {
     const r = flagsOnShortestPath(CLEAN, "s-5");
     expect(r?.path.map((s) => s.screen)).toEqual(["s-1", "s-2", "s-5"]);
-    expect(r?.path.map((s) => s.via?.choice)).toEqual([undefined, "c1", "c4"]);
+    expect(r?.path.map(wayOf)).toEqual([undefined, "c1", "c4"]);
     expect(r?.flags).toEqual({ trust: true, coins: 0 });
   });
 
@@ -115,7 +115,7 @@ describe("the shortest path to a screen", () => {
 
   it("is a walk the player can take: choose along its choices lands on the same state", () => {
     const r = flagsOnShortestPath(CLEAN, "s-7");
-    const choices = (r?.path ?? []).flatMap((s) => (s.via === undefined ? [] : [s.via.choice]));
+    const choices = (r?.path ?? []).flatMap((s) => wayOf(s) ?? []);
     expect(walkTo(CLEAN, choices)).toEqual(r?.path);
   });
 });
