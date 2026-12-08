@@ -72,6 +72,6 @@ export async function youtubeCookies(o: { readonly env?: Readonly<Record<string,
   if (!signedIn(mine)) return err("refused", `the YouTube profile (${YOUTUBE_PROFILE_DIR}) is not signed in: sign in to YouTube in its Chrome window, then run again`);
   const file = path.join(tmpdir(), `gt-youtube-cookies-${process.pid}.txt`);
   await writeFile(file, netscapeCookies(mine), { encoding: "utf8", mode: 0o600 });
-  await chmod(file, 0o600).catch(() => undefined);
+  await chmod(file, 0o600).catch(() => undefined /* drop: the write above already asks for 0600; this only tightens a file left under the same pid */);
   return ok({ file, count: mine.length, remove: () => rm(file, { force: true }) });
 }
