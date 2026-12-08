@@ -10055,6 +10055,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A take's copy or a clip's download that fails part-way leaves its staged half in the job folder.",
   },
   {
+    id: "google-text-order-not-requested",
+    test: "tests/next-server/text-google-property-order.test.ts",
+    file: "lib/text/providers/google.ts",
+    find: "if (order.length > 0) out.propertyOrdering = order;",
+    replace: "void order;",
+    why: "No order is sent, so the provider may write a verdict before the reasoning it should follow from.",
+  },
+  {
     id: "google-text-base-read-at-load",
     test: "tests/next-server/text-google-env-per-call.test.ts",
     file: "lib/text/providers/google.ts",
