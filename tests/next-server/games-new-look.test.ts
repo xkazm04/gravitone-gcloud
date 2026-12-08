@@ -10,6 +10,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// The room reads its remembered device through the shell's store; here a real one over nothing stored.
+vi.mock("../../app/(studio)/_shell/Providers.tsx", async () => {
+  const [{ createStore }, { KEYS }, { readJson }] = await Promise.all([import("@gt/ui/storage/store"), import("../../app/(studio)/_shell/keys.ts"), import("../../app/(studio)/_shell/plain.ts")]);
+  const made = createStore(KEYS, () => null, readJson);
+  if (!made.ok) throw made.error;
+  return { useShell: () => ({ store: made.value, toast: () => undefined }) };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined, push: () => undefined }) }));
 vi.setConfig({ testTimeout: 60_000 });
 

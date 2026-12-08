@@ -55,7 +55,7 @@ export function Player(props: PlayerProps) {
                 ...feed,
                 onChoose: acts.choose,
                 onAdvance: acts.next,
-                over: ended && s.ending !== undefined ? <EndingBanner ending={s.ending} onRestart={acts.restart} /> : undefined,
+                over: ended && s.ending !== undefined ? <EndingBanner ending={s.ending} onRestart={acts.startOver} /> : undefined,
               }}
             />
           </DeviceShell>

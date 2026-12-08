@@ -7,9 +7,10 @@
 // agreement (lib/identityEviction.ts, tests/golden-path/identity-and-writes). Here the
 // registration is the only write path, so the agreement is structural.
 
+import { DEVICE_IDS } from "@gt/ui/components/device/devices.ts";
 import { defineKey, type KeyDef } from "@gt/ui/storage/store";
 // Hand-written, not zod: this file is in the shell's client bundle (see ./plain.ts).
-import { nonEmptyString } from "./plain.ts";
+import { nonEmptyString, oneOf } from "./plain.ts";
 
 /**
  * Who this browser last saw signed in to the new world, by durable uid. Compared on every
@@ -28,4 +29,8 @@ export const LAST_IDENTITY = defineKey({
 // 2026-10-24, when the badge left the header (./HeaderBar.tsx). A browser that wrote it keeps
 // the stale integer; nothing reads it.
 
-export const KEYS: readonly KeyDef[] = [LAST_IDENTITY];
+/** The target the games room previews on, and whether its limits are drawn. */
+export const GAMES_TARGET = defineKey({ key: "gravitone.next.games.target", scope: "identity", schema: oneOf(DEVICE_IDS), why: "the games room opens on the device last previewed on" });
+export const GAMES_LIMITS = defineKey({ key: "gravitone.next.games.limits", scope: "identity", schema: oneOf(["on", "off"]), why: "the games room keeps the device's limits drawn or not" });
+
+export const KEYS: readonly KeyDef[] = [LAST_IDENTITY, GAMES_TARGET, GAMES_LIMITS];

@@ -9,6 +9,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { Game, Screen } from "@gt/domain/game";
 
 vi.mock("server-only", () => ({}));
+// The room reads its remembered device through the shell's store; here a real one over nothing stored.
+vi.mock("../../app/(studio)/_shell/Providers.tsx", async () => {
+  const [{ createStore }, { KEYS }, { readJson }] = await Promise.all([import("@gt/ui/storage/store"), import("../../app/(studio)/_shell/keys.ts"), import("../../app/(studio)/_shell/plain.ts")]);
+  const made = createStore(KEYS, () => null, readJson);
+  if (!made.ok) throw made.error;
+  return { useShell: () => ({ store: made.value, toast: () => undefined }) };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const { fixtureGames } = await import("../../app/(studio)/games/_port/fixture.ts");
