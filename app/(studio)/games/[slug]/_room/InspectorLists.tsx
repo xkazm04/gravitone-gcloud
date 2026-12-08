@@ -2,7 +2,10 @@
 
 // The inspector's two lists that filter the stage (winner room.js 183-207): the voices - each speaker's lines,
 // characters, screens and lines per act, cast or not - and the flags - each with where it is set and read. Pressing a
-// row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches.
+// row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches. The
+// speaker in hand has its casting under its own row.
+import { Fragment } from "react";
+
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { NARRATOR } from "@gt/domain/game";
 
@@ -24,10 +27,15 @@ export function Acts({ id }: { readonly id: string }) {
   );
 }
 
+const CastChip = ({ cast }: { readonly cast: "cast" | "not cast" | "catalog" }) => <span className={cast === "cast" ? i.castChip : cast === "catalog" ? i.catalogChip : i.uncastChip}>{cast}</span>;
+
 export function VoicesLens({ id }: { readonly id: string }) {
   const { m, s, dispatch } = useRoom();
   const d = m.view.departments;
   const on = s.filter?.kind === "voice" ? s.filter.id : null;
+  // The narrator is heard uncast too, in the catalog's narration voice; only a voice of its own is a casting.
+  const told = m.view.game.narrator;
+  const narrator = told === undefined ? "catalog" : told.voiceDry === true ? "not cast" : "cast";
   const cast = m.view.speakers.filter((v) => v.cast).length;
   const peak = Math.max(1, ...m.voices.flatMap((v) => v.perAct));
   const here = m.screen.get(id);
@@ -43,31 +51,28 @@ export function VoicesLens({ id }: { readonly id: string }) {
       </div>
       <div>
         {m.voices.map((v) => (
-          <button key={v.id} type="button" className={i.voice} aria-pressed={on === v.id} onClick={() => dispatch({ type: "filter", filter: { kind: "voice", id: v.id } })}>
-            <Face role={v.id} size="voice" />
-            <span>
-              <span className={i.voiceName}>{v.name}</span>
-              <span className={i.voiceMeta}>
-                {fmt(v.lines)} lines · {fmt(v.chars)} chars · {v.screens.length} screens
+          <Fragment key={v.id}>
+            <button type="button" className={i.voice} aria-pressed={on === v.id} onClick={() => dispatch({ type: "filter", filter: { kind: "voice", id: v.id } })}>
+              <Face role={v.id} size="voice" />
+              <span>
+                <span className={i.voiceName}>{v.name}</span>
+                <span className={i.voiceMeta}>
+                  {fmt(v.lines)} lines · {fmt(v.chars)} chars · {v.screens.length} screens
+                </span>
               </span>
-            </span>
-            <span className={i.voiceSide}>
-              <span className={i.spark} role="img" aria-label={`lines per act: ${v.perAct.join(", ")}`}>
-                {v.perAct.map((n, k) => (
-                  <i key={k} style={{ height: `${Math.max(2, (n / peak) * 18).toFixed(1)}px` }} />
-                ))}
+              <span className={i.voiceSide}>
+                <span className={i.spark} role="img" aria-label={`lines per act: ${v.perAct.join(", ")}`}>
+                  {v.perAct.map((n, k) => (
+                    <i key={k} style={{ height: `${Math.max(2, (n / peak) * 18).toFixed(1)}px` }} />
+                  ))}
+                </span>
+                <CastChip cast={v.id === NARRATOR ? narrator : v.cast ? "cast" : "not cast"} />
               </span>
-              <span className={v.cast ? i.castChip : i.uncastChip}>{v.cast ? "cast" : "not cast"}</span>
-            </span>
-          </button>
+            </button>
+            {on === v.id && <Casting roleId={v.id} />}
+          </Fragment>
         ))}
       </div>
-      {chosen !== undefined && chosen.id !== NARRATOR && (
-        <>
-          <SectionLabel variant="panel" text={`Casting · ${chosen.name}`} />
-          <Casting roleId={chosen.id} />
-        </>
-      )}
       {chosen?.first !== undefined && (
         <>
           <SectionLabel variant="panel" text={`First line · ${chosen.name}`} />

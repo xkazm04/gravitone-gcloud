@@ -15,7 +15,7 @@ import { afterWrite } from "../knowhow/hook.ts";
 import { inFlight, jobIn, launch, operatorOnly, type CastLaunch, type CastLaunchInput } from "./castLaunch.ts";
 import { beatsOf, castJobId, enqueueCast, ESTIMATES, PRODUCTION_CAST_LANE, seatOption } from "./productionCastJob.ts";
 import { enqueueVoiceRoundIn, voiceRoundJobId, voiceRoundLine, type VoiceRoundAsk } from "./productionVoices.ts";
-import { slatePickedIn, slatePlanIn, slateRound, type SlateLaunch, type SlatePicked } from "./voiceSlateRound.ts";
+import { slatePickedIn, slatePlanIn, slateRound, slateViewIn, type SlateLaunch, type SlatePicked } from "./voiceSlateRound.ts";
 import { laidClipIn, markVoice, recordingsIn, slatesIn, workIn, type CastRef, type SlateMarkAsk } from "./voiceSlates.ts";
 
 // A PRODUCTION'S SLATES (spark game-engine WP-V), beside its casting rounds (./productionCast.ts):
@@ -118,6 +118,18 @@ export function requestSlateVoices(store: Store, id: ProductionId, roleId: strin
 
 /** A role's slate as it stands: the newest, or the one named. */
 export const productionSlate = (store: Store, id: ProductionId, roleId: string, slateId?: string): Result<SlateRoundView> => slateRound(store, refOf(id, roleId), slateId);
+
+/** Every slate of each role named, oldest first. A role with none is an empty list. */
+export function productionSlates(store: Store, id: ProductionId, roleIds: readonly string[]): Result<Readonly<Record<string, readonly SlateRoundView[]>>> {
+  return store.read((r) =>
+    Object.fromEntries(
+      roleIds.map((roleId) => {
+        const ref = refOf(id, roleId);
+        return [roleId, slatesIn(r, ref).map((s) => slateViewIn(r, ref, s))];
+      }),
+    ),
+  );
+}
 
 export const markProductionVoice = (store: Store, id: ProductionId, roleId: string, m: SlateMarkAsk): Result<readonly SlateMark[]> => markVoice(store, refOf(id, roleId), m);
 

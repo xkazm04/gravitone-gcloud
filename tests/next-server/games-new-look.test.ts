@@ -92,7 +92,7 @@ async function renderRoomLook(): Promise<string> {
   const m = roomModel(v);
   const acts = new Proxy({}, { get: () => never }) as RoomActs;
   const room: RoomCtx = { m, s: { ...initialState(m.start ?? "s-1", 1), lens: "look" }, dispatch: () => undefined, stage: { toBeat: () => undefined, centre: () => undefined, reveal: () => undefined }, select: () => undefined, picture: () => undefined, plate: () => undefined, sheet: () => undefined, elsewhere: "elsewhere", acts, refresh: () => undefined, play: () => undefined };
-  const live = { side: "real", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
+  const live = { side: "real", head: 0, presence: "none", waiting: false, jobs: [], casting: {}, rounds: {}, stale: [], dryOnly: true } as const;
   const target = { device: "tv", safe: false, setDevice: () => undefined, setSafe: () => undefined } as const;
   return renderToStaticMarkup(h(RoomProvider, { value: room, children: h(LiveProvider, { value: live, children: h(LookHost, { look: v.look, shells: v.shells, overlay: null, onOverlay: () => undefined, target, onMenu: () => undefined }) }) }));
 }

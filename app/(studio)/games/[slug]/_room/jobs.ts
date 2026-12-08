@@ -1,8 +1,12 @@
 // THE GAME'S JOBS AS THE ROOM READS THEM (spark games S2 WP6a): which job works on a screen's picture or a line's take,
 // newest first, from the live read (../_live/types.ts). Pure.
 import type { JobState } from "@gt/domain/job";
+import { jobMachine } from "@gt/domain/job.machine";
 
 import type { RoomJob } from "../_live/types.ts";
+
+/** A round says its job's state as a plain word (@gt/domain/voiceSlate SlateRoundView). */
+export const jobStateOf = (s: string): JobState | undefined => jobMachine.states.find((x) => x === s);
 
 export const isOpen = (s: JobState): boolean => s !== "done" && s !== "failed" && s !== "cancelled";
 

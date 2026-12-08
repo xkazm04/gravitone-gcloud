@@ -1,8 +1,8 @@
 import "server-only";
 
 // WHAT THE ROOM READS BESIDE THE GAME (spark games S2 WP6a): the relay's latest turn and say, whether the agent is at the
-// game, the art, lines and casting jobs this game launched with their state, and each role's newest audition round with
-// its candidates. Read per render from the kernel store (never written here); the room re-reads on every ledger event
+// game, the art, lines and casting jobs this game launched with their state, each speaker's newest casting round in
+// figures, and each role's newest five-preview round with its candidates. Read per render from the kernel store (never written here); the room re-reads on every ledger event
 // of its families (the live feed) and on a slow backstop, so a job that ends lands its take or picture with no reload.
 //
 // PRESENCE is the audio studio's rule (../../../audio/studio/_live/presence.ts): the /game-agent skill calls the MCP
@@ -21,11 +21,13 @@ import { listTokens, type TokenRecord } from "@gt/kernel/token";
 import { ART_REQUEST } from "@gt/producers/game-art/define";
 import { LINES_REQUEST } from "@gt/producers/game-lines/define";
 
+import { castLines } from "@/lib/games/castRead";
 import { gameThread } from "@/lib/games/relay";
 import { takeIsStale } from "@/lib/games/takes";
 import { kernel } from "@/lib/kernelStore";
 import { voiceRoundOf } from "@/lib/producers/productionVoices";
 
+import { fixtureCastLines } from "../../_port/fixtureCasting.ts";
 import { PRESENCE_WINDOW_MS } from "../../../audio/studio/_live/presence.ts";
 import type { RoomJob, RoomLive, RoomPresence, RoomRound } from "./types.ts";
 
@@ -33,7 +35,7 @@ export const GAME_AGENT_TOKEN = "game-agent";
 /** The newest jobs of a game the room shows (bounded enumeration): the open ones always fit under it. */
 const JOBS_MAX = 40;
 
-const FIXTURE_LIVE: Omit<RoomLive, "dryOnly" | "stale"> = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], rounds: {} };
+const FIXTURE_LIVE: Omit<RoomLive, "dryOnly" | "stale"> = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], casting: {}, rounds: {} };
 
 /** Every take whose line now reads differently from what it was billed for, as `screenId/lineId/takeId`. */
 export function staleTakesOf(g: Game): readonly string[] {
@@ -90,8 +92,8 @@ function jobOf(store: Store, j: Job): RoomJob {
 
 const roundPrefix = (slug: string): string => `job:production-voices:game-${slug}:`;
 
-/** The game's casting jobs, newest first (job id `job:production-voices:game-<slug>:<role>:<round>[:create-<voice>]`). */
-const roundJobs = (r: Reader, slug: string): Job[] => records(r, "SELECT record FROM jobs WHERE substr(id, 1, ?) = ? ORDER BY n DESC LIMIT ?", roundPrefix(slug).length, roundPrefix(slug), JOBS_MAX);
+/** The game's jobs of five-preview rounds, newest first (a slate's, `sl-<n>`, is read by lib/games/castRead.ts; job id `job:production-voices:game-<slug>:<role>:<round>[:create-<voice>]`). */
+const roundJobs = (r: Reader, slug: string): Job[] => records(r, "SELECT record FROM jobs WHERE substr(id, 1, ?) = ? AND id NOT GLOB '*:sl-[0-9]*' ORDER BY n DESC LIMIT ?", roundPrefix(slug).length, roundPrefix(slug), JOBS_MAX);
 
 /** Each role's newest audition round and its newest pick. Outside any read: voiceRoundOf opens its own. */
 function roundsOf(store: Store, slug: string, all: readonly Job[]): Record<string, RoomRound> {
@@ -121,7 +123,7 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
   const slug = game.slug;
   const dryOnly = dryOnlyFrom(process.env);
   const stale = staleTakesOf(game);
-  if (side === "fixture") return { ...FIXTURE_LIVE, dryOnly, stale };
+  if (side === "fixture") return { ...FIXTURE_LIVE, casting: fixtureCastLines(), dryOnly, stale };
   const k = kernel();
   if (!k.ok) return { ...FIXTURE_LIVE, side, dryOnly, stale, note: k.error.message };
   const store = k.value.store;
@@ -133,6 +135,7 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
     rounds: roundJobs(r, slug),
   }));
   if (!read.ok) return { ...FIXTURE_LIVE, side, dryOnly, stale, note: read.error.message };
+  const casting = castLines(store, game);
   const t = thread.ok ? thread.value : { says: [], turns: [] };
   const turn = t.turns.at(-1);
   const say = t.says.at(-1);
@@ -147,11 +150,12 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
     presence: presenceOf(read.value.tokens, nowMs),
     waiting: say !== undefined && !answered,
     jobs: read.value.jobs.map((j) => jobOf(store, j)),
+    casting: casting.ok ? casting.value : {},
     rounds: roundsOf(store, slug, read.value.rounds),
     ...(turn === undefined ? {} : { turn: { text: turn.text, at: turn.at, ...(turn.screens === undefined ? {} : { screens: turn.screens }), ...(turn.receiptId === undefined ? {} : { receiptId: turn.receiptId }) } }),
     ...(say === undefined ? {} : { say: { text: say.text, at: say.at, ...(say.focus === undefined ? {} : { focus: say.focus }) } }),
     ...(through === undefined ? {} : { answered: { turnId: through.turnId, at: through.at } }),
-    ...(thread.ok ? {} : { note: thread.error.message }),
+    ...(thread.ok ? (casting.ok ? {} : { note: casting.error.message }) : { note: thread.error.message }),
   };
 }
 

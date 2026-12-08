@@ -3,6 +3,7 @@
 
 import type { ReceiptMode, Receipt } from "@gt/domain/produce";
 import type { CastJob, CastRound, MusicRoute, Production, ProductionId, ProductionLesson, ProductionSource, ProductionStage, SoundRoute, TakeKind, VoiceProof, VoiceRoute } from "@gt/domain/production";
+import type { SlateMark, SlateRoundView } from "@gt/domain/voiceSlate";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 
@@ -21,7 +22,9 @@ export type ProductionEntry = {
   readonly frames: readonly ProductionFrame[];
   readonly progress: Readonly<Record<string, TakeProgress>>;
   readonly rounds: readonly CastRound[];
-  /** The latest job of each casting act (`roles`, `audition:<role>`), so the screen can watch and report it. */
+  /** Each role's slates with the owner's marks, oldest first, by role id. */
+  readonly slates: Readonly<Record<string, readonly SlateRoundView[]>>;
+  /** The latest job of each casting act (`roles`, `audition:<role>`, `slate:<role>`), so the screen can watch and report it. */
   readonly castJobs: Readonly<Record<string, CastJob>>;
   readonly lessons: readonly ProductionLesson[];
   /** How far the latest cut's job got; absent when no job can be read. */
@@ -54,9 +57,11 @@ export type TakeRequestInput = { readonly id: ProductionId; readonly kind: TakeK
 /** A launch's answer: the receipt to confirm, a fresher one, or the take it started, always with the view rebuilt. */
 export type TakeLaunchView = { readonly view: ProductionsView; readonly launch: { readonly kind: "receipt" | "stale"; readonly receipt: Receipt } | { readonly kind: "launched"; readonly jobId: string; readonly takeId: string } };
 
-/** A casting launch: the concept's roles, one role's line, a round, a retry of a round's missing designs, or a done production's lessons. */
-export type CastLaunchInput = { readonly kind: "roles" | "audition" | "round" | "retry" | "lessons"; readonly id: ProductionId; readonly roleId?: string; readonly roundId?: string; readonly mode: ReceiptMode; readonly token?: string };
+/** A casting launch: the concept's roles, one role's line, its slate, that slate recorded into the open round, a round, a retry of a round's missing designs, or a done production's lessons. */
+export type CastLaunchInput = { readonly kind: "roles" | "audition" | "slate" | "slate-voices" | "round" | "retry" | "lessons"; readonly id: ProductionId; readonly roleId?: string; readonly roundId?: string; readonly mode: ReceiptMode; readonly token?: string };
 export type CastLaunchView = { readonly view: ProductionsView; readonly launch: { readonly kind: "receipt" | "stale"; readonly receipt: Receipt } | { readonly kind: "launched"; readonly jobId: string } };
+/** The owner's word on one voice of a slate; neither a verdict nor words takes it back. */
+export type VoiceMarkInput = SlateMark & { readonly id: ProductionId; readonly roleId: string; readonly slateId: string };
 /** The operator's words for a venture's frame; a proven video or a press names no genre. */
 export type VentureWordsInput = { readonly name: string; readonly tone: string; readonly audience: string; readonly format: string; readonly look: string };
 
@@ -79,6 +84,7 @@ export type ProductionsPort = {
   readonly castLaunch: (input: CastLaunchInput) => Promise<ActionResult<CastLaunchView>>;
   readonly saveRoles: (input: { readonly id: ProductionId; readonly roles: readonly RoleEditInput[] }) => Promise<ActionResult<ProductionsView>>;
   readonly heard: (input: { readonly id: ProductionId; readonly roundId: string; readonly voiceId: string; readonly at: string }) => Promise<ActionResult<ProductionsView>>;
+  readonly markVoice: (input: VoiceMarkInput) => Promise<ActionResult<ProductionsView>>;
   readonly pick: (input: { readonly id: ProductionId; readonly roundId: string; readonly character: string; readonly voice: string; readonly saveToLibrary: boolean }) => Promise<ActionResult<ProductionsView>>;
   readonly recast: (input: { readonly id: ProductionId; readonly roleId: string }) => Promise<ActionResult<ProductionsView>>;
   readonly retryVoices: (input: { readonly id: ProductionId; readonly roundId: string }) => Promise<ActionResult<ProductionsView>>;

@@ -35,9 +35,11 @@ import type { Game, Line, Screen } from "@gt/domain/game";
 import { closeProcessKernel } from "@gt/kernel/process";
 
 import { dropBranchAction, editLineAction, keepBranchAction, pickVariantAction, sayAction, setActiveTakeAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
-import { askArtAction, askLineAction, askUncoveredAction, confirmAskAction, pickVoiceAction, voiceRoundAction } from "../../app/(studio)/games/[slug]/_actions/asks.ts";
+import { askArtAction, askLineAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "../../app/(studio)/games/[slug]/_actions/asks.ts";
+import { recordSlateAction } from "../../app/(studio)/games/[slug]/_actions/cast.ts";
 import { LIVE_REFUSED } from "../../app/(studio)/games/[slug]/_actions/inputs.ts";
 import { roomLive } from "../../app/(studio)/games/[slug]/_live/read.ts";
+import { requestGameVoiceRound } from "../../lib/games/cast.ts";
 import { gameThread } from "../../lib/games/relay.ts";
 import { readGame } from "../../lib/games/store.ts";
 import { kernel } from "../../lib/kernelStore.ts";
@@ -165,16 +167,17 @@ describe("receipts, DRY", () => {
     expect(batch.what).toMatch(/^1 line, .*; 1 line skipped: no cast voice for its role$/);
   });
 
-  it("an audition round answers its receipt and round id, and launches on the confirm with its token", async () => {
-    const first = value(await voiceRoundAction({ slug: "ferry", roleId: "tom", mode: "dry" }));
-    if (first.kind !== "receipt") throw new Error(first.kind);
-    expect(first.roundId).toMatch(/^r-/);
-    const launched = value(await voiceRoundAction({ slug: "ferry", roleId: "tom", mode: "dry", roundId: first.roundId, token: first.receipt.token }));
-    expect(launched).toMatchObject({ kind: "launched", jobId: `job:production-voices:game-ferry:tom:${first.roundId}` });
+  it("a five-preview round opened before the slate is still read, and still picked in the room", async () => {
+    const store = kernel();
+    if (!store.ok) throw store.error;
+    const ask = { slug: "ferry", roleId: "tom", roundId: "r-old1", mode: "dry", by: "op", actor: { kind: "operator", id: "op" }, dryOnly: true } as const;
+    const first = requestGameVoiceRound(store.value.store, ask);
+    if (!first.ok || first.value.kind !== "receipt") throw new Error("expected a receipt");
+    expect(requestGameVoiceRound(store.value.store, { ...ask, token: first.value.receipt.token })).toMatchObject({ ok: true, value: { kind: "launched", jobId: "job:production-voices:game-ferry:tom:r-old1" } });
     const round = roomLive(await readGame("ferry"), "real").rounds["tom"];
     expect(round).toMatchObject({ state: "queued", dry: true, candidates: [] });
     expect(round?.error).toBeUndefined();
-    expect(refusal(await voiceRoundAction({ slug: "ferry", roleId: "tom", mode: "live" }))).toBe(`refused: ${LIVE_REFUSED}`);
+    expect(refusal(await pickVoiceAction({ roundJobId: round?.jobId ?? "", candidateId: "voice-1", heardAt: AT, mode: "live" }))).toBe(`refused: ${LIVE_REFUSED}`);
   });
 });
 
@@ -199,6 +202,6 @@ describe("a read-only game", () => {
     expect(refusal(await pickVariantAction({ slug: "foreign", screenId: "s-1", variantId: "v2" }))).toBe("refused: foreign is read-only here: the device dev-abc owns it");
     expect(refusal(await keepBranchAction({ slug: "foreign", proposalId: "bp-1", kept: [0] }))).toBe("refused: foreign is read-only here: the device dev-abc owns it");
     expect(refusal(await askArtAction({ slug: "foreign", screenId: "s-1" }))).toBe("refused: foreign is read-only here: the device dev-abc owns it");
-    expect(refusal(await voiceRoundAction({ slug: "foreign", roleId: "tom", mode: "dry" }))).toBe("refused: foreign is read-only here: the device studio-pc owns it");
+    expect(refusal(await recordSlateAction({ slug: "foreign", roleId: "tom", slateId: "sl-1", mode: "dry" }))).toBe("refused: foreign is read-only here: the device studio-pc owns it");
   });
 });

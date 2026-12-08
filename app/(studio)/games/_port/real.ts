@@ -4,9 +4,10 @@
 import { statSync } from "node:fs";
 
 import { FoundryError } from "@/lib/foundry/runStore";
+import { gameCasting, type GameCasting } from "@/lib/games/castRead";
 import { listGames, readGame } from "@/lib/games/store";
-import { blobRootOf, storeLocation } from "@/lib/kernelStore";
-import type { Game } from "@gt/domain/game";
+import { blobRootOf, kernel, storeLocation } from "@/lib/kernelStore";
+import { NARRATOR, type Game } from "@gt/domain/game";
 import type { ShellStyle } from "@gt/domain/gameLook";
 import { blobStore } from "@gt/kernel/blob";
 
@@ -53,4 +54,14 @@ async function shell(slug: string, id: string): Promise<ShellStyle | undefined> 
   return g === undefined ? undefined : shellIn(g, id);
 }
 
-export const realGames: GamesPort = { listGames: list, room, shell };
+async function casting(slug: string, roleId: string): Promise<GameCasting | undefined> {
+  const g = await held(slug);
+  if (g === undefined || (roleId !== NARRATOR && !g.roles.some((r) => r.id === roleId))) return undefined;
+  const k = kernel();
+  if (!k.ok) throw k.error;
+  const c = gameCasting(k.value.store, g, roleId);
+  if (!c.ok) throw c.error;
+  return c.value;
+}
+
+export const realGames: GamesPort = { listGames: list, room, shell, casting };

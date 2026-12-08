@@ -17,7 +17,8 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { serverGames } from "../_port/port.ts";
 import type { RoomView } from "../_port/types.ts";
 import { dropBranchAction, dropHudAction, editLineAction, keepBranchAction, pickArtAction, pickHudAction, pickShellAction, pickVariantAction, readShellAction, saveTweakAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
-import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction, voiceRoundAction } from "./_actions/asks.ts";
+import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "./_actions/asks.ts";
+import { castingAction, markVoiceAction, pickSlateAction, recordSlateAction } from "./_actions/cast.ts";
 import { roomKeys } from "./_live/key.ts";
 import { roomLive } from "./_live/read.ts";
 import type { RoomActs } from "./_room/acts.ts";
@@ -45,7 +46,10 @@ const ACTS: RoomActs = {
   askLine: askLineAction,
   askUncovered: askUncoveredAction,
   confirm: confirmAskAction,
-  voiceRound: voiceRoundAction,
+  casting: castingAction,
+  recordSlate: recordSlateAction,
+  markVoice: markVoiceAction,
+  pickSlate: pickSlateAction,
   pickVoice: pickVoiceAction,
 };
 

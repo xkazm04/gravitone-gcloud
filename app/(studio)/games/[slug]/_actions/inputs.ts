@@ -55,7 +55,16 @@ export const ornamentsInput = z.strictObject({ slug, hudId: lookId });
 export const lineInput = z.strictObject({ slug, screenId, lineId: id });
 export const uncoveredInput = z.strictObject({ slug });
 export const confirmInput = z.strictObject({ receiptId: z.string().min(1).max(80), mode: receiptModeSchema });
-export const roundInput = z.strictObject({ slug, roleId: id, mode: receiptModeSchema, roundId: z.string().regex(/^r-[a-z0-9]{4,16}$/).optional(), token: z.string().min(1).max(400).optional() });
+// The casting (spark game-engine WP-V2). Whether a slate holds the voice, and whether it was recorded, is lib/games/cast.ts's
+// to say; a pick carries no mode: it is the recording's own.
+const slateId = z.string().regex(/^sl-[0-9]{1,4}$/);
+const slateVoice = z.string().regex(/^r[0-9]{1,4}-v[0-9]{1,2}(-p[0-9])?$/);
+export const castingInput = z.strictObject({ slug, roleId: id });
+export const recordSlateInput = z.strictObject({ slug, roleId: id, slateId, mode: receiptModeSchema, token: z.string().min(1).max(400).optional() });
+export const markVoiceInput = z.strictObject({ slug, roleId: id, slateId, voiceId: slateVoice, verdict: z.enum(["keep", "no"]).optional(), words: z.string().max(500).optional() });
+export const pickSlateInput = z.strictObject({ slug, roleId: id, slateId, voiceId: slateVoice, heardAt: z.string().max(40).optional() });
+
+/** The pick of a five-preview round. */
 export const pickInput = z.strictObject({ roundJobId: z.string().min(1).max(300), candidateId: z.string().regex(/^voice-\d{1,2}$/), heardAt: z.string().max(40).optional(), mode: receiptModeSchema });
 
 export type EditInput = z.input<typeof editInput>;
@@ -76,7 +85,10 @@ export type OrnamentsInput = z.input<typeof ornamentsInput>;
 export type LineInput = z.input<typeof lineInput>;
 export type UncoveredInput = z.input<typeof uncoveredInput>;
 export type ConfirmInput = z.input<typeof confirmInput>;
-export type RoundInput = z.input<typeof roundInput>;
+export type CastingInput = z.input<typeof castingInput>;
+export type RecordSlateInput = z.input<typeof recordSlateInput>;
+export type MarkVoiceInput = z.input<typeof markVoiceInput>;
+export type PickSlateInput = z.input<typeof pickSlateInput>;
 export type PickInput = z.input<typeof pickInput>;
 
 /** What an owner act answers: the game's new stamp and how many findings the validator has on it now. */

@@ -21,6 +21,7 @@ import { blobRoute } from "../../../../../lib/library/media.ts";
 import { jobOfTake, markProven, moveProduction, requestTake, startProduction } from "../../../../../lib/producers/production.ts";
 import { castJobsView, castRoundView, markHeard, pickCast, recastRole, requestAudition, requestRoles, requestRound, retryDesigns, retryVoiceCreate, retryVoices, saveRoles } from "../../../../../lib/producers/productionCast.ts";
 import { decideAudio, productionVoiceRoute, requestSpeakingTake } from "../../../../../lib/producers/productionAudio.ts";
+import { markProductionVoice, productionSlates, requestSlate, requestSlateVoices } from "../../../../../lib/producers/productionSlate.ts";
 import { jobOfCut, requestCut } from "../../../../../lib/producers/productionCut.ts";
 import { acceptLesson, editLesson, requestLessons } from "../../../../../lib/producers/productionLessons.ts";
 import type { CastRound } from "@gt/domain/production";
@@ -41,7 +42,9 @@ function framesOf(p: Production): readonly ProductionFrame[] {
   return p.board.panels.map((x) => ({ id: x.id, beat: x.beat, prompt: x.prompt, src: served(x.still.sha256, x.still.mime) }));
 }
 
-function entryOf(p: Production, store: Parameters<typeof jobOfTake>[0]): ProductionEntry {
+function entryOf(p: Production, store: Parameters<typeof jobOfTake>[0]): Result<ProductionEntry> {
+  const slates = productionSlates(store, p.id as ProductionId, p.roles.map((r) => r.id));
+  if (!slates.ok) return slates;
   const frames = framesOf(p);
   const progress: Record<string, TakeProgress> = {};
   for (const t of p.takes) {
@@ -60,7 +63,7 @@ function entryOf(p: Production, store: Parameters<typeof jobOfTake>[0]): Product
   }
   const job = p.cut?.jobId === undefined ? undefined : jobOfCut(store, p.cut.jobId);
   const cutJob: TakeProgress | undefined = job === undefined ? undefined : { jobState: job.state, done: job.progress.done, total: job.progress.total, ...(job.progress.stage === undefined ? {} : { step: job.progress.stage }) };
-  return { production: p, logline: p.board.logline, ...(first === undefined ? {} : { poster: first.src }), frames, progress, rounds, castJobs: castJobsView(store, p.id), lessons: lessonsOfEntry(store, p.id), ...(cutJob === undefined ? {} : { cutJob }) };
+  return ok({ production: p, logline: p.board.logline, ...(first === undefined ? {} : { poster: first.src }), frames, progress, rounds, slates: slates.value, castJobs: castJobsView(store, p.id), lessons: lessonsOfEntry(store, p.id), ...(cutJob === undefined ? {} : { cutJob }) });
 }
 
 /** The screen's whole view: the record's productions, the concepts still to start, the live ventures. */
@@ -78,7 +81,13 @@ export async function realView(): Promise<Result<ProductionsView>> {
     const ventures = heads.value.filter((v) => v.retiredAt === undefined).map((v) => ({ id: v.id, name: v.name }));
     const route = productionVoiceRoute(store);
     if (!route.ok) return route;
-    return ok({ entries: productions.value.map((p) => entryOf(p, store)), kept, ventures, voiceRoute: route.value.route, ...(route.value.proof === undefined ? {} : { voiceProof: route.value.proof }) });
+    const entries: ProductionEntry[] = [];
+    for (const p of productions.value) {
+      const e = entryOf(p, store);
+      if (!e.ok) return e;
+      entries.push(e.value);
+    }
+    return ok({ entries, kept, ventures, voiceRoute: route.value.route, ...(route.value.proof === undefined ? {} : { voiceProof: route.value.proof }) });
   } catch (e) {
     return err("unavailable", errorMessage(e));
   }
@@ -132,7 +141,8 @@ export const realProductions: ServerProductions = {
     const store = storeOf();
     if (!store.ok) return store;
     const ask = { mode: input.mode, by: who.id, actor: who, dryOnly: dryOnlyFrom(process.env), ...(input.token === undefined ? {} : { token: input.token }) };
-    const r = input.kind === "lessons" ? requestLessons(store.value, input.id, ask) : input.kind === "roles" ? requestRoles(store.value, input.id, ask) : input.kind === "audition" ? requestAudition(store.value, input.id, input.roleId ?? "", ask) : input.kind === "round" ? requestRound(store.value, input.id, input.roleId ?? "", ask) : retryDesigns(store.value, input.id, input.roundId ?? "", ask);
+    const role = input.roleId ?? "";
+    const r = input.kind === "slate" ? requestSlate(store.value, input.id, role, ask) : input.kind === "slate-voices" ? requestSlateVoices(store.value, input.id, role, ask) : input.kind === "lessons" ? requestLessons(store.value, input.id, ask) : input.kind === "roles" ? requestRoles(store.value, input.id, ask) : input.kind === "audition" ? requestAudition(store.value, input.id, role, ask) : input.kind === "round" ? requestRound(store.value, input.id, role, ask) : retryDesigns(store.value, input.id, input.roundId ?? "", ask);
     if (!r.ok) return r;
     const v = await view();
     if (!v.ok) return v;
@@ -141,6 +151,7 @@ export const realProductions: ServerProductions = {
   },
   saveRoles: async (id, roles: readonly RoleEditInput[], who) => withStore((s) => saveRoles(s, id, roles, who)),
   heard: async (id, roundId, voiceId, at, who) => withStore((s) => markHeard(s, id, roundId, voiceId, at, who)),
+  markVoice: async ({ id, roleId, ...mark }, who) => withStore((s) => markProductionVoice(s, id, roleId, { ...mark, actor: who })),
   pick: async (id, roundId, character, voice, saveToLibrary, who) => withStore((s) => pickCast(s, { id, roundId, character, voice, saveToLibrary, by: who.id, actor: who, dryOnly: dryOnlyFrom(process.env) })),
   recast: async (id, roleId, who) => withStore((s) => recastRole(s, id, roleId, who)),
   retryVoices: async (id, roundId, who) => withStore((s) => retryVoices(s, id, roundId, who)),

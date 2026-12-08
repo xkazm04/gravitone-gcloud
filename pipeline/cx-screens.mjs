@@ -213,6 +213,7 @@ export const SCREENS = {
   "audio-cover-remixed": { url: "/audio?s=compose&start=cover&fixture=remixed" },
   // Spark suno-advisor: the scripted Suno conversation, and its kit pieces.
   "audio-suno": { url: "/audio?s=studio&source=fixture&session=night-drive" },
+  "kit-casting": { url: "/kit/audio#audition" },
   "kit-suno": { url: "/kit/audio#suno" },
   // The conversation shell's specimens (spark audio-compose-unify S3; the games room's top bar, spark games WP8).
   "kit-studio": { url: "/kit/audio#studio" },

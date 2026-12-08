@@ -6,6 +6,7 @@
 // picture exists (it was drawn, on the device `readOnly` names, or on the fixture side's owner) and is not here. The URL
 // is the kernel blob route; `pictureUrl(p, w)` gives the same picture at a grid width (320 | 640 | 1280).
 
+import type { GameCasting } from "@/lib/games/castRead";
 import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
 import type { ArtStyle, HudOrnamentSlot, HudStyle, ShellStyle } from "@gt/domain/gameLook";
@@ -117,6 +118,8 @@ export type GamesPort = {
   readonly room: (slug: string) => Promise<RoomView | undefined>;
   /** One held shell with its stylesheet; undefined when the game or the shell is not there. */
   readonly shell: (slug: string, id: string) => Promise<ShellStyle | undefined>;
+  /** One speaker's casting rounds (a role, or `narrator`); undefined when the game or the speaker is not there. */
+  readonly casting: (slug: string, roleId: string) => Promise<GameCasting | undefined>;
 };
 
 /** The picture at a grid width (the blob route makes and keeps a WebP no wider than `w`), or undefined when absent. */

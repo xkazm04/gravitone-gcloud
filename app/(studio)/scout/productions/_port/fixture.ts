@@ -5,13 +5,15 @@ import "server-only";
 // the fixture cannot drift from the contract. No backend, no vendor call, no GPU.
 //
 // PICTURES are real renders, downscaled to public/deck-art/productions/ from foundry-out/scout-codex/2026-11-08. No
-// fixture audio exists in the repo, so a voice has no `preview` key and the screen draws a marked silent stub.
+// fixture audio exists in the repo, so a designed voice has no `preview` key and a slate's clips are silence, marked dry.
 
 import { parseAt } from "@gt/domain/door";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { castRoundSchema, productionLessonSchema, productionSchema } from "@gt/domain/production";
+import type { SlateRoundView } from "@gt/domain/voiceSlate";
 import type { z } from "zod";
 
+import { FIXTURE_SLATE } from "../../../games/_port/fixtureCasting.ts";
 import type { KeptConcept, ProductionEntry, ProductionFrame, ProductionsView } from "./contract.ts";
 
 const PICS = "/deck-art/productions";
@@ -21,7 +23,7 @@ const BY = "operator";
 type RawProduction = z.input<typeof productionSchema>;
 type RawRound = z.input<typeof castRoundSchema>;
 type RawLesson = z.input<typeof productionLessonSchema>;
-type Raw = { readonly production: RawProduction; readonly logline: string; readonly poster?: string; readonly keptOnly?: true; readonly frames?: readonly ProductionFrame[]; readonly rounds?: readonly RawRound[]; readonly lessons?: readonly RawLesson[] };
+type Raw = { readonly production: RawProduction; readonly logline: string; readonly poster?: string; readonly keptOnly?: true; readonly frames?: readonly ProductionFrame[]; readonly rounds?: readonly RawRound[]; readonly slates?: Readonly<Record<string, readonly SlateRoundView[]>>; readonly lessons?: readonly RawLesson[] };
 
 const base = (slug: string, title: string, source: RawProduction["source"], stage: RawProduction["stage"]): RawProduction => ({
   id: `prdn:${slug}`,
@@ -82,6 +84,10 @@ const voicesFor = (round: string, heard: readonly number[] = []): RawRound["voic
     { n: 5, label: "Worn, kind", design: "[gentle] worn voice, patient, slightly hoarse" },
   ].map(({ n, label, design }) => ({ id: `${round}/v-${n}`, label, design, ...(heard.includes(n) ? { heardAt: NOW } : {}) }));
 
+/** The archer's round hears a slate (the fixture universe's own, dry, under her brief); the harbourmaster's, five designed. */
+const ARCHER_SLATE: SlateRoundView = { ...FIXTURE_SLATE, brief: ROLE_ARCHER.brief };
+const slateVoicesFor = (v: SlateRoundView): RawRound["voices"] => v.candidates.flatMap((c) => c.voices.map((x) => ({ id: x.id, label: c.name, design: c.about ?? c.why })));
+
 const SLATE: readonly Raw[] = [
   { production: base("harbour-first-snow", "Harbour at First Snow", { kind: "codex-board", ref: "2026-11-08/t6-r2-002" }, "accepted"), logline: "A smuggler returns to a port that no longer needs her.", poster: `${PICS}/bora-scene.webp`, keptOnly: true },
   { production: base("night-shift-ledger", "The Night Shift Ledger", { kind: "episode", ref: "chn-quiet-desk/ep-14" }, "accepted"), logline: "An auditor finds one line that should not balance.", poster: `${PICS}/panel-4.webp`, keptOnly: true },
@@ -105,8 +111,9 @@ const SLATE: readonly Raw[] = [
     production: { ...base("archers-return", "The Archer's Return", { kind: "codex-board", ref: "2026-11-08/t6-r2-002" }, "casting"), takes: [rough("t-1", 2, { provenAt: NOW, provenBy: BY })], roles: [ROLE_ARCHER, ROLE_HARBOURMASTER] },
     logline: "She came back for the debt, not the people.",
     poster: `${PICS}/bora-concept.webp`,
+    slates: { archer: [ARCHER_SLATE] },
     rounds: [
-      { id: "round-archer", productionId: "prdn:archers-return", roleId: "archer", at: NOW, characters: charactersFor("round-archer"), voices: voicesFor("round-archer", [2]), picks: {}, creditsUsed: 412, creditsRead: "character-cost-header" },
+      { id: "round-archer", productionId: "prdn:archers-return", roleId: "archer", at: NOW, characters: charactersFor("round-archer"), voices: slateVoicesFor(ARCHER_SLATE), slateId: ARCHER_SLATE.slateId, dry: true, picks: {}, creditsUsed: 0, creditsRead: "unread" },
       { id: "round-harbour", productionId: "prdn:archers-return", roleId: "harbourmaster", at: NOW, characters: charactersFor("round-harbour"), voices: voicesFor("round-harbour"), picks: {}, creditsUsed: 388, creditsRead: "subscription-delta" },
     ],
   },
@@ -148,7 +155,7 @@ function entryOf(raw: Raw): Result<ProductionEntry> {
     if (!lesson.ok) return lesson;
     lessons.push(lesson.value);
   }
-  return ok({ production: production.value, logline: raw.logline, ...(raw.poster === undefined ? {} : { poster: raw.poster }), frames: raw.frames ?? [], progress: {}, rounds, castJobs: {}, lessons });
+  return ok({ production: production.value, logline: raw.logline, ...(raw.poster === undefined ? {} : { poster: raw.poster }), frames: raw.frames ?? [], progress: {}, rounds, slates: raw.slates ?? {}, castJobs: {}, lessons });
 }
 
 /** The scripted slate, the fixture side's whole view (GRAVITONE_PRODUCE_SIDE=fixture). The real side never draws it. */
