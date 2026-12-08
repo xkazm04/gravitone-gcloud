@@ -2,9 +2,9 @@
 
 // THE AUDIO PARTS (Phase 5, L52; owner ruling 2026-10-17: v1's Recipe Book rebuilt in the kit).
 // Two families over literal data: what the Library detail draws for an audio item (preview,
-// prompt, measured) - the prototype's library.js :512-554 - and the Audio lane composer's parts
-// (terms, composer, variations, drafts, references), which the prototype never drew; their
-// source is v1 app/library/audio. Nothing a control does here leaves the specimen.
+// prompt, measured) - the prototype's library.js :512-554 - and the arrange, hunt, rubric and
+// lesson parts, which the prototype never drew; their source is v1 app/library/audio and
+// app/playground. Nothing a control does here leaves the specimen.
 
 import { useMemo, useState } from "react";
 
@@ -13,16 +13,10 @@ import { AudioPreview, PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx
 import { AudioPrompt } from "@gt/ui/components/audio/AudioPrompt.tsx";
 import { rowsFor, stackVersions, type Stack } from "@gt/ui/components/audio/arrange.ts";
 import { ArrangeBoard } from "@gt/ui/components/audio/ArrangeBoard.tsx";
-import { EngineList, type EngineRow } from "@gt/ui/components/audio/EngineList.tsx";
 import { LabelPrompt } from "@gt/ui/components/audio/LabelPrompt.tsx";
 import { RoundTrip } from "@gt/ui/components/audio/RoundTrip.tsx";
 import { RowFoot, RowHead } from "@gt/ui/components/audio/RowHead.tsx";
 import { TakeCard, type CardTake } from "@gt/ui/components/audio/TakeCard.tsx";
-import { DraftList, type DraftRow } from "@gt/ui/components/audio/DraftList.tsx";
-import { ReferenceList, type ReferenceRow } from "@gt/ui/components/audio/ReferenceList.tsx";
-import { termId, type Seed, type Term } from "@gt/ui/components/audio/recipe.ts";
-import { VariationList } from "@gt/ui/components/audio/VariationList.tsx";
-import { variationsOfSeed } from "@gt/ui/components/audio/variations.ts";
 import { TECHNIQUES } from "@gt/ui/components/audio/batch.ts";
 import { BriefDelta } from "@gt/ui/components/audio/BriefDelta.tsx";
 import { buildTree, clickSelect, countsOf, EMPTY_SELECTION, renderPlan, toggleGroup, type AuditionTake, type HuntCardView, type HuntLeafView, type Reach, type Selection } from "@gt/ui/components/audio/hunt.ts";
@@ -70,54 +64,6 @@ const SILENCE = silentWav();
 
 const PEAKS = Array.from({ length: 64 }, (_, i) => Math.round((0.35 + 0.5 * Math.abs(Math.sin(i * 0.37)) * (1 - i / 90)) * 100) / 100);
 
-const t = (facet: Term["facet"], term: string, n: number, kept: number, over: Partial<Term> = {}): Term => ({
-  id: termId(facet, term),
-  term,
-  facet,
-  n,
-  kept,
-  rejected: n - kept,
-  keepRate: n === 0 ? null : kept / n,
-  stance: null,
-  phrase: "",
-  topDefect: null,
-  ...over,
-});
-
-const TERMS: readonly Term[] = [
-  t("genre", "chamber", 6, 5, { stance: "prefer" }),
-  t("genre", "lo-fi", 9, 7, { topDefect: "broken-ending" }),
-  t("mood", "light", 4, 1, { stance: "avoid" }),
-  t("mood", "tense", 3, 3),
-  t("instrument", "pizzicato", 6, 5, { phrase: "plucked strings" }),
-  t("instrument", "kazoo", 5, 0),
-  t("instrument", "cello", 4, 4, { stance: "prefer" }),
-  t("sfxCategory", "whoosh", 3, 2),
-];
-
-const SEED: Seed = { genres: ["chamber"], moods: ["light"], instruments: ["pizzicato", "kazoo"], bpm: 108, key: "G major", avoid: [] };
-
-const DRAFTS: readonly DraftRow[] = [
-  { id: "sp-a", title: "Whisper network", style: "chamber, tense, plucked strings, cello, 108 bpm, G major", exclude: "vocals", origin: "custom", state: "running", detail: "creating v6-wild", at: "2026-10-16T09:12:00.000Z", clips: [] },
-  { id: "sp-b", title: "Harbor glass", style: "ambient, warm, felt piano, 72 bpm", origin: "llm", state: "done", at: "2026-10-16T08:40:00.000Z", clips: [{ id: "sc-1", title: "Harbor glass", model: "v6", verdict: "keep" }, { id: "sc-2", title: "Harbor glass", model: "v6-wild", verdict: null }] },
-  { id: "sp-c", title: "Breakwater", style: "dub, melodica, tape echo", origin: "riff", state: "failed", detail: "Suno: the Create button never enabled (credits exhausted?)", at: "2026-10-16T07:05:00.000Z", clips: [] },
-];
-
-const REFS: readonly ReferenceRow[] = [
-  {
-    id: "ref-french79-4807",
-    artist: "French 79",
-    title: "4807",
-    truth: { tempo: 115, key: "F major" },
-    methods: [
-      { id: "librosa", label: "librosa", tempo: 112.3, key: "G minor" },
-      { id: "fft_autocorr", label: "fft autocorr", tempo: 117.5, key: "G minor" },
-    ],
-    kept: 3,
-    rejected: 1,
-  },
-];
-
 const card = (id: string, title: string, stage: CardTake["stage"], group: string | null, over: Partial<CardTake> = {}): CardTake => ({
   id,
   title,
@@ -146,12 +92,6 @@ const CARDS: readonly CardTake[] = [
 ];
 const STACKS = stackVersions(CARDS);
 const ROWS = rowsFor(["chamber"], STACKS);
-const ENGINES: readonly EngineRow[] = [
-  { id: "suno", name: "Suno", transport: "browser", state: "live", ops: ["compose", "prompt-copy", "file-return"], withheld: [] },
-  { id: "elevenlabs", name: "ElevenLabs", transport: "api", state: "copy-only", ops: ["prompt-copy"], withheld: ["compose", "plan", "section-edit", "sfx"].map((op) => ({ op, reason: "no desk producer: renders run as Score cues or sound.mts generate" })) },
-  { id: "local", name: "Local", transport: "none", state: "not-installed", ops: [], withheld: [], needs: ["a GPU runner on this machine", "a licence decision per model"] },
-];
-
 function ArrangeSpecimen() {
   const [open, setOpen] = useState(false);
   const one = (s: Stack<CardTake>) => (
@@ -177,21 +117,7 @@ function ArrangeSpecimen() {
         )}
         <LabelPrompt title="Harbor glass → finalized" initial="Chamber · tense · pizzicato" busy={false} onConfirm={inert} onCancel={inert} />
       </Spec>
-      <Spec names={["EngineList"]} source="audio/EngineList.tsx · lib/sound/engines.ts · v1 app/playground/engines.ts">
-        <EngineList engines={ENGINES} label="engines" />
-      </Spec>
     </>
-  );
-}
-
-// The seed composer and its term rail retired with /audio's compose UI (spark audio-agent-studio,
-// stage S2); the variations list stays a kit shape.
-function ComposerSpecimen() {
-  const [seed, setSeed] = useState<Seed>(SEED);
-  return (
-    <Spec names={["VariationList"]} source="audio/VariationList.tsx · v1 InspectorVariations.tsx" wide>
-      <VariationList list={variationsOfSeed(seed, TERMS)} onLoad={(v) => setSeed(v.seed)} onSend={inert} busy={false} />
-    </Spec>
   );
 }
 
@@ -352,13 +278,6 @@ export function AudioSection() {
         <AudioPrompt prompt="Playful conspiratorial pizzicato with a bassoon countermelody and finger snaps, a caper in miniature. Lock the tempo at 108 BPM." negative="vocals, brass" reasons={["tempo-instability", "broken-ending"]} />
         <AudioMeasures facts={{ asked: { tempoBpm: 108, key: "G major", durationS: 45 }, measured: { tempoBpm: 54.2, key: "G major", durationS: 44.6, lufs: -15.6, truePeakDb: -3.9, energy: 0.1357 } }} />
         <AudioMeasures facts={{ asked: { tempoBpm: 90, key: null, durationS: 60 }, measured: null }} />
-      </Spec>
-      <ComposerSpecimen />
-      <Spec names={["DraftList"]} source="audio/DraftList.tsx · v1 InspectorDrafts.tsx">
-        <DraftList drafts={DRAFTS} triageHref="#audio" />
-      </Spec>
-      <Spec names={["ReferenceList"]} source="audio/ReferenceList.tsx · v1 References.tsx">
-        <ReferenceList refs={REFS} onSeed={inert} />
       </Spec>
       <ArrangeSpecimen />
       <BatchSpecimen />

@@ -10,9 +10,6 @@ import { disagreements, energyBand, fmtDur, measureCells, type AudioFacts } from
 import { AudioMeasures } from "../../src/components/audio/AudioMeasures.tsx";
 import { AudioPreview, mediaErrorWords, PlayMark, playWords, pressPlay } from "../../src/components/audio/AudioPreview.tsx";
 import { AudioPrompt } from "../../src/components/audio/AudioPrompt.tsx";
-import { DraftList } from "../../src/components/audio/DraftList.tsx";
-import { VariationList } from "../../src/components/audio/VariationList.tsx";
-import { ReferenceList } from "../../src/components/audio/ReferenceList.tsx";
 import { BLANK_SEED, addTo, avoidFloats, compose, fitTo, handsOf, preferredFloats, removeFrom, sortTerms, STYLE_MAX, sunoCut, sunoFieldsOf, termId, type Seed, type Term } from "../../src/components/audio/recipe.ts";
 import { conceptFor, keyRelation, tempoError, variationsOfSeed } from "../../src/components/audio/variations.ts";
 
@@ -267,20 +264,6 @@ describe("the detail components' markup", () => {
     expect(html).not.toContain('<b aria-label=');
     expect(html).toMatch(/<span class="[^"]*sr[^"]*">excluded<\/span>/);
   });
-
-  test("a draft's returns link to the triage that judges them; nothing here keeps or rejects", () => {
-    const html = renderToStaticMarkup(
-      h(DraftList, {
-        triageHref: "/board",
-        drafts: [{ id: "sp-1", title: "Harbor glass", style: "strings", origin: "custom", state: "done", at: "2026-10-16T09:00:00.000Z", clips: [{ id: "sc-1", title: "Harbor glass", model: "v6", verdict: null }] }],
-      }),
-    );
-    expect(html).toContain('href="/board"');
-    expect(html).toContain("returned");
-    expect(html).not.toMatch(/>\s*(Keep|Reject)\s*</);
-    const fenced = renderToStaticMarkup(h(DraftList, { triageHref: "/board", drafts: [{ id: "sp-2", title: "t", style: "strings", exclude: "vocals", origin: "custom", state: "proposed", at: "2026-10-16T09:00:00.000Z", clips: [] }] }));
-    expect(fenced).toMatch(/<span class="[^"]*sr[^"]*">excluded<\/span>/);
-  });
 });
 
 // The seed composer and the term rail retired with /audio's compose UI (spark audio-agent-studio,
@@ -299,18 +282,6 @@ describe("the seed's limits", () => {
     const bpms = [218, 42, 220, 40].flatMap((bpm) => variationsOfSeed({ ...SEED, bpm }, []).filter((v) => v.axis === "tempo").map((v) => v.seed.bpm ?? 0));
     expect(bpms.filter((b) => b < 40 || b > 220)).toEqual([]);
     expect(variationsOfSeed({ ...SEED, bpm: 218 }, []).filter((v) => v.axis === "tempo").map((v) => v.diff[0])).toEqual(["-6 BPM"]);
-  });
-});
-
-describe("repeated acts carry what they act on", () => {
-  test("each variation's Load and Send, and each reference method's Seed, sit in a group named for its row", () => {
-    const vars = renderToStaticMarkup(h(VariationList, { list: variationsOfSeed(SEED, []), onLoad: () => {}, onSend: () => {}, busy: false }));
-    const groups = [...vars.matchAll(/role="group" aria-label="([^"]*)"/g)].map((m) => m[1]);
-    expect(groups).toEqual(["tempo -6 BPM", "tempo +6 BPM", "key G major → E minor"]);
-    const refs = renderToStaticMarkup(
-      h(ReferenceList, { refs: [{ id: "r1", artist: "A", title: "T", truth: { tempo: 120, key: "A minor" }, methods: [{ id: "m1", label: "onset", tempo: 60, key: "C major" }, { id: "m2", label: "chroma", tempo: 121, key: "A minor" }], kept: 1, rejected: 0 }], onSeed: () => {} }),
-    );
-    expect([...refs.matchAll(/role="group" aria-label="([^"]*)"/g)].map((m) => m[1])).toEqual(["onset 60.0 bpm C major", "chroma 121.0 bpm A minor"]);
   });
 });
 

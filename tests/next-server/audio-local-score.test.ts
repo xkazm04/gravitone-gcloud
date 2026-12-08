@@ -21,19 +21,91 @@ const ROOT = vi.hoisted(() => {
   return dir;
 });
 
-import { parseScoreSpec, type ScoreSpec } from "@gt/domain/audio.score";
+import { INSTRUMENT_CATALOG, parseScoreSpec, type ScoreSpec } from "@gt/domain/audio.score";
 import { WORKED_SCORE_TEMPLATES, compileSeedToScore, templateById } from "@gt/domain/audio.score.templates";
-import { applyTasteSteer, describeStemChoice, explainScoreChoices, fxChainForPreset, fxPresetOf, sketchDraftFromBrief } from "@gt/ui/components/audio/localBand.ts";
+import { applyTasteSteer, describeStemChoice, explainScoreChoices, fxChainForPreset, fxPresetOf, sketchDraftFromBrief, type LocalInstrumentView, type LocalScoreDraft, type LocalTakeView, type LocalTemplateView } from "@gt/ui/components/audio/localBand.ts";
 import { readArrange } from "../../app/(studio)/audio/_audio/arrangeRead.ts";
-import { readLocalBand } from "../../app/(studio)/audio/_audio/localRead.ts";
 import { renderMidi } from "../../lib/audio/sidecar.ts";
 import { closeKernel } from "../../lib/kernelStore.ts";
 import { engineRegistry, engineState } from "../../lib/sound/engines.ts";
-import { auditionLocalInstrument, buildLocalScoreReceipt, buildScorePrompt, draftScoreFromBrief, promoteLocalTakeToArrange, proposeScoreSpec, renderLocalScore, swapLocalTakeStem } from "../../lib/sound/localScore.ts";
+import { auditionLocalInstrument, buildLocalScoreReceipt, listLocalScoreTakes, buildScorePrompt, draftScoreFromBrief, promoteLocalTakeToArrange, proposeScoreSpec, renderLocalScore, swapLocalTakeStem } from "../../lib/sound/localScore.ts";
 import { filePathAbs } from "../../lib/sound/store.ts";
 import { getTake } from "../../lib/sound/takes.ts";
+import { takeFileHref } from "../../lib/sound/takeHref.ts";
 import { triageContextOf } from "../../lib/sound/triageContext.ts";
 import { SAMPLES } from "./local-band-samples.ts";
+
+// The band as the Local Band model draws it (@gt/ui localBand.ts): the worked templates, the
+// instrument catalog and the local takes with their stems. The reader that used to build it
+// (app/(studio)/audio/_audio/localRead.ts) retired with the compose UI; the model's helpers are
+// still held here against the same shapes.
+type LocalBandView = { readonly templates: LocalTemplateView[]; readonly catalog: LocalInstrumentView[]; readonly takes: LocalTakeView[] };
+async function readLocalBand(): Promise<LocalBandView> {
+  const templates = WORKED_SCORE_TEMPLATES.map((t) => ({ id: t.id, label: t.label, plainIntent: t.plainIntent, spec: t.spec as LocalScoreDraft }));
+  const catalog = INSTRUMENT_CATALOG.map((c) => ({
+    id: c.id,
+    name: c.name,
+    role: c.role,
+    engine: c.engine,
+    plainLabel: c.plainLabel,
+    character: c.character,
+    licence: c.licence,
+    status: c.audition.status,
+    lufsAtVel100: c.audition.lufsAtVel100,
+    loadMs: c.audition.loadMs,
+    renderMs: c.audition.renderMs,
+    deterministic: c.audition.deterministic,
+    refusalReason: c.audition.refusalReason,
+  }));
+  const rows = await listLocalScoreTakes(12);
+  const takes: LocalTakeView[] = rows.map(({ take, plan }) => ({
+    id: take.id,
+    title: take.title,
+    tempoBpm: take.tempoBpm ?? plan.spec.tempoBpm,
+    key: take.key ?? plan.spec.key,
+    durationS: take.measured?.durationS ?? take.durationS ?? 0,
+    loop: take.loop ?? false,
+    lufs: take.measured?.lufs ?? null,
+    truePeakDb: take.measured?.truePeakDb ?? null,
+    mixUrl: takeFileHref(take.id),
+    rppUrl: plan.rppUrl,
+    peaks: take.peaks ?? [],
+    reusedIds: plan.reusedIds,
+    renderedIds: plan.renderedIds,
+    reusedRoles: plan.reusedRoles,
+    renderedRoles: plan.renderedRoles,
+    totalRenderMs: plan.totalRenderMs,
+    bitIdentical: plan.determinism?.bitIdentical ?? null,
+    maxAbsDiff: plan.determinism?.maxAbsDiff ?? null,
+    mixSha256: plan.mixSha256,
+    triageFlagged: plan.triage.flagged,
+    triageFindings: plan.triage.findings.map((f) => ({ check: f.check, verdict: f.verdict, value: f.value, unit: f.unit })),
+    stems: plan.stems.map((st) => ({
+      id: st.id,
+      role: st.role,
+      instrument: st.instrument,
+      instrumentName: st.instrumentName,
+      source: st.source,
+      fallback: st.fallback,
+      sha256: st.sha256,
+      reused: st.reused,
+      noteCount: st.noteCount,
+      renderMs: st.renderMs,
+      integratedLufs: st.integratedLufs,
+      truePeakDb: st.truePeakDb,
+      gainDb: st.gainDb,
+      pan: st.pan,
+      muted: st.muted,
+      solo: st.solo,
+      audioUrl: st.audioUrl,
+      midiUrl: st.midiUrl,
+    })),
+    spec: plan.spec as LocalScoreDraft,
+    stage: take.stage,
+    verdict: take.verdict,
+  }));
+  return { templates, catalog, takes };
+}
 
 afterAll(() => {
   closeKernel();
