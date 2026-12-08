@@ -59,7 +59,6 @@
     "lib/imaging/providers/agy.ts": 1,
     "lib/imaging/providers/leonardoFlare.ts": 1,
     "lib/imaging/studio/driver.ts": 8,
-    "lib/imaging/studio/lock.ts": 1,
     "lib/imaging/video/clips.ts": 1,
     "lib/imaging/video/comfyLtx.ts": 5,
     "lib/imaging/video/store.ts": 2,
