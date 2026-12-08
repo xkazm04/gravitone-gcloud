@@ -53,7 +53,35 @@ trailers come from the thirteen saved concepts in `foundry-out/scout/contest-sho
 
    The picked variant of each shot becomes that trailer's `/trailer-clip` keyframe; voices follow, with the narrator as
    one more voice to cast.
-4. **Nightly composition.** Channel card `foundry-out/scout-channels/P2.json` (local, gitignored). Once the picks
+4. **Motion from the film (21 takes rendered 2026-12-06, verdicts open).** A robot shot borrows a film shot's performance, timing and
+   camera; no source pixel or sound is in the output. `motion-shots.json` names the second of the clip, `motion.py` makes
+   a grey blurred clip and a steadied depth clip from it, and the shared H3 runner renders the ways of feeding it in.
+
+   ```bash
+   python pipeline/parody/motion.py prep      # needs the source in foundry-out/parody-trailers/motion-1/src/<src>.mp4
+   npx tsx pipeline/scout-codex.mts --queue foundry-out/parody-trailers/motion-1/queue.json --out foundry-out/parody-trailers/motion-1/starts --workers 3
+   python pipeline/parody/motion.py jobs [--only <shot>] [--recipes R0,R1,R2,R3] [--seeds 1,2]
+   python pipeline/production-shots.py foundry-out/parody-trailers/motion-1/jobs/<job>.json ...
+   python pipeline/parody/motion.py page      # motion-1/verdict.html; build it again as takes land
+   ```
+
+   First samples (one shot, one seed): the grey clip (R1) and the depth clip (R2) as loose references both looked very
+   nice to the operator, almost the same; depth as strict control (R3) was lower quality and blurrier, and it reshaped
+   the robots. In the batch of 18 that followed, 107 frames took about 4 minutes with no clip and 11 to 12 with a loose
+   reference (the samples took 29, cause not found); 73 frames took 3, 7 and, with strict control, 4. The look in a job
+   covers ONE shot: the Titanic takes turned to night halfway because the trailer's look names sunset, then night.
+   **A scene (first shot rendered 2026-12-07, verdict open).** Several shots of one place, with speech. `scene-what.json`
+   ("Say 'what' again") holds six shots on one clip, the two camera sides of one empty room, and each shot's `say`. Draw the
+   rooms first; each start frame attaches the room of its side. A shot with `say` keeps the sound H3 makes.
+
+   ```bash
+   python pipeline/parody/motion.py rooms --set what      # then scout-codex.mts --queue .../scene-what/rooms.json --out .../scene-what/rooms --workers 1
+   python pipeline/parody/motion.py prep --set what       # then the start frames and jobs as above, each with --set what
+   ```
+
+   Shot w1 (124 frames, R1, sound): 13 to 14 minutes a take. Two seeds, no voice sample: the median pitch was 110 and 111 Hz
+   for the hitman, 260 and 239 Hz for the smart speaker. Pitch is not identity; the ear decides.
+5. **Nightly composition.** Channel card `foundry-out/scout-channels/P2.json` (local, gitignored). Once the picks
    are in, set the channel look with `scout.mts channel-look P2 "<text>"` and import one episode per trailer.
 
 ## Rules held
@@ -61,4 +89,5 @@ trailers come from the thirteen saved concepts in `foundry-out/scout/contest-sho
 - A character is recognised by role, silhouette and costume, never the original's exact look (the character-mirror
   measurement: Vader and Yoda came out as copies when the film's look was the brief).
 - No actor's likeness, logo, title mark or score. Robots carry no human faces.
+- A film clip is a transient input: the model sees it only grey and blurred or as depth, and it is deleted after the verdicts.
 - Casting images are drawn on the seat: nothing here spends on a vendor, opens the store, or writes a verdict into a night.

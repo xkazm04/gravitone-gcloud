@@ -149,3 +149,21 @@ on the owner's confirm, beside the warning; Suno's own upload screening decides,
 **Not measured live:** every call above was exercised against a fake Suno; the upload session, `complete` and `covers`
 answers are parsed loosely and the first real send will say what they look like (a body that does not parse is refused
 quoting the first 300 characters). The credit cost per cover is the create's measure, not a cover's.
+
+## A playlist (2026-12-04)
+
+`/cover-playlist` (`.claude/skills/cover-playlist/SKILL.md`, CLI `pipeline/cover-playlist.mts`, logic `lib/sound/cover/playlist.ts`) runs a whole YouTube playlist through this route: one cover record and one `job:cover:<id>` per track, each take copied out as a 320 kbps mp3. Spark `playlist-mirror`.
+
+- **`plan <url> [--out <dir>] --rights <declared>`** lists the playlist with `yt-dlp --flat-playlist` (nothing downloaded) into `<dir>/cover-playlist.json`, default `foundry-out/cover-playlist/<list id>/`. Rights are declared once for the list, with no default, and warn as everywhere here. A re-plan keeps every row's style, lyrics, section and cover; a video gone from the list keeps its row.
+- **The style is the operator's, per track.** A row with an empty `style` is skipped, never guessed (the brief's lesson above: agreement is not truth). Optional per row: `lyrics`, `startS`, `endS`.
+- **`run <dir> --yes`** per ready row: the song through `fetchYouTubeAudio` (the link door's 20 min cap) to `<nn> <title>/source.mp3`, `createCover`, the $0 receipt confirmed, the job driven on this process with `driveProducer`. The section is the whole song when it fits 360 s, else its first 355 s (`LONG_SONG_CUT_S`: SheetSage2 refused a note the cut split at exactly 360.00 s, "cannot be represented on the decoded subbeat grid", 2026-12-05; a row's own `endS` is the way around such a refusal at any cut, on a new cover). A lane another driver holds is waited on (`--wait-min`, default 240) by reading the record. The takes go out as `take-<n>.mp3`; a failed take's ComfyUI sentence goes on the row's `error`. Running again skips exported rows, collects a cover in flight and retries a failed one as the same job.
+- **`add <dir> <video-url> [--style <text>]`** appends one video as the manifest's next row (a single song needs no playlist); a video already in it is refused.
+- **`status <dir>`** reads the manifest beside each cover's state.
+
+Measured 2026-12-04 (temp stores, idle card): a 119 s song fetched, transcribed and rendered as five takes of 119-121 s in 452 s.
+
+**YouTube's sign-in check.** The first real list (2026-12-04, 19 tracks) fetched three songs, one every 15-25 min, then every download answered "Sign in to confirm you're not a bot", and still did minutes later. `run` now stops at the first such refusal instead of asking for every remaining track; running again later resumes, and finished tracks are skipped.
+
+**Signing in (2026-12-05).** Opt-in, and the downloads then run as that Google account. `--youtube-browser` (plan and run) reads the dedicated Chrome profile `~/.youtube-chrome` (debug port `YOUTUBE_CDP`, default 9337), launched on youtube.com when nothing answers; the operator signs in there once. Its youtube.com and google.com cookies go to yt-dlp in a temp cookies.txt deleted when the process exits (`lib/sound/cover/link/cookies.ts`); a profile with no Google account cookie is refused in words. yt-dlp's own browser readers do not work on this box: Chrome locks its cookie database while it runs (yt-dlp#7271) and Edge's fail DPAPI decryption (yt-dlp#10927). `YTDLP_COOKIES` (a cookies.txt) and `YTDLP_COOKIES_FROM_BROWSER` (or `--cookies-from-browser`) are honoured by every yt-dlp call of the cover route, the single-link door included.
+
+**A signed-in session needs yt-dlp's challenge solver.** Signed in, YouTube serves formats behind JS challenges: yt-dlp 2026.10.21 answered "Requested format is not available" (only images listed), and its solver fetched with `--remote-components ejs:github` crashed under node. yt-dlp 2026.11.23 with `yt-dlp-ejs` 0.8.0 (`uv tool install --force "yt-dlp[default]"`) lists every audio format, 258k m4a included (measured 2026-12-05).
