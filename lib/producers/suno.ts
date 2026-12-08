@@ -11,7 +11,7 @@ import type { SettleEntry } from "@gt/kernel/spend/ledger";
 import { defineSuno, SUNO_CREDITS } from "@gt/producers/suno/producer";
 
 import { standClipRefs } from "@/lib/sound/suno/fakeDriver";
-import type { SunoDriver } from "@/lib/sound/suno/drivers";
+import { realKindOf, type SunoDriver } from "@/lib/sound/suno/drivers";
 import { mintSunoId, readSuno, withSuno, type SunoFile } from "@/lib/sound/suno/store";
 import { draftLabel, dropUnlaunched, ensureDraftJob, type DraftSource } from "@/lib/sound/suno/draft";
 import type { ReasonFn } from "@/lib/sound/suno/propose";
@@ -78,9 +78,10 @@ const creditsLeft = async (driver: SunoDriver): Promise<number | null> => (drive
  * (spend/ledger.ts bookIn books a usd class's `amount` as its dollars), and Suno bills credits, not
  * dollars (decision 7). An absent or negative difference leaves the reason as it was.
  */
-export function sunoCreditsEntry(model: string, before: number | null, after: number | null): SettleEntry {
+export function sunoCreditsEntry(model: string, before: number | null, after: number | null, via?: "api" | "browser"): SettleEntry {
   const spent = before !== null && after !== null ? before - after : null;
-  const reason = spent !== null && spent >= 0 ? `${SUNO_CREDITS}; this create spent ${spent} credits (${before} -> ${after} left)` : SUNO_CREDITS;
+  const base = spent !== null && spent >= 0 ? `${SUNO_CREDITS}; this create spent ${spent} credits (${before} -> ${after} left)` : SUNO_CREDITS;
+  const reason = via === undefined ? base : `${base}; made through the ${via} driver`;
   return { amount: undefined, outcome: "served", basis: "credits", axes: { producer: SUNO_PRODUCER, model }, reason };
 }
 
@@ -138,14 +139,20 @@ export function sunoProducer(binding: { readonly driver: SunoDriver }): Producer
         stand: () => standClipRefs(rec.fields, model),
       };
       let refs: SunoClipRef[];
+      let via = realKindOf(driver);
       try {
         const r = await ctx.meter.paid(JOB_USD, 0, intent, async () => {
           // A driver that reads the account (the API driver) is asked before and after; the browser
           // driver has no `credits` and its entry is the plain unpriced one.
           const before = await creditsLeft(driver);
-          const value = await driver.create(rec.fields, model, onPhase, { key: ctx.key });
+          const value = await driver.create(rec.fields, model, onPhase, {
+            key: ctx.key,
+            onDriver: (k) => {
+              via = k;
+            },
+          });
           const after = before === null ? null : await creditsLeft(driver);
-          return { value, entries: [sunoCreditsEntry(model, before, after)] };
+          return { value, entries: [sunoCreditsEntry(model, before, after, via)] };
         });
         refs = must(r);
       } finally {
@@ -158,7 +165,7 @@ export function sunoProducer(binding: { readonly driver: SunoDriver }): Producer
         (x, file) => {
           const now = Date.now();
           for (const ref of refs) {
-            const c: SunoClip = { ...ref, id: mintSunoId("sc"), origin: "queue", jobId: x.id, model, createdAt: now, verdict: null, prompt: { ...x.fields } };
+            const c: SunoClip = { ...ref, id: mintSunoId("sc"), origin: "queue", jobId: x.id, model, createdAt: now, verdict: null, prompt: { ...x.fields }, ...(via === undefined ? {} : { driver: via }) };
             file.clips.push(c);
             x.clipIds.push(c.id);
           }

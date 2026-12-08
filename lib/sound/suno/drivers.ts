@@ -13,6 +13,8 @@
 // the API driver while this machine holds a Suno grant (`sunoApiStatus`, the
 // token file only), the browser driver otherwise.
 
+import { AppError, errorMessage } from "@gt/domain/errors";
+
 import { API_SUNO } from "@/lib/suno/api/driver";
 import { sunoApiStatus, type SunoApiStatus } from "@/lib/suno/api/client";
 import { createSunoTracks as realCreate, listSunoLibrary as realList, probeSuno as realProbe } from "@/lib/suno/driver";
@@ -24,9 +26,13 @@ export interface SunoCreateOptions {
   /** Stable across retries of the same create (the kernel step's `ctx.key`): a driver that can
    *  dedupe on the vendor's side keys on it, so a retry does not pay twice. */
   readonly key?: string;
+  /** Told which real driver an auto create resolved to, before it runs: the producer records it on the clips. */
+  readonly onDriver?: (kind: "api" | "browser") => void;
 }
 
 export interface SunoDriver {
+  /** Which real driver this is, when it is one (not the auto delegate, which reports per create through `onDriver`). */
+  readonly kind?: "api" | "browser";
   probe(): Promise<SunoDriverHealth>;
   create(fields: SunoFields, model: SunoModel, onPhase: (phase: SunoPhase) => void, opts?: SunoCreateOptions): Promise<SunoClipRef[]>;
   /** The operator's Suno library, read-only (./library.ts). */
@@ -38,9 +44,12 @@ export interface SunoDriver {
 export type SunoDriverKind = "fake" | "browser" | "api";
 
 /** The browser driver. `create` is wrapped: its fourth parameter is a test observer, not options. */
-export const REAL_SUNO: SunoDriver = { probe: realProbe, create: (fields, model, onPhase) => realCreate(fields, model, onPhase), listLibrary: realList };
+export const REAL_SUNO: SunoDriver = { kind: "browser", probe: realProbe, create: (fields, model, onPhase) => realCreate(fields, model, onPhase), listLibrary: realList };
 export const FAKE_SUNO_DRIVER: SunoDriver = { probe: fakeProbeSuno, create: fakeCreateSunoTracks, listLibrary: fakeListSunoLibrary, credits: async () => null };
 export { API_SUNO };
+
+/** The real driver a bound driver is, when it is one: its own `kind`, or the API driver by identity (that module is not ours to tag). */
+export const realKindOf = (d: SunoDriver): "api" | "browser" | undefined => d.kind ?? (d === API_SUNO ? "api" : undefined);
 
 export interface AutoSunoDeps {
   readonly status?: () => Promise<SunoApiStatus>;
@@ -50,7 +59,15 @@ export interface AutoSunoDeps {
 
 /** Which of the two real drivers auto picks right now. */
 export async function autoSunoKind(status: () => Promise<SunoApiStatus> = sunoApiStatus): Promise<"api" | "browser"> {
-  const s = await status().catch(() => ({ connected: false as const, reason: "" }));
+  let s: SunoApiStatus;
+  try {
+    s = await status();
+  } catch (e) {
+    // A status read that threw is an UNKNOWN grant, not "no grant": routing it to the browser would
+    // spend a create on a different account path without a word. Only a read that says
+    // `connected: false` takes the browser.
+    throw new AppError("unavailable", `Suno's API grant could not be read (${errorMessage(e)}); the create was not routed to the browser`, { cause: e });
+  }
   return s.connected ? "api" : "browser";
 }
 
@@ -58,10 +75,14 @@ export async function autoSunoKind(status: () => Promise<SunoApiStatus> = sunoAp
  *  the worker bound it is honoured on the next call. */
 export function autoSunoDriver(deps: AutoSunoDeps = {}): SunoDriver {
   const status = deps.status ?? sunoApiStatus;
-  const pick = async (): Promise<SunoDriver> => ((await autoSunoKind(status)) === "api" ? (deps.api ?? API_SUNO) : (deps.browser ?? REAL_SUNO));
+  const pick = async (told?: (kind: "api" | "browser") => void): Promise<SunoDriver> => {
+    const kind = await autoSunoKind(status);
+    told?.(kind);
+    return kind === "api" ? (deps.api ?? API_SUNO) : (deps.browser ?? REAL_SUNO);
+  };
   return {
     probe: async () => (await pick()).probe(),
-    create: async (fields, model, onPhase, opts) => (await pick()).create(fields, model, onPhase, opts),
+    create: async (fields, model, onPhase, opts) => (await pick(opts?.onDriver)).create(fields, model, onPhase, opts),
     listLibrary: async (onPage) => (await pick()).listLibrary(onPage),
     credits: async () => {
       const d = await pick();
