@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { Actor } from "@gt/domain/event";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
 import { hudStyleSchema } from "@gt/domain/gameLook.schema";
+import { TRACK_KINDS } from "@gt/domain/gameStaging";
 import { receiptModeSchema } from "@gt/domain/produce.schema";
 
 import { actorOf, type Principal } from "../../../../../lib/principal.ts";
@@ -39,6 +40,12 @@ export const pickLookInput = z.strictObject({ slug, id: lookId.nullable(), expec
 export const saveTweakInput = z.strictObject({ slug, parentId: lookId, hud: hudStyleSchema, expectUpdatedAt });
 export const dropHudInput = z.strictObject({ slug, id: lookId, expectUpdatedAt });
 
+// The game's sound (spark game-engine WP-C): which kept take, how the game plays it, and its name there. Whether a loop
+// fits the take is lib/games/tracks.ts's to say: the length is the take's.
+const loopPoint = z.number().finite().min(0).max(3600).optional();
+export const addTrackInput = z.strictObject({ slug, takeId: id, kind: z.enum(TRACK_KINDS), name: z.string().trim().min(1).max(60), loopFrom: loopPoint, loopTo: loopPoint, gainDb: z.number().finite().min(-40).max(12).optional(), expectUpdatedAt });
+export const dropTrackInput = z.strictObject({ slug, trackId: lookId, expectUpdatedAt });
+
 export const artInput = z.strictObject({ slug, screenId });
 // The look's draws (S3 WP-L3): an art style's sample (on the named screen, else the game's start or first pictured)
 // and a HUD's three ornaments.
@@ -59,6 +66,8 @@ export type SayInput = z.input<typeof sayInput>;
 export type PickLookInput = z.input<typeof pickLookInput>;
 export type SaveTweakInput = z.input<typeof saveTweakInput>;
 export type DropHudInput = z.input<typeof dropHudInput>;
+export type AddTrackInput = z.input<typeof addTrackInput>;
+export type DropTrackInput = z.input<typeof dropTrackInput>;
 export type ArtInput = z.input<typeof artInput>;
 export type SampleInput = z.input<typeof sampleInput>;
 export type OrnamentsInput = z.input<typeof ornamentsInput>;
@@ -72,3 +81,5 @@ export type PickInput = z.input<typeof pickInput>;
 export type ActDone = { readonly updatedAt: string; readonly findings: number };
 /** A kept tweak answers the id of the HUD it was kept as (picked). */
 export type TweakDone = ActDone & { readonly id: string };
+/** An added track answers the id it plays under. */
+export type TrackDone = ActDone & { readonly id: string };
