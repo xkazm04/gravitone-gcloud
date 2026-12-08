@@ -10769,4 +10769,12 @@ export const MUTANTS: UnitMutant[] = [
     replace: "if (!heard.ok) void 0;",
     why: "A leaf's returned file that does not decode is filed as a take anyway, with no loudness behind it.",
   },
+  {
+    id: "w7c-clock-cancel-keeps-the-drag",
+    test: "tests/next-server/cut-clock-cancel.test.ts",
+    file: "app/(studio)/projects/[id]/[part]/_edit/CutClock.tsx",
+    find: "const cancel = (): void => setDrag(null);",
+    replace: "const cancel = (): void => undefined;",
+    why: "A cue drag the browser cancelled would stay armed, and a later unrelated lift would move the cue to where the pointer last was.",
+  },
 ];
