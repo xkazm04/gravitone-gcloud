@@ -49,7 +49,7 @@ export function VariantCard({ index, words, media, verdict, current, nudged, rea
   const live = kind === "model" && current;
   const wordsOnly = kind === "text" || (kind === "model" && words.poster === undefined && !live);
   return (
-    <figure className={cx(s.card, current && s.cur, verdict?.verdict === "keep" && s.kept, verdict?.verdict === "reject" && s.rejected, nudged && s.nudge, kind === "text" && (span === 1 ? s.span1 : span === 2 ? s.span2 : s.wide))} data-tile={index} role="gridcell" aria-selected={current} aria-label={spokenTile(words, verdict)}>
+    <figure className={cx(s.card, current && s.cur, verdict?.verdict === "keep" && s.kept, verdict?.verdict === "reject" && s.rejected, nudged && s.nudge, kind === "text" && (span === 1 ? s.span1 : span === 2 ? s.span2 : s.wide))} data-tile={index} role="listitem" aria-current={current ? "true" : undefined} aria-label={spokenTile(words, verdict)}>
       {live ? (
         <div className={s.stage} data-live-model="" onMouseDown={(e) => e.preventDefault()}>
           <Suspense fallback={null}>

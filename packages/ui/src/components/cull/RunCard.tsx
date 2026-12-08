@@ -78,8 +78,7 @@ export function RunCard({ run, at, cells, verdicts, mediaOf, wordsOf, shape = "s
       type="button"
       className={cx(s.card, shape === "wide" && s.cardWide, current && s.cur, s[state], nudged && s.nudge)}
       data-run={at}
-      role="gridcell"
-      aria-selected={current}
+      aria-current={current ? "true" : undefined}
       aria-label={`${label}, ${run.members.length} variant${run.members.length === 1 ? "" : "s"}, ${state === "open" ? `${decided} decided` : state}`}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onPress(at)}
