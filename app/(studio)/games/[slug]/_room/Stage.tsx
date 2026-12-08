@@ -85,7 +85,7 @@ const Edges = memo(function Edges({ m, geom, a, b, sel, hover, filter }: { reado
         <g key={`n${key}`}>
           <circle className={st.badge} cx={x} cy={y} r={9} />
           <text className={st.badgeNo} x={x} y={y + 4} textAnchor="middle">
-            {e.index + 1}
+            {e.route ? "→" : e.index + 1}
           </text>
         </g>,
       );
@@ -217,6 +217,7 @@ export const Stage = memo(function Stage({ view, cmdsRef, onHere }: { readonly v
     select(id, "reveal");
     const items: readonly MenuItem[] = [
       { id: "play", label: "Play from here", tone: "cyan", onSelect: () => play(id) },
+      { id: "stage", label: "Stage", onSelect: () => dispatch({ type: "desk", open: true }) },
       { id: "page", label: "Production page", onSelect: () => dispatch({ type: "open", id }) },
       { id: "look", label: "Look", onSelect: () => dispatch({ type: "lens", lens: "look" }) },
     ];

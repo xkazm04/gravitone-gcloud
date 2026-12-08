@@ -17,16 +17,18 @@ import { arrive, type Play } from "@gt/domain/gameRun";
 import type { Player } from "@gt/player/player";
 
 import type { RoomView } from "../../_port/types.ts";
+import type { RoomActs } from "../_room/acts.ts";
 import type { Origin } from "./origin.ts";
+import { KeepWalk } from "./KeepWalk.tsx";
 import { FlagPanel, Lines, PathStrip } from "./parts.tsx";
 import { playView } from "./playView.ts";
 import s from "./service.module.css";
 
-export type ServicePanelProps = { readonly view: RoomView; readonly from: string; readonly origin: Origin; readonly player: Player; readonly play: Play; readonly elsewhere: string };
+export type ServicePanelProps = { readonly view: RoomView; readonly from: string; readonly origin: Origin; readonly player: Player; readonly play: Play; readonly elsewhere: string; readonly keepWalk: RoomActs["keepWalk"]; readonly onKept: () => void };
 
 const NONE: ReadonlySet<string> = new Set();
 
-export function ServicePanel({ view, from, origin, player, play, elsewhere }: ServicePanelProps) {
+export function ServicePanel({ view, from, origin, player, play, elsewhere, keepWalk, onKept }: ServicePanelProps) {
   const screens = useMemo(() => new Map(playView(view).screens.map((x) => [x.id, x])), [view]);
   const ear = useEar();
   const [heard, setHeard] = useState<string | null>(null);
@@ -50,9 +52,10 @@ export function ServicePanel({ view, from, origin, player, play, elsewhere }: Se
       <section className={s.bay} aria-label="Path walked">
         <CapsHeading text="path" tally={{ value: play.walk.length, label: "steps" }} />
         <PathStrip label="Path walked" walk={play.walk} screens={screens} elsewhere={elsewhere} onJump={(at) => player.place(arrive(play.walk.slice(0, at + 1)))} />
+        {view.readOnly === undefined && <KeepWalk key={here.screen} slug={view.game.slug} play={play} title={sc.title} keepWalk={keepWalk} onKept={onKept} />}
         {origin.reached ? (
           <span className={s.origin}>
-            flags from the shortest path to {from} · {steps} {steps === 1 ? "step" : "steps"}
+            {origin.walked === true ? "flags from the walk" : `flags from the shortest path to ${from}`} · {steps} {steps === 1 ? "step" : "steps"}
           </span>
         ) : (
           <span className={s.origin} data-unreached="">

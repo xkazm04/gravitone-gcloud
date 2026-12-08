@@ -7,17 +7,22 @@
 // and its walk where they are rather than re-mounting the room.
 import { useCallback, useState } from "react";
 
+import type { WalkTo } from "./origin.ts";
+
 /** The room's address with the player open on `screenId`. */
 export const playHref = (slug: string, screenId: string): string => `/games/${encodeURIComponent(slug)}?play=${encodeURIComponent(screenId)}#${encodeURIComponent(screenId)}`;
 
 export function useRoomPlayer(slug: string, initial: string | undefined, select: (id: string, how: "centre" | "reveal") => void): {
   readonly from: string | null;
-  readonly open: (screenId: string) => void;
+  readonly walk: WalkTo | undefined;
+  readonly open: (screenId: string, walk?: WalkTo) => void;
   readonly exit: (screenId: string) => void;
 } {
   const [from, setFrom] = useState<string | null>(initial ?? null);
+  const [walk, setWalk] = useState<WalkTo>();
   const open = useCallback(
-    (screenId: string): void => {
+    (screenId: string, by?: WalkTo): void => {
+      setWalk(by);
       setFrom(screenId);
       window.history.replaceState(null, "", playHref(slug, screenId));
     },
@@ -31,5 +36,5 @@ export function useRoomPlayer(slug: string, initial: string | undefined, select:
     },
     [slug, select],
   );
-  return { from, open, exit };
+  return { from, walk, open, exit };
 }

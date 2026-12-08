@@ -21,11 +21,12 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { useLayer } from "@gt/ui/layers/useLayer";
 import { isCast, NARRATOR } from "@gt/domain/game";
 
-import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, Picture, SectionLabel, Tag } from "./Parts.tsx";
+import { Arrival, DrawnAgainst, EndingBanner, Face, FromList, Picture, SectionLabel, Tag, WayRows } from "./Parts.tsx";
 import { Direct, Locked } from "./Direct.tsx";
 import { ScriptLine } from "./ScriptLine.tsx";
 import { MoreVariants, VariantSlots } from "./Variants.tsx";
-import { speakersOf } from "./model.ts";
+import { StagingLine } from "./StagingLine.tsx";
+import { speakersOf, waysHead, waysOf } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
 import { backAction } from "./state.ts";
 import { roman } from "./words.ts";
@@ -46,8 +47,9 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
   };
   useKeys("gamepage", {
     back,
+    stage: () => dispatch({ type: "desk", open: true }),
     first: () => {
-      const c = sc?.choices[0];
+      const c = sc === undefined ? undefined : waysOf(sc)[0];
       if (c === undefined) return false;
       dispatch({ type: "go", id: c.to });
     },
@@ -142,6 +144,8 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
             <p className={pg.happens} data-role="page-happens">
               {sc.happens}
             </p>
+            <Arrival screen={sc} />
+            <StagingLine id={id} page />
             <SectionLabel variant="page" text="Picture variants" count={`${rs?.variants.length ?? 0} of 3`} />
             <VariantSlots id={id} />
             <MoreVariants id={id} />
@@ -183,8 +187,8 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
             {sc.lines.map((l) => (
               <ScriptLine key={l.id} screenId={id} line={l} ear={ear} />
             ))}
-            <SectionLabel variant="page" text={sc.ending === undefined ? "Choices" : "Ending"} {...(sc.ending === undefined ? { count: sc.choices.length } : {})} />
-            {sc.ending !== undefined ? <EndingBanner ending={sc.ending} /> : sc.choices.map((c, k) => <ChoiceRow key={c.id} choice={c} index={k} size="page" onGo={go} />)}
+            <SectionLabel variant="page" {...waysHead(sc)} />
+            {sc.ending !== undefined ? <EndingBanner ending={sc.ending} /> : <WayRows screen={sc} size="page" onGo={go} />}
             <SectionLabel variant="page" text="Reached from" count={ins.length} />
             <FromList id={id} size="page" onGo={go} />
             <div className={pg.acts}>

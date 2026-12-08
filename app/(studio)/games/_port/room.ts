@@ -7,7 +7,7 @@ import { actOf, gameActs, gameBeats, gameDepartments, gameSpeakers, playedTake }
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { lookOf, shellsOf, withoutShells } from "./look.ts";
-import type { GameRow, RoomPicture, RoomScreen, RoomView } from "./types.ts";
+import type { GameRow, RoomPicture, RoomPortrait, RoomScreen, RoomView } from "./types.ts";
 
 /** Whether a blob's bytes are on this device. */
 export type Present = (sha: string) => boolean;
@@ -19,7 +19,7 @@ export function pictureOf(sha: string, present: Present): RoomPicture {
   return url === null ? { sha } : { sha, url };
 }
 
-export function buildRoom(g: Game, side: RoomView["side"], present: Present): RoomView {
+export function buildRoom(g: Game, side: RoomView["side"], present: Present, owned: readonly string[] = []): RoomView {
   const beats = gameBeats(g);
   const findings = validateGame(g);
   const onScreen = new Map<string, number>();
@@ -53,6 +53,8 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
   for (const l of g.locations) if (l.plateSha !== undefined) plates[l.id] = pictureOf(l.plateSha, present);
   const sheets: Record<string, RoomPicture> = {};
   for (const r of g.roles) if (r.sheetSha !== undefined) sheets[r.id] = pictureOf(r.sheetSha, present);
+  const portraits: Record<string, readonly RoomPortrait[]> = {};
+  for (const r of g.roles) if (r.portraits !== undefined) portraits[r.id] = r.portraits.map((p) => ({ pose: p.pose, picture: pictureOf(p.blobSha, present), ...(p.dry === undefined ? {} : { dry: p.dry }) }));
   return {
     side,
     game: withoutShells(g),
@@ -65,6 +67,8 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     speakers: gameSpeakers(g),
     plates,
     sheets,
+    portraits,
+    owned,
     findings,
     look: lookOf(g, (sha) => pictureOf(sha, present)),
     shells: shellsOf(g),

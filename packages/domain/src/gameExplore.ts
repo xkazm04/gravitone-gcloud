@@ -191,25 +191,36 @@ function along(g: PlayGame, w: Walk, done: (screen: PlayScreen, here: Step) => b
   return at;
 }
 
+/** Picks played from the start: the walk, and the pick that was not open where it was due. */
+export type Picked = { readonly walk: Walk; readonly closed?: { readonly pick: string; readonly index: number } };
+
 /**
- * Plays a saved walk by the player's rules. Between two picks the routes are followed, which is never a guess: a route
- * is the way on only where no choice is open. After the last pick they are followed only while an expected screen has
- * yet to be reached; a walk that expects none ends where its last pick led.
+ * Picks played by the player's rules; undefined for a game with no start. Between two picks the routes are followed, which is
+ * never a guess: a route is the way on only where no choice is open. After the last one, `to` says how far: "end" follows
+ * them while there are any, which is where a Witness stands (a stuck screen and an ending have no route on); a screen id
+ * follows them until that screen; undefined stays where the last pick led.
  */
-export function playTest(g: Pick<Game, "flags" | "screens" | "start">, t: GameTest): WalkResult {
-  const said = { id: t.id, name: t.name };
+export function playPicks(g: PlayGame, picks: readonly string[], to?: string): Picked | undefined {
   let w = startWalk(g);
-  if (w === undefined) return { ...said, pass: false, faults: [t.picks[0] === undefined ? { kind: "screen", expected: t.expect.screen ?? "" } : { kind: "pick-closed", pick: t.picks[0], index: 0 }] };
-  for (const [index, pick] of t.picks.entries()) {
+  if (w === undefined) return undefined;
+  for (const [index, pick] of picks.entries()) {
     const from = along(g, w, () => false);
-    const here = hereOf(from);
-    const over = g.screens.find((s) => s.id === here?.screen)?.ending !== undefined;
+    const over = g.screens.find((s) => s.id === hereOf(from)?.screen)?.ending !== undefined;
     const next = over ? from : choose(g, from, pick);
-    if (next === from) return { ...said, pass: false, ...(here === undefined ? {} : { screenId: here.screen }), faults: [{ kind: "pick-closed", pick, index }] };
+    if (next === from) return { walk: from, closed: { pick, index } };
     w = next;
   }
+  return { walk: to === undefined ? w : along(g, w, (s) => s.id === to) };
+}
+
+/** Plays a saved walk: its picks, then the routes while an expected screen has yet to be reached. */
+export function playTest(g: Pick<Game, "flags" | "screens" | "start">, t: GameTest): WalkResult {
+  const said = { id: t.id, name: t.name };
   const want = t.expect.screen;
-  const end = hereOf(want === undefined ? w : along(g, w, (s) => s.id === want));
+  const played = playPicks(g, t.picks, want);
+  if (played === undefined) return { ...said, pass: false, faults: [t.picks[0] === undefined ? { kind: "screen", expected: want ?? "" } : { kind: "pick-closed", pick: t.picks[0], index: 0 }] };
+  const end = hereOf(played.walk);
+  if (played.closed !== undefined) return { ...said, pass: false, ...(end === undefined ? {} : { screenId: end.screen }), faults: [{ kind: "pick-closed", ...played.closed }] };
   const failed = (t.expect.flags ?? []).filter((c) => !holds(c, end?.flags ?? {}));
   const faults: readonly WalkFault[] = [...(want === undefined || end?.screen === want ? [] : [{ kind: "screen", expected: want } as const]), ...(failed.length === 0 ? [] : [{ kind: "flags", failed } as const])];
   return { ...said, pass: faults.length === 0, ...(end === undefined ? {} : { screenId: end.screen }), faults };

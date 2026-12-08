@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesLook,gamesCheck}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -451,6 +451,7 @@ the ops are `gt_games_<op>`.
 | games | `cast_read` | `slug`, `roleId`, `slateId?` | |
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000) | |
+| games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
@@ -463,7 +464,7 @@ the ops are `gt_games_<op>`.
 - **Every write answers the validator's findings** (`@gt/domain/gameValidate`): `{slug, stage, findings, view}`
   plus what it wrote. A graph that parses but cannot be played is written and named, never refused.
 - **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
-  `ending`, the flags it `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
+  `ending`, the flags it `reads` and `writes`, `lines`, `staging`, `picture`: picked, drawn or none), paged by
   `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
   It also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids. A shell in
   `look` comes without its `css`. With `shell`, `read` answers that alone: `{slug, guide}`, or `{slug, shell, picked}`.
@@ -485,6 +486,14 @@ the ops are `gt_games_<op>`.
   the screen, because a player's save may still name it; a screen that reuses one is refused (`invalid`), in a
   `write` and in a `propose_branches`. `retired` and `tracks` are not arguments: the store keeps the one, the owner
   adds the other.
+- **`stage` sets staging alone, field by field** (`app/_server/mcp/tools/gamesStage.ts`). A field named is set, `null`
+  clears it, and all else stands; `write` replaces a screen's words and graph whole. An unknown screen, line or
+  location refuses the whole call. Answers `{slug, stage, moved, findings, keptForOwner?, view}`.
+- **The owner's staging stands.** A field the owner set or cleared in the room is marked in `<slug>/owned.json`
+  (`lib/games/owned.ts`, `@gt/domain/gameOwned`), and `lib/games/store.ts` puts it back in every write but the owner's own
+  act: `write`, `stage`, a kept branch, a landing. The write is not refused; `keptForOwner` names the fields left as
+  they were, and `read` lists them all as `owned`: `screen/<id>/<field>`, `line/<screen>/<line>/<field>`,
+  `location/<id>/<field>`. Handing a field back is the owner's, in the room.
 - **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
   every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
   save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, findings, cleared,

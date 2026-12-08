@@ -4,14 +4,20 @@
 // Story (the picture, what happens, the departments' state, lines, choices, the screens leading in), Pictures (the
 // variants and what they were drawn against), Voices and Flags (the lists that filter the stage), Checks (the
 // validator's findings). The voice and flag lists live in ./InspectorLists.tsx.
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
 
-import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, LineRow, Picture, SectionLabel, Tag } from "./Parts.tsx";
+import { Arrival, DrawnAgainst, EndingBanner, Face, FromList, LineRow, Picture, SectionLabel, Tag, WayRows } from "./Parts.tsx";
+import { StagingLine } from "./StagingLine.tsx";
 import { MoreVariants, VariantSlots } from "./Variants.tsx";
 import { Acts, FlagsLens, VoicesLens } from "./InspectorLists.tsx";
+import { waysHead, waysOf } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
 import { fmt, roman } from "./words.ts";
 import i from "./inspector.module.css";
+
+// The state search, its walks and the rules that play them load with the Checks department.
+const StateSearch = dynamic(() => import("./StateSearch.tsx").then((x) => x.StateSearch), { ssr: false });
 
 function Pic({ id, wide }: { readonly id: string; readonly wide: boolean }) {
   const { m, dispatch, picture } = useRoom();
@@ -90,14 +96,16 @@ function Story({ id }: { readonly id: string }) {
       <button type="button" className={i.more} onClick={() => setOpen(more ? null : id)}>
         {more ? "less" : "more"}
       </button>
+      <Arrival screen={s} />
+      <StagingLine id={id} />
       <SectionLabel variant="panel" text="Production" />
       <DeptGrid id={id} />
       <SectionLabel variant="panel" text="Lines" count={s.lines.length} />
       {s.lines.map((l) => (
         <LineRow key={l.id} line={l} size="compact" />
       ))}
-      <SectionLabel variant="panel" text={s.ending === undefined ? "Choices" : "Ending"} {...(s.ending === undefined ? { count: s.choices.length } : {})} />
-      {s.ending !== undefined ? <EndingBanner ending={s.ending} compact /> : s.choices.map((c, k) => <ChoiceRow key={c.id} choice={c} index={k} size="compact" onGo={(to) => select(to, "centre")} />)}
+      <SectionLabel variant="panel" {...waysHead(s)} />
+      {s.ending !== undefined ? <EndingBanner ending={s.ending} compact /> : <WayRows screen={s} size="compact" onGo={(to) => select(to, "centre")} />}
       <SectionLabel variant="panel" text="Reached from" count={m.inbound.get(id)?.length || undefined} />
       <FromList id={id} size="compact" onGo={(to) => select(to, "centre")} />
       <Acts id={id} />
@@ -142,8 +150,8 @@ function Checks({ id }: { readonly id: string }) {
   const ends = d.endings.bad + d.endings.good + d.endings.neutral;
   const splits = v.game.screens.filter((x) => x.choices.length > 1).length;
   const merges = v.game.screens.filter((x) => (m.inbound.get(x.id)?.length ?? 0) > 1).length;
-  const gated = v.game.screens.reduce((a, x) => a + x.choices.filter((c) => c.when !== undefined).length, 0);
-  const writes = v.game.screens.reduce((a, x) => a + x.choices.reduce((b, c) => b + (c.sets?.length ?? 0), 0), 0);
+  const gated = v.game.screens.reduce((a, x) => a + waysOf(x).filter((c) => c.when !== undefined).length, 0);
+  const writes = [...m.flags.values()].reduce((a, f) => a + f.writes.length, 0);
   const here = v.findings.filter((f) => f.screenId === id);
   return (
     <>
@@ -157,6 +165,7 @@ function Checks({ id }: { readonly id: string }) {
           {f.message}
         </p>
       ))}
+      <StateSearch />
       <SectionLabel variant="panel" text="Structure" />
       <div className={i.sum}>
         <b>{fmt(d.screens)}</b> screens · <b>{fmt(d.choices)}</b> choices
@@ -165,7 +174,7 @@ function Checks({ id }: { readonly id: string }) {
         <br />
         <b>{merges}</b> screens reached from two or more
         <br />
-        <b>{gated}</b> gated choices · <b>{writes}</b> flag writes
+        <b>{gated}</b> gated ways on · <b>{writes}</b> flag writes
         <br />
         <b>{ends}</b> endings · longest path <b>{v.longest}</b>
       </div>

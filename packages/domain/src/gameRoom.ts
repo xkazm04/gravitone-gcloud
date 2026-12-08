@@ -3,7 +3,7 @@ import { ENDING_KINDS, isCast, isRecorded, NARRATOR, type EndingKind, type Game,
 // WHAT THE PRODUCTION ROOM READS OFF A GAME (spark games S2 WP4), pure and derived - none of it is stored, since every
 // figure is a reading of what the screens already hold.
 //
-//   beat     a screen's place in story chronology: the longest path to it from a root (a screen no choice leads to -
+//   beat     a screen's place in story chronology: the longest path to it from a root (a screen nothing leads to -
 //            the start, or an orphan's root). The longest, not the shortest, so a merge sits after the longer branch
 //            that reaches it and the ribbon never draws a screen before something that leads into it. A graph with a
 //            loop (a defect the validator names) is read as the DAG of its forward edges in topological order.
@@ -28,7 +28,7 @@ export type GameBeats = {
   readonly beat: ReadonlyMap<string, number>;
   /** Screens on the longest path: the deepest beat + 1; 0 for a game with no screens. */
   readonly longest: number;
-  /** The screens with a choice into each screen, each once, in screen order. */
+  /** The screens with a choice or a route into each screen, each once, in screen order. */
   readonly from: ReadonlyMap<string, readonly string[]>;
 };
 
@@ -39,7 +39,7 @@ export function gameBeats(g: Pick<Game, "screens">): GameBeats {
   const succ = new Map<string, string[]>(ids.map((id) => [id, []]));
   const from = new Map<string, string[]>(ids.map((id) => [id, []]));
   for (const s of g.screens) {
-    for (const c of s.choices) {
+    for (const c of [...s.choices, ...(s.next ?? [])]) {
       if (!known.has(c.to) || c.to === s.id) continue;
       const out = succ.get(s.id) ?? [];
       if (out.includes(c.to)) continue;

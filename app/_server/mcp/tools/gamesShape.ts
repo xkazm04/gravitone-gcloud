@@ -51,12 +51,13 @@ export type OutlineRow = {
   readonly reads?: readonly string[];
   readonly writes?: readonly string[];
   readonly lines: number;
+  readonly staging?: Screen["staging"];
   readonly picture: "picked" | "drawn" | "none";
 };
 
 const uniq = (xs: readonly string[]): readonly string[] => [...new Set(xs)];
 
-/** One screen in a few fields: where its choices lead, the flags they read and write, its lines and picture. */
+/** One screen in a few fields: where its ways out lead, the flags it reads and writes, its lines, staging and picture. */
 export function outlineOf(s: Screen): OutlineRow {
   const ways = [...s.choices, ...(s.next ?? [])];
   const reads = uniq([...ways, ...s.lines].flatMap((x) => leavesOf(x.when).map((c) => c.flag)));
@@ -69,6 +70,7 @@ export function outlineOf(s: Screen): OutlineRow {
     ...(reads.length === 0 ? {} : { reads }),
     ...(writes.length === 0 ? {} : { writes }),
     lines: s.lines.length,
+    ...(s.staging === undefined ? {} : { staging: s.staging }),
     picture: s.image?.picked !== undefined ? "picked" : (s.image?.variants.length ?? 0) > 0 ? "drawn" : "none",
   };
 }

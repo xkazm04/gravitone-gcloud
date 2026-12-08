@@ -11,6 +11,7 @@ import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
 import type { ArtStyle, HudOrnamentSlot, HudStyle, ShellStyle } from "@gt/domain/gameLook";
 import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
+import type { Pose } from "@gt/domain/gameStaging";
 import type { Finding } from "@gt/domain/gameValidate";
 
 export type RoomPicture = {
@@ -76,6 +77,8 @@ export type RoomLook = {
 export type RoomShell = Omit<ShellStyle, "css">;
 export type RoomShells = { readonly held: readonly RoomShell[]; readonly picked?: string };
 
+export type RoomPortrait = { readonly pose: Pose; readonly picture: RoomPicture; readonly dry?: true };
+
 export type RoomReadOnly = { readonly owner: string; readonly ownerName?: string; readonly at: string };
 
 export type RoomView = {
@@ -95,6 +98,10 @@ export type RoomView = {
   /** Per location id / role id, only where one is drawn. */
   readonly plates: Readonly<Record<string, RoomPicture>>;
   readonly sheets: Readonly<Record<string, RoomPicture>>;
+  /** Per role id, the drawn poses: a dry round's stand-in card is among them, as it is in the player. */
+  readonly portraits: Readonly<Record<string, readonly RoomPortrait[]>>;
+  /** The staging fields the owner decided, as @gt/domain/gameOwned spells them. */
+  readonly owned: readonly string[];
   readonly findings: readonly Finding[];
   /** The look proposals and picks (./look.ts). */
   readonly look: RoomLook;

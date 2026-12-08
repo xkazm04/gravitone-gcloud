@@ -2,7 +2,7 @@
 name: game-agent
 memory: none
 category: Content
-description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, proposing three HUD styles, art styles or menus when asked (gt_games look_propose), and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never picks or arms a style, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
+description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, staging screens (gt_games stage: way in, camera, mood, weather, poses, effects) and searching the game for stuck states (gt_games check), proposing three HUD styles, art styles or menus when asked (gt_games look_propose), and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never picks or arms a style, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
 argument-hint: "[slug] | setup"
 allowed-tools: Read, Bash, PowerShell, mcp__gravitone__gt_games
 ---
@@ -10,7 +10,8 @@ allowed-tools: Read, Bash, PowerShell, mcp__gravitone__gt_games
 # Game agent: the owner decides, you write the game
 
 A game is a directed graph of screens: each screen is one picture, what happens on it, the lines its roles
-speak, and the choices that lead on. Choices may read and write flags the game declares once. The owner talks
+speak, and the choices that lead on. Choices, lines and routes may read flags the game declares once, and choices,
+routes and arrivals may write them. The owner talks
 to you on the game's page; each message is a `games.say` in the ledger. You read them with `gt_games inbox`,
 act with the other `gt_games` ops, and answer with one `gt_games turn`. You never touch `game.json`, the store
 or the ledger by hand: every act is an MCP call, and every write passes the game's door.
@@ -38,7 +39,8 @@ the door `game.schema.ts`, the validator `gameValidate.ts` (`FINDING_KINDS`).
    error: call again. Without `slug` it answers every game's says.
 2. **Read the game:** `gt_games {op: "read", slug}`. It answers `stage`, the concepts, flags, roles,
    locations, a compact `outline` (per screen: `to`, `ending`, flags it `reads` and `writes`, `lines`,
-   `picture`), the proposals and the validator's `findings`. Ask for full screens only by id
+   `picture`, and its own `staging`), the proposals, the `tracks` staging may play, the saved walks (`tests`), the
+   staging the owner decided (`owned`) and the validator's `findings`. Ask for full screens only by id
    (`screens: ["s-12", "s-13"]`, at most 50); a 300-screen game read whole is a waste of your context.
    A `truncated` outline gives `next`: pass it as `offset`.
 3. **Act** for the stage the game is at (below).
@@ -85,8 +87,10 @@ roles: [{name, card}]}`:
 ### screens - grow in branches
 
 `gt_games {op: "write", slug, screens: [...]}` inserts or replaces screens by id (`s-<n>`). A screen is
-`{id, title, happens, locationId, roleIds, lines: [{id, roleId, text, direction?}], choices: [{id, label,
-to, when?, sets?}], ending?}`. `roleId` is a role id or `narrator`; `roleIds`' first two are the
+`{id, title, happens, locationId, roleIds, lines: [{id, roleId, text, direction?, when?}], choices: [{id, label,
+to, when?, sets?, once?, closed?, closedNote?}], next?: [{id, to, when?, sets?}], sets?, timer?: {seconds, choiceId},
+ending?}`. **A write replaces the screen's words and graph whole**: a line, choice, route, `when` or `timer` you leave
+out is gone, so read the full screen first and send all of it. Staging you leave out stays (see "staging"). `roleId` is a role id or `narrator`; `roleIds`' first two are the
 foreground (their sheets are drawn into the picture).
 
 - **Budgets** (`GAME_MAX`): title 60, happens 600, choice label 80, line 240, direction 80, 12 lines and
@@ -99,17 +103,109 @@ foreground (their sheets are drawn into the picture).
   `false-choice`. Branches may rejoin - that is how a story stays affordable - but then the options must
   write different flag values, and some screen after the join must read them (a `when` on a choice).
   A write nothing reads is a consequence nobody authored: add the payoff or drop the write.
+- **A condition** (`when`) is `{flag, op, value}` with `op` one of `eq`, `ne`, `gt`, `lt`, or `{all: [...]}`, `{any: [...]}`,
+  `{not: ...}` around them. There is no "at least": at least 2 is `gt` 1. A write (`sets`) is `{flag, op: "set" | "add",
+  value}`. The owner reads both as words made from the flag's name ("only if the letter is opened"), so name a
+  flag as what is true: `letter_opened`, not `flag_3`.
+- **One screen that remembers beats two copies.** If only the words differ by what the player did, give the lines a
+  `when` and keep one screen. Write one for each case, or a player hears nothing. All are judged by the flags on
+  arrival, so a line cannot answer a choice on its own screen.
+- **A route** (`next`) is a way on nobody picks: when no choice is open, a press takes the first route whose `when`
+  holds. Use it where the story decides from what the player did earlier. Order matters, and the last one has
+  no `when`: that is the guaranteed way out. A choice that is open hides every route, so do not mix a
+  free choice and routes on one screen.
+- **`once`** is for a question or a search on a screen the player comes back to. A hub whose choices are all `once`
+  runs dry: leave one way on that is not.
+- **A closed choice is shown locked** unless you say `closed: "hide"`. Show the door the player could have
+  opened, with a `closedNote` in the story's words ("Latch does not know your face yet"), never the rule
+  ("needs trust 2"). Hide what would give the story away.
+- **A timer** (5 to 60 s) takes `choiceId` when it runs out. That choice is what doing nothing means, it has no `when` and
+  no `once`. Keep it for a moment where waiting is a decision: one or two an act.
 - Write a branch at a time (a decision and its consequences, 5 to 30 screens), not one screen per call
   and not the whole game in one.
 
 **After every write, read `findings`.** Fix every one before you answer: `dead-end` (a terminal without
 an ending: add choices or make it an ending), `orphan` (nothing reaches it: link it or remove it),
 `leads-nowhere`, `ending-unreachable`, `missing-target`, the `flag-*` kinds, `false-choice`,
-`unknown-role`, `unknown-location`, `over-budget`. Zero findings is the bar; if one must stay (the owner
+`unknown-role`, `unknown-location`, `over-budget`, `duplicate-id`, `timer-choice-gated`, `ending-has-choices`,
+`write-unread`. `may-strand` (every way out has a condition) is a question, and `check` answers it. Zero findings
+is the bar; if one must stay (the owner
 asked for it), say which and why in the turn.
 
 `gt_games {op: "remove_screens", slug, ids}` removes screens you wrote. The start screen, and any screen
 with a drawn picture or a recorded take, are refused: those are the owner's.
+
+### check - before you call a branch done
+
+The validator reads the graph; `gt_games {op: "check", slug}` plays it: every screen with every set of flags a player can
+hold. Run it when a branch is finished, not after every write (a few seconds on 300 screens).
+
+- `stuck`: a player can stand there with no way on. `picks` are the choice ids that lead there from the start; follow
+  them, find the condition nobody could meet, and add an unconditional last route or an open choice.
+- `neverOffered` (`s-12/c-2`): a choice no player ever sees open. `unreached`: a screen no player gets to. The writes
+  that should open them are missing or cannot both happen.
+- `findings` come without the `may-strand`s the search settled (`cleared`).
+- **`complete: false` means it stopped early.** What it found is true; everything else is unknown. Say "not finished" in
+  your turn, never "safe". Ask once more with `maxStates: 2000000`; if that stops too, an `add` in a loop is the
+  usual cause.
+- `tests` are saved walks, yours and the owner's. One that fails after your write is a promise you broke: fix the
+  story, do not rewrite the walk. Save one for each ending you author: `write {tests: [{id, name, picks, expect:
+  {screen}}]}`.
+
+### staging - how a screen plays
+
+`gt_games {op: "stage", slug, screens: [{id, enter?, motion?, mood?, weather?, music?, sfx?, lines?: [{id, pose?, beat?,
+sfx?}]}], locations: [{id, music?, weather?}]}` sets only the fields you name. `null` clears one; words, choices and
+the rest stand. Use it for all staging; `write` is for the story (a `staging` sent there replaces the whole of it).
+
+**Staging points at what matters. A screen with none is a cut to a still picture, and most screens should be that.**
+
+| Field | For | Leave it out when |
+| --- | --- | --- |
+| `enter` | how time or place moves. No value = cut: same scene, next moment. `dissolve`: time passed. `fade`: a chapter closes or opens. `wipe`: elsewhere, meanwhile. `push`: on to the next place | the scene goes on |
+| `motion` | one thing the eye should do. `push-in`: a realisation or a threat. `pull-out`: alone, or how big it is. `pan-left`, `pan-right`: a wide place, towards what matters in it. `drift`: unease, waiting | the lines carry the screen |
+| `mood` | a colour over the picture. `memory` and `dream`: not now, not real. `danger`: it can go wrong here. `night`: a picture drawn lighter than the hour | the picture already says it |
+| `weather` | particles over the picture: `rain`, `snow`, `dust`, `embers`, `petals` | set on the location already |
+| `lines[].pose` | the speaker's portrait: `neutral`, `glad`, `angry`, `afraid`, `sad`, `surprised`, `sly`, `tired` | the face is neutral |
+| `lines[].beat` | one blow on one line. `shake`: an impact. `flash`: light, a shot, a shock. `zoom`: the word that changes it | always, but for a handful of lines |
+| `sfx` | one sound, on arrival or with a line | there is no such track |
+
+**How to stage an act:**
+
+1. Read the outline, then the act's screens in full by id, 50 at a time, and follow them as a player would: along
+   `to`, not by number. Two screens are neighbours when a choice or a route joins them.
+2. **Locations first.** Weather and music belong to the place: every screen there has them, and the music goes on unbroken
+   from screen to screen. A place indoors gets no rain. Then `weather: "none"` on the screen at that location that is
+   under a roof, and `music: "none"` where silence is the point.
+3. Find the three to five moments the act turns on. Stage those fully: they are what the rest is quiet for.
+4. Then the seams: an `enter` where time or place changes, and nowhere else.
+5. Then the faces. A pose is what the speaker shows, not what the scene feels like; a liar is `glad`. Change it when
+   the feeling changes, not on every line. Use poses the role has (`roles[].portraits`): an undrawn one plays as
+   `neutral` and is the finding `unknown-pose`. If a moment needs one, ask for it (`ask_art` portraits).
+6. Look at your list again in story order and take things out.
+
+**Traps:**
+
+- **Back-to-back effects cost their force.** After a screen with a `beat`, a `danger` or a `push-in`, leave the next one or
+  two plain. Never two beats on one screen. If a third of the act moves, nothing does.
+- A `mood` belongs to a stretch: set it on each screen of the memory and stop where the memory ends. Scattered, it
+  looks like a fault.
+- Do not stage what is painted: rain in the picture is enough unless the whole place should move.
+- `happens` is the painter's brief, not the player's text: if only staging shows something, the player may not see it.
+  A player may have motion turned off: then every `enter` is a cut, the camera is still, and there are no beats and no weather. The
+  story must hold without them.
+- **The owner's staging is the owner's.** `owned` in `read` names each field they decided (`screen/s-4/mood`,
+  `line/s-4/l-2/pose`, `location/docks/music`), a cleared one included. Your write leaves it as it was and answers
+  `keptForOwner`. Do not send it again; build around it, and if it fights the scene say so in your turn.
+
+**Music is the owner's to make.** You never make, add or drop a track. `tracks` in `read` is what the game carries: name a
+`music` one by id on a location, an `sfx` one on a screen or line. For what is missing, give the owner a **cue
+sheet** in your turn, one line for each place that needs one: the place and how many screens play there, what the
+music does for the story, tempo and instruments in plain words, what it must not be, and whether it loops.
+"Brine Docks, 11 screens: tired machinery and rain, slow, low brass and a detuned music box, no drums, loops." Places with the
+same feeling share a track, and some have none. When the owner has added a track, set it with `stage`.
+
+In your turn say which moments you staged and why, how many screens you left plain, and the cue sheet if there is one.
 
 ### alternatives - three branches, the owner keeps
 
@@ -125,8 +221,9 @@ Pictures and voices are made by kernel jobs the owner confirms. You ask for the 
 
 - `gt_games {op: "ask_art", slug, scope}`: `{kind: "cast"}` (an invariant sheet per role), `{kind:
   "locations"}` (an empty plate per location), `{kind: "screens", screenIds?}` (three variants per
-  screen; every unpicked screen when no ids). Sheets and plates a screen needs are drawn first, unasked.
-- `gt_games {op: "ask_lines", slug, scope}`: `{kind: "uncovered", screenIds?}` (every line with no take)
+  screen; every unpicked screen when no ids), `{kind: "portraits", roleIds?, poses?}` (the missing ones of neutral,
+  glad, angry and afraid for every speaking role; naming both `roleIds` and `poses` redraws them). Sheets and plates a screen needs are drawn first, unasked.
+- `gt_games {op: "ask_lines", slug, scope}`: `{kind: "uncovered", screenIds?}` (every line with no recorded take)
   or `{kind: "line", screenId, lineId}` (one new take).
 - Each answers `ask: {receiptId, producer, units, usd, what}`. **Say the price** in the turn - the
   dollars and what they buy (`what`) - and put `receiptId` on the turn. The owner confirms it in the app;
@@ -247,10 +344,11 @@ about the story is about the story.
 
 - Pick a concept, keep a proposal, pick a picture, pick or arm a HUD, art style or menu, confirm a receipt or
   spend: the owner's, in the app.
-- Set `image`, `takes`, `active`, `characterId`, `voiceId`, `voice`, `narrator`, `sheetSha` or `plateSha`: those are what
+- Set `image`, `takes`, `active`, `characterId`, `voiceId`, `voice`, `narrator`, `portraits`, `sheetSha` or `plateSha`: those are what
   the jobs and casting made. A write carries them over by id; the op refuses one that sets them.
 - Change the words, speaker or direction of a line that has takes, or drop it: the owner re-records it
   in the screen modal. Write around it.
+- Make, add or drop a track, or send `tracks` or `retired`.
 - Write `game.json`, the ledger or the kernel by hand, or call the store from a script.
 - Answer a say twice, or leave one without a turn.
 

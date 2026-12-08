@@ -1,0 +1,46 @@
+/* The staging desk (./StagingDesk.tsx): the picture as large as the sheet lets it be, the staging beside it, the act along the
+   foot. Tokens only. */
+.desk{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:var(--sp-6);padding:var(--sp-4) var(--sp-6) 0}
+.left{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--sp-4);overflow:hidden}
+.stage{position:relative;flex:none;width:100%;aspect-ratio:16/9;border-radius:var(--r-tile);overflow:hidden;background:var(--ink)}
+.happens{margin:0;font-size:var(--fs-ui);line-height:1.5;color:var(--reading);overflow:auto}
+.spoken{display:flex;gap:var(--sp-4);align-items:flex-start;min-height:0;overflow:auto}
+.portrait{flex:none;display:block;width:var(--w-cull-label);aspect-ratio:1;object-fit:cover;border-radius:var(--r-tile);overflow:hidden}
+.speaker{font:400 var(--fs-micro)/1.5 var(--mono);color:var(--text)}
+.missing{font:400 var(--fs-micro)/1.5 var(--mono);color:var(--amber);margin-left:var(--sp-3)}
+.words{margin:var(--sp-2) 0 0;font-size:var(--fs-read);line-height:1.45;color:var(--reading)}
+.right{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3)}
+.tools{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+.rows,.tracks{flex:1;min-height:0;overflow:auto;padding-right:var(--sp-3);padding-bottom:var(--sp-5)}
+
+.row{display:grid;grid-template-columns:var(--w-timecode) minmax(0,1fr) auto;gap:var(--sp-3);align-items:start;padding:var(--sp-2);border-left:var(--stroke-mark) solid transparent}
+.row[data-on]{border-left-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 7%,transparent)}
+.label{font:400 var(--fs-micro)/var(--h-row) var(--mono);color:var(--text)}
+.options{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.option{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--h-row);padding:0 var(--sp-3);border:1px solid var(--hair-2);border-radius:var(--r-pill);font-size:var(--fs-control-sm);color:var(--text)}
+.option:hover:not(:disabled){border-color:var(--cyan)}
+.option[aria-pressed=true]{border-color:var(--text);color:var(--ink-bright)}
+.option[data-from=own]{background:var(--cyan);border-color:var(--cyan);color:var(--ink)}
+.option[data-from=location]{border:1px dashed var(--cyan);color:var(--cyan)}
+.option:disabled{cursor:default}
+.poseFace{display:block;width:var(--h-chip);height:var(--h-chip);object-fit:cover;border-radius:50%;overflow:hidden}
+.undrawn{width:var(--h-chip);height:var(--h-chip);border-radius:50%;border:1px dashed currentColor}
+.whose{min-width:var(--w-timecode);display:flex;justify-content:flex-end;align-items:center;min-height:var(--h-row)}
+.quiet{font:400 var(--fs-micro)/var(--h-row) var(--mono);color:var(--muted)}
+.line{border-top:1px solid var(--hair);padding:var(--sp-3) 0}
+.lineText{margin:0;padding:0 var(--sp-2) var(--sp-1);font-size:var(--fs-ui);line-height:1.4;color:var(--reading)}
+.lineText b{font-weight:500;color:var(--ink-bright)}
+
+.track{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--hair)}
+.trackName{flex:1;min-width:0;font-size:var(--fs-ui);color:var(--ink-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.strip{flex:none;display:flex;gap:var(--sp-2);overflow-x:auto;padding:var(--sp-3) var(--sp-6);border-top:1px solid var(--hair)}
+.shot{flex:none;width:var(--w-pile);text-align:left;border-radius:var(--r-xs);opacity:.82}
+.shot[aria-current]{opacity:1;box-shadow:0 0 0 var(--stroke-mark) var(--cyan)}
+.shot:hover{opacity:1}
+.shotPic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);overflow:hidden}
+.shotId,.shotWords{display:block;padding:0 var(--sp-1);font:400 var(--fs-micro)/1.4 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shotId{color:var(--text)}
+.shotWords{min-height:1.4em;color:var(--cyan)}
+.keys{flex:none;padding:var(--sp-2) var(--sp-6) var(--sp-3);border-top:1px solid var(--hair)}

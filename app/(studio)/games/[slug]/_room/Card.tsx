@@ -10,10 +10,10 @@ import { memo } from "react";
 import { NARRATOR } from "@gt/domain/game";
 
 import type { Box } from "./geometry.ts";
-import { flagsOf, speakersOf } from "./model.ts";
+import { flagsOf, speakersOf, waysOf } from "./model.ts";
 import { Face, Picture, Tag } from "./Parts.tsx";
 import { useRoom } from "./RoomContext.tsx";
-import { roman, setText, whenText } from "./words.ts";
+import { roman } from "./words.ts";
 import c from "./card.module.css";
 
 export type CardProps = {
@@ -36,7 +36,7 @@ export const Card = memo(function Card({ id, box, sel, near, dim, flag, onHover 
   const first = s.lines[0];
   const ins = m.inbound.get(id)?.length ?? 0;
   const flags = [...flagsOf(s)].sort((a, b) => (a.flag === flag ? -1 : b.flag === flag ? 1 : 0));
-  const tagOf = (f: (typeof flags)[number]): string => (f.cond !== undefined ? whenText(f.cond) : f.assign !== undefined ? setText(f.assign) : f.flag);
+  const tagOf = (f: (typeof flags)[number]): string => (f.cond !== undefined ? m.when(f.cond) : f.assign !== undefined ? m.sets(f.assign) : f.flag);
   const lines = s.lines.length;
   return (
     <button
@@ -61,7 +61,7 @@ export const Card = memo(function Card({ id, box, sel, near, dim, flag, onHover 
         <div className={c.tags}>
           {rs.findings > 0 && <Tag kind="bad">{`${rs.findings} found`}</Tag>}
           {s.ending !== undefined && <Tag kind={s.ending.kind}>{`${s.ending.kind} end`}</Tag>}
-          {s.choices.some((x) => x.when !== undefined) && <Tag kind="gate">if</Tag>}
+          {waysOf(s).some((x) => x.when !== undefined) && <Tag kind="gate">if</Tag>}
           {s.choices.length > 1 && <Tag kind="fork">{s.choices.length}</Tag>}
           {ins > 1 && <Tag kind="merge">{ins}</Tag>}
         </div>

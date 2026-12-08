@@ -6,11 +6,13 @@
 // and its one key map (the `games` and `gamepage` rows of @gt/ui's keymap); the parts read both through the context.
 // Over the floor, the Look department (S3 P0, ../_look); over everything, the player (S3 P0, ../_player), opened from a
 // screen card's menu or by the room's `?play=` address.
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
+import "@gt/ui/keymap/stagingBindings";
 
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
@@ -38,6 +40,9 @@ import { hashToWrite, initialState, LENSES, roomReducer, screenOfHash, type Room
 import { viewStore } from "./viewStore.ts";
 import { roman } from "./words.ts";
 import r from "./room.module.css";
+
+// The desk, the player's stage it previews on and its sound load when it is opened.
+const StagingDesk = dynamic(() => import("./StagingDesk.tsx").then((x) => x.StagingDesk), { ssr: false });
 
 const ZOOM_KEY = "gt.games.room.z";
 
@@ -191,6 +196,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
         if (n !== undefined) select(n);
       },
       open: () => dispatch({ type: "open", id: s.sel }),
+      stage: () => dispatch({ type: "desk", open: true }),
       act: ({ index }) => (m.view.acts.some((a) => a.act === index + 1) ? jumpAct(index + 1) : false),
       lens: ({ index }) => {
         const lens = LENSES[index];
@@ -205,7 +211,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       clear: () => dispatch({ type: "filter", filter: null }),
       match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
     },
-    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk },
   );
 
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
@@ -241,7 +247,8 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
-            {player.from !== null && <LazyPlayer view={played} from={player.from} target={target} readShell={roomActs.readShell} onExit={player.exit} />}
+            {s.desk && <StagingDesk />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

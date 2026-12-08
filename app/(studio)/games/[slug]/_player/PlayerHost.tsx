@@ -20,7 +20,7 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
-import { originOf, type Origin } from "./origin.ts";
+import { originOf, type Origin, type WalkTo } from "./origin.ts";
 import { PlayConsole } from "./Player.tsx";
 import h from "./host.module.css";
 
@@ -28,6 +28,10 @@ export type PlayerHostProps = {
   readonly view: RoomView;
   /** The screen the player opens on. */
   readonly from: string;
+  /** The walk it opens at the end of, instead of the shortest way to `from`. */
+  readonly walk?: WalkTo | undefined;
+  readonly keepWalk: RoomActs["keepWalk"];
+  readonly onKept: () => void;
   /** The device it plays on: the room's, shared with the Look department's monitor. */
   readonly target: Target;
   /** The picked menus' stylesheet, read when the player opens. */
@@ -35,12 +39,12 @@ export type PlayerHostProps = {
   readonly onExit: (screenId: string) => void;
 };
 
-export function PlayerHost({ view, from, target, readShell, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, onKept, onExit }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
-  const test = (): Origin | undefined => originOf(view.game, from);
-  const [mode, setMode] = useState<{ readonly whole: boolean; readonly origin: Origin | undefined }>(() => (from === view.game.start ? { whole: true, origin: undefined } : { whole: false, origin: test() }));
+  const test = (): Origin | undefined => originOf(view.game, from, walk);
+  const [mode, setMode] = useState<{ readonly whole: boolean; readonly origin: Origin | undefined }>(() => (from === view.game.start && walk === undefined ? { whole: true, origin: undefined } : { whole: false, origin: test() }));
   const onAt = useCallback(
     (p: Play | undefined): void => {
       at.current = hereOf(p?.walk ?? [])?.screen ?? from;
@@ -70,6 +74,8 @@ export function PlayerHost({ view, from, target, readShell, onExit }: PlayerHost
             origin={mode.origin}
             target={target}
             readShell={readShell}
+            keepWalk={keepWalk}
+            onKept={onKept}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
             onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}
             onAt={onAt}

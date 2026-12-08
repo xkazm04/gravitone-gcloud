@@ -5,7 +5,7 @@ import { statSync } from "node:fs";
 
 import { FoundryError } from "@/lib/foundry/runStore";
 import { gameCasting, type GameCasting } from "@/lib/games/castRead";
-import { listGames, readGame } from "@/lib/games/store";
+import { listGames, ownedOf, readGame } from "@/lib/games/store";
 import { blobRootOf, kernel, storeLocation } from "@/lib/kernelStore";
 import { NARRATOR, type Game } from "@gt/domain/game";
 import type { ShellStyle } from "@gt/domain/gameLook";
@@ -46,7 +46,7 @@ async function held(slug: string): Promise<Game | undefined> {
 
 async function room(slug: string): Promise<RoomView | undefined> {
   const g = await held(slug);
-  return g === undefined ? undefined : buildRoom(g, "real", presentHere());
+  return g === undefined ? undefined : buildRoom(g, "real", presentHere(), await ownedOf(g));
 }
 
 async function shell(slug: string, id: string): Promise<ShellStyle | undefined> {

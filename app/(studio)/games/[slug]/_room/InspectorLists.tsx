@@ -11,10 +11,10 @@ import { NARRATOR } from "@gt/domain/game";
 
 import { Casting, RecordUncovered } from "./Casting.tsx";
 import { Direct } from "./Direct.tsx";
-import { ChoiceRow, CondChip, EndingBanner, Face, LineRow, Picture, SectionLabel } from "./Parts.tsx";
+import { CondChip, EndingBanner, Face, LineRow, Picture, SectionLabel, WayRows } from "./Parts.tsx";
 import type { FlagUse } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
-import { fmt, roman, setText, whenText } from "./words.ts";
+import { fmt, roman } from "./words.ts";
 import i from "./inspector.module.css";
 
 export function Acts({ id }: { readonly id: string }) {
@@ -104,7 +104,7 @@ function Use({ u, text, set }: { readonly u: FlagUse; readonly text: string; rea
         </span>{" "}
         {s?.title ?? ""}
         <br />
-        <CondChip text={text} set={set} /> <span className={i.useId}>{u.choice.label}</span>
+        <CondChip text={text} set={set} /> <span className={i.useId}>{u.at}</span>
       </span>
     </button>
   );
@@ -141,19 +141,19 @@ export function FlagsLens({ id }: { readonly id: string }) {
       {use !== undefined ? (
         <>
           <SectionLabel variant="panel" text="Set at" count={use.writes.length} />
-          {use.writes.map((u) => (
-            <Use key={`${u.screen}:${u.index}:w`} u={u} text={u.assign === undefined ? "" : setText(u.assign)} set />
+          {use.writes.map((u, k) => (
+            <Use key={k} u={u} text={u.assign === undefined ? "" : m.sets(u.assign)} set />
           ))}
           <SectionLabel variant="panel" text="Read at" count={use.reads.length} />
-          {use.reads.map((u) => (
-            <Use key={`${u.screen}:${u.index}:r`} u={u} text={u.choice.when === undefined ? "" : whenText(u.choice.when)} set={false} />
+          {use.reads.map((u, k) => (
+            <Use key={k} u={u} text={u.when === undefined ? "" : m.when(u.when)} set={false} />
           ))}
         </>
       ) : (
         here !== undefined && (
           <>
             <SectionLabel variant="panel" text={`${id} · ${here.title}`} />
-            {here.ending !== undefined ? <EndingBanner ending={here.ending} compact /> : here.choices.map((c, k) => <ChoiceRow key={c.id} choice={c} index={k} size="compact" onGo={(to) => select(to, "centre")} />)}
+            {here.ending !== undefined ? <EndingBanner ending={here.ending} compact /> : <WayRows screen={here} size="compact" onGo={(to) => select(to, "centre")} />}
           </>
         )
       )}

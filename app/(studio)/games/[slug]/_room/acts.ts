@@ -9,7 +9,8 @@ import type { GameCasting } from "../../../../../lib/games/castRead.ts";
 import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { SlateLaunch } from "../../../../../lib/producers/voiceSlateRound.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
-import type { ActDone, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, EditInput, KeepInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, TakeInput, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
+import type { GameChecked, KeptTake } from "../_actions/staging.ts";
+import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
 type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
 
@@ -40,6 +41,16 @@ export type RoomActs = {
   readonly pickSlate: Act<PickSlateInput, SlatePick>;
   /** The pick of a five-preview round. */
   readonly pickVoice: Act<PickInput, { readonly jobId: string }>;
+  /** One staging field set (null = none of its own), which makes it the owner's; and handed back to the agent. */
+  readonly stage: Act<StageInput, ActDone>;
+  readonly handBack: Act<HandBackInput, ActDone>;
+  readonly keptTakes: Act<GameInput, readonly KeptTake[]>;
+  readonly addTrack: Act<AddTrackInput, TrackDone>;
+  readonly dropTrack: Act<DropTrackInput, ActDone>;
+  readonly keepWalk: Act<KeepWalkInput, TrackDone>;
+  readonly dropWalk: Act<DropWalkInput, ActDone>;
+  /** The state search over the game as it is written now. */
+  readonly check: Act<GameInput, GameChecked>;
 };
 
 export type { GameAsk, GameConfirmed };

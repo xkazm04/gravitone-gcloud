@@ -8,8 +8,10 @@
 import { z } from "zod";
 
 import type { Actor } from "@gt/domain/event";
+import { GAME_MAX } from "@gt/domain/game";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
 import { hudStyleSchema } from "@gt/domain/gameLook.schema";
+import { LINE_STAGING_FIELDS, PLACE_FIELDS, STAGING_FIELDS } from "@gt/domain/gameOwned";
 import { TRACK_KINDS } from "@gt/domain/gameStaging";
 import { receiptModeSchema } from "@gt/domain/produce.schema";
 
@@ -47,6 +49,19 @@ const loopPoint = z.number().finite().min(0).max(3600).optional();
 export const addTrackInput = z.strictObject({ slug, takeId: id, kind: z.enum(TRACK_KINDS), name: z.string().trim().min(1).max(60), loopFrom: loopPoint, loopTo: loopPoint, gainDb: z.number().finite().min(-40).max(12).optional(), expectUpdatedAt });
 export const dropTrackInput = z.strictObject({ slug, trackId: lookId, expectUpdatedAt });
 
+// The staging (spark game-engine WP-E): one field of a screen, line or location. Whether the value is one the field takes is
+// the game door's to say, and whether the game has the track lib/games/staging.ts's.
+const spot = z.discriminatedUnion("on", [
+  z.strictObject({ on: z.literal("screen"), id: screenId, field: z.enum(STAGING_FIELDS) }),
+  z.strictObject({ on: z.literal("line"), screenId, id: lookId, field: z.enum(LINE_STAGING_FIELDS) }),
+  z.strictObject({ on: z.literal("location"), id: lookId, field: z.enum(PLACE_FIELDS) }),
+]);
+export const stageInput = z.strictObject({ slug, spot, value: lookId.nullable() });
+export const handBackInput = z.strictObject({ slug, spot });
+export const gameInput = z.strictObject({ slug });
+export const keepWalkInput = z.strictObject({ slug, name: z.string().trim().min(1).max(GAME_MAX.title), picks: z.array(lookId).max(500), screenId });
+export const dropWalkInput = z.strictObject({ slug, id: lookId });
+
 export const artInput = z.strictObject({ slug, screenId });
 // The look's draws (S3 WP-L3): an art style's sample (on the named screen, else the game's start or first pictured)
 // and a HUD's three ornaments.
@@ -79,6 +94,11 @@ export type SaveTweakInput = z.input<typeof saveTweakInput>;
 export type DropHudInput = z.input<typeof dropHudInput>;
 export type AddTrackInput = z.input<typeof addTrackInput>;
 export type DropTrackInput = z.input<typeof dropTrackInput>;
+export type StageInput = z.input<typeof stageInput>;
+export type HandBackInput = z.input<typeof handBackInput>;
+export type GameInput = z.input<typeof gameInput>;
+export type KeepWalkInput = z.input<typeof keepWalkInput>;
+export type DropWalkInput = z.input<typeof dropWalkInput>;
 export type ArtInput = z.input<typeof artInput>;
 export type SampleInput = z.input<typeof sampleInput>;
 export type OrnamentsInput = z.input<typeof ornamentsInput>;

@@ -42,13 +42,15 @@ export type PlayConsoleProps = {
   readonly origin: Origin | undefined;
   readonly target: Target;
   readonly readShell: RoomActs["readShell"];
+  readonly keepWalk: RoomActs["keepWalk"];
+  readonly onKept: () => void;
   /** Where a picture whose bytes are not here was drawn. */
   readonly elsewhere: string;
   readonly onWhole: (whole: boolean) => void;
   readonly onAt: (play: Play | undefined) => void;
 };
 
-export function PlayConsole({ view, from, origin, target, readShell, elsewhere, onWhole, onAt }: PlayConsoleProps) {
+export function PlayConsole({ view, from, origin, target, readShell, keepWalk, onKept, elsewhere, onWhole, onAt }: PlayConsoleProps) {
   const { player, media, sheet } = usePlayer(view, origin, readShell);
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const [owner, setOwner] = useState(false);
@@ -101,7 +103,7 @@ export function PlayConsole({ view, from, origin, target, readShell, elsewhere, 
         />
         {sheet?.failed !== undefined && <ErrorLine message={sheet.failed} live />}
       </div>
-      {owner && origin !== undefined && s.play !== undefined && <ServicePanel view={view} from={from} origin={origin} player={player} play={s.play} elsewhere={elsewhere} />}
+      {owner && origin !== undefined && s.play !== undefined && <ServicePanel view={view} from={from} origin={origin} player={player} play={s.play} elsewhere={elsewhere} keepWalk={keepWalk} onKept={onKept} />}
     </div>
   );
 }

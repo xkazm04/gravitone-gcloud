@@ -184,6 +184,10 @@ export const SCREENS = {
   "games-play": { url: "/games/the-tide-clock/play" },
   "games-play-from": { url: "/games/the-tide-clock/play?from=s-4" },
   "games-look": { url: "/games/the-tide-clock", open: "Look" },
+  // games-checks: the room's Checks department, the state search and the kept walks.
+  // games-staging: the staging desk over the room.
+  "games-checks": { url: "/games/the-tide-clock", open: "Checks" },
+  "games-staging": { url: "/games/the-tide-clock", open: "Stage" },
   "games-room": { url: "/games/the-tide-clock" },
   // games-page   the room's production page (WP6a) on the start screen, open: the variants with their picks and ask,
   //              the script with takes, record and edit, and the directions to the agent.

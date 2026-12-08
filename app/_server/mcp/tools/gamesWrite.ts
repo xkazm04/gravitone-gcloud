@@ -31,7 +31,7 @@ const SCREENS_MAX = 200;
 const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
 const mintProposalId = (nowMs: number): string => `bp-${nowMs.toString(36)}-${[...randomBytes(4)].map((b) => BASE36[b % 36] ?? "0").join("")}`;
 
-const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...extra, view: gameView(s.game.slug) });
+const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...extra, view: gameView(s.game.slug) });
 
 /** The outline and the screens wait on the owner's pick of a concept. */
 function picked(g: Game): Result<GameConcept> {
