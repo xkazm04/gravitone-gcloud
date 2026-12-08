@@ -12,7 +12,7 @@ import { LEASE_TTL_MS } from "../../../../lib/foundry/extract/lease.ts";
 import { getExtractRun, listExtractRuns } from "../../../../lib/foundry/extract/store.ts";
 import { EXTRACT_COMMITTABLE, EXTRACT_LIVE } from "../../../foundry/plant.ts";
 import { scoutExtractRunIds } from "../../../foundry/scout/store.ts";
-import { bump, facts, instant, laneOfEngine, readEach, seg } from "../facts.ts";
+import { bump, facts, instant, laneOfEngine, readEach, seg, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source, WeirItem } from "../types.ts";
 
 // THE STYLE EXTRACTOR, PROJECTED - foundry-out/extract/<id>/run.json (written
@@ -153,7 +153,7 @@ function eventsOf(r: ExtractRun, ctx: ProjectCtx): IngestEvent[] {
     const { at, ...stop } = run.stopped;
     out.push(f.recorded(run.id, `stop.${at}`, at, { actor: ENGINE, type: "run.stop", subject, data: { ...data, ...stop } }));
   }
-  if (run.finished !== undefined) out.push(f.recorded(run.id, "run.end", run.finished, { actor: ENGINE, type: "run.end", subject, data: run.error === undefined ? data : { ...data, error: run.error } }));
+  if (run.finished !== undefined) out.push(f.recorded(run.id, "run.end", run.finished, { actor: ENGINE, type: "run.end", subject, data: run.error === undefined ? data : { ...data, error: vendorText(run.error) } }));
   if (run.status !== "created" && run.status !== "committed") {
     out.push(f.observed(run.id, `status.${run.status}`, { actor: ENGINE, type: "run.status", subject, data: { ...data, status: run.status } }));
   }

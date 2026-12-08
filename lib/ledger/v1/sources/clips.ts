@@ -10,7 +10,7 @@ import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 
 import { clipRoot, isClipId } from "../../../../lib/imaging/video/store.ts";
-import { bump, facts, instant, readEach } from "../facts.ts";
+import { bump, facts, instant, readEach, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source } from "../types.ts";
 import { universeRoot } from "./roots.ts";
 
@@ -88,7 +88,7 @@ function eventsOf(c: Clip, ctx: ProjectCtx): IngestEvent[] {
   const out: IngestEvent[] = [f.recorded(c.clipId, "start", c.createdAt, { ...at, type: "clip.start", data })];
   if (LIVE.includes(c.status)) out.push(f.observed(c.clipId, `status.${c.status}`, { ...at, type: "clip.status", data: { ...data, status: c.status } }));
   if (c.finishedAt !== null) {
-    const end: EventData = { ...data, status: c.status, costBasis: c.costBasis, ...(c.costUsd === null ? {} : { costUsd: c.costUsd }), ...(c.error === null ? {} : { error: c.error }), ...(c.vendorJobId === null ? {} : { vendorJobId: c.vendorJobId }) };
+    const end: EventData = { ...data, status: c.status, costBasis: c.costBasis, ...(c.costUsd === null ? {} : { costUsd: c.costUsd }), ...(c.error === null ? {} : { error: vendorText(c.error) }), ...(c.vendorJobId === null ? {} : { vendorJobId: c.vendorJobId }) };
     out.push(f.recorded(c.clipId, `end.${c.status}`, c.finishedAt, { ...at, type: "clip.end", data: end }));
   }
   return out;

@@ -8,7 +8,7 @@ import type { Actor, EventData } from "@gt/domain/event";
 
 import { getRun, listRuns } from "../../../../lib/foundry/store.ts";
 import { COMMITTABLE, LIVE } from "../../../foundry/plant.ts";
-import { bump, facts, instant, readEach, seg } from "../facts.ts";
+import { bump, facts, instant, readEach, seg, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source, WeirItem } from "../types.ts";
 
 // THE FORGE, PROJECTED - foundry-out/runs/<id>/run.json (written by
@@ -127,7 +127,7 @@ function eventsOf(r: ForgeRun, ctx: ProjectCtx): IngestEvent[] {
       }),
     );
   }
-  if (run.finished !== undefined) out.push(f.recorded(run.id, "run.end", run.finished, { actor: FORGE, type: "run.end", subject, lane: "gpu.local", data: run.error === undefined ? data : { ...data, error: run.error } }));
+  if (run.finished !== undefined) out.push(f.recorded(run.id, "run.end", run.finished, { actor: FORGE, type: "run.end", subject, lane: "gpu.local", data: run.error === undefined ? data : { ...data, error: vendorText(run.error) } }));
   if (run.status !== "created" && run.status !== "committed") {
     out.push(f.observed(run.id, `status.${run.status}`, { actor: FORGE, type: "run.status", subject, data: { ...data, status: run.status } }));
   }

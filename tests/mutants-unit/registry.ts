@@ -2322,6 +2322,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A job that failed three days ago is drawn as starting now, so the real Floor and Runs bars disagree with the fixture's.",
   },
   {
+    id: "job-list-limit-takes-the-oldest",
+    test: "packages/kernel/test/job.queue.test.ts",
+    file: "packages/kernel/src/job.ts",
+    find: "ORDER BY ord DESC, n DESC LIMIT ${limit}",
+    replace: "ORDER BY ord, n LIMIT ${limit}",
+    why: "The Runs console reads the oldest KERNEL_CAP jobs instead of the newest, so a busy table draws history and hides the work in flight.",
+  },
+  {
     id: "plan-gate-opens-early",
     test: "packages/domain/test/plan.test.ts",
     file: "packages/domain/src/plan.ts",
