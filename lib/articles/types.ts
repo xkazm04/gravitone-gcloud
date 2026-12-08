@@ -71,6 +71,9 @@ export interface ArticleStep {
   startedAt: string;
   endedAt?: string;
   costUsd?: number;
+  /** Attempts a driver abandoned: the step was `running` when the next attempt found it. What
+   *  they cost is unknown, so none is recorded here and `costUsd` never counts them as zero. */
+  interrupted?: { startedAt: string }[];
 }
 
 export type EffortLevel = "low" | "medium" | "high" | "xhigh" | "max";

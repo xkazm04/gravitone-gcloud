@@ -134,7 +134,9 @@ async function step(id: string, name: StepName, deps: EngineDeps): Promise<{ don
   const prior = before.steps.find((s) => s.name === name);
   if (prior?.status === "done") return { done: true, ran: false };
   const startedAt = deps.now().toISOString();
-  await updateRun(id, (r) => withStep(r, { name, status: "running", startedAt, ...(prior?.costUsd !== undefined ? { costUsd: prior.costUsd } : {}) }), deps.now);
+  // A prior still `running` is an attempt whose driver died: keep it beside the new one.
+  const abandoned = [...(prior?.interrupted ?? []), ...(prior?.status === "running" ? [{ startedAt: prior.startedAt }] : [])];
+  await updateRun(id, (r) => withStep(r, { name, status: "running", startedAt, ...(prior?.costUsd !== undefined ? { costUsd: prior.costUsd } : {}), ...(abandoned.length ? { interrupted: abandoned } : {}) }), deps.now);
   try {
     const cost = name === "check" ? await checkStep(id, deps) : name === "critique" ? await critiqueStep(id, deps) : await agentStep(id, name, deps);
     await updateRun(id, (r) => withStep(r, finish(r, name, "done", deps, cost)), deps.now);
@@ -159,7 +161,7 @@ function withStep(run: ArticleRun, s: ArticleStep): ArticleRun {
  *  has cost, across every attempt that reported a figure. */
 function finish(run: ArticleRun, name: StepName, status: "done" | "failed", deps: EngineDeps, cost?: number): ArticleStep {
   const cur = run.steps.find((s) => s.name === name)!;
-  const out: ArticleStep = { name, status, startedAt: cur.startedAt, endedAt: deps.now().toISOString() };
+  const out: ArticleStep = { name, status, startedAt: cur.startedAt, endedAt: deps.now().toISOString(), ...(cur.interrupted ? { interrupted: cur.interrupted } : {}) };
   const total = (cur.costUsd ?? 0) + (cost ?? 0);
   if (cur.costUsd !== undefined || cost !== undefined) out.costUsd = Math.round(total * 1_000_000) / 1_000_000;
   return out;
