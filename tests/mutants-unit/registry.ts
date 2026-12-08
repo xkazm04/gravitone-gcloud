@@ -2330,6 +2330,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "The Runs console reads the oldest KERNEL_CAP jobs instead of the newest, so a busy table draws history and hides the work in flight.",
   },
   {
+    id: "header-spend-reads-the-v1-family",
+    test: "tests/next-server/header-spend-family.test.ts",
+    file: "app/(studio)/_shell/headerFacts.ts",
+    find: "type: SPEND_TYPES, since",
+    replace: "source: [\"spend\"], since",
+    why: "The header's 24h spend sees only the v1 projection's rows, so kernel bookings and Suno receipts never reach it and it disagrees with the Ledger it links to.",
+  },
+  {
     id: "plan-gate-opens-early",
     test: "packages/domain/test/plan.test.ts",
     file: "packages/domain/src/plan.ts",
@@ -10664,5 +10672,21 @@ export const MUTANTS: UnitMutant[] = [
     find: "note: vendorText(line.msg) }",
     replace: "note: line.msg }",
     why: "A vendor's log line carrying an API key lands in the append-only hash-chained ledger and can never be removed.",
+  },
+  {
+    id: "studio-lock-renewal-unfenced",
+    test: "tests/next-server/studio-lock-fenced.test.ts",
+    file: "lib/imaging/studio/lock.ts",
+    find: "if (!(await lock.holds())) {",
+    replace: "if (false) {",
+    why: "A studio holder that lost the lock keeps driving the Leonardo tab on prepaid credits and refreshes the new holder's file.",
+  },
+  {
+    id: "studio-driver-ignores-lost-lock",
+    test: "tests/next-server/studio-lock-fenced.test.ts",
+    file: "lib/imaging/studio/driver.ts",
+    find: "throwIfStudioLockLost(); // the last check before the click that spends",
+    replace: "",
+    why: "A holder whose lock was lost presses Generate in the studio anyway.",
   },
 ];

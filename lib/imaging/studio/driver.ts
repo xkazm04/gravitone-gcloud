@@ -34,6 +34,7 @@ import { errorMessage } from "@gt/domain/errors";
 import { fetchImageBase64 } from "../http";
 import type { Aspect, ImageRef } from "../types";
 import { attach, isSignedIn, profileContext, studioEndpoint } from "./browser";
+import { throwIfStudioLockLost } from "./lock";
 import { STUDIO } from "./selectors";
 import { StudioError, type StudioHealth, type StudioRun } from "./types";
 
@@ -212,10 +213,21 @@ async function clickIfPresent(page: Page, selector: string): Promise<boolean> {
   return true;
 }
 
+/** After `Generate` was clicked the studio may have billed: a lost lock still stops the waiting, but
+ *  the error carries `spent` and the generation's id so the provider books and deletes it. */
+function throwIfSpentLockLost(id: () => string | undefined): void {
+  try {
+    throwIfStudioLockLost();
+  } catch (e) {
+    throw new StudioError(errorMessage(e), "failed", true, id());
+  }
+}
+
 /** One still. Resolves once the image bytes are held; the generation stays in the operator's studio
  *  (the provider deletes it), and a failure after `Generate` named it carries its id for that delete. */
 export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "low" | "medium", size: "SMALL" | "MEDIUM" = "SMALL"): Promise<StudioRun> {
   let browser;
+  throwIfStudioLockLost();
   try {
     browser = await attach({ spawn: true });
   } catch (e) {
@@ -225,6 +237,7 @@ export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "
   const ctx = profileContext(browser);
   if (!(await isSignedIn(ctx))) throw new StudioError("not signed in to leonardo", "signed-out");
 
+  throwIfStudioLockLost();
   const page = await ctx.newPage();
   const guard = await installGuard(page, "generate");
   let armedAt = 0;
@@ -254,9 +267,11 @@ export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "
   page.on("response", onResponse);
 
   try {
+    throwIfStudioLockLost();
     await page.goto(STUDIO.page.imageUrl(aspect, quality, size), { waitUntil: "domcontentloaded", timeout: 45_000 });
     if (STUDIO.page.signedOutPath.test(new URL(page.url()).pathname)) throw new StudioError("not signed in to leonardo", "signed-out");
 
+    throwIfStudioLockLost();
     const box = page.locator(STUDIO.form.prompt).filter({ visible: true }).first();
     await box.waitFor({ state: "visible", timeout: 30_000 }).catch(() => {
       throw new StudioError("leonardo studio prompt box not found", "failed");
@@ -264,13 +279,16 @@ export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "
 
     // The model the URL named. A different one is not quietly accepted — it
     // bills differently and draws differently.
+    throwIfStudioLockLost();
     const model = page.locator(STUDIO.form.modelTrigger).filter({ visible: true }).first();
     if (!(await model.count()) || !STUDIO.form.modelOk.test(await model.innerText()))
       throw new StudioError(`leonardo studio model is not ${STUDIO.model.label}`, "failed");
+    throwIfStudioLockLost();
     if (!(await clickIfPresent(page, STUDIO.form.aspect(aspect))))
       throw new StudioError(`leonardo studio has no ${aspect} aspect control`, "failed");
     if (!(await clickIfPresent(page, STUDIO.form.countOne)))
       throw new StudioError("leonardo studio image-count control not found", "failed");
+    throwIfStudioLockLost();
     await box.fill(prompt);
 
     if (balance !== undefined && balance <= 0) throw new StudioError("leonardo studio is out of credits", "no-credits");
@@ -292,11 +310,15 @@ export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "
       throw new StudioError(`leonardo studio priced this at ${price} credits; the ceiling is ${STUDIO.limits.maxCreditsPerImage}`, "failed");
     if (await button.isDisabled()) throw new StudioError("leonardo studio generate button stayed disabled", "failed");
 
+    throwIfStudioLockLost(); // the last check before the click that spends
     guard.arm();
     armedAt = Date.now();
     await button.click({ timeout: 5_000 });
 
-    while (!gen && Date.now() - armedAt < STUDIO.limits.generateAnswerMs) await page.waitForTimeout(250);
+    while (!gen && Date.now() - armedAt < STUDIO.limits.generateAnswerMs) {
+      throwIfSpentLockLost(() => undefined);
+      await page.waitForTimeout(250);
+    }
     const g = gen as { id?: string; credits?: number; status: number; error: string | null } | null;
     if (!g) throw new StudioError("leonardo studio did not answer the generate", "failed", true);
     if (g.status === 402 || (g.error && looksLikeCredits(g.error))) throw new StudioError("leonardo studio is out of credits", "no-credits", true, g.id);
@@ -308,6 +330,7 @@ export async function studioGenerate(prompt: string, aspect: Aspect, quality?: "
     const deadline = Date.now() + STUDIO.limits.renderTimeoutMs;
     let url: string | undefined;
     for (;;) {
+      throwIfSpentLockLost(() => id);
       url = [...urls].find((u) => want.test(u));
       if (!url) {
         const srcs = await page.$$eval("img", (imgs) => imgs.map((i) => (i as HTMLImageElement).src)).catch(() => [] as string[]);
