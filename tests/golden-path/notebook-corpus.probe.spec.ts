@@ -188,6 +188,11 @@ const DECLARED: readonly { bucket: string; why: string; match: RegExp }[] = [
     why: "the fixture shortens or relabels these relative to run 1's JSON; the header's 'verbatim' is not true of them",
     match: /^(researcher$|facts\[13\]\.claim$|steelMan\.statement$|analogyCandidates\[2\]\.analogy$)/,
   },
+  {
+    bucket: "fixture chain words (5b3f4ce4)",
+    why: "the fixture's two bare AND links open with BUT / THEREFORE so the shipped notebook passes its own shape check (CHAIN_WORDS); run 1's recorded notebook keeps the AND it was written with",
+    match: /^(mechanisms\[0\]\.chain\[4\]$|mechanisms\[1\]\.chain\[5\]$)/,
+  },
 ];
 
 test("notebook-corpus: run 1 adapted differs from the NOTEBOOK fixture only in DECLARED fields", () => {
