@@ -195,6 +195,28 @@ describe("a clip, Plate's twin", () => {
     expect(ground.props["aria-label"]).toBe("take 3: not loaded");
   });
 
+  test("under prefers-reduced-motion a looping clip does not autoplay and a server-started one is paused", () => {
+    const asked: string[] = [];
+    const ask = (reduce: boolean) => vi.stubGlobal("matchMedia", (q: string) => (asked.push(q), { matches: reduce }));
+    ask(true);
+    fresh();
+    const still = drawClip({ src: "/a.webm", label: "", autoPlay: true, loop: true, controls: true });
+    expect(asked).toContain("(prefers-reduced-motion: reduce)");
+    expect(still.props["autoPlay"]).toBe(false);
+    expect(still.props["controls"]).toBe(true);
+    expect(still.props["loop"]).toBe(true);
+    let paused = 0;
+    (still.props["ref"] as (el: unknown) => void)({ error: null, readyState: 0, pause: () => void paused++ });
+    expect(paused).toBe(1);
+    ask(false);
+    fresh();
+    const moving = drawClip({ src: "/a.webm", label: "", autoPlay: true, loop: true });
+    expect(moving.props["autoPlay"]).toBe(true);
+    (moving.props["ref"] as (el: unknown) => void)({ error: null, readyState: 0, pause: () => void paused++ });
+    expect(paused).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
   test("a clip whose metadata is in hand at mount is loaded; one whose metadata lands enters", () => {
     fresh();
     (drawClip({ src: "/a.webm", label: "" }).props["ref"] as (el: unknown) => void)({ error: null, readyState: 1 });
