@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { parseAt } from "./door.ts";
-import type { Result } from "./errors.ts";
+import { err, type Result } from "./errors.ts";
 import {
   ASSIGN_OPS,
   ENDING_KINDS,
@@ -199,8 +199,14 @@ export const gameSchema = z.strictObject({
   updatedAt: at,
 });
 
+/** The whole game. A screen may not carry a removed screen's id: a save that names the old one would land on the new.
+ *  Proposals are not asked: one kept before the removal still names the id, and a new one is refused by its writer. */
 export function parseGame(input: unknown): Result<Game> {
-  return parseAt("game", gameSchema, input);
+  const r = parseAt("game", gameSchema, input);
+  if (!r.ok) return r;
+  const gone = new Set(r.value.retired ?? []);
+  const back = r.value.screens.find((s) => gone.has(s.id));
+  return back === undefined ? r : err("invalid", `game: screens: ${back.id} was removed from the game, and a removed screen's id is not used again`, { detail: "game" });
 }
 export function parseScreen(input: unknown): Result<Screen> {
   return parseAt("game screen", screenSchema, input);

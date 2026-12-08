@@ -100,6 +100,18 @@ function refuseReadOnly(g: Game): void {
   if (g.readOnly !== undefined) throw new FoundryError(`${g.slug} is read-only here: the device ${g.readOnly.ownerName ?? g.readOnly.owner} owns it.`, 409);
 }
 
+/**
+ * The next game with every screen id it drops, and every one dropped before, in `retired`: a save may still name a
+ * removed screen, and a new one under its id would be another place. The store keeps the list, so a caller that leaves
+ * it out, or writes a game it read long ago, shortens nothing.
+ */
+function retiring(was: Game, next: Game): Game {
+  const held = new Set(next.screens.map((s) => s.id));
+  const gone = was.screens.filter((s) => !held.has(s.id)).map((s) => s.id);
+  const retired = [...new Set([...(was.retired ?? []), ...(next.retired ?? []), ...gone])];
+  return retired.length === 0 ? next : { ...next, retired };
+}
+
 async function save(g: Game): Promise<Saved> {
   await writeJsonAtomic(gameFile(g.slug), g);
   // The know-how projection exports a game this device owns (lib/knowhow/hook.ts never throws); a read-only one is
@@ -126,8 +138,9 @@ export async function writeGame(game: unknown): Promise<Saved> {
   const g = door(game);
   return withRunLock(gameDir(g.slug), async () => {
     if (!(await exists(gameFile(g.slug)))) throw new FoundryError(`There is no game \`${g.slug}\`.`, 404);
-    refuseReadOnly(await readGame(g.slug));
-    return save({ ...g, updatedAt: now() });
+    const was = await readGame(g.slug);
+    refuseReadOnly(was);
+    return save(door({ ...retiring(was, g), updatedAt: now() }));
   });
 }
 
@@ -193,7 +206,7 @@ export async function mutateGame(slug: string, fn: (g: Game) => Result<Game>, o:
       const next = fn(g);
       if (!next.ok) return next;
       if (next.value.slug !== g.slug || next.value.createdAt !== g.createdAt) return err("refused", `${slug}: an act changes neither the slug nor createdAt`);
-      return ok(await save(door({ ...next.value, updatedAt: stampAfter(g.updatedAt) })));
+      return ok(await save(door({ ...retiring(g, next.value), updatedAt: stampAfter(g.updatedAt) })));
     });
   } catch (e) {
     return asResult(e);

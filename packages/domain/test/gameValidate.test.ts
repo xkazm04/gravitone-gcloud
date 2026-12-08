@@ -37,6 +37,19 @@ const DEFECTS: Readonly<Record<FindingKind, Game>> = {
   "over-budget": bend("s-1", (s) => ({ ...s, happens: "x".repeat(601) })),
   "unknown-role": bend("s-3", (s) => ({ ...s, lines: [{ id: "l3x", roleId: "bob", text: "Who am I?", takes: [] }] })),
   "unknown-location": bend("s-2", (s) => ({ ...s, locationId: "cellar" })),
+  "may-strand": bend("s-4", ({ next: _n, ...s }) => s),
+  "ending-has-choices": bend("s-5", (s) => ({ ...s, choices: [choice("c50", "s-6")] })),
+  "write-unread": bend("s-3", (s) => ({ ...s, sets: [{ flag: "mood", op: "set", value: 1 }], choices: [choice("c5", "s-4", { sets: [{ flag: "mood", op: "add", value: 1 }] })] }), {
+    ...CLEAN,
+    flags: [...CLEAN.flags, { name: "mood", type: "int", initial: 0 }],
+  }),
+  "duplicate-id": bend("s-3", (s) => ({ ...s, next: [{ id: "c5", to: "s-4" }] })),
+  "timer-choice-gated": bend("s-3", (s) => ({ ...s, choices: [choice("c5", "s-4"), choice("c17", "s-6", { once: true })], timer: { seconds: 10, choiceId: "c17" } })),
+  "unknown-track": bend("s-3", (s) => ({ ...s, staging: { music: "fog" } })),
+  "unknown-pose": bend("s-3", (s) => ({ ...s, lines: [{ id: "l3a", roleId: "ada", text: "No.", takes: [], pose: "angry" }] }), {
+    ...CLEAN,
+    roles: [{ id: "ada", name: "Ada", card: "A tall woman in a grey coat.", portraits: [{ pose: "neutral", blobSha: "a".repeat(64), at: CLEAN.createdAt }] }],
+  }),
   "look-dangling-pick": { ...CLEAN, look: { art: [{ id: "art-a", name: "Ink", origin: "agent", look: "Pen and ink." }], pickedArt: "art-b" } },
 };
 
@@ -90,6 +103,7 @@ describe("the findings say where and what", () => {
       flags: [...CLEAN.flags, { name: "mood", type: "enum", values: ["calm", "angry"], initial: "calm" }],
     });
     expect(validateGame(g).map((f) => [f.kind, f.at])).toEqual([
+      ["write-unread", "mood"],
       ["flag-out-of-domain", "mood"],
       ["flag-out-of-domain", "trust"],
     ]);

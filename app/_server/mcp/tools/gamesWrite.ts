@@ -3,14 +3,15 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { err, ok, type Result } from "@gt/domain/errors";
-import { gameStageOf, type Game, type GameConcept, type Screen } from "@gt/domain/game";
+import { GAME_MAX, gameStageOf, type Game, type GameConcept, type Screen } from "@gt/domain/game";
 import { parseConcept, parseGame, parseProposal, parseScreen } from "@gt/domain/game.schema";
+import { POSES } from "@gt/domain/gameStaging";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
 import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
-import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, screenIdArg, slugArg } from "./gamesShape.ts";
+import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, mergeTests, screenIdArg, slugArg } from "./gamesShape.ts";
 
 // THE `games` WRITES AND ASKS (spark games WP2; the reads and the relay are ./games.ts). Every write goes through
 // the store (lib/games/store.ts), which reads it through the game door and answers the validator's findings; the
@@ -53,6 +54,7 @@ const scopeArt = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cast") }).strict(),
   z.object({ kind: z.literal("locations") }).strict(),
   z.object({ kind: z.literal("screens"), screenIds: z.array(screenIdArg).min(1).max(SCREENS_MAX).optional() }).strict(),
+  z.object({ kind: z.literal("portraits"), roleIds: z.array(z.string().min(1).max(64)).min(1).max(24).optional(), poses: z.array(z.enum(POSES)).min(1).max(POSES.length).optional() }).strict(),
 ]);
 const scopeLines = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("uncovered"), screenIds: z.array(screenIdArg).min(1).max(SCREENS_MAX).optional() }).strict(),
@@ -90,7 +92,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "write",
     title: "Write the graph",
-    description: "Write a game after the owner's pick: screens inserted or replaced by id, and/or the whole flags, roles or locations list, and start. Answers the validator's findings; fix them and write again.",
+    description: "Write a game after the owner's pick: screens or tests (saved walks) inserted or replaced by id, and/or the whole flags, roles or locations list, and start. Answers the validator's findings; fix them and write again.",
     input: z
       .object({
         slug: slugArg,
@@ -99,13 +101,14 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         roles: z.array(z.unknown()).max(24).optional(),
         locations: z.array(z.unknown()).max(64).optional(),
         screens: z.array(z.unknown()).min(1).max(SCREENS_MAX).optional(),
+        tests: z.array(z.unknown()).min(1).max(GAME_MAX.tests).optional(),
       })
       .strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, start, flags, roles, locations, screens }) => {
-      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined)
-        return err("invalid", "games write: send screens, flags, roles, locations or start");
+    run: async ({ slug, start, flags, roles, locations, screens, tests }) => {
+      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined && tests === undefined)
+        return err("invalid", "games write: send screens, flags, roles, locations, tests or start");
       const written = (screens ?? []).map((x) => String((x as { id?: unknown } | null)?.id));
       const w = await mutateGame(slug, (g) => {
         const p = picked(g);
@@ -124,6 +127,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
           ...(flags === undefined ? {} : { flags }),
           ...(rs.value === undefined ? {} : { roles: rs.value }),
           ...(ls.value === undefined ? {} : { locations: ls.value }),
+          ...(tests === undefined ? {} : { tests: mergeTests(g, tests) }),
           screens: mergeScreens(g.screens, sc.value),
         });
       });
@@ -174,6 +178,9 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
           opts.push(a.value);
         }
         const bp = parseProposal({ id: proposalId, from, options: opts });
+        // The door asks this of the game's screens, not of its proposals: said here, not when the owner keeps one.
+        const back = bp.ok ? bp.value.options.flat().find((s) => g.retired?.includes(s.id) === true) : undefined;
+        if (back !== undefined) return err("invalid", `${back.id} was removed from ${slug}, and a removed screen's id is not used again`);
         return bp.ok ? ok({ ...g, proposals: [...(g.proposals ?? []), bp.value] }) : bp;
       });
       if (!w.ok) return w;
@@ -187,7 +194,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "ask_art",
     title: "Price the pictures",
-    description: "Price pictures for a game: scope cast (role sheets), locations (plates) or screens (three variants each; screenIds or every unpicked one). Answers the receipt; the owner confirms it.",
+    description: "Price pictures: scope cast (sheets), locations (plates), screens (3 variants each; screenIds or every unpicked one) or portraits (missing poses; naming roleIds and poses redraws them). Answers the receipt; the owner confirms it.",
     input: z.object({ slug: slugArg, scope: scopeArt }).strict(),
     annotations: WRITES,
     writes: true,

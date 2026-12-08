@@ -1,17 +1,22 @@
-import type { Assign, Cond, Flag, FlagValue, Game } from "./game.ts";
+import type { Assign, Cond, Expr, Flag, FlagValue, Game, Screen } from "./game.ts";
 import { leavesOf } from "./gameExpr.ts";
 import { walk, type GameGraph } from "./gameValidate.graph.ts";
 
 // THE FLAG CONTRACT (registry state-variable-declaration-contract): every name a cond or an assign uses is
-// declared once with its type, domain and initial value. Four findings fall out of the declaration:
+// declared once with its type, domain and initial value. Five findings fall out of the declaration:
 //
 //   flag-undeclared        a cond or assign names a flag `flags` does not hold;
 //   flag-out-of-domain     a value outside the flag's type or enum set (and an op the type has no meaning for:
 //                          `add` on a bool or an enum, `gt`/`lt` on either), or a declaration whose own initial
 //                          value or value set does not fit its type;
 //   flag-singleton         a name used exactly once across every cond and assign - almost always a misspelling;
-//   flag-read-before-write a guard on screen X reads F and NO path from `start` to X carries a write of F, so
-//                          the guard can only ever see F's initial value.
+//   write-unread           a name written twice or more that no condition reads (written once: flag-singleton);
+//   flag-read-before-write a condition on screen X reads F and NO path from `start` to X carries a write of F, so
+//                          the condition can only ever see F's initial value.
+//
+// READS are the conditions of choices, lines and routes. WRITES are the `sets` of choices, routes and screens: a
+// choice's or a route's reach the screen it leads to, a screen's own are applied on arrival, so they reach its own
+// lines, choices and routes. A saved walk's `expect` is no read: it asks about a flag, and the story never does.
 //
 // THE ALTITUDE OF read-before-write is structural, and it is the weaker half of definite assignment on purpose.
 // The registry's rule is "some path reaching the read does not write it"; here every flag has a DECLARED initial
@@ -23,18 +28,19 @@ import { walk, type GameGraph } from "./gameValidate.graph.ts";
 // The findings this file emits, spelled locally: importing Finding from ./gameValidate.ts would close an import
 // cycle (next-structure refuses one), and each kind here is a member of FINDING_KINDS, so the caller's sink takes it.
 type Hit = {
-  readonly kind: "flag-undeclared" | "flag-read-before-write" | "flag-out-of-domain" | "flag-singleton";
+  readonly kind: "flag-undeclared" | "flag-read-before-write" | "flag-out-of-domain" | "flag-singleton" | "write-unread";
   readonly screenId?: string;
   readonly at?: string;
   readonly message: string;
 };
 type Emit = (screen: number, f: Hit) => void;
-type Use = { readonly screen: number; readonly choice: string; readonly read: boolean };
+type Use = { readonly screen: number; readonly read: boolean };
 
 const ops = (type: Flag["type"]): { readonly cond: readonly string[]; readonly assign: readonly string[] } =>
   type === "int" ? { cond: ["eq", "ne", "gt", "lt"], assign: ["set", "add"] } : { cond: ["eq", "ne"], assign: ["set"] };
 
-function inDomain(f: Flag, v: FlagValue): boolean {
+/** Whether a value is one the flag may hold (./gameReconcile.ts asks it of a save). */
+export function inDomain(f: Flag, v: FlagValue): boolean {
   if (f.type === "bool") return typeof v === "boolean";
   if (f.type === "int") return typeof v === "number" && Number.isInteger(v);
   return typeof v === "string" && (f.values ?? []).includes(v);
@@ -57,7 +63,18 @@ function declarationFindings(g: Game, emit: Emit): void {
   }
 }
 
-function occurrenceFindings(g: Game, flags: ReadonlyMap<string, Flag>, i: number, choice: string, x: Cond | Assign, read: boolean, emit: Emit): void {
+/** Everything on a screen that reads or writes flags, in its order; `to` is the screen its writes reach. */
+type Site = { readonly where: string; readonly when?: Expr; readonly sets?: readonly Assign[]; readonly to: string };
+function sitesOf(s: Screen): readonly Site[] {
+  return [
+    { where: "on arrival", to: s.id, ...(s.sets === undefined ? {} : { sets: s.sets }) },
+    ...s.lines.map((l): Site => ({ where: `on line \`${l.id}\``, to: s.id, ...(l.when === undefined ? {} : { when: l.when }) })),
+    ...s.choices.map((c): Site => ({ ...c, where: `on choice \`${c.id}\`` })),
+    ...(s.next ?? []).map((r): Site => ({ ...r, where: `on route \`${r.id}\`` })),
+  ];
+}
+
+function occurrenceFindings(g: Game, flags: ReadonlyMap<string, Flag>, i: number, where: string, x: Cond | Assign, read: boolean, emit: Emit): void {
   const s = g.screens[i];
   if (s === undefined) return;
   const verb = read ? "reads" : "writes";
@@ -68,7 +85,7 @@ function occurrenceFindings(g: Game, flags: ReadonlyMap<string, Flag>, i: number
   }
   const allowed = read ? ops(f.type).cond : ops(f.type).assign;
   if (!allowed.includes(x.op))
-    emit(i, { kind: "flag-out-of-domain", screenId: s.id, at: x.flag, message: `${s.id} applies \`${x.op}\` to the ${f.type} \`${x.flag}\` on choice \`${choice}\`.` });
+    emit(i, { kind: "flag-out-of-domain", screenId: s.id, at: x.flag, message: `${s.id} applies \`${x.op}\` to the ${f.type} \`${x.flag}\` ${where}.` });
   else if (!inDomain(f, x.value))
     emit(i, { kind: "flag-out-of-domain", screenId: s.id, at: x.flag, message: `${s.id} ${verb} \`${x.flag}\` as ${show(x.value)}, outside its ${f.type} domain.` });
 }
@@ -84,15 +101,23 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
     if (list === undefined) uses.set(name, [u]);
     else list.push(u);
   };
+  /** Per flag, the screens a write of it on a reachable screen arrives at. */
+  const landings = new Map<string, number[]>();
   g.screens.forEach((s, i) => {
-    for (const c of s.choices) {
-      for (const x of leavesOf(c.when)) {
-        occurrenceFindings(g, flags, i, c.id, x, true, emit);
-        use(x.flag, { screen: i, choice: c.id, read: true });
+    for (const site of sitesOf(s)) {
+      for (const x of leavesOf(site.when)) {
+        occurrenceFindings(g, flags, i, site.where, x, true, emit);
+        use(x.flag, { screen: i, read: true });
       }
-      for (const a of c.sets ?? []) {
-        occurrenceFindings(g, flags, i, c.id, a, false, emit);
-        use(a.flag, { screen: i, choice: c.id, read: false });
+      const to = graph.index.get(site.to);
+      for (const a of site.sets ?? []) {
+        occurrenceFindings(g, flags, i, site.where, a, false, emit);
+        use(a.flag, { screen: i, read: false });
+        // An ending is left by nothing, so only what it sets on arrival is ever written.
+        if (to === undefined || reach?.[i] !== 1 || (s.ending !== undefined && to !== i)) continue;
+        const at = landings.get(a.flag);
+        if (at === undefined) landings.set(a.flag, [to]);
+        else at.push(to);
       }
     }
   });
@@ -103,20 +128,16 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
     if (only === undefined || s === undefined) continue;
     emit(only.screen, { kind: "flag-singleton", screenId: s.id, at: name, message: `\`${name}\` appears only once in the game, on ${s.id}.` });
   }
+  for (const [name, list] of uses) {
+    if (list.length < 2 || !flags.has(name) || list.some((u) => u.read)) continue;
+    const on = [...new Set(list.map((u) => g.screens[u.screen]?.id ?? ""))];
+    emit(-1, { kind: "write-unread", at: name, message: `\`${name}\` is written on ${on.slice(0, 3).join(", ")}${on.length > 3 ? ` and ${on.length - 3} more` : ""}, and no condition reads it.` });
+  }
 
   if (reach === undefined) return;
   for (const [name, list] of uses) {
     if (!flags.has(name) || !list.some((u) => u.read && reach[u.screen] === 1)) continue;
-    const seeds: number[] = [];
-    g.screens.forEach((s, i) => {
-      if (reach[i] !== 1) return;
-      for (const c of s.choices) {
-        if (!(c.sets ?? []).some((a) => a.flag === name)) continue;
-        const j = graph.index.get(c.to);
-        if (j !== undefined) seeds.push(j);
-      }
-    });
-    const written = walk(g.screens.length, seeds, graph.succ);
+    const written = walk(g.screens.length, landings.get(name) ?? [], graph.succ);
     const said = new Set<number>();
     for (const u of list) {
       const s = g.screens[u.screen];

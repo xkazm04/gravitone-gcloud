@@ -38,12 +38,33 @@ export function screenEyePrompt(f: EyeFiles, direction: string): string {
 /** How many axes drift: the measure "the better one" is kept by. */
 export const driftCount = (d: Drift | null): number => (d === null ? 0 : [d.identity, d.room, d.wardrobe].filter((x) => x === "drifts").length);
 
-/** One eye read: the Drift, or null when the eye could not answer (no redraw is bought on an unread). */
-export async function readScreen(run: EyeRunner, f: EyeFiles, direction: string): Promise<{ readonly drift: Drift | null; readonly why?: string }> {
-  const got = await run(screenEyePrompt(f, direction)).catch((e: unknown) => ({ ok: false as const, sentence: e instanceof Error ? e.message : String(e) }));
+async function askEye(run: EyeRunner, prompt: string): Promise<{ readonly drift: Drift | null; readonly why?: string }> {
+  const got = await run(prompt).catch((e: unknown) => ({ ok: false as const, sentence: e instanceof Error ? e.message : String(e) }));
   if (!got.ok) return { drift: null, why: got.sentence.slice(0, 140) };
   const d = parseDrift(got.reply);
   return d === null ? { drift: null, why: got.reply.trim().slice(0, 140) } : { drift: d };
+}
+
+/** One eye read: the Drift, or null when the eye could not answer (no redraw is bought on an unread). */
+export const readScreen = (run: EyeRunner, f: EyeFiles, direction: string): Promise<{ readonly drift: Drift | null; readonly why?: string }> => askEye(run, screenEyePrompt(f, direction));
+
+/** The eye over a portrait (spark game-engine WP-D): identity against the sheet, and nothing else. A portrait has no place
+ *  to keep and its expression is meant to differ, so the reply's other two axes are fixed in the ask and never read. */
+export function portraitEyePrompt(f: { readonly portrait: string; readonly sheet: string }, name: string, card: string): string {
+  return [
+    `Read these images with the Read tool: (1) ${f.portrait} - a portrait; (2) ${f.sheet} - the reference sheet of who ${name} should be.`,
+    `${name} is: "${card}"`,
+    `Judge identity, "holds" or "drifts": is image 1 plainly the one of image 2 - face, hair, build, colouring, distinguishing marks. The expression, the head's angle, the ground and the drawing medium may differ; they are not drift.`,
+    `Reply with ONLY one JSON object, no prose, no code fence: {"identity":"holds|drifts","room":"holds","wardrobe":"holds","reason":"<at most 140 characters>"}`,
+  ].join("\n");
+}
+
+export type IdentityRead = { readonly identity: Drift["identity"] | "unread"; readonly why: string };
+
+/** One identity read; `unread` when the eye could not answer (no redraw is bought on an unread). */
+export async function readPortrait(run: EyeRunner, f: { readonly portrait: string; readonly sheet: string }, name: string, card: string): Promise<IdentityRead> {
+  const got = await askEye(run, portraitEyePrompt(f, name, card));
+  return got.drift === null ? { identity: "unread", why: got.why ?? "" } : { identity: got.drift.identity, why: got.drift.reason };
 }
 
 /** Fable on the operator's Claude seat, reading files under `cwd` (the blob root). No shell. */

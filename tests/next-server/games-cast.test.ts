@@ -27,6 +27,7 @@ import { openKernel, type Kernel } from "@gt/kernel/kernel";
 import { runJob } from "@gt/kernel/job-run";
 
 import { auditionOf, pickGameVoice, requestGameVoiceRound } from "../../lib/games/cast.ts";
+import { castRole } from "../../lib/games/acts.ts";
 import { readGame } from "../../lib/games/store.ts";
 import { effectsFor } from "../../lib/producers/extract.ts";
 import { productionVoicesProducer, voiceRoundOf, voicesRequestOf } from "../../lib/producers/productionVoices.ts";
@@ -106,8 +107,12 @@ describe("a dry casting round for a game role", () => {
     expect(must(voicesRequestOf(k.store, picked.jobId))).toMatchObject({ act: "create", owner: { kind: "game", slug: "lamps", roleId: "marrow" }, name: "Marrow" });
     expect(must(await run(picked.jobId)).outcome).toBe("done");
     const g = await readGame("lamps");
-    expect(g.roles.find((r) => r.id === "marrow")?.voiceId).toBe("dry-voice-voice-2");
+    expect(g.roles.find((r) => r.id === "marrow")).toMatchObject({ voiceId: "dry-voice-voice-2", voiceDry: true });
     expect(g.roles.find((r) => r.id === "pip")?.voiceId).toBeUndefined();
+    // The real voice that replaces the stand-in drops its mark.
+    must(await castRole("lamps", "marrow", { voiceId: "RealVoice0123456789x", dry: false }));
+    const cast = (await readGame("lamps")).roles[0];
+    expect([cast?.voiceId, cast !== undefined && "voiceDry" in cast]).toEqual(["RealVoice0123456789x", false]);
   });
 
   it("refuses a role too short to audition, the narrator, an unknown role and a read-only game", () => {

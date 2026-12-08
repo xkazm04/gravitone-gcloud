@@ -1,7 +1,7 @@
 import { NARRATOR, type Choice, type Game, type Screen } from "../../src/game.ts";
 
 // A CLEAN GAME for the validator's tests: a DAG with a merge (s-2 and s-3 both reach s-4), two flags each written
-// before any guard reads them, and three authored endings. validateGame(CLEAN) is []; every defect test bends one
+// before any guard reads them, a screen of gated choices with an unconditional route, and three authored endings. validateGame(CLEAN) is []; every defect test bends one
 // thing of it.
 
 export const choice = (id: string, to: string, extra: Partial<Choice> = {}): Choice => ({ id, label: `Go ${id}`, to, ...extra });
@@ -45,7 +45,8 @@ export const CLEAN: Game = {
       choice("c7", "s-5", { when: { flag: "trust", op: "eq", value: true } }),
       choice("c8", "s-6", { when: { flag: "trust", op: "eq", value: false } }),
       choice("c9", "s-7", { when: { flag: "coins", op: "gt", value: 1 } }),
-    ]),
+      // The way out that no condition closes; never taken, since trust opens c7 or c8.
+    ], { next: [{ id: "r4", to: "s-6" }] }),
     screen("s-5", [], { ending: { kind: "good", name: "Home" } }),
     screen("s-6", [], { ending: { kind: "bad", name: "Lost" } }),
     screen("s-7", [], { ending: { kind: "neutral", name: "Paid off" } }),
@@ -70,11 +71,11 @@ export function generated(n: number): Game {
     const choices = to.map((j, k) =>
       choice(`c${i}-${k}`, `s-${j}`, {
         ...(k === 0 ? { sets: [{ flag: "coins", op: "add", value: 1 }] } : {}),
-        ...(k === 1 && i > 3 ? { when: { flag: "coins", op: "gt", value: 2 } } : {}),
+        ...(k === 1 && i > 3 ? { when: { any: [{ flag: "coins", op: "gt", value: 2 }, { flag: "trust", op: "eq", value: true }] } } : {}),
         ...(k === 2 ? { sets: [{ flag: "trust", op: "set", value: i % 2 === 0 }] } : {}),
       }),
     );
-    screens.push(screen(`s-${i}`, choices, i > n - 3 ? { ending: { kind: "neutral", name: `End ${i}` } } : {}));
+    screens.push(screen(`s-${i}`, i > n - 3 ? [] : choices, i > n - 3 ? { ending: { kind: "neutral", name: `End ${i}` } } : {}));
   }
   return { ...CLEAN, slug: "generated", screens };
 }

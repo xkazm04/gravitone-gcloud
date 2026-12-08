@@ -11,7 +11,7 @@ import { EarButton } from "@gt/ui/components/audio/EarButton.tsx";
 import { useEar } from "@gt/ui/components/audio/useEar.ts";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
-import { NARRATOR } from "@gt/domain/game";
+import { isCast, NARRATOR } from "@gt/domain/game";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import { Ask, GameAskButton, viewOfReceipt, type AskConfirmed, type AskView } from "./Ask.tsx";
@@ -69,7 +69,7 @@ export function Casting({ roleId }: { readonly roleId: string }) {
   return (
     <div className={k.cast} data-role="casting">
       <span className={k.figures}>
-        {role.voiceId === undefined ? <Chip label="not cast" tone="amber" casing="lower" /> : <Chip label={role.voiceId.startsWith("dry-voice-") ? "cast · dry stand-in" : "cast"} tone="emerald" casing="lower" name={`cast voice ${role.voiceId}`} />}
+        {role.voiceId === undefined ? <Chip label="not cast" tone="amber" casing="lower" /> : <Chip label={isCast(role) ? "cast" : "dry stand-in"} tone={isCast(role) ? "emerald" : "amber"} casing="lower" name={`cast voice ${role.voiceId}`} />}
       </span>
       {round !== undefined && <JobMark job={round} />}
       {round?.candidates.map((c) => {

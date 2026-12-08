@@ -136,6 +136,14 @@ export function agentLocations(g: Game, raws: readonly unknown[]): Result<readon
   return ok(out);
 }
 
+/** Saved walks replaced or added by id, not yet through the door. Never the whole list: the owner keeps walks from the
+ *  player too, and one kept since the agent's read would be gone. */
+export function mergeTests(g: Game, raws: readonly unknown[]): readonly unknown[] {
+  const next = new Map<unknown, unknown>((g.tests ?? []).map((t) => [t.id, t]));
+  for (const raw of raws) next.set(isRecord(raw) ? raw["id"] : raw, raw);
+  return [...next.values()];
+}
+
 /** Screens replaced or added by id, in the game's order (new ones at the end). */
 export function mergeScreens(held: readonly Screen[], incoming: readonly Screen[]): readonly Screen[] {
   const next = [...held];

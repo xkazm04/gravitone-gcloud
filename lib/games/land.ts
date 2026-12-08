@@ -1,5 +1,5 @@
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Game, ImageVariant, Location, Role, Screen, Take } from "@gt/domain/game";
+import type { Game, ImageVariant, Location, Portrait, Role, Screen, Take } from "@gt/domain/game";
 
 import { mutateGame } from "./store.ts";
 
@@ -20,6 +20,22 @@ export async function landSheet(slug: string, roleId: string, sha: string): Prom
     return ok({ ...g, roles: g.roles.map((r): Role => (r.id === roleId ? { ...r, sheetSha: held } : r)) });
   });
   return w.ok ? ok(held) : w;
+}
+
+/** The portrait the role holds in that pose after the landing. One per pose: the new one replaces the old, except that a
+ *  DRY stand-in never replaces a drawn one - a rehearsed redraw would cost the role its face. */
+export async function landPortrait(slug: string, roleId: string, portrait: Portrait): Promise<Result<Portrait>> {
+  let kept = portrait;
+  const w = await mutateGame(slug, (g): Result<Game> => {
+    const role = g.roles.find((r) => r.id === roleId);
+    if (role === undefined) return err("not-found", `${slug} has no role ${roleId}`);
+    const was = role.portraits ?? [];
+    const same = was.find((p) => p.pose === portrait.pose);
+    kept = same !== undefined && portrait.dry === true && same.dry !== true ? same : portrait;
+    const portraits = same === undefined ? [...was, kept] : was.map((p) => (p.pose === portrait.pose ? kept : p));
+    return ok({ ...g, roles: g.roles.map((r): Role => (r.id === roleId ? { ...r, portraits } : r)) });
+  });
+  return w.ok ? ok(kept) : w;
 }
 
 /** The sha the location holds after the landing: this one, or the one that landed first. */

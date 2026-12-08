@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesLook}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesLook,gamesCheck}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -441,12 +441,13 @@ the ops are `gt_games_<op>`.
 | games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500) | |
 | games | `create` | `slug`, `title` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
-| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `start?` | yes |
+| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?` | yes |
 | games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
-| games | `ask_art` | `slug`, `scope` (`cast`, `locations`, or `screens` with `screenIds?`) | yes |
+| games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
 | games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
 | games | `look_propose` | `slug`, `kind` (`hud` or `art`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
+| games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000) | |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
@@ -459,8 +460,9 @@ the ops are `gt_games_<op>`.
 - **Every write answers the validator's findings** (`@gt/domain/gameValidate`): `{slug, stage, findings, view}`
   plus what it wrote. A graph that parses but cannot be played is written and named, never refused.
 - **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
-  `ending`, the flags its choices `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
+  `ending`, the flags it `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
   `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
+  It also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids.
 - **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
   confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).
   - The pick: `write_concepts` refuses a concept with `picked`, and refuses to rewrite the concepts once one is
@@ -473,10 +475,28 @@ the ops are `gt_games_<op>`.
   carries the held ones over by id. Changing the words, speaker or direction of a line that has takes, dropping
   such a line, dropping a cast role or a location with a plate, and removing the start screen or a screen with
   pictures or takes are refused by name.
-- **A write is read-merge-write.** `write` with only `screens` patches them under the game's lock
-  (`patchScreens`); with flags, roles, locations or start it reads the game, merges and writes it whole
-  (`writeGame`), so an owner's edit landing between the read and the write is lost. S1 has no owner edits but
-  the pick; S2's screen modal needs a compare-and-swap on `updatedAt`.
+- **A write is one `mutateGame`** (`lib/games/store.ts`): read, judged, merged and written under the game's lock, so
+  an owner's edit or a job's landing is never written over.
+- **A removed screen's id is never used again.** The store adds it to the game's `retired` in whatever write drops
+  the screen, because a player's save may still name it; a screen that reuses one is refused (`invalid`), in a
+  `write` and in a `propose_branches`. `retired` and `tracks` are not arguments: the store keeps the one, the owner
+  adds the other.
+- **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
+  every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
+  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, findings, cleared,
+  updatedAt, view}`.
+  - `search` is `{complete, states, stuck, endings, unreached, neverOffered}`. `stuck` (a player can be left there
+    with no way on) and `endings` carry `{screenId, picks}`: the choice ids from the start, routes followed between
+    and after them. `neverOffered` names `<screen>/<choice>`. At most 50 witnesses and 200 ids are listed; a cut
+    list has its full count beside it (`stuckCount`).
+  - `complete: false` means the search stopped at `maxStates`, or the game has no start. What it found is true;
+    `unreached` and `neverOffered` are left out, and an empty `stuck` is not "safe".
+  - `findings` are the validator's, less each `may-strand` (every way out is conditional) that a complete search
+    found no stuck state for; `cleared` names those screens.
+  - `tests` is one row per saved walk: `{id, name, pass, screenId, faults}`, a fault being `pick-closed` (which pick,
+    its index), `screen` (the one expected) or `flags` (the comparisons that failed). A walk is written as
+    `{id, name, picks, expect: {screen?, flags?}}`, `picks` being choice ids. After the last pick, routes are followed
+    only until `expect.screen`. `write` replaces or adds walks by id and removes none: the owner keeps walks too.
 - **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per

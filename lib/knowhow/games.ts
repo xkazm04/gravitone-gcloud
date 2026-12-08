@@ -1,8 +1,8 @@
 // GAMES INTO THE PROJECTION (spark games WP4b; owner, 2026-11-22: "Lets not commit pictures. Similarly to videos should
 // not commit their outputs. Other machines may see which projects are made elsewhere and gain from their practices.
 // Parallel work on game though is not in scope for now.") - `knowhow/games/<slug>.json` is the game graph as its owning
-// device holds it, every picture (screen variants, sheets, plates, a look's ornaments and samples) and take a MediaRef
-// to the blob store, no bytes.
+// device holds it, every picture (screen variants, sheets, portraits, plates, a look's ornaments and samples), take and
+// track a MediaRef to the blob store, no bytes.
 //
 //   export  only a game owned here (its game.json carries no `readOnly`); a know-how file another device owns is never
 //           overwritten. The record's `at` is the game's `updatedAt`, so an export that changes nothing writes nothing.
@@ -16,10 +16,10 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Game, Screen } from "@gt/domain/game";
+import type { Game, Role, Screen } from "@gt/domain/game";
 import type { GameLook, HudOrnament, HudStyle } from "@gt/domain/gameLook";
 import { parseGame } from "@gt/domain/game.schema";
-import { isForeign, knowhowPaths, type Device, type KnowhowGame, type KnowhowHud, type KnowhowLook, type KnowhowOrnament, type KnowhowScreen } from "@gt/domain/knowhow";
+import { isForeign, knowhowPaths, type Device, type KnowhowGame, type KnowhowGameRole, type KnowhowHud, type KnowhowLook, type KnowhowOrnament, type KnowhowScreen } from "@gt/domain/knowhow";
 import { parseKnowhowGame } from "@gt/domain/knowhow.game.schema";
 
 import { gamesRoot, isGameSlug } from "../games/store.ts";
@@ -59,6 +59,22 @@ function screenIn(s: KnowhowScreen): Screen {
   };
 }
 
+function roleOut({ sheetSha, portraits, ...r }: Role): KnowhowGameRole {
+  return {
+    ...r,
+    ...(sheetSha === undefined ? {} : { sheet: blobMediaRef(sheetSha, "image") }),
+    ...(portraits === undefined ? {} : { portraits: portraits.map(({ blobSha, ...p }) => ({ ...p, media: blobMediaRef(blobSha, "image") })) }),
+  };
+}
+
+function roleIn({ sheet, portraits, ...r }: KnowhowGameRole): Role {
+  return {
+    ...r,
+    ...(sheet === undefined ? {} : { sheetSha: sheet.hash }),
+    ...(portraits === undefined ? {} : { portraits: portraits.map(({ media, ...p }) => ({ ...p, blobSha: media.hash })) }),
+  };
+}
+
 type Slots<T> = { readonly corner?: T; readonly frame?: T; readonly buttonPlate?: T };
 const SLOTS = ["corner", "frame", "buttonPlate"] as const;
 function eachSlot<A, B>(o: Slots<A>, f: (a: A) => B): Slots<B> {
@@ -91,31 +107,33 @@ function lookIn(l: KnowhowLook): GameLook {
 
 /** The owned game as its know-how record. */
 export function knowhowGameOf(g: Game, owner: string, ownerName: string): KnowhowGame {
-  const { roles, locations, screens, proposals, look, readOnly: _held, ...rest } = g;
+  const { roles, locations, screens, proposals, look, tracks, readOnly: _held, ...rest } = g;
   return {
     v: 1,
     owner,
     ownerName,
     at: g.updatedAt,
     ...rest,
-    roles: roles.map(({ sheetSha, ...r }) => ({ ...r, ...(sheetSha === undefined ? {} : { sheet: blobMediaRef(sheetSha, "image") }) })),
+    roles: roles.map(roleOut),
     locations: locations.map(({ plateSha, ...l }) => ({ ...l, ...(plateSha === undefined ? {} : { plate: blobMediaRef(plateSha, "image") }) })),
     screens: screens.map(screenOut),
     ...(proposals === undefined ? {} : { proposals: proposals.map((p) => ({ ...p, options: p.options.map((o) => o.map(screenOut)) })) }),
     ...(look === undefined ? {} : { look: lookOut(look) }),
+    ...(tracks === undefined ? {} : { tracks: tracks.map(({ blobSha, ...t }) => ({ ...t, media: blobMediaRef(blobSha, "audio") })) }),
   };
 }
 
 /** A foreign record as the read-only game this device holds (not yet through the game door). */
 export function readOnlyGameOf(k: KnowhowGame): Game {
-  const { v: _v, owner, ownerName, at, roles, locations, screens, proposals, look, ...rest } = k;
+  const { v: _v, owner, ownerName, at, roles, locations, screens, proposals, look, tracks, ...rest } = k;
   return {
     ...rest,
-    roles: roles.map(({ sheet, ...r }) => ({ ...r, ...(sheet === undefined ? {} : { sheetSha: sheet.hash }) })),
+    roles: roles.map(roleIn),
     locations: locations.map(({ plate, ...l }) => ({ ...l, ...(plate === undefined ? {} : { plateSha: plate.hash }) })),
     screens: screens.map(screenIn),
     ...(proposals === undefined ? {} : { proposals: proposals.map((p) => ({ ...p, options: p.options.map((o) => o.map(screenIn)) })) }),
     ...(look === undefined ? {} : { look: lookIn(look) }),
+    ...(tracks === undefined ? {} : { tracks: tracks.map(({ media, ...t }) => ({ ...t, blobSha: media.hash })) }),
     readOnly: { owner, ...(ownerName === undefined ? {} : { ownerName }), at },
   };
 }

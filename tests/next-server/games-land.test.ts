@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ImageVariant, Screen, Take } from "@gt/domain/game";
 
-import { landPlate, landSheet, landTake, landVariant } from "../../lib/games/land.ts";
+import { landPlate, landPortrait, landSheet, landTake, landVariant } from "../../lib/games/land.ts";
 import { createGame, readGame, writeGame } from "../../lib/games/store.ts";
 
 // WHAT THE JOBS LEAVE ON A GAME (spark game-engine E1-0). The art asks run in parallel chunks beside the owner and the
@@ -51,6 +51,18 @@ describe("parallel landings", () => {
     expect(await landSheet(SLUG, "ada", sha("d"))).toEqual({ ok: true, value: sha("a") });
     expect(await landPlate(SLUG, "hall", sha("d"))).toEqual({ ok: true, value: sha("b") });
     expect((await readGame(SLUG)).roles[0]?.sheetSha).toBe(sha("a"));
+  });
+
+  it("holds every pose that landed at once, one portrait each, the later one in its place", async () => {
+    const face = (pose: "neutral" | "glad" | "angry", c: string) => ({ pose, blobSha: sha(c), at: AT });
+    await Promise.all([landPortrait(SLUG, "ada", face("neutral", "1")), landPortrait(SLUG, "ada", face("glad", "2")), landSheet(SLUG, "ada", sha("a")), landPortrait(SLUG, "ada", face("angry", "3"))]);
+    expect(await landPortrait(SLUG, "ada", face("glad", "4"))).toEqual({ ok: true, value: face("glad", "4") });
+    expect(await landPortrait(SLUG, "ada", { ...face("glad", "5"), dry: true })).toEqual({ ok: true, value: face("glad", "4") });
+    const role = (await readGame(SLUG)).roles[0];
+    expect(role?.sheetSha).toBe(sha("a"));
+    expect(Object.fromEntries((role?.portraits ?? []).map((p) => [p.pose, p.blobSha]))).toEqual({ neutral: sha("1"), glad: sha("4"), angry: sha("3") });
+    const gone = await landPortrait(SLUG, "bo", face("glad", "1"));
+    expect(gone.ok ? "ok" : gone.error.code).toBe("not-found");
   });
 
   it("lands one variant and one take per id, however often a killed job re-runs", async () => {

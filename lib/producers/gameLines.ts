@@ -4,7 +4,8 @@ import { DEFAULT_VOICE } from "@gt/catalog/partOptions";
 import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Estimate } from "@gt/domain/estimate";
 import type { EventData } from "@gt/domain/event";
-import { NARRATOR, type Game, type Line, type Take } from "@gt/domain/game";
+import { isCast, isRecorded, NARRATOR, type Game, type Line, type Take } from "@gt/domain/game";
+import { lineHash } from "@gt/domain/gameText";
 import type { ResourceLane } from "@gt/domain/lane";
 import type { ModelOption } from "@gt/domain/produce";
 import { blobStore } from "@gt/kernel/blob";
@@ -43,8 +44,9 @@ import { silentWav } from "./voice.ts";
 // admits it, and the take records what the API said it consumed.
 //
 // A take lands through lib/games/land.ts (one locked read and write), appended to the line, never replacing one; its id derives from the job and the
-// line, so a re-run finds it and speaks nothing twice. DRY: a silent take of the line's spoken length, the vendor never
-// asked.
+// line, so a re-run finds it and speaks nothing twice. It carries the hash of the words it was spoken from
+// (lib/games/takes.ts reads staleness off it). DRY: a silent take of the line's spoken length marked `dry`, the vendor
+// never asked; a line holding only dry takes is still to be spoken, and a role in a dry voice is not cast.
 
 export const GAME_LINES_LANE: ResourceLane = "cloud.elevenlabs";
 /** Seconds one line takes on the vendor: illustrative. */
@@ -83,15 +85,16 @@ export function linesOption(on: string = new Date().toISOString()): ModelOption 
   };
 }
 
-/** The voice a line speaks in: its role's cast voice, the narration voice for the narrator, none for an uncast role. */
+/** The voice a line speaks in: its role's cast voice, the narration voice for the narrator, none for an uncast role - a
+ *  DRY stand-in voice included: the vendor refuses its id, and one such line would fail the whole live job. */
 export function voiceFor(g: Game, roleId: string): string | undefined {
   if (roleId === NARRATOR) return DEFAULT_VOICE.voiceId;
-  return g.roles.find((r) => r.id === roleId)?.voiceId;
+  return g.roles.find((r) => r.id === roleId && isCast(r))?.voiceId;
 }
 
 export type LineWork = { readonly units: readonly Omit<LineUnit, "estimate">[]; readonly skipped: number; readonly chars: number };
 
-/** The lines `scope` asks for: every line with no take whose role has a voice, or one line for a new take. */
+/** The lines `scope` asks for: every line with no recorded take whose role has a voice, or one line for a new take. */
 export function lineWork(g: Game, scope: LineScope): Result<LineWork> {
   const units: Omit<LineUnit, "estimate">[] = [];
   let skipped = 0;
@@ -111,7 +114,7 @@ export function lineWork(g: Game, scope: LineScope): Result<LineWork> {
     for (const s of g.screens) {
       if (named !== undefined && !named.includes(s.id)) continue;
       for (const l of s.lines) {
-        if (l.takes.length > 0) continue;
+        if (l.takes.some(isRecorded)) continue;
         const voice = voiceFor(g, l.roleId);
         if (voice === undefined) skipped += 1;
         else add(s.id, l, voice);
@@ -174,7 +177,7 @@ async function lineAct(store: Store, e: LinesEngines, req: LinesRequest, u: Line
   });
   const put = await blobStore(blobRootOf(store)).put(spoken.bytes, spoken.mime);
   if (!put.ok) throw put.error;
-  const take: Take = { id: takeId, blobSha: put.value.sha256, voiceId: u.voiceId, chars: u.chars, at: new Date().toISOString() };
+  const take: Take = { id: takeId, blobSha: put.value.sha256, voiceId: u.voiceId, chars: u.chars, at: new Date().toISOString(), textHash: lineHash(u), ...(spoken.dry ? { dry: true as const } : {}) };
   fence(ctx);
   const landed = await landTake(req.slug, u.screenId, u.lineId, take);
   if (!landed.ok) {

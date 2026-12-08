@@ -19,7 +19,7 @@ import { Crumbs } from "@gt/ui/components/crumbs/Crumbs.tsx";
 import kc from "@gt/ui/components/keycaps/Keycaps.module.css";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import { useLayer } from "@gt/ui/layers/useLayer";
-import { NARRATOR } from "@gt/domain/game";
+import { isCast, NARRATOR } from "@gt/domain/game";
 
 import { ChoiceRow, DrawnAgainst, EndingBanner, Face, FromList, Picture, SectionLabel, Tag } from "./Parts.tsx";
 import { Direct, Locked } from "./Direct.tsx";
@@ -74,7 +74,7 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
   const from = Math.max(0, s.hpos - 9);
   const go = (to: string): void => dispatch({ type: "go", id: to });
   const takes = sc.lines.reduce((a, l) => a + l.takes.length, 0);
-  const voiceOf = (r: string): boolean => m.view.speakers.find((v) => v.id === r)?.cast === true || m.view.game.roles.find((x) => x.id === r)?.voiceId !== undefined;
+  const voiceOf = (r: string): boolean => m.view.speakers.find((v) => v.id === r)?.cast === true || m.view.game.roles.some((x) => x.id === r && isCast(x));
   return (
     <section ref={panel} className={pg.page} data-role="production-page" role="dialog" aria-modal="true" aria-label={`Production page, ${id} ${sc.title}`} tabIndex={-1}>
       <div className={pg.bar} data-role="page-bar">

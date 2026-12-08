@@ -1,19 +1,20 @@
-import type { Game } from "./game.ts";
+import type { PlayGame } from "./gamePlay.ts";
 
-// THE GAME AS A GRAPH, for ./gameValidate.ts: screens by index, edges by choice (guards ignored - an edge is a
-// POSSIBLE transition), and the walks both directions need. Pure, linear in screens + choices.
+// THE GAME AS A GRAPH, for ./gameValidate.ts and ./gameExplore.ts: screens by index, edges by choice and by route
+// (guards ignored - an edge is a POSSIBLE transition), and the walks both directions need. An ending has no way on
+// (./gamePlay.ts), so whatever it holds is no edge. Pure, linear in screens + choices + routes.
 
 export type GameGraph = {
   /** Screen id -> index into g.screens (the first screen holding an id wins). */
   readonly index: ReadonlyMap<string, number>;
-  /** Successor indices per screen, one per choice whose target exists (duplicates kept). */
+  /** Successor indices per screen, one per choice or route whose target exists (duplicates kept). */
   readonly succ: readonly (readonly number[])[];
   readonly pred: readonly (readonly number[])[];
   /** The start's index, or -1 when there is no start or it names no screen. */
   readonly start: number;
 };
 
-export function gameGraph(g: Game): GameGraph {
+export function gameGraph(g: Pick<PlayGame, "start" | "screens">): GameGraph {
   const index = new Map<string, number>();
   g.screens.forEach((s, i) => {
     if (!index.has(s.id)) index.set(s.id, i);
@@ -21,8 +22,9 @@ export function gameGraph(g: Game): GameGraph {
   const succ: number[][] = g.screens.map(() => []);
   const pred: number[][] = g.screens.map(() => []);
   g.screens.forEach((s, i) => {
-    for (const c of s.choices) {
-      const j = index.get(c.to);
+    if (s.ending !== undefined) return;
+    for (const w of [...s.choices, ...(s.next ?? [])]) {
+      const j = index.get(w.to);
       if (j === undefined) continue;
       succ[i]?.push(j);
       pred[j]?.push(i);

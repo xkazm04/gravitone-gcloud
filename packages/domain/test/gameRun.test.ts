@@ -74,6 +74,8 @@ describe("a screen in order", () => {
     const end = press(choose(HUB, press(START, 2), "ask"), 3);
     expect(historyOf(HUB, end).filter((h) => h.kind === "line" && h.screen === "s-3")).toEqual([{ kind: "line", step: 3, line: 0, screen: "s-3", lineId: "poor", roleId: "ada", text: "Line poor." }]);
     expect(at(press(end, 5))).toBe("s-3:1");
+    const open: Game = { ...HUB, screens: HUB.screens.map((s) => (s.id === "s-3" ? { ...s, choices: [choice("on", "s-1")] } : s)) };
+    expect(choose(open, end, "on")).toBe(end);
   });
 });
 

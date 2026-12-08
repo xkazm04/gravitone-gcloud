@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { AppError, err, errorMessage, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
-import type { Game, ImageVariant, Screen } from "@gt/domain/game";
+import type { Game, ImageVariant, Portrait, Screen } from "@gt/domain/game";
 import type { HudOrnamentSlot } from "@gt/domain/gameLook";
 import type { Drift } from "@gt/domain/productionGraph";
 import type { ResourceLane } from "@gt/domain/lane";
@@ -14,15 +14,15 @@ import type { Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
 import { runJob, type RunReport } from "@gt/kernel/job-run";
 import { assertFence } from "@gt/kernel/lease";
 import type { Store } from "@gt/kernel/store";
-import { ART_REQUEST, defineGameArt, parseArtRequest, type ArtRequest } from "@gt/producers/game-art/define";
+import { ART_REQUEST, defineGameArt, parseArtRequest, type ArtRequest, type PortraitAsk } from "@gt/producers/game-art/define";
 import { madePaid } from "@gt/producers/research/partAct";
 import { meteredCall } from "@gt/producers/research/metered";
 
-import { conceptSamplePrompt, foreground, lookOf, platePrompt, refsOf, restyles, samplePrompt, screenPrompt, sheetPrompt } from "../games/draw.ts";
+import { conceptSamplePrompt, foreground, lookOf, platePrompt, portraitPrompt, refsOf, restyles, samplePrompt, screenPrompt, sheetPrompt } from "../games/draw.ts";
 import { landOrnament, landSample } from "../games/look.ts";
 import { lookIn, ORNAMENT_ASPECT } from "../games/lookDraw.ts";
-import { driftCount, EYE_MODEL, fableRunner, readScreen, type EyeRunner } from "../games/eye.ts";
-import { landPlate, landSheet, landVariant } from "../games/land.ts";
+import { driftCount, EYE_MODEL, fableRunner, readPortrait, readScreen, type EyeRunner, type IdentityRead } from "../games/eye.ts";
+import { landPlate, landPortrait, landSheet, landVariant } from "../games/land.ts";
 import { readGame } from "../games/store.ts";
 import { CODEX_MODEL, drawCodex, type CodexAspect } from "../imaging/local/codex.ts";
 import { blobRootOf, kernel } from "../kernelProcess.ts";
@@ -41,6 +41,11 @@ import { CODEX_SEAT } from "./scoutStillOption.ts";
 //                  eye; on any drifting axis ONE redraw and its own read, the one with fewer drifting axes kept (a tie
 //                  keeps the first) and its drift recorded. An eye that could not answer records no drift, buys no
 //                  redraw. DRY: a stand-in still (no seat turn), no eye; the would-call carries the prompt and the refs.
+//
+//   portrait       (spark game-engine WP-D) the role's sheet drawn first when missing; one pose at 1:1 against it; the eye
+//                  reads identity; a drift buys ONE redraw, kept unless it drifts too. It replaces the pose's portrait. A
+//                  re-run knows its own landing by the blob the pose held at the ask (`was`): another drawn one is there.
+//                  DRY: a stand-in landed with `dry`, never over a drawn portrait.
 //
 //   sample         (S3 WP-L3) the plate and the foreground sheets drawn first when missing, then ONE draw of the screen
 //                  in the art style's look words (lib/games/draw.ts samplePrompt), landed on the art style
@@ -166,14 +171,15 @@ async function ensurePlate(c: Ctx, locationId: string): Promise<{ readonly sha: 
 
 type EyeRead = { readonly drift: Drift | null; readonly why?: string };
 
+const fileOf = (c: Ctx, sha: string): string => {
+  const p = c.blobs.pathOf(refOf(sha));
+  if (!p.ok) throw p.error;
+  return p.value;
+};
+
 /** The eye over a stored variant. Dry: never asked (a stand-in drift would be a fabricated read). */
 function eyeOf(c: Ctx, frameSha: string, plateSha: string, sheets: readonly { readonly name: string; readonly sha: string }[], direction: string): Promise<EyeRead> {
-  const file = (sha: string): string => {
-    const p = c.blobs.pathOf(refOf(sha));
-    if (!p.ok) throw p.error;
-    return p.value;
-  };
-  const files = { frame: file(frameSha), plate: file(plateSha), sheets: sheets.map((s) => ({ name: s.name, file: file(s.sha) })) };
+  const files = { frame: fileOf(c, frameSha), plate: fileOf(c, plateSha), sheets: sheets.map((s) => ({ name: s.name, file: fileOf(c, s.sha) })) };
   return meteredCall<EyeRead>(c.ctx, {
     provider: "claude-seat",
     model: EYE_MODEL,
@@ -231,6 +237,41 @@ async function variantAct(c: Ctx, sid: string, vid: string): Promise<StepOutcome
   const gone = await goneOr(landVariant(c.req.slug, sid, variant));
   if (gone !== undefined) return madePaid(data({ screen: sid, variant: vid, gone }), c.ctx);
   return madePaid(data({ screen: sid, variant: vid, sha: kept.sha, refs: variant.refs, dry: kept.dry, redrawn, ...(read.drift === null ? { eye: read.why ?? "unread" } : { drift: read.drift }) }), c.ctx);
+}
+
+async function portraitAct(c: Ctx, ask: PortraitAsk): Promise<StepOutcome> {
+  const { roleId, pose } = ask;
+  const out = { portrait: roleId, pose };
+  const roleIn = (g: Game) => g.roles.find((r) => r.id === roleId);
+  const first = roleIn(await readGame(c.req.slug));
+  if (first === undefined) return madePaid(data({ ...out, gone: `${c.req.slug} has no role ${roleId}` }), c.ctx);
+  const held = first.portraits?.find((p) => p.pose === pose);
+  if (held !== undefined && held.blobSha !== ask.was && (held.dry !== true || c.ctx.job.mode.kind !== "live")) return madePaid(data({ ...out, sha: held.blobSha, held: true }), c.ctx);
+  const sheet = await ensureSheet(c, roleId);
+  const g = await readGame(c.req.slug);
+  const role = roleIn(g) ?? first;
+  const prompt = portraitPrompt(role, pose, lookFor(c, g), { restyle: restyles(c.req.look) });
+  const refs = [{ name: `sheet:${roleId}`, bytes: await bytesOf(c.blobs, sheet.sha, `the sheet of ${roleId}`) }];
+  const eye = (sha: string): Promise<IdentityRead> =>
+    meteredCall<IdentityRead>(c.ctx, {
+      provider: "claude-seat",
+      model: EYE_MODEL,
+      payload: { eye: "game-portrait", portrait: sha, sheet: sheet.sha },
+      stand: () => ({ identity: "unread", why: "dry: the eye is not asked" }),
+      live: async () => ({ value: await readPortrait(c.e.eye ?? fableRunner(c.blobs.root), { portrait: fileOf(c, sha), sheet: fileOf(c, sheet.sha) }, role.name, role.card), unpriced: "the operator's Claude seat: no per-turn bill" }),
+    });
+  let kept = await drawOne(c, `portrait:${roleId}:${pose}`, prompt, "1:1", refs);
+  let read = await eye(kept.sha);
+  const redrawn = read.identity === "drifts";
+  if (redrawn) {
+    const b = await drawOne(c, `portrait:${roleId}:${pose}:redraw`, prompt, "1:1", refs);
+    const readB = await eye(b.sha);
+    if (readB.identity !== "drifts") [kept, read] = [b, readB];
+  }
+  const portrait: Portrait = { pose, blobSha: kept.sha, at: new Date().toISOString(), ...(kept.dry ? { dry: true as const } : {}) };
+  fence(c.ctx);
+  const gone = await goneOr(landPortrait(c.req.slug, roleId, portrait));
+  return madePaid(data({ ...out, sha: kept.sha, dry: kept.dry, redrawn, identity: read.identity, eye: read.why, ...(gone === undefined ? {} : { gone }) }), c.ctx);
 }
 
 /* ── The look's draws (S3 WP-L3) ──────────────────────────────────────────── */
@@ -332,6 +373,7 @@ export function gameArtProducer(o: { readonly store?: () => Result<Store>; reado
     sheet: (req, roleId, ctx) => guarded(store, e, req, ctx, (c) => sheetAct(c, roleId)),
     plate: (req, locationId, ctx) => guarded(store, e, req, ctx, (c) => plateAct(c, locationId)),
     variant: (req, screenId, variantId, ctx) => guarded(store, e, req, ctx, (c) => variantAct(c, screenId, variantId)),
+    portrait: (req, ask, ctx) => guarded(store, e, req, ctx, (c) => portraitAct(c, ask)),
     sample: (req, ctx) => guarded(store, e, req, ctx, (c) => sampleAct(c)),
     ornament: (req, slot, ctx) => guarded(store, e, req, ctx, (c) => ornamentAct(c, slot)),
   });

@@ -209,6 +209,33 @@ describe("games in the know-how projection", () => {
     expect(held.look).toEqual(game("lantern-test", { look }).look);
   });
 
+  it("carries portraits and tracks as MediaRefs, and B's copy equals the original", () => {
+    const at = "2026-12-08T10:00:00.000Z";
+    const held = game("lantern-test");
+    const over: Partial<Game> = {
+      roles: held.roles.map((r) => ({ ...r, voiceId: "dry-voice-1", voiceDry: true as const, portraits: [{ pose: "neutral" as const, blobSha: sha("pip neutral"), at }, { pose: "glad" as const, blobSha: sha("pip glad"), at, dry: true as const }] })),
+      tracks: [
+        { id: "yard-night", name: "Yard, night", kind: "music", blobSha: sha("yard theme"), seconds: 92.5, loopFrom: 4, loopTo: 88, gainDb: -3, takeId: "take-9" },
+        { id: "latch", name: "Latch", kind: "sfx", blobSha: sha("latch"), seconds: 0.6 },
+      ],
+      screens: held.screens.map((s) => ({ ...s, lines: s.lines.map((l) => ({ ...l, pose: "glad" as const, takes: l.takes.map((t) => ({ ...t, textHash: "0123456789abcd", dry: true as const })) })) })),
+    };
+    on("a");
+    hold(game("lantern-test", over));
+    exportGames(emptySummary(), A, false);
+    const text = read(knowFile("lantern-test"));
+    expect(text).not.toMatch(/blobSha|sheetSha/);
+    const rec = (parseKnowhowGame(JSON.parse(text)) as { value: KnowhowGame }).value;
+    expect(rec.roles[0]?.portraits?.map((p) => [p.pose, p.media.kind, p.media.hash])).toEqual([["neutral", "image", sha("pip neutral")], ["glad", "image", sha("pip glad")]]);
+    expect(rec.tracks?.map((t) => [t.id, t.media.kind, t.media.hash])).toEqual([["yard-night", "audio", sha("yard theme")], ["latch", "audio", sha("latch")]]);
+
+    on("b");
+    expect(importOn(B)).toMatchObject({ created: 1, problems: [] });
+    const { readOnly, ...rest } = (parseGame(JSON.parse(read(gameFile("lantern-test")))) as { value: Game }).value;
+    expect(readOnly?.owner).toBe(A.id);
+    expect(rest).toEqual(game("lantern-test", over));
+  });
+
   it("refuses a know-how game whose MediaRef carries a machine path, and imports nothing from it", () => {
     on("a");
     hold(game("lantern-test"));

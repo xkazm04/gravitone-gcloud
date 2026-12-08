@@ -15,6 +15,7 @@ import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Field, TextArea } from "@gt/ui/components/field/Field.tsx";
 import { NARRATOR, type Line } from "@gt/domain/game";
+import { playedTake } from "@gt/domain/gameRoom";
 
 import { takeUrl } from "./acts.ts";
 import { AskPress, AskReceipt, gameAskOf, useAsk } from "./Ask.tsx";
@@ -59,7 +60,7 @@ function Takes({ screenId, line, ear }: { readonly screenId: string; readonly li
   const { m, acts, refresh, locked } = useRoom();
   const live = useLive();
   const [error, setError] = useState<string | undefined>(undefined);
-  const playing = line.active ?? line.takes.at(-1)?.id;
+  const playing = playedTake(line)?.id;
   const choose = async (takeId: string): Promise<void> => {
     setError(undefined);
     const r = await acts.setActiveTake({ slug: m.view.game.slug, screenId, lineId: line.id, takeId });

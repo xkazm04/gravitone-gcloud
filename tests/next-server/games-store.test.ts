@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Game, Screen } from "@gt/domain/game";
 
 import { FoundryError } from "../../lib/foundry/runStore.ts";
-import { createGame, gamesRoot, listGames, patchScreens, readGame, writeGame } from "../../lib/games/store.ts";
+import { createGame, gamesRoot, listGames, mutateGame, patchScreens, readGame, writeGame } from "../../lib/games/store.ts";
 
 // THE GAMES' STORE (spark games WP1): one folder per game under GAMES_STORE_DIR, every write through the door and
 // under the game's lock, every save answered with the validator's findings. A fresh temp root per test.
@@ -79,6 +79,34 @@ describe("create, read, list", () => {
   });
   it("lists nothing when the root does not exist yet", async () => {
     expect(await listGames()).toEqual([]);
+  });
+});
+
+describe("a removed screen's id", () => {
+  const three = async (slug: string): Promise<Game> => {
+    await createGame(slug, "Three");
+    return (await patchScreens(slug, [screen("s-1"), screen("s-2"), screen("s-3")])).game;
+  };
+  const only = (g: Game, ...ids: string[]): Game => ({ ...g, screens: g.screens.filter((s) => ids.includes(s.id)) });
+
+  it("is retired by every write that drops the screen, and a game that lost none has no list", async () => {
+    const g = await three("gone");
+    expect("retired" in g).toBe(false);
+    expect((await writeGame(only(g, "s-1", "s-2"))).game.retired).toEqual(["s-3"]);
+    const w = await mutateGame("gone", (x) => ({ ok: true, value: only(x, "s-1") }));
+    expect(w.ok && w.value.game.retired).toEqual(["s-3", "s-2"]);
+    expect((await readGame("gone")).retired).toEqual(["s-3", "s-2"]);
+  });
+  it("is refused to a new screen on every path, a writer that forgot the list included", async () => {
+    const g = await three("back");
+    await writeGame(only(g, "s-1", "s-2"));
+    const sentence = "game: screens: s-3 was removed from the game, and a removed screen's id is not used again";
+    expect((await refusal(writeGame(g))).message).toBe(sentence);
+    expect((await refusal(patchScreens("back", [screen("s-3")]))).message).toBe(sentence);
+    const w = await mutateGame("back", ({ retired: _r, ...x }) => ({ ok: true, value: { ...x, screens: [...x.screens, screen("s-3")] } }));
+    expect(w.ok ? "" : [w.error.code, w.error.message]).toEqual(["invalid", sentence]);
+    const kept = await mutateGame("back", ({ retired: _r, ...x }) => ({ ok: true, value: x }));
+    expect(kept.ok && kept.value.game.retired).toEqual(["s-3"]);
   });
 });
 

@@ -26,12 +26,14 @@ import path from "node:path";
 
 import { DEFAULT_VOICE } from "@gt/catalog/partOptions";
 import type { Game, Line, Screen } from "@gt/domain/game";
+import { lineHash } from "@gt/domain/gameText";
 import { blobStore } from "@gt/kernel/blob";
 import { closeProcessKernel, processKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
 
 import { askLines, confirmAsk } from "../../lib/games/jobs.ts";
 import { readGame } from "../../lib/games/store.ts";
+import { takeIsStale } from "../../lib/games/takes.ts";
 import { blobRootOf } from "../../lib/kernelProcess.ts";
 import { billedChars, driveLines } from "../../lib/producers/gameLines.ts";
 
@@ -117,8 +119,10 @@ describe("askLines and its dry confirm", () => {
     const t = g.screens[0]?.lines[1]?.takes[0];
     expect(t?.chars).toBe("[whispering] Then we wait.".length);
     expect(existsSync(must(blobStore(blobRootOf(store)).pathOf({ sha256: t?.blobSha ?? "", bytes: 0, mime: "audio/wav" })))).toBe(true);
-    const again = askLines("ferry", { kind: "uncovered" }, { store });
-    expect(again.ok ? "priced" : again.error.message).toBe("ferry: no line to voice; 2 lines skipped: no cast voice for their roles");
+    expect(t).toMatchObject({ dry: true, textHash: lineHash(SCREENS[0]?.lines[1] as Line) });
+    // Silence is no recording: the same three lines are still to be spoken, on a new receipt.
+    const again = must(askLines("ferry", { kind: "uncovered" }, { store }));
+    expect([again.units, again.receiptId === ask.receiptId]).toEqual([ask.units, false]);
   });
 
   it("`line` adds a second take without removing the first; a voiceless role's line is refused", async () => {
@@ -146,7 +150,30 @@ describe("askLines and its dry confirm", () => {
   });
 });
 
+describe("a dry voice", () => {
+  it("is no casting: its role's lines are skipped, so no live job carries a voice the vendor refuses", () => {
+    const g = game("ferry-dry-voice");
+    seed({ ...g, roles: g.roles.map((r) => (r.id === "mara" ? { ...r, voiceId: "dry-voice-voice-1", voiceDry: true as const } : r)) });
+    const ask = must(askLines("ferry-dry-voice", { kind: "uncovered" }, { store }));
+    expect(ask.units).toBe("The last ferry left an hour ago.".length);
+    expect(ask.what).toMatch(/; 4 lines skipped: no cast voice for their roles$/);
+  });
+});
+
 describe("live over a fake fetch (a stand-in, not a vendor call)", () => {
+  it("speaks a line that holds only a dry take, and then finds nothing left", async () => {
+    const g = game("ferry-after-dry");
+    seed({ ...g, screens: g.screens.slice(0, 1).map((s) => ({ ...s, choices: [], lines: s.lines.slice(1, 2).map((l) => ({ ...l, takes: [{ id: "t-dry", blobSha: "a".repeat(64), voiceId: MARA_VOICE, chars: 26, at: AT, dry: true as const }] })) })) });
+    process.env["ELEVENLABS_API_KEY"] = "test-key-not-real";
+    vi.stubGlobal("fetch", async (_i: string | URL | Request, init?: RequestInit) => (init?.method === "GET" ? new Response(JSON.stringify({ character_count: 1000 }), { status: 200 }) : new Response(new Uint8Array(800).fill(7), { status: 200 })));
+    const c = must(confirmAsk(must(askLines("ferry-after-dry", { kind: "uncovered" }, { store })).receiptId, "live", { store, dryOnly: false }));
+    if (c.kind !== "launched") throw new Error("stale");
+    expect(must(await driveLines(store, c.jobIds[0] as string, { dryOnly: false })).outcome).toBe("done");
+    expect((await readGame("ferry-after-dry")).screens[0]?.lines[0]?.takes.map((t) => t.dry)).toEqual([true, undefined]);
+    const left = askLines("ferry-after-dry", { kind: "uncovered" }, { store });
+    expect(left.ok ? "priced" : left.error.message).toBe("ferry-after-dry: no line to voice");
+  });
+
   it("speakWithVoice sends the line whole, tags first, in the role's voice as eleven_v3; the take lands", async () => {
     seed(game("ferry-live"));
     process.env["ELEVENLABS_API_KEY"] = "test-key-not-real";
@@ -167,5 +194,13 @@ describe("live over a fake fetch (a stand-in, not a vendor call)", () => {
     expect(posts[0]?.body).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3" });
     const take = (await readGame("ferry-live")).screens[0]?.lines[1]?.takes[0];
     expect(take).toMatchObject({ voiceId: MARA_VOICE, chars: 26 });
+    if (take === undefined) throw new Error("no take");
+    expect("dry" in take).toBe(false);
+    // An edit that keeps the length is another line; a take made before the hash is still read by its count.
+    expect(takeIsStale({ text: "Then we wait.", direction: "whispering" }, take)).toBe(false);
+    expect(takeIsStale({ text: "Then we sail.", direction: "whispering" }, take)).toBe(true);
+    const { textHash: _h, ...old } = take;
+    expect(takeIsStale({ text: "Then we sail.", direction: "whispering" }, old)).toBe(false);
+    expect(takeIsStale({ text: "Then we go.", direction: "whispering" }, old)).toBe(true);
   });
 });

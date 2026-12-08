@@ -160,8 +160,9 @@ describe("receipts, DRY", () => {
   it("pictures and the uncovered batch are priced; the seat bills $0", async () => {
     const art = value(await askArtAction({ slug: "ferry", screenId: "s-1" }));
     expect(art).toMatchObject({ producer: "game-art", usd: 0, units: 1 });
-    const batch = await askUncoveredAction({ slug: "ferry" });
-    expect(refusal(batch)).toBe("refused: ferry: no line to voice; 1 line skipped: no cast voice for its role");
+    // The one voiced line holds the dry take made above, which is no recording: the batch still asks for it.
+    const batch = value(await askUncoveredAction({ slug: "ferry" }));
+    expect(batch.what).toMatch(/^1 line, .*; 1 line skipped: no cast voice for its role$/);
   });
 
   it("an audition round answers its receipt and round id, and launches on the confirm with its token", async () => {

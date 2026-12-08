@@ -9,6 +9,8 @@
 // desk (./desk.tsx), the one the new game's Look step also provides.
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 
+import { isCast } from "@gt/domain/game";
+
 import { pictureUrl, type RoomLook } from "../../_port/types.ts";
 import type { Target } from "../_player/devices/useTarget.ts";
 import { playView } from "../_player/playView.ts";
@@ -43,7 +45,7 @@ export function LookHost({ look: shown, overlay, onOverlay, target }: LookHostPr
   const roles = useMemo(
     () => new Map(view.game.roles.map((r): [string, PlayerRole] => {
       const face = pictureUrl(view.sheets[r.id], 320);
-      return [r.id, { id: r.id, name: r.name, cast: r.voiceId !== undefined, ...(face === undefined ? {} : { face }) }];
+      return [r.id, { id: r.id, name: r.name, cast: isCast(r), ...(face === undefined ? {} : { face }) }];
     })),
     [view],
   );

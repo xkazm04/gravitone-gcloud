@@ -6,6 +6,8 @@
 // ./usePlayer.ts; the console that draws it is ./Player.tsx (the S3 round's pick), on the room's target.
 import { useMemo, useRef } from "react";
 
+import { isCast } from "@gt/domain/game";
+
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import { useLayer } from "@gt/ui/layers/useLayer";
@@ -37,7 +39,7 @@ export function PlayerHost({ view, from, target, onExit }: PlayerHostProps) {
   const roles = useMemo(
     () => new Map(view.game.roles.map((r): [string, PlayerRole] => {
       const face = pictureUrl(view.sheets[r.id], 320);
-      return [r.id, { id: r.id, name: r.name, cast: r.voiceId !== undefined, ...(face === undefined ? {} : { face }) }];
+      return [r.id, { id: r.id, name: r.name, cast: isCast(r), ...(face === undefined ? {} : { face }) }];
     })),
     [view],
   );

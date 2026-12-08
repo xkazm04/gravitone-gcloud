@@ -12,8 +12,9 @@
 //   games       - one-way mirror from the owning device, like productions (spark games WP4b, owner 2026-11-22: no
 //                 picture or take bytes are committed; two devices editing one game is a non-goal).
 
-import type { BranchProposal, Game, ImageVariant, Line, Location, Role, Screen, Take } from "./game.ts";
+import type { BranchProposal, Game, ImageVariant, Line, Location, Portrait, Role, Screen, Take } from "./game.ts";
 import type { ArtStyle, GameLook, HudOrnament, HudStyle } from "./gameLook.ts";
+import type { Track } from "./gameStaging.ts";
 
 /** `dev:<uuid>`, minted once per machine into the gitignored .gravitone/device.json. */
 export type DeviceId = string;
@@ -89,7 +90,7 @@ export type KnowhowProduction = {
   }[];
 };
 
-/** A take, a picture variant, a sheet and a plate as the projection carries them: the blob sha becomes a MediaRef. */
+/** A take, a picture variant, a portrait, a track, a sheet and a plate as the projection carries them: the blob sha becomes a MediaRef. */
 export type KnowhowTake = Omit<Take, "blobSha"> & { readonly media: MediaRef };
 export type KnowhowVariant = Omit<ImageVariant, "blobSha"> & { readonly media: MediaRef };
 export type KnowhowLine = Omit<Line, "takes"> & { readonly takes: readonly KnowhowTake[] };
@@ -97,7 +98,9 @@ export type KnowhowScreen = Omit<Screen, "lines" | "image"> & {
   readonly lines: readonly KnowhowLine[];
   readonly image?: { readonly variants: readonly KnowhowVariant[]; readonly picked?: string };
 };
-export type KnowhowGameRole = Omit<Role, "sheetSha"> & { readonly sheet?: MediaRef };
+export type KnowhowPortrait = Omit<Portrait, "blobSha"> & { readonly media: MediaRef };
+export type KnowhowTrack = Omit<Track, "blobSha"> & { readonly media: MediaRef };
+export type KnowhowGameRole = Omit<Role, "sheetSha" | "portraits"> & { readonly sheet?: MediaRef; readonly portraits?: readonly KnowhowPortrait[] };
 export type KnowhowGameLocation = Omit<Location, "plateSha"> & { readonly plate?: MediaRef };
 /** A look's drawn parts (a HUD's ornaments, an art style's sample) as MediaRefs; everything else as the game holds it. */
 export type KnowhowOrnament = Omit<HudOrnament, "blobSha"> & { readonly media: MediaRef };
@@ -109,10 +112,10 @@ export type KnowhowLook = Omit<GameLook, "hud" | "art"> & { readonly hud?: reado
 export type KnowhowProposal = Omit<BranchProposal, "options"> & { readonly options: readonly (readonly KnowhowScreen[])[] };
 
 /**
- * A game as the owning device last exported it (`knowhow/games/<slug>.json`): the whole graph, every picture and take a
+ * A game as the owning device last exported it (`knowhow/games/<slug>.json`): the whole graph, every picture, take and track a
  * MediaRef (`blobs/<sha:2>/<sha:2..>`), no bytes. `at` is the game's `updatedAt`. Other devices hold it read-only.
  */
-export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "proposals" | "look" | "readOnly"> & {
+export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "proposals" | "look" | "tracks" | "readOnly"> & {
   readonly v: 1;
   readonly owner: DeviceId;
   /** The owning device's name, for the read-only sentence another device shows. */
@@ -123,6 +126,7 @@ export type KnowhowGame = Omit<Game, "roles" | "locations" | "screens" | "propos
   readonly screens: readonly KnowhowScreen[];
   readonly proposals?: readonly KnowhowProposal[];
   readonly look?: KnowhowLook;
+  readonly tracks?: readonly KnowhowTrack[];
 };
 
 /** The folder layout, relative to the repo root. */

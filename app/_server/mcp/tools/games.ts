@@ -8,13 +8,14 @@ import { validateGame } from "@gt/domain/gameValidate";
 import { createGame, listGames, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, outlineOf, screenIdArg, slugArg } from "./gamesShape.ts";
+import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 
 // DECISION-STORY GAMES ON THE AGENT DOOR (spark games WP2): `gt_games` + op, or `gt_games_<op>`. An outside agent
 // (/game-agent, .claude/skills/game-agent/SKILL.md) sets up and drives one game: it reads the owner's words with
 // `inbox`, acts, and answers with `turn` (the relay, lib/games/relay.ts). This file holds the conversation and the
-// reads; the writes and the asks are ./gamesWrite.ts.
+// reads; the writes and the asks are ./gamesWrite.ts, the state search is ./gamesCheck.ts.
 //
 // THE OWNER'S ACTS ARE NOT OPS. Picking one of the three concepts, keeping a branch proposal, picking a picture
 // and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
@@ -136,6 +137,10 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         ...(missing.length === 0 ? {} : { missing }),
         proposals: (g.proposals ?? []).map((p) => ({ id: p.id, from: p.from, options: p.options.map((o) => o.map((s) => s.id)), ...(p.kept === undefined ? {} : { kept: p.kept }) })),
         ...(g.look === undefined ? {} : { look: g.look }),
+        // The sound a screen may name, the walks `check` plays, and the ids no new screen may take.
+        ...(g.tracks === undefined ? {} : { tracks: g.tracks.map(({ id, name, kind, seconds }) => ({ id, name, kind, seconds })) }),
+        ...(g.tests === undefined ? {} : { tests: g.tests }),
+        ...(g.retired === undefined ? {} : { retired: g.retired }),
         findings: validateGame(g),
         updatedAt: g.updatedAt,
         view: gameView(g.slug),
@@ -159,4 +164,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CHECK_OPS];

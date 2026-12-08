@@ -239,20 +239,25 @@ export type Game = {
   readonly updatedAt: string;
 };
 
+/** A take someone spoke: a DRY run's silence is not one. */
+export const isRecorded = (t: Pick<Take, "dry">): boolean => t.dry !== true;
+/** A role with a real voice: a DRY run's stand-in voice is not a casting. */
+export const isCast = (r: Pick<Role, "voiceId" | "voiceDry">): boolean => r.voiceId !== undefined && r.voiceDry !== true;
+
 const pickedVariant = (s: Screen): boolean => s.image?.picked !== undefined;
 const voiced = (g: Game, s: Screen): boolean =>
-  s.lines.every((l) => l.takes.length > 0 || (l.roleId !== NARRATOR && !g.roles.some((r) => r.id === l.roleId)));
+  s.lines.every((l) => l.takes.some(isRecorded) || (l.roleId !== NARRATOR && !g.roles.some((r) => r.id === l.roleId)));
 
 /**
  * The stage a game is at, read off what it holds: the first gap names it. `playable` = every screen has a picked
- * picture and every line a take.
+ * picture, every role a voice and every line a take; a DRY run's stand-in voice or take is still the gap.
  */
 export function gameStageOf(g: Game): GameStage {
   if (!g.concepts.some((c) => c.picked === true)) return "concepts";
   if (g.start === undefined || g.screens.length === 0) return "outline";
   if (g.screens.some((s) => s.happens.length === 0)) return "screens";
   if (!g.screens.every(pickedVariant)) return "art";
-  if (g.roles.some((r) => r.voiceId === undefined)) return "cast";
+  if (!g.roles.every(isCast)) return "cast";
   if (!g.screens.every((s) => voiced(g, s))) return "lines";
   return "playable";
 }

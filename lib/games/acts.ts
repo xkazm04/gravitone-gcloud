@@ -153,13 +153,15 @@ export function editLine(slug: string, screenId: string, lineId: string, edit: {
   );
 }
 
-/** A role's cast voice (and its kernel character, when the cast made one): the casting round's ended hook. */
-export function castRole(slug: string, roleId: string, cast: { readonly voiceId: string; readonly characterId?: string }, o: MutateOptions = {}): Promise<Result<Saved>> {
+/** A role's cast voice (and its kernel character, when the cast made one): the casting round's ended hook. A DRY round's
+ *  stand-in is marked `voiceDry`, and the real voice that replaces it drops the mark. */
+export function castRole(slug: string, roleId: string, cast: { readonly voiceId: string; readonly characterId?: string; readonly dry?: boolean }, o: MutateOptions = {}): Promise<Result<Saved>> {
   return mutateGame(
     slug,
     (g) => {
       if (!g.roles.some((r) => r.id === roleId)) return err("not-found", `${slug} has no role ${roleId}`);
-      return ok({ ...g, roles: g.roles.map((r): Role => (r.id === roleId ? { ...r, voiceId: cast.voiceId, ...(cast.characterId === undefined ? {} : { characterId: cast.characterId }) } : r)) });
+      const voiced = ({ voiceDry: _d, ...r }: Role): Role => ({ ...r, voiceId: cast.voiceId, ...(cast.dry === true ? { voiceDry: true as const } : {}), ...(cast.characterId === undefined ? {} : { characterId: cast.characterId }) });
+      return ok({ ...g, roles: g.roles.map((r) => (r.id === roleId ? voiced(r) : r)) });
     },
     o,
   );

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { GAME_MAX, NARRATOR, type Game, type Location, type Role, type Screen } from "@gt/domain/game";
 import { OWN_ART } from "@gt/domain/gameLook";
+import type { Pose } from "@gt/domain/gameStaging";
 
 import type { ArtScope } from "./jobs.ts";
 
@@ -114,6 +115,81 @@ export function conceptSamplePrompt(g: Game, look: string): Result<string> {
 /** The references a variant is drawn against, as game.json records them. */
 export const refsOf = (g: Game, s: Screen): readonly string[] => [`plate:${s.locationId}`, ...foreground(g, s).map((r) => `sheet:${r.id}`)];
 
+/* ── Portraits (spark game-engine WP-D) ───────────────────────────────────── */
+//
+// A framed head and shoulders on its own ground, shown beside the role's lines: one draw per pose, against the role's
+// sheet alone. The sheet is a face at rest, and a reference carries its state as strongly as its identity (registry
+// reference-shows-only-invariants), so the pose is written as what face, gaze and shoulders do and the guard says the
+// resting face is not copied. A neutral portrait is never the reference of the others, for the same reason. The framing
+// words are one constant: a player sees the poses replace each other in one place. The margin survives a round crop.
+
+/** The poses an ask draws when it names none. */
+export const DEFAULT_POSES: readonly Pose[] = ["neutral", "glad", "angry", "afraid"];
+
+const POSE_WORDS: Readonly<Record<Pose, string>> = {
+  neutral: "at rest and attentive, the mouth closed, the gaze level, the shoulders easy",
+  glad: "glad, a real smile that reaches the eyes, the head lifted, the shoulders open",
+  angry: "angry, the brow drawn down, the jaw set, a hard direct stare, the head pushed forward",
+  afraid: "afraid, the eyes wide and fixed on something past the viewer, the mouth a little open, the shoulders drawn up and back",
+  sad: "sad, the eyes lowered, the mouth slack at its corners, the head bowed, the shoulders sunk",
+  surprised: "surprised, the brows raised, the eyes wide, the mouth open, the head drawn back",
+  sly: "sly, a one-sided half smile, the eyes narrowed and looking sideways, the head tilted",
+  tired: "tired, the eyelids heavy, the face drawn, the head leaning, the shoulders slack",
+};
+
+const FRAMING = "A head-and-shoulders portrait, the head turned slightly three-quarter and centred, the whole head inside the frame with clear space on every side. Behind it one plain, softly shaded ground in a muted colour of the look, edge to edge; no scene, no border.";
+const PORTRAIT_WHO = "Image 1 shows who this is: keep the face, hair, build, colouring and clothes exactly, so that it is plainly the same one. Do not copy the sheet's resting expression, its grey ground or its several views.";
+
+/** One pose's prompt: the role's full card, the framing, the state, the look, the guards. `restyle`: the look goes first
+ *  and the sheet gives the person without its medium, as a screen's does. */
+export function portraitPrompt(r: Role, pose: Pose, look: string, o: { readonly restyle?: boolean } = {}): string {
+  const lookLine = `The look: ${noStop(look)}.`;
+  const who = [`Image 1 is a reference sheet of ${r.name}.`, `${r.name}: ${noStop(r.card)}.`];
+  const state = `The expression: ${POSE_WORDS[pose]}; readable at a small size.`;
+  const tail = [`Only ${r.name} in the frame, once.`, "No text, no captions."];
+  const parts =
+    o.restyle === true
+      ? [lookLine, ...who, FRAMING, state, PORTRAIT_WHO, "Draw it in the look written first, not in the medium of the sheet.", ...tail]
+      : [...who, FRAMING, state, lookLine, PORTRAIT_WHO, ...tail];
+  return parts.join(" ");
+}
+
+/** One portrait to draw. `was`: the blob the pose held at the ask, so a job run again knows its own landing. */
+export type PortraitRef = { readonly roleId: string; readonly pose: Pose; readonly was?: string };
+
+/** The portraits a scope names. A role AND a pose both named are drawn whether held or not (that is the redraw); else
+ *  only what is missing, a DRY stand-in counting as missing, over the named roles or every role that speaks. */
+function portraitsAsked(g: Game, scope: Extract<ArtScope, { kind: "portraits" }>): Result<readonly PortraitRef[]> {
+  for (const id of scope.roleIds ?? []) if (!g.roles.some((r) => r.id === id)) return err("not-found", `${g.slug} has no role ${id}`);
+  const speaks = new Set(g.screens.flatMap((s) => s.lines.map((l) => l.roleId)));
+  const roles = g.roles.filter((r) => (scope.roleIds === undefined ? speaks.has(r.id) : scope.roleIds.includes(r.id)));
+  const again = scope.roleIds !== undefined && scope.poses !== undefined;
+  const out: PortraitRef[] = [];
+  for (const r of roles) {
+    for (const pose of new Set(scope.poses ?? DEFAULT_POSES)) {
+      const held = r.portraits?.find((p) => p.pose === pose);
+      if (held !== undefined && held.dry !== true && !again) continue;
+      out.push({ roleId: r.id, pose, ...(held === undefined ? {} : { was: held.blobSha }) });
+    }
+  }
+  return ok(out);
+}
+
+export type PortraitChunk = { readonly sheets: readonly string[]; readonly portraits: readonly PortraitRef[] };
+
+/** Portraits as at most `slots` jobs. A role's poses stay together and behind its own sheet, so no sheet is drawn twice;
+ *  each role goes to the job with the fewest draws so far. */
+export function portraitChunks(work: PortraitChunk, slots: number): readonly PortraitChunk[] {
+  const roles = [...new Set(work.portraits.map((p) => p.roleId))];
+  const jobs = Array.from({ length: Math.min(Math.max(1, slots), roles.length) }, () => ({ sheets: [] as string[], portraits: [] as PortraitRef[] }));
+  for (const id of roles) {
+    const least = jobs.reduce((a, b) => (b.sheets.length + b.portraits.length < a.sheets.length + a.portraits.length ? b : a));
+    if (work.sheets.includes(id)) least.sheets.push(id);
+    least.portraits.push(...work.portraits.filter((p) => p.roleId === id));
+  }
+  return jobs;
+}
+
 /* ── The work an ask names ────────────────────────────────────────────────── */
 
 export type ArtWork = {
@@ -122,6 +198,7 @@ export type ArtWork = {
   readonly sheets: readonly string[];
   readonly plates: readonly string[];
   readonly variants: readonly { readonly screenId: string; readonly variantId: string }[];
+  readonly portraits: readonly PortraitRef[];
   /** Screens the scope named that cannot be drawn, each with why. */
   readonly skipped: readonly string[];
   /** A digest of every prompt the work would draw: a card, a look or a moment changed since the receipt is another receipt. */
@@ -143,6 +220,7 @@ export function artWork(g: Game, scope: ArtScope): Result<ArtWork> {
   const sheets = new Set<string>();
   const plates = new Set<string>();
   const variants: { screenId: string; variantId: string }[] = [];
+  const portraits: PortraitRef[] = [];
   const skipped: string[] = [];
   const prompts: string[] = [`look:${look}`];
   const wantSheet = (r: Role): void => {
@@ -159,7 +237,18 @@ export function artWork(g: Game, scope: ArtScope): Result<ArtWork> {
   };
   if (scope.kind === "cast") g.roles.forEach(wantSheet);
   else if (scope.kind === "locations") g.locations.forEach(wantPlate);
-  else {
+  else if (scope.kind === "portraits") {
+    const asked = portraitsAsked(g, scope);
+    if (!asked.ok) return asked;
+    for (const p of asked.value) {
+      const r = g.roles.find((x) => x.id === p.roleId);
+      if (r === undefined) continue;
+      wantSheet(r);
+      portraits.push(p);
+      // What the pose holds is in the digest: the redraw after a landing is another receipt.
+      prompts.push(portraitPrompt(r, p.pose, look, { restyle }), `held:${p.was ?? "none"}`);
+    }
+  } else {
     const named = scope.screenIds;
     if (named !== undefined) for (const sid of named) if (!g.screens.some((s) => s.id === sid)) return err("not-found", `${g.slug} has no screen ${sid}`);
     const screens = named === undefined ? g.screens.filter((s) => s.image?.picked === undefined) : g.screens.filter((s) => named.includes(s.id));
@@ -181,5 +270,5 @@ export function artWork(g: Game, scope: ArtScope): Result<ArtWork> {
     }
   }
   const digest = createHash("sha256").update(prompts.join("\u0000")).digest("hex").slice(0, 16);
-  return ok({ look: drawLook, sheets: [...sheets], plates: [...plates], variants, skipped, digest });
+  return ok({ look: drawLook, sheets: [...sheets], plates: [...plates], variants, portraits, skipped, digest });
 }

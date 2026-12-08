@@ -110,10 +110,11 @@ export function stepTo(s: PlayScreen, before: FlagState, way?: { readonly sets?:
   return way === undefined ? { screen: s.id, flags } : { screen: s.id, flags, via: way.via };
 }
 
-/** Every step a player can take from here: one per open choice, else the route. Targets the game lacks are left out. */
+/** Every step a player can take from here: one per open choice, else the route; none from an ending. Targets the game lacks
+ *  are left out. */
 export function stepsFrom(find: (id: string) => PlayScreen | undefined, here: Step, taken: Taken = NONE): readonly Step[] {
   const s = find(here.screen);
-  if (s === undefined) return [];
+  if (s === undefined || s.ending !== undefined) return [];
   const out: Step[] = [];
   for (const c of offered(s, here.flags, taken)) {
     const to = find(c.to);

@@ -2,7 +2,7 @@
 // `present` - a sha whose bytes are on this device gets the blob route's URL; one that is not keeps its sha and no URL.
 import { blobRoute } from "@/lib/library/media";
 import { takeIsStale } from "@/lib/games/takes";
-import { gameStageOf, type Game } from "@gt/domain/game";
+import { gameStageOf, isRecorded, type Game } from "@gt/domain/game";
 import { actOf, gameActs, gameBeats, gameDepartments, gameSpeakers, playedTake } from "@gt/domain/gameRoom";
 import { validateGame } from "@gt/domain/gameValidate";
 
@@ -31,7 +31,7 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     let stale = 0;
     for (const l of s.lines) {
       const t = playedTake(l);
-      if (t === undefined) continue;
+      if (t === undefined || !isRecorded(t)) continue;
       voiced += 1;
       if (takeIsStale(l, t)) stale += 1;
     }
