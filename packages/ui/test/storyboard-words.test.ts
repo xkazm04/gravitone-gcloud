@@ -48,7 +48,7 @@ describe("the words parser", () => {
     );
     expect(html).toContain(`>${PARAGRAPH}<`);
     expect(html).toContain('role="list"');
-    expect(html.match(/role="listitem"/g)).toHaveLength(2);
+    expect(html.match(/role="listitem"/g)).toHaveLength(3); // the two bullets and the card itself, an item of its run
     expect(html).toContain(">beats: the lantern moves, the chase<");
     expect(html).not.toContain("- beats");
     expect(html).not.toMatch(/<img|<video/);
@@ -118,8 +118,8 @@ describe("a storyboards tab on the desk", () => {
       }),
     );
     expect(html).toContain('aria-label="storyboards runs"');
-    expect(html).toContain('role="grid" aria-label="storyboards"');
+    expect(html).toContain('role="list" aria-label="storyboards"');
     expect(html).toContain('aria-label="The lantern, 2 variants, 0 decided"');
-    expect(html.match(/role="listitem"/g)).toHaveLength(2);
+    expect(html.match(/role="listitem"/g)).toHaveLength(3); // the two bullets and the idea itself
   });
 });
