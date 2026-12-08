@@ -3,22 +3,21 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import type { BlobRef } from "@gt/domain/blob";
 import { parseAt } from "@gt/domain/door";
 import { AppError, err, isAppError, ok, type Result } from "@gt/domain/errors";
 import type { Actor, EventData } from "@gt/domain/event";
 import { jobIdSchema } from "@gt/domain/ids";
 import type { Job } from "@gt/domain/job";
-import { LANE_CAPACITY, type ResourceLane } from "@gt/domain/lane";
+import { LANE_CAPACITY } from "@gt/domain/lane";
 import type { ModelOption, Receipt, ReceiptMode } from "@gt/domain/produce";
-import { ROUND_VOICES, voicePickRefusal, type CreditRead, type VoiceCandidate } from "@gt/domain/production";
+import { ROUND_VOICES, voicePickRefusal } from "@gt/domain/production";
+import { designedFacts } from "@gt/domain/voiceCast";
 import { blobStore } from "@gt/kernel/blob";
 import { armLive, DRY } from "@gt/kernel/dryrun";
 import { append } from "@gt/kernel/events";
 import { completeCastIn } from "@gt/kernel/productions/cast";
-import { queryEvents } from "@gt/kernel/events-query";
 import { enqueueIn, get, loadOutputs } from "@gt/kernel/job";
-import { vendorHealth, type Outputs, type Producer, type StepContext, type StepOutcome } from "@gt/kernel/job-core";
+import { vendorHealth, type Producer, type StepContext, type StepOutcome } from "@gt/kernel/job-core";
 import { readQueue } from "@gt/kernel/records/read";
 import { receiptFor, type PlanLine } from "@gt/kernel/records/receipt";
 import type { Reader, Store, Tx } from "@gt/kernel/store";
@@ -26,37 +25,36 @@ import { madeFree, madePaid } from "@gt/producers/research/partAct";
 import { failureOf, meteredCall } from "@gt/producers/research/metered";
 import {
   designCalls,
-  designOutputSchema,
-  designStep,
   defineProductionVoices,
-  levelOutputSchema,
   levelStep,
-  parseVoicesRequest,
   previewAt,
   PRODUCTION_VOICES,
   VOICE_CREDIT,
   VOICES_REQUEST,
-  CREATE_STEP,
   type DesignOutput,
   type LevelOutput,
-  type VoicesRequest,
   type VoicesCreateRequest,
   type VoicesRoundRequest,
+  type VoicesSlateRequest,
 } from "@gt/producers/production-voices/define";
 
-import { binsFrom, realSpawn, type Spawn } from "../foundry/scout/ingest.ts";
+import { binsFrom, realSpawn } from "../foundry/scout/ingest.ts";
 import { castRole } from "../games/acts.ts";
 import { blobRootOf, kernel } from "../kernelProcess.ts";
 import { afterWrite } from "../knowhow/hook.ts";
-import { blobRoute } from "../library/media.ts";
 import { isMusicConfigured } from "../music/elevenlabs";
 import { MUSIC_CODE, MusicError, musicRetryOf } from "../music/errors";
 import { VOICE_CREDITS_REASON } from "../music/pricing";
-import { AUDITION_MAX, AUDITION_MIN, createVoice, designVoices, DESIGN_MODEL, levelPreview, PREVIEW_LEVEL, previewsOfCall, type CreditReading, type VoiceDeps } from "../music/voiceDesign";
+import { AUDITION_MAX, AUDITION_MIN, createVoice, designVoices, DESIGN_MODEL, levelPreview, PREVIEW_LEVEL, previewsOfCall, type CreditReading } from "../music/voiceDesign";
 import { silentWav } from "./voice.ts";
 import { ownerData, voiceOwnerKey, voiceRunOf, type VoiceRoundOwner } from "./voiceOwner.ts";
+import { createdVoiceOf, voicesRequestOf } from "./voiceRoundRead.ts";
+import { slateAct, type SlateEngines } from "./voiceSlateActs.ts";
+import { slatePickedIn } from "./voiceSlateRound.ts";
+import { refOf, VOICES_LANE } from "./voiceSlates.ts";
 
 export { voiceOwnerKey, type VoiceRoundOwner };
+export { createdVoiceOf, voiceRoundOf, voicesRequestOf, type VoiceRound } from "./voiceRoundRead.ts";
 
 // A CASTING ROUND'S VOICES, BOUND (spark concept-casting-stages S3): the ports of
 // packages/producers/src/production-voices/define.ts over lib/music/voiceDesign.ts, the blob store and ffmpeg.
@@ -65,7 +63,9 @@ export { voiceOwnerKey, type VoiceRoundOwner };
 //           what the API said it consumed. Dry: the vendor is never asked; silent stand-ins, booked as a would-call.
 //   level   the design step's raw preview through two-pass loudnorm. Free, and a step of its own: a failure here cannot
 //           re-buy the design. A dry stand-in is silence and is not measured.
-//   create  the vendor voice from the operator's pick.
+//   slate   a model's slate of candidates: ./voiceSlateActs.ts.
+//   create  the vendor voice from the operator's pick, on the slots the account has left (lib/music/voiceDesign.ts). The
+//           cast is written with what the voice is and the engine it speaks on (@gt/domain/voiceCast).
 //
 // A CRASH: outputs booked before it are not repeated. The step that was in flight is the kernel's to report: on a paid
 // lane the drive's death holds `cloud.elevenlabs` until the operator acknowledges it ("credits may be spent - look
@@ -73,17 +73,11 @@ export { voiceOwnerKey, type VoiceRoundOwner };
 
 const data = (x: unknown): EventData => JSON.parse(JSON.stringify(x)) as EventData;
 
-export const PRODUCTION_VOICES_LANE: ResourceLane = "cloud.elevenlabs";
+export const PRODUCTION_VOICES_LANE = VOICES_LANE;
 const DRY_PREVIEW_SECONDS = 8;
 const STAND_IN_VOICE_ID = "dry-voice";
 
-export type VoicesEngines = {
-  readonly design?: typeof designVoices;
-  readonly create?: typeof createVoice;
-  readonly spawn?: Spawn;
-  readonly ffmpeg?: string;
-  readonly deps?: VoiceDeps;
-};
+export type VoicesEngines = SlateEngines & { readonly create?: typeof createVoice };
 
 const processStore = (): Result<Store> => {
   const k = kernel();
@@ -186,13 +180,6 @@ async function createAct(e: VoicesEngines, req: VoicesCreateRequest, ctx: StepCo
 
 /* ── The binding ──────────────────────────────────────────────────────────── */
 
-export function voicesRequestOf(store: Store, jobId: string): Result<VoicesRequest> {
-  const page = queryEvents(store, { type: [VOICES_REQUEST], subject: { kind: "job", id: jobId }, limit: 1 });
-  if (!page.ok) return page;
-  const e = page.value.events[0];
-  return e === undefined ? err("not-found", `job ${jobId} carries no voices request`) : parseVoicesRequest(e.data);
-}
-
 /** Production's engines are the vendor door and ffmpeg; a test hands fakes. */
 export function productionVoicesProducer(o: { readonly store?: () => Result<Store>; readonly engines?: VoicesEngines } = {}): Producer {
   const store = o.store ?? processStore;
@@ -216,6 +203,7 @@ export function productionVoicesProducer(o: { readonly store?: () => Result<Stor
     },
     design: (req, k, ctx) => guarded(() => designAct(e, req, k, ctx)),
     level: (req, i, ctx) => guarded(() => levelAct(e, rootOf(), req, i, ctx)),
+    slate: (req, step, ctx) => guarded(() => slateAct(e, rootOf, req, step, ctx)),
     create: (req, ctx) => guarded(() => createAct(e, req, ctx)),
     ended: async (req, job, ending) => {
       if (ending !== "done") return;
@@ -225,13 +213,13 @@ export function productionVoicesProducer(o: { readonly store?: () => Result<Stor
       if (!made.ok) throw made.error;
       if (req.owner !== undefined) {
         // A game's role: the voice goes onto the role in game.json, under the game's lock (lib/games/acts.ts castRole).
-        const cast = await castRole(req.owner.slug, req.owner.roleId, { voiceId: made.value.voiceId, dry: made.value.dry });
+        const cast = await castRole(req.owner.slug, req.owner.roleId, { voiceId: made.value.voiceId, dry: made.value.dry, ...(req.voice === undefined ? {} : { voice: req.voice }) });
         if (!cast.ok) throw cast.error;
         return;
       }
       if (req.productionId === undefined) throw new AppError("internal", `voice: ${job.id} names no production and no game`);
       const productionId = req.productionId;
-      const done = s.value.tx((t) => completeCastIn(t, { productionId, roundId: req.roundId, voice: req.candidateId, voiceId: made.value.voiceId, dry: made.value.dry }, { kind: "machine", id: job.id }));
+      const done = s.value.tx((t) => completeCastIn(t, { productionId, roundId: req.roundId, voice: req.candidateId, voiceId: made.value.voiceId, dry: made.value.dry, ...(req.voice === undefined ? {} : { facts: req.voice }) }, { kind: "machine", id: job.id }));
       if (!done.ok) throw done.error;
       if (done.value !== undefined) afterWrite("character", done.value.character.id, s.value);
     },
@@ -336,22 +324,17 @@ export function pickVoice(store: Store, ask: VoicePickAsk, inTx?: (t: Tx) => voi
   if (unheard !== undefined) return err("refused", unheard);
   const req = voicesRequestOf(store, ask.roundJobId);
   if (!req.ok) return req;
-  if (req.value.act !== "round") return err("refused", `voice: ${ask.roundJobId} is not a design round`);
   const round = req.value;
+  if (round.act === "create") return err("refused", `voice: ${ask.roundJobId} is not a design round`);
   const parsed = parseAt("job id", jobIdSchema, ask.roundJobId);
   if (!parsed.ok) return parsed;
   const job = get(store, parsed.value);
   if (!job.ok) return job;
   const roundState = job.value.job.state;
   if (roundState === "queued" || roundState === "running") return err("refused", `voice: the round is ${roundState}; it must finish before a pick`);
-  const position = Number(/^voice-(\d+)$/.exec(ask.candidateId)?.[1] ?? NaN);
-  if (!Number.isInteger(position) || position < 1 || position > round.count) return err("refused", `voice: ${ask.candidateId} is not a candidate of this round`);
-  const outputs = store.read((r) => loadOutputs(r, ask.roundJobId));
-  if (!outputs.ok) return outputs;
-  const preview = previewAt(outputs.value, round.count, position);
-  if (!preview.ok) return preview;
-  if (preview.value === undefined || !outputs.value.has(levelStep(position))) return err("not-found", `voice: ${ask.candidateId} has no finished preview`);
-  const generatedVoiceId = preview.value.generatedVoiceId;
+  const picked = round.act === "slate" ? slatePreview(store, round, ask) : roundPreview(store, round, ask);
+  if (!picked.ok) return picked;
+  const { generatedVoiceId, brief } = picked.value;
   const jobId = `${ask.roundJobId}:create-${ask.candidateId}`;
   return store.tx((t) => {
     const mode = ask.mode === "dry" ? ok(DRY) : armLive(ask.actor, t.at, `voice pick ${ask.candidateId}`, { dryOnly: ask.dryOnly });
@@ -361,81 +344,34 @@ export function pickVoice(store: Store, ask: VoicePickAsk, inTx?: (t: Tx) => voi
       actor: ask.actor,
       type: VOICES_REQUEST,
       subject: { kind: "job", id: jobId },
-      data: { act: "create", ...ownerData(round), roleId: round.roleId, roundId: round.roundId, candidateId: ask.candidateId, generatedVoiceId, name: ask.name, brief: round.brief, pickedBy: ask.by },
+      data: { act: "create", ...ownerData(round), roleId: round.roleId, roundId: round.roundId, candidateId: ask.candidateId, generatedVoiceId, name: ask.name, brief, voice: designedFacts(ask.name), pickedBy: ask.by },
     });
     inTx?.(t);
     return { jobId };
   });
 }
 
-/* ── Reading a round ──────────────────────────────────────────────────────── */
+type PickedPreview = { readonly generatedVoiceId: string; readonly brief: string };
 
-export type VoiceRound = {
-  /** The job's state: `done` when every preview is levelled. */
-  readonly state: Job["state"];
-  readonly voices: readonly VoiceCandidate[];
-  /** What the API said the round's calls consumed. */
-  readonly creditsUsed: number;
-  /** The weakest source among its calls; `unread` when a call could not be read, or the round was dry. */
-  readonly creditsRead: CreditRead | "unread";
-  /** Calls whose consumption could not be read, so `creditsUsed` is short by them. */
-  readonly unreadCalls?: number;
-  /** Stand-in previews: no vendor was called. */
-  readonly dry?: true;
-};
-
-const servedUrl = (ref: BlobRef): string => blobRoute(ref.sha256, ref.mime) ?? `/api/blob/${ref.sha256}`;
-
-/** The round as the job's outputs hold it, candidates in preview order. */
-function roundFrom(req: VoicesRoundRequest, outputs: Outputs, state: Job["state"]): Result<VoiceRound> {
-  const designs: DesignOutput[] = [];
-  for (let k = 1; k <= designCalls(req.count); k += 1) {
-    const raw = outputs.get(designStep(k))?.value;
-    if (raw === undefined) continue;
-    const d = parseAt(`${designStep(k)} output`, designOutputSchema, raw);
-    if (!d.ok) return d;
-    designs.push(d.value);
-  }
-  const voices: VoiceCandidate[] = [];
-  for (let i = 1; i <= req.count; i += 1) {
-    const raw = outputs.get(levelStep(i))?.value;
-    if (raw === undefined) continue;
-    const l = parseAt(`${levelStep(i)} output`, levelOutputSchema, raw);
-    if (!l.ok) return l;
-    voices.push({ id: `voice-${i}`, label: `Voice ${i}`, design: req.brief, preview: { url: servedUrl(l.value.blob), lufs: l.value.lufs } });
-  }
-  const unread = designs.filter((d) => d.read === "unread").length;
-  const creditsRead: VoiceRound["creditsRead"] = unread > 0 || designs.length === 0 ? "unread" : designs.some((d) => d.read === "subscription-delta") ? "subscription-delta" : "character-cost-header";
-  return ok({
-    state,
-    voices,
-    creditsUsed: designs.reduce((n, d) => n + d.used, 0),
-    creditsRead,
-    ...(unread > 0 ? { unreadCalls: unread } : {}),
-    ...(designs.some((d) => d.dry === true) ? { dry: true as const } : {}),
-  });
+/** A slate's designed voice. A library voice exists already, so there is nothing to create. */
+function slatePreview(store: Store, round: VoicesSlateRequest, ask: VoicePickAsk): Result<PickedPreview> {
+  const ref = refOf(round);
+  if (!ref.ok) return ref;
+  const read = store.read((r) => slatePickedIn(r, ref.value, round.slate.id, ask.candidateId, ask.name));
+  if (!read.ok) return read;
+  if (!read.value.ok) return read.value;
+  const v = read.value.value;
+  return v.source === "library" ? err("refused", `voice: ${ask.candidateId} is a library voice; it is cast as it is`) : ok({ generatedVoiceId: v.generatedVoiceId, brief: v.description });
 }
 
-/** What a round holds so far; S4 builds its `CastRound` from this. */
-export function voiceRoundOf(store: Store, jobId: string): Result<VoiceRound> {
-  const req = voicesRequestOf(store, jobId);
-  if (!req.ok) return req;
-  if (req.value.act !== "round") return err("refused", `voice: ${jobId} is not a design round`);
-  const roundReq = req.value;
-  const parsed = parseAt("job id", jobIdSchema, jobId);
-  if (!parsed.ok) return parsed;
-  const job = get(store, parsed.value);
-  if (!job.ok) return job;
-  const outputs = store.read((r) => loadOutputs(r, jobId));
+/** One of a round's five. */
+function roundPreview(store: Store, round: VoicesRoundRequest, ask: VoicePickAsk): Result<PickedPreview> {
+  const position = Number(/^voice-(\d+)$/.exec(ask.candidateId)?.[1] ?? NaN);
+  if (!Number.isInteger(position) || position < 1 || position > round.count) return err("refused", `voice: ${ask.candidateId} is not a candidate of this round`);
+  const outputs = store.read((r) => loadOutputs(r, ask.roundJobId));
   if (!outputs.ok) return outputs;
-  return roundFrom(roundReq, outputs.value, job.value.job.state);
-}
-
-/** The vendor voice a finished create job made. */
-export function createdVoiceOf(store: Store, jobId: string): Result<{ readonly voiceId: string; readonly dry: boolean }> {
-  const outputs = store.read((r) => loadOutputs(r, jobId));
-  if (!outputs.ok) return outputs;
-  const out = outputs.value.get(CREATE_STEP)?.value;
-  if (out === undefined || typeof out["voiceId"] !== "string") return err("not-found", `voice: ${jobId} has created no voice`);
-  return ok({ voiceId: out["voiceId"], dry: out["dry"] === true });
+  const preview = previewAt(outputs.value, round.count, position);
+  if (!preview.ok) return preview;
+  if (preview.value === undefined || !outputs.value.has(levelStep(position))) return err("not-found", `voice: ${ask.candidateId} has no finished preview`);
+  return ok({ generatedVoiceId: preview.value.generatedVoiceId, brief: round.brief });
 }

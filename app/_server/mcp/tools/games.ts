@@ -8,6 +8,7 @@ import { validateGame } from "@gt/domain/gameValidate";
 import { createGame, listGames, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, shellRead, slugArg } from "./gamesShape.ts";
+import { GAMES_CAST_OPS } from "./gamesCast.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
@@ -15,10 +16,10 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 // DECISION-STORY GAMES ON THE AGENT DOOR (spark games WP2): `gt_games` + op, or `gt_games_<op>`. An outside agent
 // (/game-agent, .claude/skills/game-agent/SKILL.md) sets up and drives one game: it reads the owner's words with
 // `inbox`, acts, and answers with `turn` (the relay, lib/games/relay.ts). This file holds the conversation and the
-// reads; the writes and the asks are ./gamesWrite.ts, the state search is ./gamesCheck.ts.
+// reads; the writes and the asks are ./gamesWrite.ts, casting is ./gamesCast.ts, the state search is ./gamesCheck.ts.
 //
 // THE OWNER'S ACTS ARE NOT OPS. Picking one of the three concepts, keeping a branch proposal, picking a picture
-// and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
+// or a voice, marking a candidate and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
 // either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
 //
 // THE LOOK (WP-L1) is read whole but for the shells' stylesheets (`shell` answers one, or the guide): the proposals, the
@@ -132,6 +133,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         concepts: g.concepts,
         flags: g.flags,
         roles: g.roles,
+        ...(g.narrator === undefined ? {} : { narrator: g.narrator }),
         locations: g.locations,
         screenCount: g.screens.length,
         outline: g.screens.slice(from, to).map(outlineOf),
@@ -167,4 +169,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CHECK_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS];

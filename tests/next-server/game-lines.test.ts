@@ -31,11 +31,11 @@ import { blobStore } from "@gt/kernel/blob";
 import { closeProcessKernel, processKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
 
-import { askLines, confirmAsk } from "../../lib/games/jobs.ts";
+import { askLines, confirmAsk, readGameNow } from "../../lib/games/jobs.ts";
 import { readGame } from "../../lib/games/store.ts";
 import { takeIsStale } from "../../lib/games/takes.ts";
 import { blobRootOf } from "../../lib/kernelProcess.ts";
-import { billedChars, driveLines } from "../../lib/producers/gameLines.ts";
+import { billedChars, driveLines, voiceFor } from "../../lib/producers/gameLines.ts";
 
 const AT = "2026-11-22T10:00:00.000Z";
 const MARA_VOICE = "MaraVoice0123456789x";
@@ -202,5 +202,35 @@ describe("live over a fake fetch (a stand-in, not a vendor call)", () => {
     const { textHash: _h, ...old } = take;
     expect(takeIsStale({ text: "Then we sail.", direction: "whispering" }, old)).toBe(false);
     expect(takeIsStale({ text: "Then we go.", direction: "whispering" }, old)).toBe(true);
+  });
+
+  it("speaks each line on the engine and settings its voice was cast on: a v4 role, a cast narrator, and an old role on v3", async () => {
+    const g = game("ferry-engines");
+    const V4 = { model: "eleven_v4", settings: { stability: 0.45, similarity: 0.8 } };
+    seed({ ...g, narrator: { voiceId: "NarratorVoice001", voice: { source: "library", name: "Odile", ...V4 } }, roles: g.roles.map((r) => (r.id === "tom" ? { ...r, voiceId: "TomVoice00000001", voice: { source: "library" as const, name: "Gideon", ...V4 } } : r)) });
+    process.env["ELEVENLABS_API_KEY"] = "test-key-not-real";
+    const sent = new Map<string, Record<string, unknown>>();
+    vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === "GET") return new Response(JSON.stringify({ character_count: 1000 }), { status: 200 });
+      sent.set(/text-to-speech\/(\w+)/.exec(String(input))?.[1] ?? "", JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return new Response(new Uint8Array(800).fill(7), { status: 200, headers: { "character-cost": "26" } });
+    });
+    const ask = must(askLines("ferry-engines", { kind: "uncovered", screenIds: ["s-1"] }, { store }));
+    expect(ask.what).toContain("in cast voices on ElevenLabs v3 and v4, unpriced (");
+    const c = must(confirmAsk(ask.receiptId, "live", { store, dryOnly: false }));
+    if (c.kind !== "launched") throw new Error("stale");
+    expect(must(await driveLines(store, c.jobIds[0] as string, { dryOnly: false })).outcome).toBe("done");
+    const settings = { stability: 0.45, similarity_boost: 0.8 };
+    expect(sent.get("NarratorVoice001")).toEqual({ text: "The last ferry left an hour ago.", model_id: "eleven_v4", voice_settings: settings });
+    expect(sent.get("TomVoice00000001")).toEqual({ text: "Not here we don't.", model_id: "eleven_v4", voice_settings: settings });
+    expect(sent.get(MARA_VOICE)).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3" });
+    const takes = (await readGame("ferry-engines")).screens[0]?.lines.map((l) => l.takes[0]);
+    expect(takes?.map((t) => [t?.voiceId, t?.model, t?.settings])).toEqual([["NarratorVoice001", "eleven_v4", V4.settings], [MARA_VOICE, "eleven_v3", undefined], ["TomVoice00000001", "eleven_v4", V4.settings]]);
+  });
+
+  it("a narrator in a dry stand-in voice is not cast: the catalog's narration voice still speaks", () => {
+    const g = game("ferry-dry-narrator");
+    seed({ ...g, narrator: { voiceId: "dry-voice-r1-v4-p1", voice: { source: "designed", name: "n", model: "eleven_v4" }, voiceDry: true } });
+    expect(voiceFor(must(readGameNow("ferry-dry-narrator")), "narrator")).toEqual({ voiceId: DEFAULT_VOICE.voiceId, model: "eleven_v3" });
   });
 });

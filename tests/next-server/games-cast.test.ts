@@ -115,7 +115,7 @@ describe("a dry casting round for a game role", () => {
     expect([cast?.voiceId, cast !== undefined && "voiceDry" in cast]).toEqual(["RealVoice0123456789x", false]);
   });
 
-  it("refuses a role too short to audition, the narrator, an unknown role and a read-only game", () => {
+  it("refuses a role too short to audition, a narrator with no lines, an unknown role and a read-only game", () => {
     seed(game({ slug: "short" }));
     const base = { roundId: "r", mode: "dry" as const, by: "op", actor: OP, dryOnly: true };
     const short = requestGameVoiceRound(k.store, { ...base, slug: "short", roleId: "pip" });

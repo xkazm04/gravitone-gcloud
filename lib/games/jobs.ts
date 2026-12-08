@@ -9,6 +9,7 @@ import { parseGame } from "@gt/domain/game.schema";
 import { LANE_CAPACITY } from "@gt/domain/lane";
 import type { Pose } from "@gt/domain/gameStaging";
 import type { Receipt } from "@gt/domain/produce";
+import { SPEECH_V3 } from "@gt/domain/voiceCast";
 import { armLive, dryOnlyFrom, DRY } from "@gt/kernel/dryrun";
 import { append, rowsToEvents } from "@gt/kernel/events";
 import { enqueueIn, loadJob } from "@gt/kernel/job";
@@ -29,7 +30,7 @@ import { gameDir, isGameSlug } from "./store.ts";
 // WHAT A GAME ASKS THE KERNEL TO MAKE (spark games). The outside agent never spends: it calls these through the MCP
 // door (WP2) and gets a RECEIPT back; the owner confirms it in the app (S2) or a confirm call. The producers are
 // `game-art` (Codex on the seat, $0, references: a location plate + up to two role sheets; lib/producers/gameArt.ts)
-// and `game-lines` (ElevenLabs v3 in the role's cast voice, priced per character; lib/producers/gameLines.ts).
+// and `game-lines` (ElevenLabs in the role's cast voice, on the engine it was cast on, priced per character; lib/producers/gameLines.ts).
 //
 // A RECEIPT IS ITS TOKEN. An ask prices the work through the kernel receipt path (`receiptFor`: the lines, their
 // options, the queue as read) and records `game.ask` {slug, producer, scope} under the subject `game-ask:<token>`. The
@@ -74,7 +75,7 @@ export type LineScope =
   | { readonly kind: "uncovered"; readonly screenIds?: readonly string[] }
   | { readonly kind: "line"; readonly screenId: string; readonly lineId: string };
 
-/** A priced ask, not yet launched. `usd` is 0 for seat work and null where the price row declares no rate (eleven_v3:
+/** A priced ask, not yet launched. `usd` is 0 for seat work and null where the price row declares no rate (speech:
  *  ElevenLabs credits, read per call), never a guessed figure; `units` = draws or characters. */
 export type GameAsk = {
   readonly receiptId: string;
@@ -174,13 +175,18 @@ function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<P
   const skipped = w.value.skipped === 0 ? "" : `; ${plural(w.value.skipped, "line")} skipped: no cast voice for ${w.value.skipped === 1 ? "its role" : "their roles"}`;
   if (w.value.units.length === 0) return err("refused", `${g.slug}: no line to voice${skipped}`);
   const on = new Date(now).toISOString();
-  const units = w.value.units.map((u) => ({ ...u, estimate: lineEstimate(u.chars, on) }));
-  const digest = units.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}`).join("\u0000");
-  const line: PlanLine = { key: `game-lines:${g.slug}/${scope.kind}@${createHash("sha256").update(digest).digest("hex").slice(0, 16)}`, label: `game lines · ${plural(units.length, "line")}`, lane: GAME_LINES_LANE, units: w.value.chars, option: linesOption(on), after: [], order: 0, status: "pending" };
-  const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
+  const units = w.value.units.map((u) => ({ ...u, estimate: lineEstimate(u.chars, on, u.model) }));
+  const digestOf = (some: typeof units): string => createHash("sha256").update(some.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}${u.model === undefined ? "" : `:${u.model}`}${u.settings === undefined ? "" : `:${u.settings.stability}/${u.settings.similarity}`}`).join("\u0000")).digest("hex").slice(0, 16);
+  // One receipt line per engine: each is another price row, and a game can hold voices cast on both.
+  const engines = [...new Set(units.map((u) => u.model ?? SPEECH_V3))].sort();
+  const lines = engines.map((model, order): PlanLine => {
+    const some = units.filter((u) => (u.model ?? SPEECH_V3) === model);
+    return { key: `game-lines:${g.slug}/${scope.kind}@${digestOf(some)}`, label: `game lines · ${plural(some.length, "line")}`, lane: GAME_LINES_LANE, units: some.reduce((n, u) => n + u.chars, 0), option: linesOption(on, model), after: [], order, status: "pending" };
+  });
+  const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines, plan: lines, queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
   const usd = receipt.totals.unpriced === 0 ? receipt.totals.usd : null;
-  const priced = usd !== null ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on).unpricedReason ?? "ElevenLabs credits"})`;
-  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs v3, ${priced}${skipped}` }, receipt, requests: [data({ slug: g.slug, lines: units })] });
+  const priced = usd !== null ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on, engines[0]).unpricedReason ?? "ElevenLabs credits"})`;
+  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs ${engines.map((m) => m.replace("eleven_", "")).join(" and ")}, ${priced}${skipped}` }, receipt, requests: [data({ slug: g.slug, lines: units })] });
 }
 
 function priced(r: Reader, slug: string, s: Scope, now: number): Result<Priced> {

@@ -84,7 +84,7 @@ function fakeVendor(): void {
     calls.push({ url, method, body });
     if (url.endsWith("/v1/user/subscription")) {
       if (failSubscription) return new Response("no", { status: 403 });
-      return Response.json({ character_count: balance });
+      return Response.json({ character_count: balance, voice_slots_used: 17, voice_limit: 30 });
     }
     if (url.includes("/text-to-voice/design")) {
       if (failNextDesign > 0) {

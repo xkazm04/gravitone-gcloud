@@ -446,6 +446,9 @@ the ops are `gt_games_<op>`.
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
 | games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
 | games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
+| games | `voice_search` | `search?`, `gender?`, `age?`, `accent?`, `useCase?`, `descriptive?`, `language?`, `limit?`, `page?` | yes (what it answered) |
+| games | `cast_propose` | `slug`, `roleId` (or `narrator`), `brief`, `lines?` (3..5), `candidates` (4..10 with the kept ones), `replying?` | yes |
+| games | `cast_read` | `slug`, `roleId`, `slateId?` | |
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000) | |
 
@@ -472,7 +475,7 @@ the ops are `gt_games_<op>`.
   - Proposals are stored in `game.json` `proposals` without `kept`; the answer carries each option's findings as
     if it were kept. The owner keeps one or more on the page (S2).
 - **What the agent may not touch.** A screen may not carry `image`; a line may not carry `takes` or `active`; a
-  role may not carry `characterId`, `voiceId` or `sheetSha`; a location may not carry `plateSha`. A write
+  role may not carry `characterId`, `voiceId`, `voice` or `sheetSha`; a location may not carry `plateSha`. A write
   carries the held ones over by id. Changing the words, speaker or direction of a line that has takes, dropping
   such a line, dropping a cast role or a location with a plate, and removing the start screen or a screen with
   pictures or takes are refused by name.
@@ -500,8 +503,20 @@ the ops are `gt_games_<op>`.
     only until `expect.screen`. `write` replaces or adds walks by id and removes none: the owner keeps walks too.
 - **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
-  reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
-  character.
+  reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs, priced per
+  character, each line on the engine its voice was cast on (v4 for a new cast, v3 for one made before slates).
+- **The agent proposes voices** (spark game-engine WP-V; `app/_server/mcp/tools/gamesCast.ts`, the one domain function
+  `@gt/domain/voiceSlate` `composeSlate`). `voice_search` reads the public Voice Library, which costs nothing, and records the
+  rows it answered; voices with a custom rate, live moderation or an end date are left out and counted. A slate may name
+  only voices a search answered in the last 24 hours.
+  - A slate is `{brief, lines, candidates}`. Lines are `{register, text}` from the role's own script, one register each, at
+    least one with no audio tag, the same for every candidate. A candidate is a library `{voiceId, why, axis}` or a designed
+    `{description, why, axis}`. Refused by name: all candidates one kind by `axis`, a voice twice, a line not in the script,
+    a description that names a person.
+  - `cast_read` answers the round with the owner's marks (`keep`, `no`, words). The next `cast_propose` leaves `lines` out: the
+    kept voices come along with their clips, which are not bought again, and only new candidates are sent.
+  - The agent spends nothing and picks nothing. Confirming the recording, marking and picking are the owner's and refuse an
+    agent (`lib/games/cast.ts`; `tests/next-server/voice-slate.test.ts`).
 - **The agent proposes looks** (`look_propose`, S3 WP-L2; `app/_server/mcp/tools/gamesLook.ts`, the pure act
   `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s, `ArtStyle`s or `ShellStyle`s, without `origin`, `round`, a
   HUD's `parent` or `ornaments`, or an art style's `sampleSha`/`sampleScreenId` (those are refused by name). The

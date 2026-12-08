@@ -46,6 +46,7 @@ export const ROLE_FIELDS: Fields<Role> = {
   card: "agent",
   characterId: "studio",
   voiceId: "studio",
+  voice: "studio",
   voiceDry: "studio",
   sheetSha: "studio",
   portraits: "studio",

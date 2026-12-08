@@ -2,6 +2,7 @@ import type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 import type { GameLook } from "./gameLook.ts";
 import type { LineBeat, Pose, Staging, Track, Weather } from "./gameStaging.ts";
 import type { Drift } from "./productionGraph.ts";
+import type { VoiceFacts, VoiceSettings } from "./voiceCast.ts";
 
 // A DECISION-STORY GAME (spark games, 2026-11-22). A game is a directed graph of SCREENS: each screen is one
 // picture (drawn three times, one picked), what happens on it, the lines its roles speak, and the choices that
@@ -90,6 +91,9 @@ export type Take = {
   readonly at: string;
   /** The words and direction it was spoken from (./gameText.ts lineHash); absent on a take made before E1. */
   readonly textHash?: string;
+  /** The speech engine and settings it was spoken with: its cast's. Absent on a take made before WP-V (eleven_v3). */
+  readonly model?: string;
+  readonly settings?: VoiceSettings;
   /** A DRY run's silent stand-in: never counts as recorded. */
   readonly dry?: true;
 };
@@ -99,7 +103,7 @@ export type Line = {
   /** A role id, or NARRATOR. */
   readonly roleId: string;
   readonly text: string;
-  /** An eleven_v3 direction tag, e.g. "whispering". */
+  /** An audio tag the speech engine performs, e.g. "whispering". */
   readonly direction?: string;
   readonly takes: readonly Take[];
   /** The take id played; absent = the newest. */
@@ -178,6 +182,8 @@ export type Role = {
   readonly characterId?: string;
   /** The ElevenLabs voice, once cast. */
   readonly voiceId?: string;
+  /** What that voice is and the engine it was chosen on. Absent on a role cast before WP-V: designed, read on eleven_v3. */
+  readonly voice?: VoiceFacts;
   /** The invariant sheet, once drawn (background). */
   readonly sheetSha?: string;
   /** One framed portrait per drawn pose. */
@@ -185,6 +191,9 @@ export type Role = {
   /** The voice is a DRY run's stand-in: the role is not cast. */
   readonly voiceDry?: true;
 };
+
+/** Who reads the lines no role speaks. `voiceDry` as a role's: a DRY round's pick, so the narrator is not cast. */
+export type NarratorCast = { readonly voiceId: string; readonly voice: VoiceFacts; readonly voiceDry?: true };
 
 export type Portrait = { readonly pose: Pose; readonly blobSha: string; readonly at: string; readonly dry?: true };
 
@@ -226,6 +235,8 @@ export type Game = {
   readonly roles: readonly Role[];
   readonly locations: readonly Location[];
   readonly screens: readonly Screen[];
+  /** The narrator's cast; absent = the catalog's narration voice. */
+  readonly narrator?: NarratorCast;
   readonly proposals?: readonly BranchProposal[];
   /** The HUD and art-style proposals, the owner's tuned HUDs and picks (./gameLook.ts, its door ./gameLook.schema.ts). */
   readonly look?: GameLook;

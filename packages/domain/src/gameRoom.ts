@@ -146,7 +146,7 @@ export type GameDepartments = {
   readonly stale: number;
   /** Lines with no recorded take yet, and the distinct speakers they wait on. */
   readonly waiting: { readonly lines: number; readonly voices: number };
-  /** Speakers with lines and no cast voice (the narrator speaks in the catalog's narration voice). */
+  /** Speakers with lines and no cast voice (an uncast narrator speaks in the catalog's narration voice). */
   readonly uncast: number;
   readonly choices: number;
   readonly flags: number;

@@ -14,6 +14,7 @@ import {
 } from "./game.ts";
 import { COND_OPS, depthOf, EXPR_MAX, leavesOf, type Expr } from "./gameExpr.ts";
 import { gameLookSchema } from "./gameLook.schema.ts";
+import { voiceFactsSchema, voiceSettingsSchema } from "./voiceCast.ts";
 import { ENTERS, LINE_BEATS, MOODS, MOTIONS, NO_MUSIC, POSES, STAGING_MAX, TRACK_KINDS, WEATHERS } from "./gameStaging.ts";
 
 // THE GAME'S ONE DOOR (spark games). Everything that writes a game.json passes here first: the agent's writes
@@ -71,7 +72,7 @@ const staging = z.strictObject({
   music: id.optional(),
   sfx: id.optional(),
 });
-const take = z.strictObject({ id, blobSha: sha, voiceId: z.string().min(1).max(64), chars: z.number().int().min(0), at, textHash: z.string().regex(/^[0-9a-f]{14}$/).optional(), dry: z.literal(true).optional() });
+const take = z.strictObject({ id, blobSha: sha, voiceId: z.string().min(1).max(64), chars: z.number().int().min(0), at, textHash: z.string().regex(/^[0-9a-f]{14}$/).optional(), model: z.string().min(1).max(64).optional(), settings: voiceSettingsSchema.optional(), dry: z.literal(true).optional() });
 const line = z.strictObject({
   id,
   roleId: id,
@@ -168,6 +169,7 @@ export const gameSchema = z.strictObject({
         card: words(GAME_MAX.card),
         characterId: z.string().regex(/^chr:[a-z0-9][a-z0-9_-]{0,63}$/).optional(),
         voiceId: z.string().min(1).max(64).optional(),
+        voice: voiceFactsSchema.optional(),
         sheetSha: sha.optional(),
         portraits: z
           .array(z.strictObject({ pose: z.enum(POSES), blobSha: sha, at, dry: z.literal(true).optional() }))
@@ -185,6 +187,7 @@ export const gameSchema = z.strictObject({
     .array(screenSchema)
     .max(GAME_MAX.screens)
     .refine((ss) => new Set(ss.map((s) => s.id)).size === ss.length, { message: "two screens share one id" }),
+  narrator: z.strictObject({ voiceId: z.string().min(1).max(64), voice: voiceFactsSchema, voiceDry: z.literal(true).optional() }).optional(),
   proposals: z.array(proposal).max(200).optional(),
   look: gameLookSchema.optional(),
   tracks: z

@@ -167,6 +167,22 @@ export const MUSIC_PRICES: readonly MusicPriceRow[] = [
     source: `${VOICE_CREDITS_REASON}: a design call's consumption is read from the API and shown on the round. No rate is measured or declared here. The two calls of one round are the unit the operator sees.`,
     checked: "2026-11-09",
   },
+  {
+    vendor: "elevenlabs",
+    op: "tts",
+    model: "eleven_v4",
+    bills: "credits",
+    source: `${VOICE_CREDITS_REASON}: each call's own consumption is read from its character-cost header. Measured 2026-12-08: 21 calls, 2,345 characters as sent, headers summing to 1,029. One afternoon's ratio on one plan, so no rate is declared.`,
+    checked: "2026-12-08",
+  },
+  {
+    vendor: "elevenlabs",
+    op: "voice-design",
+    model: "eleven_ttv_v3",
+    bills: "credits",
+    source: `${VOICE_CREDITS_REASON}: a design on this model answers no character-cost header (2026-12-08), so its consumption is the subscription's delta, or unread. No rate is declared.`,
+    checked: "2026-12-08",
+  },
 ];
 
 /** Which link of the unit chain a quote reached. */

@@ -29,6 +29,7 @@ import { levelOutputSchema, levelStep } from "@gt/producers/production-voices/de
 import { blobRootOf, kernel } from "../kernelProcess.ts";
 import { effectsFor } from "./extract.ts";
 import { cutActs, type CutEngines } from "./productionCutActs.ts";
+import { laidClipIn } from "./voiceSlates.ts";
 
 // THE FINAL CUT DOOR (spark concept-casting-stages S5): a receipt, one resumable job on box.render, and the result to the
 // Board as a `pkt:final:` packet (lib/decision/v1/sources/final.ts). The format is the audio decision's (`cutFormatOf`): a song
@@ -79,6 +80,12 @@ export async function blobOfAddress(root: string, address: string, fallbackMime:
 
 /** The bytes a voice candidate's mastered preview is held under, on its round's voices job. */
 export function previewBlob(store: Store, voiceJobId: string, voice: string): Result<BlobRef> {
+  // A slate's voice (`r1-v2`): the clip whose words the pick wrote on the role (./productionSlate.ts).
+  if (!voice.startsWith("voice-")) {
+    const clip = store.read((r) => laidClipIn(r, voiceJobId, voice));
+    if (!clip.ok) return clip;
+    return clip.value.ok ? ok(clip.value.value.blob) : clip.value;
+  }
   const outputs = store.read((r) => loadOutputs(r, voiceJobId));
   if (!outputs.ok) return outputs;
   const i = Number(voice.replace("voice-", ""));

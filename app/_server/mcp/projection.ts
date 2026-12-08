@@ -56,7 +56,7 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   canvas: { title: "Scout canvas", lead: "The scout canvas conversation: read the person's turns and the map, answer with places, media, tallies and proposals they accept." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
   // Decision-story games (spark games): an outside agent writes the graph and prices art and lines; the owner picks and pays.
-  games: { title: "Games", lead: "Decision-story games: concepts, screens, flags and findings, branches, looks, art and line receipts." },
+  games: { title: "Games", lead: "Decision-story games: graph, looks, voices, receipts." },
 };
 
 const familyName = (f: McpFamily): string => `gt_${f}`;

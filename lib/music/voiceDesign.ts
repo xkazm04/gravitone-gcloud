@@ -6,20 +6,24 @@
 //   POST /v1/text-to-voice/design  { voice_description, model_id, text, auto_generate_text:false }
 //     previews[].{ audio_base_64, generated_voice_id, duration_secs }; at most 3 per call
 //   POST /v1/text-to-voice         { voice_name, voice_description, generated_voice_id } -> { voice_id }
-//   POST /v1/text-to-speech/{id}   { text, model_id } -> audio bytes
-//   GET  /v1/user/subscription     { character_count, ... }
+//   POST /v1/text-to-speech/{id}   { text, model_id, voice_settings? } -> audio bytes
+//   GET  /v1/user/subscription     { character_count, voice_slots_used, voice_limit, ... }
+// Called live 2026-12-08 (spark game-engine WP-V): eleven_v4 takes `stability` and `similarity_boost` and no other setting,
+// and answers a `character-cost` header; a design on eleven_ttv_v3 takes `guidance_scale`, refuses `quality`, answers no header.
 //
 // NO BUDGET, operator's decision: nothing here reserves or refuses on credits, so `speak`'s ceiling is not used. What a
 // call consumed is READ from the API and reported per round (see `CreditReading`); it is never computed from the text.
 //
-// A preview comes from the design call. `POST /v1/text-to-voice` spends one of the account's voice slots (17 of 30 used,
-// read 2026-11-09), so `createVoice` runs only for the operator's pick.
+// A preview comes from the design call. `POST /v1/text-to-voice` spends one of the account's voice slots (30 of 30 used,
+// read 2026-12-08), so `createVoice` runs only for the operator's pick, and reads the slots before it asks for one.
+// NOTHING HERE DELETES A VENDOR VOICE to free a slot: a voice some cast speaks in cannot be made again.
 //
-// DIRECTION IS AUDIO TAGS, WHICH ONLY v3 READS. Other models speak `[whispers]` aloud, so a spoken text with tags on a
-// non-v3 model is refused, whichever door it came through. The design model is not v3: an audition script carries no tags.
+// DIRECTION IS AUDIO TAGS, WHICH v3 AND v4 READ. Other models speak `[whispers]` aloud, so a spoken text with tags on one of
+// them is refused, whichever door it came through. The design models are not among them: what they speak carries no tags.
 
 import { err, ok, errorMessage, type Result } from "@gt/domain/errors";
 import type { CreditRead, ProductionRole } from "@gt/domain/production";
+import { speechOf, SPEECH_V3, SPEECH_V4, type Speech, type VoiceSettings } from "@gt/domain/voiceCast";
 
 import type { Spawn } from "../foundry/scout/ingest";
 import { VOICE_ID_RE, vendorFetch } from "./elevenlabs";
@@ -34,10 +38,13 @@ const SUBSCRIPTION_ENDPOINT = `${API}/v1/user/subscription`;
 const SPEECH_ENDPOINT = `${API}/v1/text-to-speech`;
 const OUTPUT_FORMAT = "mp3_44100_128";
 
-/** The speech model: the only one that performs audio tags. */
-export const SPEECH_MODEL = "eleven_v3";
-/** The voice design model. Previews are spoken by it, so what it speaks carries no tags. */
+/** The speech model of a cast that names none (@gt/domain/voiceCast speechOf). A new cast names its own. */
+export const SPEECH_MODEL = SPEECH_V3;
+/** The voice design model of a round of five. Previews are spoken by it, so what it speaks carries no tags. */
 export const DESIGN_MODEL = "eleven_multilingual_ttv_v2";
+/** A slate's design model, and how closely it holds to the description. */
+export const SLATE_DESIGN_MODEL = "eleven_ttv_v3";
+const SLATE_GUIDANCE = 4;
 export const PREVIEWS_PER_CALL = 3;
 /** The vendor's limits on the text a design call speaks. */
 export const AUDITION_MIN = 100;
@@ -50,9 +57,10 @@ export const ORIGINAL_VOICE_CLAUSE = "An original fictional character voice; not
 
 const TAG_RE = /\[[^\][\n]{1,60}\]/;
 
-export const supportsAudioTags = (model: string): boolean => model === SPEECH_MODEL;
+const PERFORMS_TAGS: ReadonlySet<string> = new Set([SPEECH_V3, SPEECH_V4, `${SPEECH_V4}_turbo`]);
+export const supportsAudioTags = (model: string): boolean => PERFORMS_TAGS.has(model);
 
-/** "whispered, panicking" as v3 audio tags: "[whispered] [panicking]". */
+/** "whispered, panicking" as audio tags: "[whispered] [panicking]". */
 export const directionTags = (direction: string): string =>
   direction
     .split(/[,;\n]/)
@@ -63,7 +71,7 @@ export const directionTags = (direction: string): string =>
 
 /** Why this text cannot be spoken by this model; undefined when it can. */
 export const tagRefusal = (text: string, model: string): string | undefined =>
-  !supportsAudioTags(model) && TAG_RE.test(text) ? `voice: ${model} speaks audio tags aloud; only ${SPEECH_MODEL} performs them` : undefined;
+  !supportsAudioTags(model) && TAG_RE.test(text) ? `voice: ${model} speaks audio tags aloud; only ${SPEECH_V3} and ${SPEECH_V4} perform them` : undefined;
 
 /* ── The credit reading ───────────────────────────────────────────────────── */
 
@@ -147,6 +155,8 @@ export type VoiceDesignRequest = {
   readonly script: string;
   /** How many options; 3 per call, over as many calls as it takes. */
   readonly count: number;
+  /** Absent: DESIGN_MODEL. */
+  readonly model?: typeof DESIGN_MODEL | typeof SLATE_DESIGN_MODEL;
 };
 
 export type DesignedPreview = { readonly generatedVoiceId: string; readonly bytes: Uint8Array; readonly durationMs?: number };
@@ -190,6 +200,7 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
   if (!Number.isInteger(request.count) || request.count < 1) return err("invalid", `voice: ${request.count} is not a number of voices`);
   const started = Date.now();
   const script = request.script.trim();
+  const model = request.model ?? DESIGN_MODEL;
   try {
     const previews: DesignedPreview[] = [];
     const calls: CreditReading[] = [];
@@ -198,7 +209,7 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
       const r = await credited(deps, (hear) =>
         vendorFetch(
           `${DESIGN_ENDPOINT}?output_format=${OUTPUT_FORMAT}`,
-          { voice_description: describe(request.brief), model_id: DESIGN_MODEL, text: script, auto_generate_text: false },
+          { voice_description: describe(request.brief), model_id: model, text: script, auto_generate_text: false, ...(model === SLATE_DESIGN_MODEL ? { guidance_scale: SLATE_GUIDANCE } : {}) },
           async (res) => {
             hear(res);
             return previewsIn((await res.json()) as { previews?: readonly WirePreview[] }, want);
@@ -208,7 +219,7 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
       previews.push(...r.value);
       calls.push(r.credits);
     }
-    served("voice-design", started, DESIGN_MODEL, script.length * calls.length);
+    served("voice-design", started, model, script.length * calls.length);
     return ok({ previews, calls });
   } catch (e) {
     return failure("voice-design", started, e);
@@ -217,8 +228,23 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
 
 /* ── Create, on the operator's pick only ──────────────────────────────────── */
 
-/** Create the vendor voice from the picked preview; returns the vendor's voice id. Spends a voice slot. */
+/** The account's voice slots, read free. */
+export async function voiceSlots(): Promise<Result<{ readonly used: number; readonly limit: number }>> {
+  try {
+    const json = await vendorFetch(SUBSCRIPTION_ENDPOINT, undefined, (res) => res.json() as Promise<{ voice_slots_used?: unknown; voice_limit?: unknown }>);
+    if (typeof json.voice_slots_used !== "number" || typeof json.voice_limit !== "number") return err("unavailable", "voice: the account's voice slots could not be read, so no voice was created");
+    return ok({ used: json.voice_slots_used, limit: json.voice_limit });
+  } catch (e) {
+    return { ok: false, error: toAppError(e instanceof MusicError ? e : new MusicError("failed", errorMessage(e))) };
+  }
+}
+
+/** Create the vendor voice from the picked preview; returns the vendor's voice id. Spends a voice slot, so a full account is
+ *  refused here, before the vendor is asked for anything. */
 export async function createVoice(input: { readonly generatedVoiceId: string; readonly name: string; readonly brief: string }): Promise<Result<{ readonly voiceId: string }>> {
+  const slots = await voiceSlots();
+  if (!slots.ok) return slots;
+  if (slots.value.used >= slots.value.limit) return err("refused", `voice: ${slots.value.used} of ${slots.value.limit} voice slots are used; "${input.name}" needs a free one, or a Voice Library voice, which takes none`);
   const started = Date.now();
   try {
     const voiceId = await vendorFetch(CREATE_ENDPOINT, { voice_name: input.name.slice(0, 100), voice_description: describe(input.brief), generated_voice_id: input.generatedVoiceId }, async (res) => {
@@ -240,10 +266,16 @@ export function castVoiceIdOf(role: ProductionRole): Result<string> {
   return role.cast === undefined ? err("refused", `voice: role ${role.id} has no cast voice yet`) : ok(role.cast.voiceId);
 }
 
+/** What a production role's lines are spoken with: its cast's own voice, engine and settings. */
+export function castSpeechOf(role: ProductionRole): Result<Speech> {
+  const c = role.cast;
+  return c === undefined ? err("refused", `voice: role ${role.id} has no cast voice yet`) : ok(speechOf({ voiceId: c.voiceId, ...(c.voice === undefined ? {} : { voice: c.voice }) }));
+}
+
 export type SpokenWithVoice = { readonly bytes: Uint8Array; readonly mime: "audio/mpeg"; readonly sentText: string; readonly credits: CreditReading };
 
-/** One line in `voiceId`. `direction` becomes v3 audio tags; a model that would speak them aloud is refused. */
-export async function speakWithVoice(text: string, opts: { readonly voiceId: string; readonly direction?: string; readonly model?: string }, deps: VoiceDeps = {}): Promise<Result<SpokenWithVoice>> {
+/** One line in `voiceId`. `direction` becomes audio tags; a model that would speak them aloud is refused. */
+export async function speakWithVoice(text: string, opts: { readonly voiceId: string; readonly direction?: string; readonly model?: string; readonly settings?: VoiceSettings }, deps: VoiceDeps = {}): Promise<Result<SpokenWithVoice>> {
   const model = opts.model ?? SPEECH_MODEL;
   const tags = directionTags(opts.direction ?? "");
   const sentText = tags === "" ? text.trim() : `${tags} ${text.trim()}`;
@@ -252,9 +284,11 @@ export async function speakWithVoice(text: string, opts: { readonly voiceId: str
   if (text.trim() === "") return err("invalid", "voice: a line to speak needs words");
   if (!VOICE_ID_RE.test(opts.voiceId)) return err("invalid", `voice: "${opts.voiceId.slice(0, 80)}" is not an ElevenLabs voice id`);
   const started = Date.now();
+  const s = opts.settings;
+  const body = { text: sentText, model_id: model, ...(s === undefined ? {} : { voice_settings: { stability: s.stability, similarity_boost: s.similarity } }) };
   try {
     const r = await credited(deps, (hear) =>
-      vendorFetch(`${SPEECH_ENDPOINT}/${opts.voiceId}?output_format=${OUTPUT_FORMAT}`, { text: sentText, model_id: model }, async (res) => {
+      vendorFetch(`${SPEECH_ENDPOINT}/${opts.voiceId}?output_format=${OUTPUT_FORMAT}`, body, async (res) => {
         hear(res);
         const bytes = new Uint8Array(await res.arrayBuffer());
         if (bytes.byteLength < 500) throw new MusicError("bad-response", `The vendor returned ${bytes.byteLength} bytes: not speech.`);
