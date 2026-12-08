@@ -212,7 +212,7 @@ describe("drawn", () => {
   });
 
   test("a verdict the store invented draws as unknown on the map and does not throw", () => {
-    const odd = { ...props, takes: { ...props.takes, "t-b": { ...take("t-b"), verdict: "maybe" as unknown as AuditionTake["verdict"] } } };
+    const odd = { ...props, takes: { ...props.takes, "t-b": { ...take("t-b"), verdict: String("maybe") as AuditionTake["verdict"] } } };
     expect(renderToStaticMarkup(h(HuntMap, odd))).toContain(">unknown<");
   });
 

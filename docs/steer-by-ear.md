@@ -10,7 +10,7 @@ spends. Built 2026-10-28 (hackathon pack "Steer by ear", fusing B5, A1, B2, B4, 
 | --- | --- | --- | --- |
 | Say it | A sentence compiles to a seed; each term keeps the words that produced it; words nothing matched are shown struck through | `lexicon.ts`, `lexicon.rows.ts` (201 written rows, plus one per atlas instrument), `SayIt.tsx` | - |
 | By ear | Seven pairs, each differing in one dimension of the sound; answers compile to a seed with reasons | `duel.ts`, `DuelCard.tsx`; keys in `keymap/bindings.ts` (`audio.duel`) | `/audio/sketch` |
-| From a track | A track's tempo, key and energy every four bars become the seed's tempo, key and shape | `shape.ts` `levelsOfContour`, `TrackDrop.tsx` | `POST /audio/reference`, `lib/audio/reference.ts` |
+| From a track | A track's tempo, key and energy every four bars become the seed's tempo, key and shape | `shape.ts` `levelsOfContour`, `TrackDrop.tsx` | retired 2026-12-08 (330818b0): the route had no caller once `TrackDrop` was gone |
 | Hear it | Every instrument the libraries file plays one fixed four-bar phrase at the seed's tempo and key, -20 LUFS | `atlas.ts` (25 instruments), `EarButton.tsx`, `useEar.ts` | `/audio/audition`, `lib/audio/atlas.ts`, `pipeline/audio/audition.py`, `drums.py` |
 | Swap it | Same-register candidates first, then neighbours, plain words first; blind, or in the mix with the rest of the seed; a word with no samples here is offered the sounds near it | `atlas.ts` `swapsFor`, `nearFor`, `EarStrip.tsx` | `/audio/audition`, `/audio/sketch` |
 | Learn it | Every pick by ear joins a "learned" row with its plain words; a press adds the word to the sentence (the lexicon hears every atlas term) | `SayIt.tsx`, `lexicon.ts` | - |

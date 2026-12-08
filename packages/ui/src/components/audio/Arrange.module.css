@@ -56,10 +56,3 @@
 .labelField:focus-visible{outline:var(--stroke-mark) solid var(--emerald);outline-offset:1px}
 .labelActs{display:flex;justify-content:flex-end;gap:var(--sp-2)}
 
-.engines{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-2)}
-.engine{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) 0;border-bottom:1px solid var(--hair)}
-.engineName{font:600 var(--fs-ui)/1.3 var(--sans);color:var(--ink-bright)}
-.engineVia{font:500 var(--fs-micro)/1 var(--mono);color:var(--faint)}
-.engineOps{display:inline-flex;flex-wrap:wrap;gap:var(--sp-1)}
-.withheld{flex-basis:100%;font:500 var(--fs-micro)/1.4 var(--mono);color:var(--muted)}
-.struck{text-decoration:line-through;color:var(--faint)}
