@@ -39,6 +39,13 @@ export const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
 export const dayKey = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const atOf = (s: RailSlot): number => Date.parse(s.publishAt);
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+/** THE ONE ORDER, earliest first: the hour, then the channel, then the id. Slots that share an hour
+ *  (several channels publish at the top of it) land in the same place whatever order the store
+ *  returned them in, so which three the month cell shows and which one Enter opens never move. */
+export const earliest = (a: RailSlot, b: RailSlot): number => atOf(a) - atOf(b) || byText(a.channel, b.channel) || byText(a.id, b.id);
+/** The same order read backwards in time (newest hour first); channel and id still ascend. */
+export const newest = (a: RailSlot, b: RailSlot): number => atOf(b) - atOf(a) || byText(a.channel, b.channel) || byText(a.id, b.id);
 const pad = (n: number): string => String(n).padStart(2, "0");
 
 /** `09:12` in UTC. */
@@ -88,18 +95,17 @@ export type Rail = {
  * next - it will not fire - and sits with the failures, which are what the operator owes.
  */
 export function railOf(slots: readonly RailSlot[], nowMs: number): Rail {
-  const upcoming = slots.filter((s) => (s.status === "scheduled" || s.status === "publishing") && !needsDecision(s)).sort((a, b) => atOf(a) - atOf(b));
+  const upcoming = slots.filter((s) => (s.status === "scheduled" || s.status === "publishing") && !needsDecision(s)).sort(earliest);
   // A cancelled slot still ahead is drawn in its day, struck, and counted nowhere: the hour
   // it held is visible, and nothing will fire in it.
   const struck = slots.filter((s) => s.status === "cancelled" && atOf(s) >= nowMs);
   const next: { day: string; slots: RailSlot[] }[] = [];
-  for (const s of [...upcoming, ...struck].sort((a, b) => atOf(a) - atOf(b))) {
+  for (const s of [...upcoming, ...struck].sort(earliest)) {
     const day = dayKey(atOf(s));
     const last = next.at(-1);
     if (last !== undefined && last.day === day) last.slots.push(s);
     else next.push({ day, slots: [s] });
   }
-  const newest = (a: RailSlot, b: RailSlot): number => atOf(b) - atOf(a);
   return {
     next,
     nextCount: upcoming.length,
@@ -166,7 +172,7 @@ export function monthCells({ y, m }: YearMonth): { readonly weeks: number; reado
 /** Slots by UTC day key, each day earliest first. */
 export function byDay(slots: readonly RailSlot[]): ReadonlyMap<string, readonly RailSlot[]> {
   const out = new Map<string, RailSlot[]>();
-  for (const s of [...slots].sort((a, b) => atOf(a) - atOf(b))) {
+  for (const s of [...slots].sort(earliest)) {
     const k = dayKey(atOf(s));
     const list = out.get(k);
     if (list === undefined) out.set(k, [s]);
