@@ -210,6 +210,9 @@ export function applyStatusOf(row: Pick<ApplyRow, "act" | "state" | "attempts" |
 /** A source adapter's apply: v1's own writers, idempotent. Its error message is v1's sentence. */
 export type Applier = (claim: ApplyClaim) => Promise<Result<void>>;
 
+/** What delivery uses of the effects port: transactions and the outside call. It reaches no blob store. */
+export type ApplyEffects = Pick<Effects, "tx" | "call">;
+
 export type ApplyReport = { readonly packetId: PacketId; readonly attempt: number; readonly result: FinishPlan["kind"] };
 
 /**
@@ -218,7 +221,7 @@ export type ApplyReport = { readonly packetId: PacketId; readonly attempt: numbe
  * Event); it is caught INSIDE the port's call, so a crash of the process
  * itself still propagates.
  */
-export async function applyNext(fx: Effects, opts: TakeOptions & { readonly apply: Applier }): Promise<ApplyReport | undefined> {
+export async function applyNext(fx: ApplyEffects, opts: TakeOptions & { readonly apply: Applier }): Promise<ApplyReport | undefined> {
   const claimed = fx.tx("take-apply", (t) => takeApply(t, opts));
   if (!claimed.ok) throw claimed.error;
   const claim = claimed.value;
@@ -238,7 +241,7 @@ export async function applyNext(fx: Effects, opts: TakeOptions & { readonly appl
 }
 
 /** Deliver due applies until none is due or `max` were tried (bounded: a reconciler on a render must return). */
-export async function drainApplies(fx: Effects, opts: TakeOptions & { readonly apply: Applier; readonly max?: number }): Promise<ApplyReport[]> {
+export async function drainApplies(fx: ApplyEffects, opts: TakeOptions & { readonly apply: Applier; readonly max?: number }): Promise<ApplyReport[]> {
   const out: ApplyReport[] = [];
   const max = opts.max ?? 8;
   while (out.length < max) {
