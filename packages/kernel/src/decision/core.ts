@@ -176,12 +176,14 @@ export type CommitPlan = {
 export type CommitRules = {
   /** A reject must name a reason before the packet commits (`seeds`: "every X needs a reason"). */
   readonly reasonOnReject?: boolean;
+  /** Only an operator's commit lands it: the packet is a production gate, and its commit releases held jobs. */
+  readonly operatorOnly?: boolean;
 };
 
 /** The commit rules a source declares; a source that declares none commits as every source before `seeds` did. */
 export function commitRulesOf(source: PacketSource): CommitRules {
   const spec: SourceSpec = SOURCES[source];
-  return spec.reasonOnReject === true ? { reasonOnReject: true } : {};
+  return { ...(spec.reasonOnReject === true ? { reasonOnReject: true } : {}), ...(source === "step" ? { operatorOnly: true } : {}) };
 }
 
 /** How many named ids a refusal's sentence lists before it says the rest are in `detail`. */
