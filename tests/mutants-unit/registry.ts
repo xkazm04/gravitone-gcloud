@@ -6431,7 +6431,7 @@ export const MUTANTS: UnitMutant[] = [
     id: "rail-drops-cancelled-ahead",
     test: "packages/ui/test/components/floor-slot.test.ts",
     file: "packages/ui/src/components/floor/calendar.ts",
-    find: "for (const s of [...upcoming, ...struck].sort((a, b) => atOf(a) - atOf(b))) {",
+    find: "for (const s of [...upcoming, ...struck].sort(earliest)) {",
     replace: "for (const s of upcoming) {",
     why: "A slot cancelled ahead of its hour vanishes from the rail, and the operator cannot see that the hour it held is now empty.",
   },
