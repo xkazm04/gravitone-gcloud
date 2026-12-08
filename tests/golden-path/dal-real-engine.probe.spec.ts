@@ -41,7 +41,6 @@ import {
   runTx,
 } from "@/lib/studioDb";
 import {
-  loadStep,
   lastStorageTrouble,
   onStorageTrouble,
   patchStep,
@@ -134,7 +133,6 @@ test("round-trip: a never-written key is told apart from a failed read", async (
   const r = await readStep("p-never", "script");
   expect(r.ok).toBe(true);
   if (r.ok) expect(r.data).toBe(undefined);
-  expect(await loadStep("p-never", "script")).toBe(undefined);
 });
 
 // ── The by-uid / by-project predicates ──────────────────────────────────────
@@ -375,8 +373,8 @@ test("eviction: no orphans — nothing survives that nothing can reach", async (
 // error STRINGS — so the branch that matters most, the one where the disk says no,
 // was the branch nothing exercised.
 //
-// It matters because the two outcomes are indistinguishable through `loadStep`,
-// which returns the seeded default for both, and the surfaces above it then mark
+// It mattered because the two outcomes were indistinguishable through the retired `loadStep`,
+// which returned the seeded default for both, and the surfaces above it then mark
 // themselves hydrated and let their save effect fire. That is the sequence
 // `frames/useFrames.ts` describes as a whole cut destroyed by a transient quota
 // error nobody saw: read fails, surface reads empty, surface saves empty, the
@@ -418,10 +416,13 @@ test("honesty: a read that FAILS is distinguishable from a key that was never wr
   expect(troubles.length, "a failed read must reach the trouble channel").toBeGreaterThan(0);
   console.log(`[dal] failed read -> ok=${failed.ok}, trouble kinds: ${troubles.join(",")}`);
 
-  // And the collapse `loadStep` performs, stated as a fact rather than implied:
-  // it cannot tell the caller which of the two happened. This is why
-  // `_shared/useLoadFor.ts`'s `useStepFor` reads through `readStep` and refuses
-  // to mark a surface hydrated when the read failed.
+  // The collapse v1's `loadStep` performed (the seeded default for BOTH outcomes) is gone from the
+  // door: the two outcomes now differ in their very shape, a success carrying `data` and a failure
+  // carrying a `trouble`, so a caller cannot write after a failed read without branching on it.
+  // This is why `_shared/useLoadFor.ts`'s `useStepFor` refuses to mark a surface hydrated when
+  // the read failed.
+  expect("trouble" in failed && !("data" in failed), "a failed read carries a trouble and no data").toBe(true);
+  expect("data" in absent && !("trouble" in absent), "an absent key carries data and no trouble").toBe(true);
   const readable = await readStep("p-honesty", "research");
   expect(readable.ok, "the engine is restored for the rest of the file").toBe(true);
 });

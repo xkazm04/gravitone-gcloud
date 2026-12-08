@@ -4604,6 +4604,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A small gzip that inflates to gigabytes is inflated whole in the browser by the page's pre-upload check, before any refusal.",
   },
   {
+    id: "step-store-missing-index-named",
+    test: "tests/next-server/step-store-index.test.ts",
+    file: "lib/steps/withStore.ts",
+    find: ".indexNames.contains(BY_PROJECT))",
+    replace: ".indexNames.contains(BY_PROJECT) || true)",
+    why: "A steps store without its by-project index passes the door and fails later in deleteProject with an IndexedDB error that names nothing.",
+  },
+  {
     id: "import-idempotent-by-v1-id",
     test: "tests/next-server/import-roundtrip.test.ts",
     file: "lib/import/project.ts",

@@ -53,7 +53,7 @@ export { noteStorageOk } from "./okChannel";
 export { reportStorageTrouble, reportTaskTrouble } from "./reportTrouble";
 export type { SaveSlot } from "./saveOrder";
 export { claimSaveSlot, __resetSaveSlots } from "./saveOrder";
-export { readStep, loadStep } from "./readStep";
+export { readStep } from "./readStep";
 export { SCHEMA_VERSION } from "./schemaVersion";
 export { saveStep } from "./saveStep";
 export type { StepDecision, PatchStepOutcome } from "./patchStep";

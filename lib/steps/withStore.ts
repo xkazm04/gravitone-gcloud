@@ -7,7 +7,7 @@
 
 import { errorMessage } from "@gt/domain/errors";
 
-import { STEPS_STORE, openDb } from "@/lib/studioDb";
+import { BY_PROJECT, STEPS_STORE, openDb } from "@/lib/studioDb";
 
 import { noteStorageOk } from "./okChannel";
 import { classify } from "./reportTrouble";
@@ -19,8 +19,8 @@ import { report } from "./troubleChannel";
 export const key = (projectId: string, phase: string) => `${projectId}:${phase}`;
 
 /** The steps store is created in openDb's upgrade (lib/studioDb.ts) beside the
- *  other stores; the `missing-store` check below reports a database that opened
- *  without it.
+ *  other stores; the `missing-store` checks below report a database that opened
+ *  without it, or without its `by-project` index.
  *
  *  THE CONNECTION IS OWNED HERE, and it used to leak. `openDb()` is not cached —
  *  it calls `indexedDB.open` fresh every time — so every caller owns the handle
@@ -69,6 +69,10 @@ export async function withStore<T>(
     db = await openDb();
     if (!db.objectStoreNames.contains(STEPS_STORE))
       return trouble("missing-store", `The "${STEPS_STORE}" store is not in this database.`);
+    // The index deleteProject walks. A store that opened without it would fail there, later, with
+    // an IndexedDB error that names nothing; the same reason names it here, at the first operation.
+    if (!db.transaction(STEPS_STORE, "readonly").objectStore(STEPS_STORE).indexNames.contains(BY_PROJECT))
+      return trouble("missing-store", `The "${STEPS_STORE}" store has no "${BY_PROJECT}" index.`);
     const value = await fn(db);
     noteStorageOk(op, projectId, phase);
     return { ok: true, value };
