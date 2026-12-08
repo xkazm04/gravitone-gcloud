@@ -22,9 +22,9 @@ import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
 import type { GameLook, HudStyle } from "@gt/domain/gameLook";
-import { dropHudIn, pickArtIn, pickHudIn, saveTweakIn } from "@gt/domain/gameLookActs";
+import { dropHudIn, pickArtIn, pickHudIn, pickShellIn, saveTweakIn } from "@gt/domain/gameLookActs";
 
-import type { RoomLook, RoomView } from "../../_port/types.ts";
+import type { RoomLook, RoomShells, RoomView } from "../../_port/types.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { ActDone } from "../_actions/inputs.ts";
 import type { RoomActs } from "../_room/acts.ts";
@@ -33,7 +33,7 @@ import { lookAfter, type LookOverlay } from "./overlay.ts";
 import type { LookActs, LookAsk, LookState } from "./types.ts";
 
 /** The words each ask sends. */
-export const ASK_WORDS: Readonly<Record<LookAsk, string>> = { hud: "three HUD styles", art: "three art styles" };
+export const ASK_WORDS: Readonly<Record<LookAsk, string>> = { hud: "three HUD styles", art: "three art styles", menus: "three menus" };
 
 const said = (e: unknown): { readonly ok: false; readonly error: { readonly error: string } } => ({ ok: false, error: { error: e instanceof Error ? e.message : String(e) } });
 
@@ -41,17 +41,18 @@ export function useLook(o: {
   readonly view: RoomView;
   /** The look as the room shows it (./overlay.ts shownLook), and the pending act's answer it is drawn from. */
   readonly look: RoomLook;
+  readonly shells: RoomShells;
   readonly overlay: LookOverlay | null;
   readonly onOverlay: Dispatch<SetStateAction<LookOverlay | null>>;
   readonly sel: string;
   /** The newest say a turn has answered (the room's live read). */
   readonly answered?: { readonly turnId: string; readonly at: string } | undefined;
-  readonly acts: Pick<RoomActs, "say" | "pickHud" | "pickArt" | "saveTweak" | "dropHud">;
+  readonly acts: Pick<RoomActs, "say" | "pickHud" | "pickArt" | "pickShell" | "saveTweak" | "dropHud">;
   readonly locked: boolean;
   readonly select: (id: string) => void;
   readonly refresh: () => void;
 }): { readonly state: LookState; readonly acts: LookActs } {
-  const { view, look, overlay, onOverlay, sel, answered: through, acts: room, locked, select, refresh } = o;
+  const { view, look, shells, overlay, onOverlay, sel, answered: through, acts: room, locked, select, refresh } = o;
   const [preview, setPreview] = useState<LookState["preview"]>(null);
   const [asking, setAsking] = useState<LookAsk | null>(null);
   // Each ask's say, by what it asked: its turn id and when it was said.
@@ -79,13 +80,13 @@ export function useLook(o: {
   /** One look act: drawn at once, written against the stamp read, taken back on a refusal. */
   const land = async <T extends ActDone>(op: (g: Game, l: GameLook) => Result<Game>, call: (expectUpdatedAt: string) => Promise<ActionResult<T>>, side: { readonly drawn?: () => void; readonly undo?: () => void } = {}): Promise<T | null> => {
     if (locked) return null;
-    const next = lookAfter(view.game, look, op);
+    const next = lookAfter(view.game, look, shells, op);
     if (!next.ok) {
       setError(next.error.message);
       return null;
     }
     const before = overlay;
-    const mine: LookOverlay = { at: view.game.updatedAt, look: next.value };
+    const mine: LookOverlay = { at: view.game.updatedAt, ...next.value };
     onOverlay(mine);
     side.drawn?.();
     setError(null);
@@ -143,6 +144,7 @@ export function useLook(o: {
   const acts: LookActs = {
     pickHud: (id) => void land((g, l) => pickHudIn(g, l, id), (expectUpdatedAt) => room.pickHud({ slug, id, expectUpdatedAt })),
     pickArt: (id) => void land((g, l) => pickArtIn(g, l, id), (expectUpdatedAt) => room.pickArt({ slug, id, expectUpdatedAt })),
+    pickMenu: (id) => void land((g, l) => pickShellIn(g, l, id), (expectUpdatedAt) => room.pickShell({ slug, id, expectUpdatedAt })),
     ask: (what) => void ask(what),
     preview: (hudId, screenId) => setPreview({ hudId, screenId }),
     tweak: (hudId, next) =>

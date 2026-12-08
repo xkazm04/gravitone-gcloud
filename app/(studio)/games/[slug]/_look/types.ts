@@ -10,6 +10,8 @@ import type { Target } from "../_player/devices/useTarget.ts";
 import type { PlayScreen } from "../_player/playView.ts";
 import type { PlayerRole } from "../_player/types.ts";
 import type { DrawnLook } from "./drawn.ts";
+import type { MenuSource } from "./menus/source.ts";
+import type { Menus } from "./menus/useMenus.ts";
 
 export type LookGame = {
   readonly slug: string;
@@ -23,7 +25,7 @@ export type LookGame = {
   readonly elsewhere: string;
 };
 
-export type LookAsk = "hud" | "art";
+export type LookAsk = "hud" | "art" | "menus";
 
 export type LookState = {
   /** `game`: held on the game; `fixture`: the fixture universe's stand-ins, never the agent's answer. */
@@ -52,6 +54,8 @@ export type LookActs = {
   /** The owner's picks, written to the game (null: none). */
   readonly pickHud: (id: string | null) => void;
   readonly pickArt: (id: string | null) => void;
+  /** null: the engine's plain menus. */
+  readonly pickMenu: (id: string | null) => void;
   /** Ask the agent for three new: a direction on the relay, the same as a one-press direction. */
   readonly ask: (what: LookAsk) => void;
   readonly preview: (hudId: string, screenId: string) => void;
@@ -74,6 +78,9 @@ export type LookProps = {
   readonly look: LookState;
   readonly acts: LookActs;
   readonly target: Target;
+  /** The desk's second bank (spark game-engine WP-B3): the menus, and the game their previews are drawn from. */
+  readonly menus: Menus;
+  readonly source: MenuSource;
   /** (WP-L4) The drawn screens by the look they were drawn in (./drawn.ts). */
   readonly drawn?: readonly DrawnLook[];
   /** (WP-L4) A game with no screen yet: a screen with no picture is a flat ground in the HUD's colours, and the art

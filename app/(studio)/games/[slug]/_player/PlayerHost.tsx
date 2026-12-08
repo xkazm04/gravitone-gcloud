@@ -17,6 +17,7 @@ import { hereOf } from "@gt/domain/gamePlay";
 import type { Play } from "@gt/domain/gameRun";
 
 import type { RoomView } from "../../_port/types.ts";
+import type { RoomActs } from "../_room/acts.ts";
 import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
 import { originOf, type Origin } from "./origin.ts";
@@ -29,10 +30,12 @@ export type PlayerHostProps = {
   readonly from: string;
   /** The device it plays on: the room's, shared with the Look department's monitor. */
   readonly target: Target;
+  /** The picked menus' stylesheet, read when the player opens. */
+  readonly readShell: RoomActs["readShell"];
   readonly onExit: (screenId: string) => void;
 };
 
-export function PlayerHost({ view, from, target, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, target, readShell, onExit }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
@@ -66,6 +69,7 @@ export function PlayerHost({ view, from, target, onExit }: PlayerHostProps) {
             from={from}
             origin={mode.origin}
             target={target}
+            readShell={readShell}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
             onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}
             onAt={onAt}

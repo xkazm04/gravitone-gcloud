@@ -8,7 +8,7 @@
 // The room reads the game again while it is played (the feed, an agent's edit). The player is told and stays; its media
 // resolver is one function for its whole life, reading the room's latest addresses, because a new one would start the
 // sound over.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { warmWith } from "@gt/player/components/GamePlayer.tsx";
 import type { MediaResolver } from "@gt/player/media";
@@ -16,7 +16,7 @@ import { Player } from "@gt/player/player";
 import { browserStore, testStore } from "@gt/player/state/store";
 
 import type { RoomView } from "../../_port/types.ts";
-import { readShellAction } from "../_actions/acts.ts";
+import type { RoomActs } from "../_room/acts.ts";
 import type { Origin } from "./origin.ts";
 
 type Addresses = { readonly pictures: ReadonlyMap<string, string>; readonly real: boolean };
@@ -28,23 +28,35 @@ const addressesOf = (v: RoomView): Addresses => ({
 /** The blob route's grid widths (app/api/blob). */
 const WIDTHS = [320, 640, 1280] as const;
 
+/** One resolver for a player's whole life, and the way to tell it the room was read again. */
+function addressBook(first: RoomView): { readonly media: MediaResolver; readonly follow: (v: RoomView) => void } {
+  let at = addressesOf(first);
+  return {
+    follow: (v) => {
+      at = addressesOf(v);
+    },
+    media: (sha, kind, width) => {
+      if (kind === "picture") {
+        const url = at.pictures.get(sha);
+        const w = width === undefined ? undefined : WIDTHS.find((x) => x >= width);
+        return url === undefined || w === undefined ? url : `${url}&w=${w}`;
+      }
+      if (!at.real || !/^[0-9a-f]{64}$/.test(sha)) return undefined;
+      return kind === "portrait" || kind === "ornament" ? `/api/blob/${sha}?type=image/png` : `/api/blob/${sha}`;
+    },
+  };
+}
+function opened(view: RoomView, origin: Origin | undefined) {
+  const book = addressBook(view);
+  const player = new Player({ game: view.game, store: origin === undefined ? browserStore() : testStore(browserStore()), warm: warmWith(book.media), ...(origin === undefined ? {} : { from: origin.play }) });
+  return { ...book, player };
+}
+
 export type Sheet = { readonly css?: string; readonly failed?: string };
 
-export function usePlayer(view: RoomView, origin: Origin | undefined): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
-  const at = useRef<Addresses>(addressesOf(view));
-  useEffect(() => {
-    at.current = addressesOf(view);
-  }, [view]);
-  const media: MediaResolver = useCallback((sha, kind, width) => {
-    if (kind === "picture") {
-      const url = at.current.pictures.get(sha);
-      const w = width === undefined ? undefined : WIDTHS.find((x) => x >= width);
-      return url === undefined || w === undefined ? url : `${url}&w=${w}`;
-    }
-    if (!at.current.real || !/^[0-9a-f]{64}$/.test(sha)) return undefined;
-    return kind === "portrait" || kind === "ornament" ? `/api/blob/${sha}?type=image/png` : `/api/blob/${sha}`;
-  }, []);
-  const [player] = useState(() => new Player({ game: view.game, store: origin === undefined ? browserStore() : testStore(browserStore()), warm: (sha) => warmWith(media)(sha), ...(origin === undefined ? {} : { from: origin.play }) }));
+export function usePlayer(view: RoomView, origin: Origin | undefined, readShell: RoomActs["readShell"]): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
+  const [{ player, media, follow }] = useState(() => opened(view, origin));
+  useEffect(() => follow(view), [follow, view]);
   useEffect(() => player.setGame(view.game), [player, view.game]);
 
   const slug = view.game.slug;
@@ -54,14 +66,14 @@ export function usePlayer(view: RoomView, origin: Origin | undefined): { readonl
     if (id === undefined) return;
     let live = true;
     const put = (sheet: Sheet): void => (live ? setRead({ id, sheet }) : undefined);
-    readShellAction({ slug, id }).then(
+    readShell({ slug, id }).then(
       (r) => put(r.ok ? { css: r.value.css } : { failed: r.error.error }),
       (e: unknown) => put({ failed: e instanceof Error ? e.message : String(e) }),
     );
     return () => {
       live = false;
     };
-  }, [slug, id]);
+  }, [slug, id, readShell]);
   const sheet = id === undefined ? {} : read?.id === id ? read.sheet : undefined;
   return { player, media, ...(sheet === undefined ? {} : { sheet }) };
 }

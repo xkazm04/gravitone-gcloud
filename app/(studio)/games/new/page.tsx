@@ -13,7 +13,7 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { gameThread } from "../../../../lib/games/relay.ts";
 import { kernel } from "../../../../lib/kernelStore.ts";
 import { ContextColumn } from "../../_shell/ContextColumn.tsx";
-import { dropHudAction, pickArtAction, pickHudAction, saveTweakAction, sayAction } from "../[slug]/_actions/acts.ts";
+import { dropHudAction, pickArtAction, pickHudAction, pickShellAction, readShellAction, saveTweakAction, sayAction } from "../[slug]/_actions/acts.ts";
 import { askArtSampleAction, askOrnamentsAction, confirmAskAction } from "../[slug]/_actions/asks.ts";
 import { roomLive } from "../[slug]/_live/read.ts";
 import { serverGames } from "../_port/port.ts";
@@ -29,7 +29,7 @@ import { NewGameForm } from "./NewGameForm.tsx";
 
 export const metadata: Metadata = { title: "Gravitone · New game" };
 
-const LOOK_ACTS: LookStepActs = { say: sayAction, pickHud: pickHudAction, pickArt: pickArtAction, saveTweak: saveTweakAction, dropHud: dropHudAction, askArtSample: askArtSampleAction, askOrnaments: askOrnamentsAction, confirm: confirmAskAction };
+const LOOK_ACTS: LookStepActs = { say: sayAction, pickHud: pickHudAction, pickArt: pickArtAction, pickShell: pickShellAction, readShell: readShellAction, saveTweak: saveTweakAction, dropHud: dropHudAction, askArtSample: askArtSampleAction, askOrnaments: askOrnamentsAction, confirm: confirmAskAction };
 
 /** The game's conversation, oldest first; empty when the ledger cannot be read here. */
 function threadOf(slug: string): readonly ThreadRow[] {

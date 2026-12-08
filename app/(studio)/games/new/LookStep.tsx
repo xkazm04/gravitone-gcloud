@@ -24,10 +24,17 @@ import type { RoomLive } from "../[slug]/_live/types.ts";
 import { AskThree } from "../[slug]/_look/AskThree.tsx";
 import { ChannelStrip } from "../[slug]/_look/ChannelStrip.tsx";
 import { LookDeskProvider, type LookDesk } from "../[slug]/_look/desk.tsx";
+import { hudInForce } from "../[slug]/_look/hud.ts";
 import { InputBay } from "../[slug]/_look/InputBay.tsx";
+import { BankHead } from "../[slug]/_look/menus/BankHead.tsx";
+import { LazyMenuMonitor } from "../[slug]/_look/menus/lazy.tsx";
+import { MenuBank } from "../[slug]/_look/menus/MenuBank.tsx";
+import { MenuCompare } from "../[slug]/_look/menus/MenuCompare.tsx";
+import { menuSource } from "../[slug]/_look/menus/source.ts";
+import { useMenus } from "../[slug]/_look/menus/useMenus.ts";
 import { Monitor } from "../[slug]/_look/Monitor.tsx";
 import { stepScreens } from "../[slug]/_look/previewScreens.ts";
-import { shownLook, type LookOverlay } from "../[slug]/_look/overlay.ts";
+import { shownLook, shownShells, type LookOverlay } from "../[slug]/_look/overlay.ts";
 import { moved, styleOf } from "../[slug]/_look/params.ts";
 import { useLook } from "../[slug]/_look/useLook.ts";
 import { useTarget } from "../[slug]/_player/devices/useTarget.ts";
@@ -37,7 +44,7 @@ import d from "../[slug]/_look/look.module.css";
 import { Steps } from "./Steps.tsx";
 import s from "./new.module.css";
 
-export type LookStepActs = Pick<RoomActs, "say" | "pickHud" | "pickArt" | "saveTweak" | "dropHud" | "askArtSample" | "askOrnaments" | "confirm">;
+export type LookStepActs = Pick<RoomActs, "say" | "pickHud" | "pickArt" | "pickShell" | "readShell" | "saveTweak" | "dropHud" | "askArtSample" | "askOrnaments" | "confirm">;
 
 const REREAD_MS = 4000;
 const NO_ROLES = new Map<string, never>();
@@ -46,14 +53,18 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
   const router = useRouter();
   const [overlay, setOverlay] = useState<LookOverlay | null>(null);
   const shown = shownLook(view.look, view.game.updatedAt, overlay);
+  const shells = shownShells(view.shells, view.game.updatedAt, overlay);
   const { screens, start, sampled } = useMemo(() => stepScreens(view, shown), [view, shown]);
   const [held, setSel] = useState<string | null>(null);
   const sel = held !== null && screens.has(held) ? held : start;
   const target = useTarget();
   const refresh = router.refresh;
   const locked = owner !== undefined;
-  const { state: look, acts: act } = useLook({ view, look: shown, overlay, onOverlay: setOverlay, sel, answered: live.answered, acts, locked, select: setSel, refresh });
+  const { state: look, acts: act } = useLook({ view, look: shown, shells, overlay, onOverlay: setOverlay, sel, answered: live.answered, acts, locked, select: setSel, refresh });
   const slug = view.game.slug;
+  const menus = useMenus(slug, shells, acts.readShell);
+  const source = useMemo(() => menuSource(view, shown), [view, shown]);
+  const [comparing, setComparing] = useState(false);
   const desk = useMemo((): LookDesk => ({ slug, locked: owner, jobs: live.jobs, refresh, askArtSample: acts.askArtSample, askOrnaments: acts.askOrnaments, confirm: acts.confirm }), [slug, owner, live.jobs, refresh, acts]);
   const waiting = [...look.asked].some((k) => !look.answered.has(k)) || live.jobs.some((j) => isOpen(j.state));
 
@@ -72,6 +83,9 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
   const lineFeed = { picture: scr?.picture, absent: "not drawn", speaker: l === undefined || l.narrator ? undefined : l.speaker, text: l?.text ?? scr?.happens, ground: "plain" as const };
   const art = look.art.find((a) => a.id === look.pickedArt);
   const hud = look.hud.find((h) => h.id === look.pickedHud);
+  const worn = hudInForce(look.hud, look.pickedHud);
+  const menu = menus.all.find((m) => m.id === menus.picked);
+  const onMenus = menus.bank === "menus";
   const game = { slug, title: view.game.title, side: view.side, elsewhere: "not on this device", ...(owner === undefined ? {} : { locked: owner }) };
   return (
     <main className={s.page} data-step="look">
@@ -95,12 +109,11 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
                 <ErrorLine message={look.error} live />
               </div>
             )}
-            <section className={d.channels} aria-label="HUD styles">
-              <header className={d.row}>
-                <CapsHeading text="HUD styles" tally={{ value: look.hud.length }} />
-                <AskThree what="hud" label="three HUD styles" look={look} locked={locked} onAsk={act.ask} />
-              </header>
-              {look.hud.length === 0 ? (
+            <section className={d.channels} aria-label={onMenus ? "Menus" : "HUD styles"}>
+              <BankHead menus={menus} look={look} locked={locked} onAsk={act.ask} />
+              {onMenus ? (
+                <MenuBank menus={menus} source={source} hud={worn} disabled={locked} onPick={act.pickMenu} />
+              ) : look.hud.length === 0 ? (
                 <Empty label="no HUD styles proposed" />
               ) : (
                 <ol className={d.strips}>
@@ -111,15 +124,21 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
               )}
             </section>
             <div className={d.monitor}>
-              <Monitor game={game} screens={screens} roles={NO_ROLES} sel={sel} acts={act} n={n + 1} hud={onAir === undefined ? undefined : of(onAir)} tweaked={false} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} undrawnArt={art !== undefined && art.sample === undefined ? art.name : undefined} sampled={sampled} ground="plain" />
+              {onMenus ? (
+                <LazyMenuMonitor title={game.title} menus={menus} source={source} hud={worn} device={target.device} safe={target.safe} onCompare={menus.all.length > 2 ? () => setComparing(true) : undefined} />
+              ) : (
+                <Monitor game={game} screens={screens} roles={NO_ROLES} sel={sel} acts={act} n={n + 1} hud={onAir === undefined ? undefined : of(onAir)} tweaked={false} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} undrawnArt={art !== undefined && art.sample === undefined ? art.name : undefined} sampled={sampled} ground="plain" />
+              )}
             </div>
           </div>
         </div>
       </LookDeskProvider>
+      {comparing && <MenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={locked} onPick={act.pickMenu} onClose={() => setComparing(false)} />}
       <footer className={s.foot}>
         <Chip label="art" value={art?.name ?? "none"} tone={art === undefined ? "neutral" : "cyan"} casing="lower" />
         <Chip label="HUD" value={hud?.name ?? "none"} tone={hud === undefined ? "neutral" : "cyan"} casing="lower" />
-        <Button label={art === undefined && hud === undefined ? "Skip" : "Continue"} tone="emerald" solid href={gameHref(slug)} />
+        <Chip label="menus" value={menu?.name ?? "none"} tone={menus.picked === null ? "neutral" : "cyan"} casing="lower" />
+        <Button label={art === undefined && hud === undefined && menus.picked === null ? "Skip" : "Continue"} tone="emerald" solid href={gameHref(slug)} />
       </footer>
     </main>
   );

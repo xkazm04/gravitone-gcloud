@@ -32,6 +32,8 @@ export type ShellProps = {
   readonly skin: Readonly<Record<string, string>>;
   /** The item to open on; absent = where the page starts. */
   readonly hand?: string | undefined;
+  /** The item in hand as a still preview says it, where nothing has the focus; absent = the focus says. */
+  readonly at?: number | undefined;
   /** Nothing stands over it: the item in hand has the focus. */
   readonly live: boolean;
   /** The game's sheet, so what it takes away is looked for again when it changes. */
@@ -104,11 +106,11 @@ function Inside({ x, view, onStep }: { readonly x: ShellItem; readonly view: Pag
   );
 }
 
-export function Shell({ ref: root, view, device, still, skin, hand, live, sheet, acts }: ShellProps) {
+export function Shell({ ref: root, view, device, still, skin, hand, at: said, live, sheet, acts }: ShellProps) {
   const pressed = useRef<{ readonly in: boolean; readonly w: number; readonly h: number }>({ in: false, w: 0, h: 0 });
   const held = view.items.findIndex((x) => x.id === hand);
   const [chosen, setAt] = useState(held < 0 ? view.start : held);
-  const at = Math.min(chosen, Math.max(0, view.items.length - 1));
+  const at = Math.min(said ?? chosen, Math.max(0, view.items.length - 1));
   const inHand = view.items[at];
 
   useLayoutEffect(() => {

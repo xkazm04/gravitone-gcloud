@@ -25,6 +25,7 @@ import { strandedAt } from "@gt/player/state/moves";
 import { hudFamily } from "../../_fonts/family.ts";
 import type { RoomHud, RoomView } from "../../_port/types.ts";
 import { hudInForce } from "../_look/hud.ts";
+import type { RoomActs } from "../_room/acts.ts";
 import { Limits } from "./devices/DeviceScreen.tsx";
 import { readoutOf } from "./devices/target.ts";
 import type { Target } from "./devices/useTarget.ts";
@@ -40,14 +41,15 @@ export type PlayConsoleProps = {
   /** Where a test begins; absent = the whole game. */
   readonly origin: Origin | undefined;
   readonly target: Target;
+  readonly readShell: RoomActs["readShell"];
   /** Where a picture whose bytes are not here was drawn. */
   readonly elsewhere: string;
   readonly onWhole: (whole: boolean) => void;
   readonly onAt: (play: Play | undefined) => void;
 };
 
-export function PlayConsole({ view, from, origin, target, elsewhere, onWhole, onAt }: PlayConsoleProps) {
-  const { player, media, sheet } = usePlayer(view, origin);
+export function PlayConsole({ view, from, origin, target, readShell, elsewhere, onWhole, onAt }: PlayConsoleProps) {
+  const { player, media, sheet } = usePlayer(view, origin, readShell);
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const [owner, setOwner] = useState(false);
   const { device, safe } = target;

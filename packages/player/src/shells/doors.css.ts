@@ -6,7 +6,8 @@
 //
 // On the two pages that cut ONE picture (menu, prefs) a slice is placed by arithmetic - its share of the glass from --n, its
 // start from --i and --off - and the whole picture is laid behind it at minus that start, so the cut never moves the picture.
-// It is held to the same door as a generated sheet (@gt/domain/gameShell.css).
+// What is already large, and what a slice must hold, grows with the text size only as far as there is room (the min() sizes).
+// It is held to the same door as a generated sheet (@gt/domain/gameShell.css) and the same check (pipeline/game-shell.mts).
 
 export const DOORS = { id: "doors", name: "Doors", idea: "The glass is cut into slices of the game's own pictures; the one in hand opens." } as const;
 
@@ -29,12 +30,12 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
 /* The words: shut, a spine; open, set at the foot of the door. */
 .shell .item .words { position: absolute; z-index: 1; inset: 0; display: block; margin: 0; padding: 0; border: 0; color: var(--light) }
 .shell .item .words > * { display: none; padding: 0; color: inherit; background: none; box-shadow: none }
-.shell .item .mark { position: absolute; left: 0; right: 0; bottom: var(--b); text-align: center; font-size: calc(2.8 * var(--v)); line-height: 1 }
+.shell .item .mark { position: absolute; left: 0; right: 0; bottom: var(--b); text-align: center; font-size: min(calc(2.8 * var(--v)), 1.9cqw); line-height: 1 }
 .shell .item .label { position: absolute; left: 50%; bottom: calc(var(--b) + 5.4 * var(--v)); display: block; max-height: 70cqh; overflow: hidden; border-radius: 0; font: 400 calc(3.2 * var(--v)) / 1.1 var(--display); white-space: nowrap; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg) }
 .shell:is([data-page="load"], [data-page="save"]) .item .mark { display: block }
 .shell .item[data-in]:not([data-blank]) .words { display: flex; flex-flow: row wrap; align-content: flex-end; gap: calc(1.6 * var(--v)) calc(4 * var(--v)); padding: var(--t) 0 var(--b) var(--x); animation: part var(--swing) both }
 .shell .item[data-in] .words > * { flex: 0 0 auto; width: 54cqw }
-.shell .item[data-in] .label { order: 0; position: static; max-height: none; overflow: visible; font-size: calc(7.4 * var(--v)); line-height: 1.04; white-space: normal; text-wrap: balance; writing-mode: horizontal-tb; transform: none }
+.shell .item[data-in] .label { order: 0; position: static; max-height: none; overflow: visible; font-size: min(calc(7.4 * var(--v)), 8.8cqh); line-height: 1.04; white-space: normal; text-shadow: 0 0 calc(2 * var(--v)) var(--dark), 0 0 calc(.6 * var(--v)) var(--dark); text-wrap: balance; writing-mode: horizontal-tb; transform: none }
 .shell .item[data-in] .note { order: -1; display: block; font-size: calc(3.2 * var(--v)); line-height: 1.2; text-shadow: 0 0 calc(1.2 * var(--v)) var(--dark), 0 0 calc(.4 * var(--v)) var(--dark) }
 .shell .item[data-in] .said { display: block; max-width: none; font-size: calc(3.2 * var(--v)); line-height: 1.36 }
 .shell .said .speaker { margin-right: .6em; color: var(--accent) }
@@ -42,6 +43,8 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
 .shell .item[data-in] .mark { left: var(--x); right: auto; top: var(--t); bottom: auto; width: auto; padding: calc(1.2 * var(--v)) calc(2 * var(--v)); font-size: calc(3.6 * var(--v)); background: color-mix(in srgb, var(--dark) 78%, transparent) }
 .shell .item[data-in][data-blank] .mark { left: 0; right: 0; top: auto; bottom: var(--b); padding: 0; background: none }
 .shell[data-page="history"] .item[data-in] .note { display: none }
+.shell[data-page="history"] .item[data-in] .press::after { background: linear-gradient(to top, color-mix(in srgb, var(--dark) 95%, transparent), color-mix(in srgb, var(--dark) 80%, transparent) 44%, transparent 86%) }
+.shell[data-page="history"] .item[data-in] .said { font-size: min(calc(3.2 * var(--v)), 4.1cqh) }
 .shell .item[data-in] .chose { display: block; width: auto; max-width: 54cqw; padding: calc(1 * var(--v)) calc(2 * var(--v)); border-radius: calc(.5 * var(--v)); font-size: calc(3 * var(--v)); line-height: 1.25; color: var(--plate-text); background: var(--plate); box-shadow: inset 0 0 0 calc(.25 * var(--v)) var(--accent) }
 
 .head { display: none }
@@ -76,8 +79,8 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
   & .item[data-in] .press::after { background: linear-gradient(to top, color-mix(in srgb, var(--dark) 90%, transparent), transparent 42%) }
   & .item .words, & .item[data-in]:not([data-blank]) .words { align-items: flex-start; padding: 0 1.4cqw; animation: none }
   & .item:first-child .words, & .item[data-in]:first-child:not([data-blank]) .words { padding-left: var(--x) }
-  & .item .label { font-size: calc(3.3 * var(--v)); writing-mode: horizontal-tb; transform: none }
-  & .item[data-in] .label { font-size: calc(5.4 * var(--v)) }
+  & .item .label { font-size: min(calc(3.3 * var(--v)), 1.88cqw); writing-mode: horizontal-tb; transform: none }
+  & .item[data-in] .label { font-size: min(calc(5.4 * var(--v)), 3.7cqw) }
 }
 .shell[data-page="prefs"] {
   --wide: 1.5; --col: .914cqw;
@@ -101,26 +104,28 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
   --x: 5cqw; --t: 7.4cqh; --b: 4.6cqh; --gap: .5cqh; --v: calc(1.2 * var(--u));
   & .items { flex-direction: column; overflow: hidden auto }
   & .item { flex: 1 0 9cqh }
-  & .item[data-in] { flex: 1 0 46cqh }
+  & .item[data-in] { flex: 1 0 max(46cqh, calc(84 * var(--v))) }
   & .item[data-blank][data-in] { flex: 1 0 12cqh }
-  & .item .mark, & .item[data-in][data-blank] .mark { left: var(--x); right: auto; top: 50%; bottom: auto; transform: translateY(-50%); font-size: calc(4.6 * var(--v)) }
+  & .item .mark, & .item[data-in][data-blank] .mark { left: var(--x); right: auto; top: 50%; bottom: auto; transform: translateY(-50%); font-size: min(calc(4.6 * var(--v)), 5.6cqw) }
   & .item[data-in]:not([data-blank]) .mark { left: auto; right: var(--x); top: calc(3 * var(--v)); transform: none; font-size: calc(4 * var(--v)) }
   & .item:not([data-in]) .label { left: calc(var(--x) + 19cqw); right: var(--x); top: 50%; bottom: auto; font-size: calc(3.9 * var(--v)); text-overflow: ellipsis; writing-mode: horizontal-tb; transform: translateY(-50%) }
   & .item[data-in]:not([data-blank]) .words { padding: 0 var(--x) calc(3 * var(--v)) }
   & .item[data-in] .words > :is(.label, .note, .said) { width: 100% }
-  & .item[data-in] .label { font-size: calc(7 * var(--v)) }
+  & .item[data-in] .label { font-size: min(calc(7 * var(--v)), 10cqw) }
   & .item[data-in] .note { font-size: calc(3.6 * var(--v)) }
   & .item[data-in] .said { font-size: calc(3.7 * var(--v)) }
   & .item[data-in] .fact { font-size: calc(3.5 * var(--v)) }
   & .item[data-in] .chose { max-width: none }
+  &[data-page="history"] .item[data-in] { flex-basis: max(46cqh, calc(98 * var(--v))) }
+  &[data-page="history"] .item[data-in] .said { font-size: min(calc(3.7 * var(--v)), 5.4cqw) }
   & .cues { left: 3cqw; right: auto }
 
   &[data-page="title"] {
     & .item { flex: 1 1 0 }
-    & .item:first-child { flex: 2.4 1 0 }
+    & .item:first-child { flex: 3.4 1 0 }
     & .item[data-in] { flex: 4.4 1 0 }
     & .head { padding-bottom: 6cqh }
-    & .name { font-size: calc(10 * var(--v)) }
+    & .name { font-size: min(calc(10 * var(--v)), 12cqw) }
     & .item:last-child .words { bottom: 2cqh }
   }
   &:is([data-page="title"], [data-page="menu"]) {

@@ -13,8 +13,7 @@ import type { Player } from "../player.ts";
 import { FILE_ITEM, pageView } from "../shell/pages.ts";
 import { prefRows } from "../shell/prefs.ts";
 import { formOf, readableHud, skinOf, type Device, type Faces } from "../shell/skin.ts";
-import { BASE_CSS } from "../shells/base.css.ts";
-import { GUARD_CSS, ORDER_CSS } from "../shells/guard.css.ts";
+import { shellSheets } from "../shells/guard.css.ts";
 import { pictureOf } from "../stage/preload.ts";
 import { choicesAt, strandedAt } from "../state/moves.ts";
 import { Engine } from "./Engine.tsx";
@@ -76,7 +75,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
 
   const skin = useMemo(() => skinOf(hud, faces, form, prefs), [hud, faces, form, prefs]);
   const view = useMemo(() => (page === "play" ? undefined : pageView(page, { game, media, play, saves, unread, profile, prefs })), [page, game, media, play, saves, unread, profile, prefs]);
-  const sheets = useMemo(() => [ORDER_CSS, BASE_CSS, ...(sheet === undefined ? [] : [sheet]), GUARD_CSS], [sheet]);
+  const sheets = useMemo(() => shellSheets(sheet), [sheet]);
 
   useEffect(() => {
     if (near === 0) return;

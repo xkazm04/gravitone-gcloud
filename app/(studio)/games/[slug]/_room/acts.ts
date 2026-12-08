@@ -1,11 +1,12 @@
 // THE OWNER'S ACTS AS THE ROOM HOLDS THEM (spark games S2 WP6a): the Server Actions of ../_actions, handed to the room
 // by its page as props (the room never imports them by value), and the room's spelling of a receipt's figures.
 import type { GameSay } from "@gt/domain/game.schema";
+import type { ShellStyle } from "@gt/domain/gameLook";
 
 import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { RoundAnswer } from "../_actions/asks.ts";
-import type { ActDone, ArtInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, EditInput, KeepInput, LineInput, PickInput, PickLookInput, RoundInput, SaveTweakInput, SayInput, TakeInput, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
+import type { ActDone, ArtInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, EditInput, KeepInput, LineInput, PickInput, PickLookInput, ReadShellInput, RoundInput, SaveTweakInput, SayInput, TakeInput, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
 type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
 
@@ -18,6 +19,9 @@ export type RoomActs = {
   readonly say: Act<SayInput, GameSay>;
   readonly pickHud: Act<PickLookInput, ActDone>;
   readonly pickArt: Act<PickLookInput, ActDone>;
+  readonly pickShell: Act<PickLookInput, ActDone>;
+  /** One of the game's menus with its stylesheet. */
+  readonly readShell: Act<ReadShellInput, ShellStyle>;
   readonly saveTweak: Act<SaveTweakInput, TweakDone>;
   readonly dropHud: Act<DropHudInput, ActDone>;
   readonly askArt: Act<ArtInput, GameAsk>;

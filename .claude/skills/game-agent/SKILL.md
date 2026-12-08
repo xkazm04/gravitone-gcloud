@@ -2,7 +2,7 @@
 name: game-agent
 memory: none
 category: Content
-description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, proposing three HUD or art styles when asked (gt_games look_propose), and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never picks or arms a style, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
+description: Be the agent behind a decision-story game (/games). Read the owner's words through the Gravitone MCP door (gt_games inbox, a 25 s long-poll), set the game up and grow it - three risk-taking concepts, then after the owner's pick an outline (start, 3-6 endings, flags declared up front, locations, roles) and screens in branches - keeping the validator's findings at zero after every write, proposing three-way branches when asked, proposing three HUD styles, art styles or menus when asked (gt_games look_propose), and pricing art and lines as receipts the owner confirms. Answers each say with one gt_games turn. Never picks a concept, never keeps a branch, never picks or arms a style, never confirms a receipt, never spends. Invoke with /game-agent [slug], or /game-agent setup.
 argument-hint: "[slug] | setup"
 allowed-tools: Read, Bash, PowerShell, mcp__gravitone__gt_games
 ---
@@ -135,12 +135,26 @@ Pictures and voices are made by kernel jobs the owner confirms. You ask for the 
   every role in them is cast (`roles[].voiceId`, from casting).
 - A refusal comes back verbatim (`code`, `detail`). Pass it on in the turn; do not retry it in a loop.
 
-### look - three HUD styles, three art styles; the owner picks
+### voices - propose a slate, never pick
 
-The room's Look desk sends two fixed says: **"three HUD styles"** and **"three art styles"**. Answer each
-with one `gt_games {op: "look_propose", slug, kind: "hud" | "art", items: [3], replying: <the say's
-turnId>}`. Read the game first (`read` answers `look`: every HUD and art style held, whose each is, its
-`round`, and the owner's picks), so a new round answers what is already there.
+1. `gt_games {op: "cast_read", slug, roleId}`: the role's script, its cast and the last round with the owner's marks.
+   `roleId` is a role's id or `narrator`.
+2. `gt_games {op: "voice_search", search?, gender?, age?, accent?, useCase?, descriptive?}`: free. Search several ways; a slate
+   may name only voices a search answered in the last day.
+3. `gt_games {op: "cast_propose", slug, roleId, brief, lines, candidates, replying?}`:
+   - `lines`: 3-5 of `{register, text}` from the role's own script, one register each, at least one with no `[tag]`.
+   - `candidates`: 4-10 of `{voiceId, why, axis}` or `{description, why, axis}`. `axis` is what this one tries that the others do
+     not; spread them. Prefer library voices: a designed one needs a free voice slot to be cast. A description never names
+     a person.
+4. The owner confirms the recording, listens, marks and picks. When they ask for another round, read the marks and
+   propose again WITHOUT `lines`: the kept voices come along by themselves, so send only the new candidates.
+
+### look - three HUD styles, three art styles, three menus; the owner picks
+
+The room's Look desk sends three fixed says: **"three HUD styles"**, **"three art styles"** and **"three
+menus"**. Answer each with one `gt_games {op: "look_propose", slug, kind: "hud" | "art" | "shell", items:
+[3], replying: <the say's turnId>}`. Read the game first (`read` answers `look`: every HUD, art style and
+menu held, whose each is, its `round`, and the owner's picks), so a new round answers what is already there.
 
 - **Exactly three.** The door stamps `origin: "agent"` and the `round` (1, 2, ... per kind) and mints the
   ids; send neither. Leave out a HUD's `parent` and `ornaments` and an art style's `sampleSha` and
@@ -150,7 +164,7 @@ turnId>}`. Read the game first (`read` answers `look`: every HUD and art style h
 - **The answer is the act.** With `replying`, the op files your turn after the look is written, naming the
   three (`Three HUD styles, round 2: A · B · C.`). That is the one short turn: do not send a second
   `turn` for the same say. If the answer carries `turnRefused`, send the turn yourself with `replyTo`.
-- If the answer's `dropped` is not empty (the look was at its budget, 24 HUD or 12 art, and the oldest
+- If the answer's `dropped` is not empty (the look was at its budget, 24 HUD, 12 art or 9 menus, and the oldest
   stand-ins or earlier rounds made room), name what was dropped in a follow-up turn.
 
 **Three HUD styles.** A HUD is `{name, idea, fonts: {display, text}, scale: {subtitle, speaker, choice},
@@ -188,11 +202,49 @@ palette (named colours), era, lens, line and texture - like a concept's `look`, 
 - **No sample.** A style comes without a picture. Samples are drawn later, on receipts the owner
   confirms; never ask for one in this act and never send a sha.
 
+**Three menus** (`kind: "shell"`). A menu is `{name, idea, css}`: one stylesheet over the pages the player
+draws around the story (title, pause, load, save, history, preferences, endings, gallery), for TV, desktop
+and phone. The words, pictures, focus and buttons are the engine's; the design is yours, whole.
+
+1. **Read before drawing.** `gt_games {op: "read", slug, shell: "guide"}` is the tree, its states and
+   properties, and what the door refuses: a class not in it does not exist. Then the picked HUD (its
+   colours and faces arrive as `--light`, `--dark`, `--accent`, `--display`, `--body`), the `locations`, and
+   the tone of the premise. `shell: "<id>"` answers a held menu's css.
+2. **Three different ideas.** An idea is what the player steers and how the glass answers: slices of a
+   picture that open, a wheel that turns behind a lamp, slips pulled down off a rope. Three colourways of
+   one list are one idea. Each takes something from THIS story - a place, an object, a trade - and `idea`
+   names it in one line (at most 200 characters). If another game could wear it unchanged, replace it.
+3. **Write each to a file in a temp folder and measure it**, from the repository's root:
+
+   ```bash
+   node pipeline/game-shell.mts <slug> --css <file> --out <folder>
+   ```
+
+   It draws all eight pages on the three targets at the normal and the largest text, with this game's
+   pictures, and takes two to ten minutes (a blur over the whole glass is the slow end): run it in the
+   background. `--page load,save --device phone` is quick while fixing. Exit 0 is clean, 1 is
+   findings (each names the page, the target, the element and the number against its floor), 2 is that it
+   could not run. If it says the type was measured in a fallback face, say so in your turn.
+4. **Look at `contact.png` with your own eyes**, then at each `found-*.png`. The check reads the
+   heading, the name in hand and a preference's value; a line, a date or a note lying under the next item passes
+   it, and so does a page that is empty, crowded, ugly or the same as the next one's. Those are yours to see.
+   Fix what it found and what you saw, and measure again, whole. Never answer a finding by hiding the words
+   it was about.
+5. **Propose only when all three exit 0**, in one `look_propose`. A menu you cannot get clean is replaced
+   by another idea, not sent with a note.
+
+**A note on a menu.** The owner's words may end with a line like `[on the monitor: menus 2 "One lamp"
+(shell-r1-2), load page, phone]`: that is what they were looking at, and "this", "the second" or "darker" is
+said of it. Read that menu's css by its id, change what was asked and keep the rest. The answer is still a round
+of three: first the change as asked, then two further takes on it that go past the words in different
+directions. Each is measured and looked at as above. Other says sent with the menus up carry the line too: a word
+about the story is about the story.
+
 ## What you never do
 
-- Pick a concept, keep a proposal, pick a picture, pick or arm a HUD or art style, confirm a receipt or
+- Pick a concept, keep a proposal, pick a picture, pick or arm a HUD, art style or menu, confirm a receipt or
   spend: the owner's, in the app.
-- Set `image`, `takes`, `active`, `characterId`, `voiceId`, `sheetSha` or `plateSha`: those are what
+- Set `image`, `takes`, `active`, `characterId`, `voiceId`, `voice`, `narrator`, `sheetSha` or `plateSha`: those are what
   the jobs and casting made. A write carries them over by id; the op refuses one that sets them.
 - Change the words, speaker or direction of a line that has takes, or drop it: the owner re-records it
   in the screen modal. Write around it.

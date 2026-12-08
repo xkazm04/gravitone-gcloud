@@ -16,7 +16,8 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
 import type { RoomLive } from "../_live/types.ts";
 import { LookHost } from "../_look/LookHost.tsx";
-import { shownLook, type LookOverlay } from "../_look/overlay.ts";
+import type { OnMonitor } from "../_look/menus/source.ts";
+import { shownLook, shownShells, type LookOverlay } from "../_look/overlay.ts";
 import { useTarget } from "../_player/devices/useTarget.ts";
 import { LazyPlayer } from "../_player/LazyPlayer.tsx";
 import { useRoomPlayer } from "../_player/useRoomPlayer.ts";
@@ -148,7 +149,9 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
   // An owner's look act drawn before the store answers it (../_look/overlay.ts): the desk and the player read one look.
   const [overlay, setOverlay] = useState<LookOverlay | null>(null);
   const look = shownLook(view.look, view.game.updatedAt, overlay);
-  const played = useMemo(() => (look === view.look ? view : { ...view, look }), [view, look]);
+  const shells = shownShells(view.shells, view.game.updatedAt, overlay);
+  const played = useMemo(() => (look === view.look && shells === view.shells ? view : { ...view, look, shells }), [view, look, shells]);
+  const [onMenu, setOnMenu] = useState<OnMonitor>();
   // The device the player and the Look monitor stand on, one for both, remembered across visits.
   const target = useTarget();
 
@@ -223,13 +226,13 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
         <div className={r.desk}>
           <GameColumn hereAct={hereAct} onAct={jumpAct} />
           <div className={r.room}>
-            <AgentBar />
+            <AgentBar on={onMenu} />
             <Head findRef={findRef} onZoom={zoom} />
             <Ribbon view={views} hereAct={hereAct} onAct={jumpAct} />
             <div className={r.floor}>
               <Stage view={views} cmdsRef={cmds} onHere={setHereAct} />
               <Inspector />
-              {s.lens === "look" && <LookHost look={look} overlay={overlay} onOverlay={setOverlay} target={target} />}
+              {s.lens === "look" && <LookHost look={look} shells={shells} overlay={overlay} onOverlay={setOverlay} target={target} onMenu={setOnMenu} />}
             </div>
             <footer className={r.keys}>
               <Keycaps mode="games" label="Room keys" facts={new Set(s.filter === null ? [] : ["filter"])} only={{ act: acts }} />
@@ -238,7 +241,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
               </span>
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
-            {player.from !== null && <LazyPlayer view={played} from={player.from} target={target} onExit={player.exit} />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} target={target} readShell={roomActs.readShell} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>
