@@ -68,9 +68,11 @@ export function Providers({ identity, children }: { readonly identity: string | 
   const announce = useAnnounce();
   // The receipt is drawn by Toast and voiced here: the announcer is the app's one writer.
   const said = receiptAnnouncement(note);
+  const saidKey = said?.key;
+  const saidText = said?.text;
   useEffect(() => {
-    if (said !== null) announce(said);
-  }, [said?.key, said?.text, announce]);
+    if (saidKey !== undefined && saidText !== undefined) announce({ key: saidKey, text: saidText });
+  }, [saidKey, saidText, announce]);
 
   useEffect(() => {
     ensureDispatcher();
