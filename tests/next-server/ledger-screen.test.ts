@@ -177,4 +177,21 @@ describe("the detail", () => {
   it("with nothing selected, 0 selected", () => {
     expect(detail()).toContain("0 selected");
   });
+
+  it("the history button carries no count while the related read is pending", () => {
+    const html = renderToStaticMarkup(
+      h(Detail, {
+        event: { seq: 7, t: "2026-12-08T00:00:00.000Z", actor: { kind: "operator", id: "op" }, type: "verdict.keep", subject: { kind: "run", id: "r1" }, data: {}, atSrc: "recorded" } as never,
+        nowMs: 0,
+        related: () => new Promise<never>(() => undefined),
+        onSelect: () => undefined,
+        onQuery: () => undefined,
+        onClose: () => undefined,
+        onCopy: () => undefined,
+      }),
+    );
+    const button = /<button[^>]*>(?:(?!<\/button>)[\s\S])*history(?:(?!<\/button>)[\s\S])*<\/button>/.exec(html)?.[0] ?? "";
+    expect(button).toContain("history");
+    expect(button.replace(/<[^>]+>/g, "").replace(/history/, "").trim()).toBe("");
+  });
 });
