@@ -107,6 +107,8 @@ const SUNO_CREDITS: UsdDecl = { unpriced: SUNO_CREDITS_REASON };
 /** The unpriced sentence the music-video producer books for a studio still (@gt/producers mv STUDIO_CREDITS). */
 export const STUDIO_CREDITS_REASON = "Leonardo studio credits from the prepaid plan (71 for one still, read 2026-10-12); no USD per credit is checked";
 const STUDIO_CREDITS: UsdDecl = { unpriced: STUDIO_CREDITS_REASON };
+/** The unpriced sentences that mean "a credit plan, not dollars": what the `Unpriced` chip draws as `credits` (@gt/ui produce unpricedKind). */
+export const CREDITS_UNPRICED_REASONS: readonly string[] = [SUNO_CREDITS_REASON, STUDIO_CREDITS_REASON];
 
 export const PART_OPTIONS: Readonly<Record<WorkKind, KindOptions>> = {
   research: {

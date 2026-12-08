@@ -9,6 +9,7 @@
 // Upgraded from the prototype: a sub-cent spend never reads `$0` (status-vocabulary/number-
 // formatting: sub-unit spend rendering as zero), and an unpriced figure is never a dollar sign.
 
+import { CREDITS_UNPRICED_REASONS, SEAT_UNPRICED_REASONS } from "@gt/catalog/partOptions";
 import { crossesCeiling, type ModelOption, type PlanPart, type Receipt, type ReceiptLine, type WorkPlanPart } from "@gt/domain/produce";
 
 /** Seconds as the prototype's compact duration: `38m`, `1h 04m`, `3d`. Under a minute is `<1m`. */
@@ -111,11 +112,17 @@ export type ReceiptChanges = {
 
 export const NO_CHANGES: ReceiptChanges = { lines: new Map(), added: [], removed: [], totals: new Set() };
 
-/** The short kind of an unpriced figure, from its reason (what the `Unpriced` chip draws). */
+/**
+ * The short kind of an unpriced figure, from its reason (what the `Unpriced` chip draws). The kind
+ * is MEMBERSHIP in the catalog's closed lists, never a word found in prose: a reason reworded in
+ * the catalog changes its own list entry with it, and a sentence nobody listed (a quote's note, a
+ * producer's own) is drawn `no price` where the operator can see it, instead of landing on a
+ * `seat` or `credits` chip by the accident of a substring.
+ */
 export function unpricedKind(reason: string | undefined): "seat" | "credits" | "no price" {
-  const r = (reason ?? "").toLowerCase();
-  if (r.includes("seat")) return "seat";
-  if (r.includes("credit") || r.includes("subscription")) return "credits";
+  if (reason === undefined) return "no price";
+  if (SEAT_UNPRICED_REASONS.includes(reason)) return "seat";
+  if (CREDITS_UNPRICED_REASONS.includes(reason)) return "credits";
   return "no price";
 }
 
