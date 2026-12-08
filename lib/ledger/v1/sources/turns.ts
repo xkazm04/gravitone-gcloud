@@ -15,7 +15,7 @@ import type { MediaLane, ResourceLane } from "@gt/domain/lane";
 import { readJson } from "../../../../lib/foundry/runStore.ts";
 import { pidAlive } from "../../../../lib/gpu/lease.ts";
 import { currentBootId, TURN_ID_RE, turnDir } from "../../../../lib/turns/ledger.ts";
-import { bump, facts, instant, laneOfEngine, readEach } from "../facts.ts";
+import { bump, facts, instant, laneOfEngine, readEach, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source } from "../types.ts";
 import { universeRoot } from "./roots.ts";
 
@@ -162,7 +162,7 @@ function eventsOf({ rec }: Turn, ctx: ProjectCtx): IngestEvent[] {
       status: rec.status,
       ...(model === undefined ? {} : { model }),
       ...(cost === undefined ? {} : { costUsd: cost }),
-      ...(rec.error === undefined ? {} : { error: rec.error.message, errorKind: rec.error.kind }),
+      ...(rec.error === undefined ? {} : { error: vendorText(rec.error.message), errorKind: rec.error.kind }),
     };
     out.push(f.recorded(rec.id, `end.${rec.status}`, rec.endedAt, { actor, type: "turn.end", subject, lane, data: end }));
   }

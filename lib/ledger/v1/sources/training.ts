@@ -10,7 +10,7 @@ import type { ResourceLane } from "@gt/domain/lane";
 
 import { getCycle, listCycles } from "../../../../lib/foundry/training/store.ts";
 import { cycleKind } from "../../../foundry/plant.ts";
-import { bump, facts, instant, readEach, seg } from "../facts.ts";
+import { bump, facts, instant, readEach, seg, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source, WeirItem } from "../types.ts";
 
 // THE DOJO, PROJECTED - foundry-out/training/<id>/cycle.json (written by the
@@ -120,7 +120,7 @@ function eventsOf({ cycle, verdicts }: Cycle, ctx: ProjectCtx): IngestEvent[] {
   ];
   for (const imp of cycle.improvements) {
     for (const p of imp.pairs) {
-      const gemini: EventData = { ...(p.gemini_pick === undefined ? {} : { geminiPick: p.gemini_pick }), ...(p.gemini_error === undefined ? {} : { geminiError: p.gemini_error }) };
+      const gemini: EventData = { ...(p.gemini_pick === undefined ? {} : { geminiPick: p.gemini_pick }), ...(p.gemini_error === undefined ? {} : { geminiError: vendorText(p.gemini_error) }) };
       out.push(
         f.observed(cycle.id, `judge.${seg(imp.id)}.${seg(p.id)}`, {
           actor: JUDGE,
@@ -140,7 +140,7 @@ function eventsOf({ cycle, verdicts }: Cycle, ctx: ProjectCtx): IngestEvent[] {
   }
   if (cycle.status === "committed") {
     const line = cycle.log.findLast((l) => l.msg.startsWith(COMMIT_LINE) && l.at !== null);
-    const commit = { actor: OPERATOR, type: "commit", subject, data: { ...data, ...(line === undefined ? {} : { note: line.msg }) } };
+    const commit = { actor: OPERATOR, type: "commit", subject, data: { ...data, ...(line === undefined ? {} : { note: vendorText(line.msg) }) } };
     out.push(line === undefined ? f.observed(cycle.id, "commit", commit) : f.recorded(cycle.id, "commit", line.at, commit));
   }
   return out;

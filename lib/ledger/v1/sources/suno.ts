@@ -9,7 +9,7 @@ import type { JobState } from "@gt/domain/job";
 
 import { readSuno } from "../../../../lib/sound/suno/store.ts";
 import { isScoutSunoJob } from "../../../../lib/foundry/scout/types.ts";
-import { bump, digest, facts, instant } from "../facts.ts";
+import { bump, digest, facts, instant, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Source, WeirItem } from "../types.ts";
 
 // THE SUNO QUEUE, PROJECTED - <sound store>/suno.json (lib/sound/suno/store.ts,
@@ -107,7 +107,7 @@ function eventsOf(s: SunoSnapshot, ctx: ProjectCtx): IngestEvent[] {
     out.push(f.recorded(j.id, `enqueue.${j.enqueuedAt}`, j.enqueuedAt, { ...at, actor: OPERATOR, type: "job.enqueue", data }));
     if (j.startedAt !== undefined) out.push(f.recorded(j.id, `start.${j.startedAt}`, j.startedAt, { ...at, actor: QUEUE, type: "job.start", data }));
     if (j.endedAt !== undefined) {
-      out.push(f.recorded(j.id, `end.${j.endedAt}.${j.state}`, j.endedAt, { ...at, actor: QUEUE, type: "job.end", data: { ...data, state: j.state, ...(j.error === undefined ? {} : { error: j.error }) } }));
+      out.push(f.recorded(j.id, `end.${j.endedAt}.${j.state}`, j.endedAt, { ...at, actor: QUEUE, type: "job.end", data: { ...data, state: j.state, ...(j.error === undefined ? {} : { error: vendorText(j.error) }) } }));
     }
   }
   for (const c of s.clips) {
@@ -116,7 +116,7 @@ function eventsOf(s: SunoSnapshot, ctx: ProjectCtx): IngestEvent[] {
     if (c.verdict !== null) out.push(f.observed(c.id, `verdict.${c.verdict}`, { actor: OPERATOR, type: `verdict.${c.verdict}`, subject: { kind: "clip", id: c.id }, data: { runId: c.jobId ?? c.id } }));
   }
   const why = s.queue.interrupted;
-  if (why !== undefined) out.push(f.observed("queue", `interrupt.${digest(why)}`, { actor: QUEUE, type: "queue.interrupt", subject: { kind: "queue", id: "suno" }, data: { error: why } }));
+  if (why !== undefined) out.push(f.observed("queue", `interrupt.${digest(why)}`, { actor: QUEUE, type: "queue.interrupt", subject: { kind: "queue", id: "suno" }, data: { error: vendorText(why) } }));
   return out;
 }
 

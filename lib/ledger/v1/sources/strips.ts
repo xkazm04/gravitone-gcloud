@@ -11,7 +11,7 @@ import type { Actor, EventData } from "@gt/domain/event";
 import { listManifests, readJson } from "../../../../lib/foundry/runStore.ts";
 import { stripsRoot as v1StripsRoot } from "../../../../lib/foundry/strips/store.ts";
 import { JUDGEABLE, STRIP_COMMITTABLE } from "../../../../lib/foundry/strips/triage.ts";
-import { bump, facts, instant, seg } from "../facts.ts";
+import { bump, facts, instant, seg, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source, WeirItem } from "../types.ts";
 
 // CODE-RENDERED STRIPS, PROJECTED - foundry-out/strips/<id>/run.json (written
@@ -125,7 +125,7 @@ function eventsOf({ run, verdicts }: StripRun, ctx: ProjectCtx): IngestEvent[] {
   const data: EventData = { runId: run.id };
   const out: IngestEvent[] = [f.recorded(run.id, "run.start", run.at, { actor: PIPELINE, type: "run.start", subject, lane: "seat.text", data })];
   for (const c of run.cards) {
-    const detail: EventData = { ...data, status: c.status, lane: c.lane, case: c.case, approach: c.approach, ...(c.costUsd === undefined ? {} : { costUsd: c.costUsd }), ...(c.error === undefined ? {} : { error: c.error }) };
+    const detail: EventData = { ...data, status: c.status, lane: c.lane, case: c.case, approach: c.approach, ...(c.costUsd === undefined ? {} : { costUsd: c.costUsd }), ...(c.error === undefined ? {} : { error: vendorText(c.error) }) };
     out.push(f.observed(run.id, `card.${seg(c.id)}.${c.status}`, { actor: PIPELINE, type: "card.status", subject: { kind: "card", id: `${run.id}/${c.id}` }, data: detail }));
   }
   if (run.status === "committed") out.push(f.observed(run.id, "commit", { actor: OPERATOR, type: "commit", subject, data }));

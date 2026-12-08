@@ -38,3 +38,75 @@ describe("vendorText through logged", () => {
     expect(other?.key).not.toBe(a?.key);
   });
 });
+
+// THE REMAINING SOURCES: articles, publish, strips, suno, turns and training each write a vendor's
+// error (or a log line) into event data. Left raw on purpose: an operator's own rejection / rework /
+// verdict note (articles, strips), a suno clip or job title, the spend meter's `basis`, and the
+// "gone" sentence turns.ts composes itself - none of those is vendor output.
+describe("vendorText through the remaining sources", () => {
+  const SECRET = "sk-live-abcdef1234567890";
+  const raw = `502 from vendor: api_key=${SECRET} rejected`;
+  const T0 = "2026-12-08T00:00:01.000Z";
+
+  const cases: ReadonlyArray<{ name: string; events: () => Promise<ReadonlyArray<{ data?: unknown }>> }> = [
+    {
+      name: "articles",
+      events: async () => {
+        const { projectArticles } = await import("../../lib/ledger/v1/sources/articles.ts");
+        const run = { id: "a1", model: "m", topic: { kind: "free", text: "t" }, createdAt: T0, steps: [], status: "failed", error: raw };
+        return projectArticles({ runs: [{ run, driving: false }], skipped: [] } as never, ctx).events;
+      },
+    },
+    {
+      name: "publish",
+      events: async () => {
+        const { projectPublish } = await import("../../lib/ledger/v1/sources/publish.ts");
+        const slot = { id: "s1", projectId: "p", channelId: "c", exportId: "e", title: "t", createdAt: T0, publishAt: T0, status: "failed", error: raw, missedAt: null };
+        return projectPublish({ schedule: { slots: [slot] }, publications: { publications: [] }, metrics: { snapshots: [] } } as never, ctx).events;
+      },
+    },
+    {
+      name: "strips",
+      events: async () => {
+        const { projectStrips } = await import("../../lib/ledger/v1/sources/strips.ts");
+        const card = { id: "c1", status: "render-failed", lane: "seat.text", case: "k", approach: "a", error: raw };
+        const run = { id: "r1", at: T0, cards: [card] };
+        return projectStrips({ runs: [{ run, verdicts: [] }], skipped: [] } as never, ctx).events;
+      },
+    },
+    {
+      name: "suno",
+      events: async () => {
+        const { projectSuno } = await import("../../lib/ledger/v1/sources/suno.ts");
+        const job = { id: "j1", proposalId: "p1", fields: { style: "s" }, models: [], state: "failed", enqueuedAt: 1, endedAt: 2, error: raw, clipIds: [] };
+        return projectSuno({ queue: { running: false, interrupted: raw }, proposals: [], jobs: [job], clips: [] } as never, ctx).events;
+      },
+    },
+    {
+      name: "turns",
+      events: async () => {
+        const { projectTurns } = await import("../../lib/ledger/v1/sources/turns.ts");
+        const rec = { id: "t1", projectId: "p", kind: "k", turn: "x", status: "failed", startedAt: T0, endedAt: T0, error: { kind: "vendor", message: raw } };
+        return projectTurns({ turns: [{ rec, owner: "alive" }], skipped: [] } as never, ctx).events;
+      },
+    },
+    {
+      name: "training",
+      events: async () => {
+        const { projectTraining } = await import("../../lib/ledger/v1/sources/training.ts");
+        const pair = { id: "p1", scene: "s", judge_pick: "tie", gemini_error: raw };
+        const cycle = { id: "c1", at: T0, dimension: "d", subject: "s", status: "committed", media: "image", improvements: [{ id: "i1", technique: "t", pairs: [pair] }], log: [{ at: T0, msg: `commit: ${raw}` }] };
+        return projectTraining({ cycles: [{ cycle, verdicts: [] }], skipped: [] } as never, ctx).events;
+      },
+    },
+  ];
+
+  for (const c of cases) {
+    it(`${c.name}: a key-shaped token is redacted in event data`, async () => {
+      const events = await c.events();
+      const text = JSON.stringify(events.map((e) => e.data));
+      expect(text).toContain("[redacted]");
+      expect(text).not.toContain(SECRET);
+    });
+  }
+});

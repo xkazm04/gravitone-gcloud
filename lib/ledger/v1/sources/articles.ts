@@ -17,7 +17,7 @@ import { readJsonFile, RUN_ID_RE, storeRoot } from "../../../../lib/articles/sto
 import { pidAlive } from "../../../../lib/gpu/lease.ts";
 import { storeLocation } from "../../../../lib/kernelStore.ts";
 import { WORKING } from "../../../articles/types.ts";
-import { bump, facts, instant, readEach } from "../facts.ts";
+import { bump, facts, instant, readEach, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Skipped, Source, WeirItem } from "../types.ts";
 import { universeRoot } from "./roots.ts";
 
@@ -158,7 +158,7 @@ function eventsOf({ run }: Article, ctx: ProjectCtx): IngestEvent[] {
     }
   }
   if (run.status !== "queued" && !(run.status === "landed" && run.landedAt !== undefined)) {
-    out.push(f.observed(run.id, `status.${run.status}`, { actor: ENGINE, type: "run.status", subject, data: { ...data, status: run.status, ...(run.error === undefined ? {} : { error: run.error }) } }));
+    out.push(f.observed(run.id, `status.${run.status}`, { actor: ENGINE, type: "run.status", subject, data: { ...data, status: run.status, ...(run.error === undefined ? {} : { error: vendorText(run.error) }) } }));
   }
   if (run.approval !== undefined) out.push(f.recorded(run.id, "approve", run.approval.at, { actor: OPERATOR, type: "verdict.approve", subject, data: { ...data, patches: run.approval.patches } }));
   if (run.rejection !== undefined) out.push(f.recorded(run.id, "reject", run.rejection.at, { actor: OPERATOR, type: "verdict.reject", subject, data: { ...data, note: run.rejection.note } }));
