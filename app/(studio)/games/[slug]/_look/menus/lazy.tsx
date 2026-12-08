@@ -23,3 +23,8 @@ export function MenuFrame({ sheet, device, ...p }: Omit<MenuStillProps, "sheet">
 }
 
 export const LazyMenuMonitor = (p: MenuMonitorProps) => <Monitor {...p} />;
+
+// The bank, its pages and the comparison open by a press, as the stills in them do: no page's first load carries them.
+export const LazyMenuBank = dynamic(() => import("./MenuBank.tsx").then((x) => x.MenuBank), { ssr: false });
+export const LazyMenuPages = dynamic(() => import("./MenuPages.tsx").then((x) => x.MenuPages), { ssr: false });
+export const LazyMenuCompare = dynamic(() => import("./MenuCompare.tsx").then((x) => x.MenuCompare), { ssr: false });

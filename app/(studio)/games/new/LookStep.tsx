@@ -27,9 +27,7 @@ import { LookDeskProvider, type LookDesk } from "../[slug]/_look/desk.tsx";
 import { hudInForce } from "../[slug]/_look/hud.ts";
 import { InputBay } from "../[slug]/_look/InputBay.tsx";
 import { BankHead } from "../[slug]/_look/menus/BankHead.tsx";
-import { LazyMenuMonitor } from "../[slug]/_look/menus/lazy.tsx";
-import { MenuBank } from "../[slug]/_look/menus/MenuBank.tsx";
-import { MenuCompare } from "../[slug]/_look/menus/MenuCompare.tsx";
+import { LazyMenuBank, LazyMenuCompare, LazyMenuMonitor } from "../[slug]/_look/menus/lazy.tsx";
 import { menuSource } from "../[slug]/_look/menus/source.ts";
 import { useMenus } from "../[slug]/_look/menus/useMenus.ts";
 import { Monitor } from "../[slug]/_look/Monitor.tsx";
@@ -112,7 +110,7 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
             <section className={d.channels} aria-label={onMenus ? "Menus" : "HUD styles"}>
               <BankHead menus={menus} look={look} locked={locked} onAsk={act.ask} />
               {onMenus ? (
-                <MenuBank menus={menus} source={source} hud={worn} disabled={locked} onPick={act.pickMenu} />
+                <LazyMenuBank menus={menus} source={source} hud={worn} disabled={locked} onPick={act.pickMenu} />
               ) : look.hud.length === 0 ? (
                 <Empty label="no HUD styles proposed" />
               ) : (
@@ -133,7 +131,7 @@ export function LookStep({ view, live, owner, acts }: { readonly view: RoomView;
           </div>
         </div>
       </LookDeskProvider>
-      {comparing && <MenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={locked} onPick={act.pickMenu} onClose={() => setComparing(false)} />}
+      {comparing && <LazyMenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={locked} onPick={act.pickMenu} onClose={() => setComparing(false)} />}
       <footer className={s.foot}>
         <Chip label="art" value={art?.name ?? "none"} tone={art === undefined ? "neutral" : "cyan"} casing="lower" />
         <Chip label="HUD" value={hud?.name ?? "none"} tone={hud === undefined ? "neutral" : "cyan"} casing="lower" />

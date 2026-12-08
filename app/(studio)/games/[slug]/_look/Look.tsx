@@ -28,10 +28,7 @@ import { CompareSheet } from "./CompareSheet.tsx";
 import { hudInForce } from "./hud.ts";
 import { InputBay } from "./InputBay.tsx";
 import { BankHead } from "./menus/BankHead.tsx";
-import { LazyMenuMonitor } from "./menus/lazy.tsx";
-import { MenuBank } from "./menus/MenuBank.tsx";
-import { MenuCompare } from "./menus/MenuCompare.tsx";
-import { MenuPages } from "./menus/MenuPages.tsx";
+import { LazyMenuBank, LazyMenuCompare, LazyMenuMonitor, LazyMenuPages } from "./menus/lazy.tsx";
 import { Monitor } from "./Monitor.tsx";
 import { moved, styleOf } from "./params.ts";
 import type { LookProps } from "./types.ts";
@@ -77,7 +74,7 @@ export function Look(props: LookProps) {
         <section className={d.channels} aria-label={onMenus ? "Menus" : "HUD styles"}>
           <BankHead menus={menus} look={look} locked={off} onAsk={acts.ask} />
           {onMenus ? (
-            <MenuBank menus={menus} source={source} hud={worn} disabled={off} onPick={acts.pickMenu} />
+            <LazyMenuBank menus={menus} source={source} hud={worn} disabled={off} onPick={acts.pickMenu} />
           ) : look.hud.length === 0 ? (
             <Empty label="no HUD styles proposed" />
           ) : (
@@ -101,10 +98,10 @@ export function Look(props: LookProps) {
           <DeviceSwitch device={target.device} onDevice={target.setDevice} safe={target.safe} onSafe={target.setSafe} />
           <Readout device={target.device} {...(onMenus ? {} : readoutOf(target.device, onAirStyle))} />
         </div>
-        {onMenus && <MenuPages menus={menus} source={source} hud={worn} device={target.device} />}
+        {onMenus && <LazyMenuPages menus={menus} source={source} hud={worn} device={target.device} />}
         {!onMenus && onAir !== undefined && onAirStyle !== undefined && <ChannelEditor n={n + 1} hud={onAir} style={onAirStyle} onTweak={(next) => acts.tweak(onAir.id, next)} onKeep={off ? undefined : () => acts.keep(onAir.id)} onDrop={off ? undefined : () => acts.drop(onAir.id)} />}
       </aside>
-      {comparing && onMenus && <MenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={off} onPick={acts.pickMenu} onClose={() => setComparing(false)} />}
+      {comparing && onMenus && <LazyMenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={off} onPick={acts.pickMenu} onClose={() => setComparing(false)} />}
       {comparing && !onMenus && (
         <CompareSheet
           channels={look.hud.map((h) => ({ hud: h, style: of(h), tweaked: tweakCount(h) > 0 }))}
