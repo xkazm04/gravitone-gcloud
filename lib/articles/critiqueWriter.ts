@@ -14,7 +14,7 @@ import { resolveRegistryDir } from "./registryRead";
 import { assertTrialSource, readExperimentSource, readOutJson, validateClaims, validateSources } from "./ingestSources";
 import { readJsonFile, readRun, runDir, writeJsonAtomic } from "./store";
 import { StepError, sumCost } from "./stepFailure";
-import type { CritiqueDecisionRecord, Review, Source } from "./types";
+import type { Claim, CritiqueDecisionRecord, Review, Source } from "./types";
 import type { EngineDeps } from "./engine";
 
 /** Copy the run's critique material into a writer workspace's inputs/. */
@@ -74,6 +74,24 @@ export function assertSourcesStable(before: Source[], after: Source[]): void {
   if (moved.length) throw new Error(`out/sources.json dropped or renumbered ${moved.join(" ")}: existing sources keep their number and URL`);
 }
 
+/** What a research turn did to the claims it was handed. A claim has no id, so its text is its
+ *  identity: one the turn no longer carries is gone, and a gone claim whose source gained a text
+ *  that was not there before is read as that claim reworded (first with first, in file order);
+ *  whatever is left unpaired was dropped. */
+export function diffClaims(before: Claim[], after: Claim[]): { dropped: Claim[]; rewritten: { from: Claim; to: Claim }[] } {
+  const kept = new Set(after.map((c) => c.text));
+  const had = new Set(before.map((c) => c.text));
+  const fresh = after.filter((c) => !had.has(c.text));
+  const dropped: Claim[] = [];
+  const rewritten: { from: Claim; to: Claim }[] = [];
+  for (const c of before.filter((x) => !kept.has(x.text))) {
+    const at = fresh.findIndex((x) => x.source === c.source);
+    if (at < 0) dropped.push(c);
+    else rewritten.push({ from: c, to: fresh.splice(at, 1)[0] });
+  }
+  return { dropped, rewritten };
+}
+
 export async function revise(id: string, round: number, panel: ReviewerPanel, decision: CritiqueDecisionRecord, deps: EngineDeps): Promise<number | undefined> {
   const dir = runDir(id);
   const rd = path.join(dir, ...roundDir(round).split("/"));
@@ -88,13 +106,15 @@ export async function revise(id: string, round: number, panel: ReviewerPanel, de
       const stage = (ws: string) => stageCritiqueInputs(ws, dir, round, reviews, ["answers"]);
       const ingest = async (ws: string) => {
         const before = await readJsonFile<Source[]>(path.join(dir, "sources.json"), []);
+        const claimsBefore = await readJsonFile<Claim[]>(path.join(dir, "claims.json"), []);
         const sources = validateSources(await readOutJson(path.join(ws, "out", "sources.json"), "out/sources.json"));
         if (trialSource) assertTrialSource(sources, trialSource);
         assertSourcesStable(before, sources);
         const claims = validateClaims(await readOutJson(path.join(ws, "out", "claims.json"), "out/claims.json"), sources);
         await writeJsonAtomic(path.join(dir, "sources.json"), sources);
         await writeJsonAtomic(path.join(dir, "claims.json"), claims);
-        await writeJsonAtomic(path.join(rd, "researched.json"), { at: deps.now().toISOString(), sources: sources.length, added: sources.length - before.length });
+        const { dropped, rewritten } = diffClaims(claimsBefore, claims);
+        await writeJsonAtomic(path.join(rd, "researched.json"), { at: deps.now().toISOString(), sources: sources.length, added: sources.length - before.length, dropped, rewritten });
       };
       cost = sumCost(cost, await critiqueTurn(id, round, "revise-research", panel, deps, stage, ingest));
     }
