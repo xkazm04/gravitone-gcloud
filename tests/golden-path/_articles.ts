@@ -7,7 +7,8 @@
 // tests/fixtures/articles/stub-gh.mjs. Nothing spends, nothing reaches the
 // network, and the real registry is never named.
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import fsp from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -157,4 +158,53 @@ export function articleSandbox(): ArticleSandbox {
       rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
     },
   };
+}
+
+/* ── a drive that dies between two writes ─────────────────────────────────── */
+
+/** Every file under `dir` by relative path, with its text: two trees are the same when these are. */
+export function treeText(dir: string, rel = ""): Record<string, string> {
+  if (!existsSync(path.join(dir, rel))) return {};
+  return Object.assign(
+    {},
+    ...readdirSync(path.join(dir, rel), { withFileTypes: true }).map((e) => {
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      return e.isDirectory() ? treeText(dir, r) : { [r]: readFileSync(path.join(dir, r), "utf8") };
+    }),
+  );
+}
+
+/**
+ * Run `fn` and kill it before the first change under `root` that `stop` accepts: that change and
+ * every later one are refused, so the disk keeps what a killed process leaves. The article store
+ * has no fs port, so the node:fs/promises calls themselves are wrapped. A change is one call that
+ * writes, copies, renames or removes a file or tree; the store's `.lock` is neither counted nor
+ * refused (a dead holder's lock is broken by age, which is not what these probes measure).
+ * Returns the changes made, and whether the kill happened.
+ */
+export async function killAtWrite(root: string, stop: (change: string, n: number) => boolean, fn: () => Promise<unknown>): Promise<{ made: string[]; killed: boolean }> {
+  const made: string[] = [];
+  let killed = false;
+  const ops = ["writeFile", "copyFile", "rename", "rm"] as const;
+  const real = ops.map((op) => fsp[op]);
+  ops.forEach((op, i) => {
+    Reflect.set(fsp, op, async (...args: unknown[]) => {
+      const rel = path.relative(root, String(op === "rename" || op === "copyFile" ? args[1] : args[0])).replaceAll("\\", "/");
+      if (!rel.startsWith("..") && !path.isAbsolute(rel) && !rel.endsWith(".lock")) {
+        const change = `${op} ${rel.replace(/\.\d+\.\d+\.tmp$/, ".tmp")}`;
+        killed ||= stop(change, made.length + 1);
+        if (killed) throw new Error(`killed before ${change}`);
+        made.push(change);
+      }
+      return Reflect.apply(real[i], fsp, args);
+    });
+  });
+  try {
+    await fn();
+  } catch (e) {
+    if (!killed) throw e;
+  } finally {
+    ops.forEach((op, i) => Reflect.set(fsp, op, real[i]));
+  }
+  return { made, killed };
 }
