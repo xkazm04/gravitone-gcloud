@@ -137,12 +137,27 @@ export type ArtStyle = {
   readonly round?: number;
 };
 
+/** The menus around the story as the model drew them for this game: `css` over the engine's own pages (./gameShell.ts). */
+export type ShellStyle = {
+  readonly id: string;
+  readonly name: string;
+  readonly origin: LookOrigin;
+  /** The idea in one line. */
+  readonly idea: string;
+  readonly css: string;
+  /** As HudStyle.round. */
+  readonly round?: number;
+};
+
 export type GameLook = {
   /** The screen whose picture the title page wears; absent = the start screen's. */
   readonly title?: { readonly screenId: string };
   readonly hud?: readonly HudStyle[];
   readonly art?: readonly ArtStyle[];
-  /** A HudStyle id / an ArtStyle id. */
+  /** The menus around the story, proposed in threes as the HUD is. */
+  readonly shell?: readonly ShellStyle[];
+  /** A HudStyle id / an ArtStyle id / a ShellStyle id. Absent pickedShell = the engine's plain shell. */
   readonly pickedHud?: string;
   readonly pickedArt?: string;
+  readonly pickedShell?: string;
 };
