@@ -17,7 +17,8 @@ import { mediaErrorWords, PLAY_WATCHDOG_MS } from "@gt/ui/components/audio/Audio
 
 export type Transport = {
   readonly playing: string | null;
-  readonly toggle: (id: string, src: string, from?: number) => void;
+  /** `volume` (0..1) is the take's level against its row; a play that omits it sounds at 1. */
+  readonly toggle: (id: string, src: string, from?: number, volume?: number) => void;
   /** The playing take's second, or 0 when nothing plays. */
   readonly position: () => number;
 };
@@ -69,7 +70,7 @@ export function useTransport(onFail: (words: string) => void): Transport {
     };
   }, []);
 
-  const toggle = (id: string, src: string, from = 0): void => {
+  const toggle = (id: string, src: string, from = 0, volume = 1): void => {
     const a = el.current;
     if (a === null) return;
     if (playing === id && !a.paused) {
@@ -87,6 +88,7 @@ export function useTransport(onFail: (words: string) => void): Transport {
     asked.current = true;
     a.pause();
     a.src = src;
+    a.volume = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
     if (from > 0) {
       const at = (): void => {
         if (mine === gen.current) a.currentTime = Number.isFinite(a.duration) && from >= a.duration - 0.05 ? 0 : from;

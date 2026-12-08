@@ -229,8 +229,8 @@ const HUNT_NODES: readonly HuntLeafView[] = [
 ];
 
 const HUNT_TAKES: Readonly<Record<string, AuditionTake>> = {
-  "ht-1": { id: "ht-1", title: "90 bpm, pizzicato pulse", src: SILENCE, peaks: PEAKS, lengthS: 31.2, verdict: "kept", stage: "pending" },
-  "ht-2": { id: "ht-2", title: "120 bpm, driving strings", src: SILENCE, peaks: PEAKS.slice(8), lengthS: 29.8, verdict: "unjudged", stage: null },
+  "ht-1": { id: "ht-1", title: "90 bpm, pizzicato pulse", src: SILENCE, peaks: PEAKS, lengthS: 31.2, lufs: -14.2, verdict: "kept", stage: "pending" },
+  "ht-2": { id: "ht-2", title: "120 bpm, driving strings", src: SILENCE, peaks: PEAKS.slice(8), lengthS: 29.8, lufs: -16.8, verdict: "unjudged", stage: null },
 };
 
 const HUNT_REACH: Readonly<Record<string, Reach>> = { elevenlabs: "render", suno: "hand" };

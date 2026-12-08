@@ -58,7 +58,7 @@ describe("a take a turn carries", () => {
 
 describe("a crowned hunt leaf", () => {
   const leaf = (id: string, winner: boolean, takeIds: readonly string[]) => ({ id, parentId: null, axis: "tempo", label: id, rationale: "", provider: "elevenlabs", technique: [], prompt: "", durationS: 30, state: "rendered" as const, takeIds, winner, error: null, negative: null, tempoBpm: null, key: null, loop: null });
-  const take = (id: string, verdict: string) => ({ id, title: id, src: null, peaks: [], lengthS: 30, verdict, stage: null });
+  const take = (id: string, verdict: string) => ({ id, title: id, src: null, peaks: [], lengthS: 30, lufs: null, verdict, stage: null });
   it("continues with the take its crown kept; an sfx hunt continues nothing", () => {
     const nodes = [leaf("slow", true, ["st-1", "st-2"]), leaf("fast", false, ["st-3"]), leaf("bare", true, [])];
     const takes = { "st-1": take("st-1", "kept"), "st-2": take("st-2", "unjudged"), "st-3": take("st-3", "kept") };

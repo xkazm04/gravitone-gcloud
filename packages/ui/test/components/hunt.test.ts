@@ -41,7 +41,7 @@ const MAP: readonly HuntLeafView[] = [
   leaf({ id: "d", parentId: "br", state: "failed", error: "elevenlabs 422: section durations sum to 71 s, expected 60 s" }),
 ];
 
-const take = (id: string, over: Partial<AuditionTake> = {}): AuditionTake => ({ id, title: id, src: `/f/${id}`, peaks: [0.2, 0.8, 0.4], lengthS: 30, verdict: "unjudged", stage: null, ...over });
+const take = (id: string, over: Partial<AuditionTake> = {}): AuditionTake => ({ id, title: id, src: `/f/${id}`, peaks: [0.2, 0.8, 0.4], lengthS: 30, lufs: null, verdict: "unjudged", stage: null, ...over });
 
 describe("reconcile", () => {
   test("a leaf left rendering reads interrupted - unless its render is still in flight", () => {

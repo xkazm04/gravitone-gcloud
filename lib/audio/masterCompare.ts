@@ -3,6 +3,7 @@ import { pathToFileURL } from "node:url";
 
 import type { MasterRecipe } from "@gt/domain/release";
 
+import { matchedVolume } from "./matchedVolume.ts";
 import type { TrialRow } from "./masterTrial.ts";
 
 // THE MASTER COMPARISON PAGE (spark audio-distribution): one row per song, the original and every recipe's
@@ -66,8 +67,7 @@ function sourcesOf(t: CompareTrack): Source[] {
   ];
 }
 
-/** The volume that brings `lufs` down to `floor` (the row's quietest version); 1 when unmeasured. */
-export const matchedVolume = (lufs: number | null, floor: number | null): number => (lufs === null || floor === null ? 1 : Math.min(1, 10 ** ((floor - lufs) / 20)));
+export { matchedVolume };
 
 function row(t: CompareTrack, i: number, pageDir: string): string {
   const srcs = sourcesOf(t);

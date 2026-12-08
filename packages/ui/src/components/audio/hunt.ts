@@ -51,6 +51,8 @@ export type AuditionTake = {
   readonly src: string | null;
   readonly peaks: readonly number[];
   readonly lengthS: number | null;
+  /** Integrated loudness as ingest measured it; null when it was not measured (never guessed). */
+  readonly lufs: number | null;
   readonly verdict: string;
   readonly stage: string | null;
 };

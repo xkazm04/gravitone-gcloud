@@ -147,6 +147,7 @@ class FakeAudio extends EventTarget {
   preload = "";
   error: { code: number } | null = null;
   currentTime = 0;
+  volume = 1;
   duration = Number.NaN;
   private pending: ((e: Error) => void) | null = null;
   constructor() {
@@ -188,6 +189,15 @@ describe("useTransport - a stop is not a failure", () => {
     const after = await h.settleUp();
     expect(fails).toEqual([]);
     expect(after.playing).toBeNull();
+    h.unmount();
+  });
+
+  it("a play carries its level: the element sounds at that volume, 1 when none is given", async () => {
+    const { h, t } = await transport();
+    t.toggle("a", "/a.wav", 0, 0.5);
+    expect(FakeAudio.last?.volume).toBe(0.5);
+    (await h.settleUp()).toggle("b", "/b.wav");
+    expect(FakeAudio.last?.volume).toBe(1);
     h.unmount();
   });
 
