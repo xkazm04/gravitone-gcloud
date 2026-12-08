@@ -20,6 +20,7 @@ import { Wave } from "../wave/Wave.tsx";
 import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { AskedChips } from "./HuntAudition.tsx";
 import { buildTree, headTake, lengthOf, type AuditionTake, type HuntLeafView, type Reach, type Selection } from "./hunt.ts";
+import { stageMark, verdictMark } from "./takeMark.ts";
 import s from "./Hunt.module.css";
 
 export type PickMods = { readonly shift: boolean; readonly toggle: boolean };
@@ -88,6 +89,17 @@ const STATE_WORD: Readonly<Record<HuntLeafView["state"], { readonly label: strin
   failed: { label: "failed", tone: "rose" },
 };
 
+function TakeMarks({ verdict, stage }: { readonly verdict: string; readonly stage: string | null }) {
+  const v = verdictMark(verdict);
+  const g = stageMark(stage);
+  return (
+    <>
+      {v !== null && <Chip label={v.label} tone={v.tone} casing="lower" />}
+      {g !== null && <Chip label={g.label} tone={g.tone} casing="lower" />}
+    </>
+  );
+}
+
 function Leaf({ leaf, p }: { readonly leaf: HuntLeafView; readonly p: HuntMapProps }) {
   const picked = p.selection.ids.includes(leaf.id);
   const tid = headTake(leaf);
@@ -131,8 +143,7 @@ function Leaf({ leaf, p }: { readonly leaf: HuntLeafView; readonly p: HuntMapPro
       {take !== undefined && (
         <div className={s.leafActs}>
           <Button label={leaf.winner ? "Uncrown" : "Crown"} size="sm" tone={leaf.winner ? "neutral" : "emerald"} disabled={p.crowning.has(leaf.id) || take.verdict === "rejected"} onPress={() => p.onCrown(leaf, take.id, !leaf.winner)} />
-          {take.verdict !== "unjudged" && <Chip label={take.verdict} tone={take.verdict === "kept" ? "emerald" : "rose"} casing="lower" />}
-          {take.stage !== null && take.stage !== "pending" && <Chip label={take.stage} casing="lower" />}
+          <TakeMarks verdict={take.verdict} stage={take.stage} />
         </div>
       )}
       {hand && (
