@@ -10,5 +10,5 @@ import { noUndo, pressUndo, subscribeUndo, undoNote } from "./undo.ts";
 
 export function TrackUndo() {
   const note = useSyncExternalStore(subscribeUndo, undoNote, noUndo);
-  return <Toast message={note.message} open={note.open} seq={note.seq} act={note.undo === undefined ? undefined : { label: "Undo", pending: note.pending, onPress: () => void pressUndo() }} />;
+  return <Toast live message={note.message} open={note.open} seq={note.seq} act={note.undo === undefined ? undefined : { label: "Undo", pending: note.pending, onPress: () => void pressUndo() }} />;
 }
