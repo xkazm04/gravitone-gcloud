@@ -490,9 +490,8 @@ async function runScout(argv: readonly string[], io: Io, archive: boolean): Prom
         const { brief, ...idea } = from.value;
         const origin = await originWith(idea, str("seed"));
         if (!origin.ok) throw new Refused(origin.error.message);
-        const r = await assetAct(ctx, id, brief, io.ports?.asset ?? {});
-        if (origin.value.fromIdea !== undefined || origin.value.fromSeed !== undefined) await acts.markOrigin(id, r.candidate.id, origin.value);
-        const c = { ...r.candidate, ...origin.value };
+        const r = await assetAct(ctx, id, brief, origin.value, io.ports?.asset ?? {});
+        const c = r.candidate;
         const failed = c.status === "failed" || (r.outcome !== undefined && !["done", "detached"].includes(r.outcome));
         say(`${c.id} asset3d ${c.status}${r.outcome === undefined ? "" : ` · ${r.outcome}`}${c.assetId === undefined ? "" : ` · mesh asset ${c.assetId}`}${c.error === undefined ? "" : ` · ${c.error}`}`);
         for (const v of r.asset?.variants ?? []) say(`  ${v.id} ${v.technique} ${v.status}${v.error === undefined ? "" : ` · ${v.error}`}`);

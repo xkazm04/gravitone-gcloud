@@ -11,7 +11,7 @@ import { SCOUT_REELS_LANE } from "../../producers/scoutReel.ts";
 import { sceneLane } from "../../producers/scoutScene.ts";
 import { SCOUT_SHEET_LANE } from "../../producers/scoutSheet.ts";
 import { SCOUT_STORYBOARD_LANES } from "../../producers/scoutStoryboard.ts";
-import { markOrigin, sceneAct, styleAct, type ActContext } from "./acts.ts";
+import { sceneAct, styleAct, type ActContext } from "./acts.ts";
 import { assetAct } from "./asset.ts";
 import { keptCharacters } from "./characters.ts";
 import { rootedNights } from "./cast.ts";
@@ -42,7 +42,7 @@ import { SEED_REF_RE, SOURCE_ID_RE, USE_MAX, type NightId } from "./types.ts";
 //   launch  the SAME function the CLI verb calls, in detach - the worker drives the job, the tick returns.
 //
 // The asset launch repeats what pipeline/scout.mts `asset` does around assetAct (fromIdea taken off, the
-// origin set once the candidate is written), because the verb holds it inline; a plan's asset payload is
+// origin handed to assetAct so the candidate is born with it), because the verb holds it inline; a plan's asset payload is
 // the `--brief` JSON, and an origin is the brief's fromIdea's (no `--seed`).
 
 /** What a launch hands back: the job it queued, when it queued one (a dry night's storyboards queue none). */
@@ -149,8 +149,7 @@ export function planDoors(o: { readonly draftText?: DraftText; readonly signal?:
         const { brief, ...idea } = from.value;
         const origin = await originWith(idea, undefined);
         if (!origin.ok) throw origin.error;
-        const r = await assetAct(ctx, id, brief);
-        if (origin.value.fromIdea !== undefined || origin.value.fromSeed !== undefined) await markOrigin(id, r.candidate.id, origin.value);
+        const r = await assetAct(ctx, id, brief, origin.value);
         failedUnless(r.outcome, r.candidate.status === "failed" ? (r.candidate.error ?? `${r.candidate.id} failed`) : undefined);
         return r.candidate.jobId === undefined ? {} : { jobId: r.candidate.jobId };
       },

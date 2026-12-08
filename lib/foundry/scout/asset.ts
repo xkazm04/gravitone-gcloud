@@ -5,6 +5,7 @@ import { readAsset } from "../mesh/store.ts";
 import type { MeshAsset } from "../mesh/types.ts";
 import { budgetLine, launchable, money, overBudget, Refusal, setCandidate, worstOf, type ActContext } from "./acts.ts";
 import { parseBrief } from "./concept.ts";
+import type { Origin } from "./direction.ts";
 import { readNeeds, withNeed, type NeedsRead } from "./needs.ts";
 import { mutateNight, nextCandidateId, readNight } from "./store.ts";
 import { DEFAULT_ASSET_CAP, type Asset3dCandidate, type Night, type NightId } from "./types.ts";
@@ -39,7 +40,7 @@ export const assetsUsed = (n: Pick<Night, "candidates">): number => n.candidates
 
 export const assetCapOf = (n: Pick<Night, "assetCap">): number => n.assetCap ?? DEFAULT_ASSET_CAP;
 
-export async function assetAct(ctx: ActContext, id: NightId, raw: unknown, engines: Partial<AssetEngines> = {}, needsOf: (project: string) => Promise<NeedsRead> = (p) => readNeeds(p, ctx.now === undefined ? {} : { now: ctx.now() })): Promise<AssetResult> {
+export async function assetAct(ctx: ActContext, id: NightId, raw: unknown, origin: Origin, engines: Partial<AssetEngines> = {}, needsOf: (project: string) => Promise<NeedsRead> = (p) => readNeeds(p, ctx.now === undefined ? {} : { now: ctx.now() })): Promise<AssetResult> {
   const door = parseBrief(raw);
   if (!door.ok) throw new Refusal(door.error.message);
   const parsed = "project" in door.value.serves ? withNeed(door.value, await needsOf(door.value.serves.project)) : door;
@@ -59,7 +60,7 @@ export async function assetAct(ctx: ActContext, id: NightId, raw: unknown, engin
       full = `night ${id} has briefed ${used} of its ${assetCapOf(n)} game assets; "${brief.subject}" was not launched`;
       return n;
     }
-    made = { id: nextCandidateId(n), kind: "asset3d", sourceIds: [], status: "pending", brief, concepts: [], use, serves, ...(need === undefined ? {} : { need }) };
+    made = { id: nextCandidateId(n), kind: "asset3d", sourceIds: [], status: "pending", brief, concepts: [], use, serves, ...(origin.fromIdea === undefined ? {} : { fromIdea: origin.fromIdea }), ...(origin.fromSeed === undefined ? {} : { fromSeed: origin.fromSeed }), ...(need === undefined ? {} : { need }) };
     return { ...n, candidates: [...n.candidates, made] };
   });
   if (full !== undefined) throw new Refusal(full);
