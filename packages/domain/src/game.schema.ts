@@ -7,6 +7,7 @@ import {
   ENDING_KINDS,
   FLAG_TYPES,
   GAME_MAX,
+  GAME_SLUG_RE,
   type BranchProposal,
   type Game,
   type GameConcept,
@@ -29,7 +30,7 @@ const at = z.string().min(10).max(40);
 const sha = z.string().regex(/^[a-f0-9]{64}$/);
 const value = z.union([z.boolean(), z.number().finite(), z.string().max(64)]);
 
-export const GAME_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,63}$/;
+export { GAME_SLUG_RE };
 export const TURN_ID_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
 
 const flag = z.strictObject({

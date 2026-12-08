@@ -26,6 +26,9 @@ export type EndingKind = (typeof ENDING_KINDS)[number];
 /** The speaker id of a line no role speaks. */
 export const NARRATOR = "narrator";
 
+/** What a game is called in a path, a store and a save. */
+export const GAME_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,63}$/;
+
 /** Text budgets (registry node-text-budget-and-localization-surface): inputs to authoring, held by the door. */
 export const GAME_MAX = {
   title: 60,
