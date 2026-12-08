@@ -34,6 +34,8 @@
 //     This file must never absorb them. The same holds for the Library's
 //     `fixtureModels.ts` (spark game-3d-assets): its SVG is a fixture 3D
 //     asset's poster render, a picture of the asset, not chrome.
+//     And for a game's HUD colours (spark games S3): `fixtureLook.ts` and the kit's
+//     `DeviceKit.tsx` hold what a fixture or specimen GAME wears over its pictures.
 //  3. PROSE. A comment that records a measurement ("#67e8f9 on #080a10 is
 //     ~13.7:1") has to name the values it measured, or the measurement cannot
 //     be rechecked.
@@ -66,8 +68,6 @@
 //     like item 2's palettes, not furniture: the landing's chrome reads the
 //     --pc-* tokens below. Every engine module takes its paint from that one
 //     file so the exemption stays one file wide.
-//     And for a game's HUD colours (spark games S3): `fixtureLook.ts` and the kit's
-//     `DeviceKit.tsx` hold what a fixture or specimen GAME wears over its pictures.
 //
 // (The music-video compositor's particle and bloom colours - a GENERATED
 // VIDEO's overlay, content like item 2's palettes - were item 6 until L75 moved
