@@ -32,11 +32,12 @@ export const keepInput = z.strictObject({ slug, proposalId: id, kept: z.array(z.
 export const dropInput = z.strictObject({ slug, proposalId: id });
 export const sayInput = z.strictObject({ slug, text: z.string().trim().min(1).max(2000), focus: screenId.optional() });
 
-// The look (WP-L1): a pick names a HUD or art style, or null for none; a kept tweak is a whole HudStyle through the
+// The look (WP-L1): a pick names a HUD, art style or shell, or null for none; a kept tweak is a whole HudStyle through the
 // look's own door. Each carries the stamp the room read, so a game moved on since is a conflict.
 const lookId = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
 const expectUpdatedAt = z.string().max(40).optional();
 export const pickLookInput = z.strictObject({ slug, id: lookId.nullable(), expectUpdatedAt });
+export const readShellInput = z.strictObject({ slug, id: lookId });
 export const saveTweakInput = z.strictObject({ slug, parentId: lookId, hud: hudStyleSchema, expectUpdatedAt });
 export const dropHudInput = z.strictObject({ slug, id: lookId, expectUpdatedAt });
 
@@ -64,6 +65,7 @@ export type KeepInput = z.input<typeof keepInput>;
 export type DropInput = z.input<typeof dropInput>;
 export type SayInput = z.input<typeof sayInput>;
 export type PickLookInput = z.input<typeof pickLookInput>;
+export type ReadShellInput = z.input<typeof readShellInput>;
 export type SaveTweakInput = z.input<typeof saveTweakInput>;
 export type DropHudInput = z.input<typeof dropHudInput>;
 export type AddTrackInput = z.input<typeof addTrackInput>;

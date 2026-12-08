@@ -11,12 +11,16 @@
 // The first art style of a fixture look is the game's ACTUAL look - the picked concept's words - with one pictured
 // screen as its sample (the start when it is drawn, else the first drawn screen): that picture exists. The others
 // carry no sample: nothing was drawn for them. A sample's picture is resolved like any other (`present`).
+//
+// THE SHELLS (spark game-engine WP-B1) have no stand-ins: without one the player wears the engine's plain shell, which is
+// complete. So they are read off the game itself whatever `source` says, and a stylesheet (up to 16 KB each, nine held)
+// leaves here by `shellIn` alone, one at a time: neither the room's list nor the game it carries holds any.
 import type { Game } from "@gt/domain/game";
-import { HUD_ORNAMENT_SLOTS, OWN_ART, type ArtStyle, type GameLook, type HudStyle } from "@gt/domain/gameLook";
+import { HUD_ORNAMENT_SLOTS, OWN_ART, type ArtStyle, type GameLook, type HudStyle, type ShellStyle } from "@gt/domain/gameLook";
 import { holdsLook } from "@gt/domain/gameLookActs";
 
 import { FIXTURE_LOOKS } from "./fixtureLook.ts";
-import { pictureUrl, type HudOrnamentUrls, type RoomArt, type RoomHud, type RoomLook, type RoomPicture } from "./types.ts";
+import { pictureUrl, type HudOrnamentUrls, type RoomArt, type RoomHud, type RoomLook, type RoomPicture, type RoomShells } from "./types.ts";
 
 /** The screen shown first of a game's pictures, and its shown variant's blob: the start, else the first drawn. */
 function sampleOf(g: Game): { readonly screenId: string; readonly sha: string } | undefined {
@@ -43,9 +47,12 @@ export { holdsLook };
 /** The look as the room shows it, and whose: the game's own, else the fixture's stand-ins (no picks). */
 export function shownLook(g: Game): { readonly source: RoomLook["source"]; readonly look: GameLook } {
   if (holdsLook(g)) return { source: "game", look: g.look ?? {} };
+  // What has no stand-in is the game's own even while the rest is not, so an act that writes this look down keeps it.
+  const { title, shell, pickedShell } = g.look ?? {};
+  const held: GameLook = { ...(title === undefined ? {} : { title }), ...(shell === undefined ? {} : { shell }), ...(pickedShell === undefined ? {} : { pickedShell }) };
   const own = ownArt(g);
   const proposed = FIXTURE_LOOKS[g.slug];
-  return { source: "fixture", look: { hud: proposed?.hud ?? [], art: [...(own === undefined ? [] : [own]), ...(proposed?.art ?? [])] } };
+  return { source: "fixture", look: { ...held, hud: proposed?.hud ?? [], art: [...(own === undefined ? [] : [own]), ...(proposed?.art ?? [])] } };
 }
 
 /** The rule for the `fixture` tag, per item: an item is a stand-in unless its origin is the agent's or the owner's. */
@@ -54,6 +61,22 @@ export const isStandIn = (x: { readonly origin: ArtStyle["origin"] }): boolean =
 /** The ids the desk tags `fixture`, HUD and art apart. */
 export function standInOf(l: GameLook): RoomLook["standIn"] {
   return { hud: (l.hud ?? []).filter(isStandIn).map((h) => h.id), art: (l.art ?? []).filter(isStandIn).map((a) => a.id) };
+}
+
+/** Every shell held, less its stylesheet, and the owner's pick. */
+export function shellsOf(g: Game): RoomShells {
+  const picked = g.look?.pickedShell;
+  return { held: (g.look?.shell ?? []).map(({ css: _css, ...s }) => s), ...(picked === undefined ? {} : { picked }) };
+}
+
+/** The one read that answers a stylesheet: a held shell, whole. */
+export const shellIn = (g: Game, id: string): ShellStyle | undefined => g.look?.shell?.find((s) => s.id === id);
+
+/** The game as the room carries it: its shells are `RoomView.shells`, so the stylesheets stay on the server. */
+export function withoutShells(g: Game): Game {
+  if (g.look?.shell === undefined && g.look?.pickedShell === undefined) return g;
+  const { shell: _s, pickedShell: _p, ...look } = g.look;
+  return { ...g, look };
 }
 
 export function lookOf(g: Game, picture: (sha: string) => RoomPicture): RoomLook {

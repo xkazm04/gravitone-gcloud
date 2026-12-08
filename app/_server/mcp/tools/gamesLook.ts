@@ -10,8 +10,8 @@ import { shownLook } from "../../../(studio)/games/_port/look.ts";
 import { defineOp, WRITES, type McpToolSpec } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, slugArg } from "./gamesShape.ts";
 
-// THE AGENT PROPOSES LOOKS (spark games S3 WP-L2): `gt_games look_propose` - exactly three HUD styles or three art
-// styles, appended to the game's look as one round. What it does to the look is @gt/domain/gameLookPropose (pure): the
+// THE AGENT PROPOSES LOOKS (spark games S3 WP-L2): `gt_games look_propose` - exactly three HUD styles, art styles
+// or shells, appended to the game's look as one round. What it does to the look is @gt/domain/gameLookPropose (pure): the
 // door stamps `origin: "agent"` and the round, mints ids, reads each item through the look's door (the curated faces,
 // the bounds) and makes room oldest first, naming every item it drops.
 //
@@ -28,7 +28,7 @@ import { gameView, GAMES_OPS_FAMILY, slugArg } from "./gamesShape.ts";
 // reads answered. The say is checked before anything is written: a `replying` the game never heard refuses the act.
 // No `replying`: nothing is answered, and the agent answers with `turn` itself.
 
-const KIND_WORDS = { hud: "HUD styles", art: "art styles" } as const;
+const KIND_WORDS = { hud: "HUD styles", art: "art styles", shell: "shells" } as const;
 
 /** The turn's words: the round and the three, by name. */
 export const proposedText = (p: Pick<LookProposed, "kind" | "round" | "names">): string => `Three ${KIND_WORDS[p.kind]}, round ${p.round}: ${p.names.join(" · ")}.`;
@@ -38,7 +38,7 @@ export const GAMES_LOOK_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "look_propose",
     title: "Propose three looks",
-    description: "Propose exactly 3 HUD styles or 3 art styles (kind), appended as one round; origin and round are stamped. replying = the say's turnId files the answering turn. Picking is the owner's.",
+    description: "Propose exactly 3 HUD styles, art styles or shells (kind; read shell=guide first), appended as one round; origin and round are stamped. replying = the say's turnId files the answering turn. Picking is the owner's.",
     input: z
       .object({
         slug: slugArg,

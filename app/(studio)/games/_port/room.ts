@@ -6,7 +6,7 @@ import { gameStageOf, isRecorded, type Game } from "@gt/domain/game";
 import { actOf, gameActs, gameBeats, gameDepartments, gameSpeakers, playedTake } from "@gt/domain/gameRoom";
 import { validateGame } from "@gt/domain/gameValidate";
 
-import { lookOf } from "./look.ts";
+import { lookOf, shellsOf, withoutShells } from "./look.ts";
 import type { GameRow, RoomPicture, RoomScreen, RoomView } from "./types.ts";
 
 /** Whether a blob's bytes are on this device. */
@@ -55,7 +55,7 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
   for (const r of g.roles) if (r.sheetSha !== undefined) sheets[r.id] = pictureOf(r.sheetSha, present);
   return {
     side,
-    game: g,
+    game: withoutShells(g),
     stage: gameStageOf(g),
     ...(g.readOnly === undefined ? {} : { readOnly: g.readOnly }),
     longest: beats.longest,
@@ -67,6 +67,7 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     sheets,
     findings,
     look: lookOf(g, (sha) => pictureOf(sha, present)),
+    shells: shellsOf(g),
   };
 }
 

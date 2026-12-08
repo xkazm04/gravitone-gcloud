@@ -21,6 +21,7 @@ import type { Mutate } from "@/lib/games/look";
 import type { Saved } from "@/lib/games/store";
 
 import { FIXTURE_GAME } from "./fixtureData.ts";
+import { shellIn } from "./look.ts";
 import { buildRoom, rowOf, type Present } from "./room.ts";
 import type { GamesPort } from "./types.ts";
 
@@ -85,5 +86,9 @@ export const fixtureGames: GamesPort = {
   room: (slug) => {
     const g = games().find((x) => x.slug === slug);
     return Promise.resolve(g === undefined ? undefined : buildRoom(g, "fixture", nowhere));
+  },
+  shell: (slug, id) => {
+    const g = games().find((x) => x.slug === slug);
+    return Promise.resolve(g === undefined ? undefined : shellIn(g, id));
   },
 };

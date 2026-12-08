@@ -438,7 +438,7 @@ the ops are `gt_games_<op>`.
 | games | `inbox` | `slug?`, `after?` (the last answer's `next`), `waitS?` (0..25) | |
 | games | `turn` | `slug`, `text`, `replyTo?`, `turnId?`, `screens?`, `proposalId?`, `receiptId?`, `check?` | yes |
 | games | `list` | `limit?` (1..200, default 50) | |
-| games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500) | |
+| games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500), `shell?` (`guide`, or a held shell's id) | |
 | games | `create` | `slug`, `title` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
 | games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?` | yes |
@@ -446,7 +446,7 @@ the ops are `gt_games_<op>`.
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
 | games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
 | games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
-| games | `look_propose` | `slug`, `kind` (`hud` or `art`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
+| games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000) | |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
@@ -462,7 +462,8 @@ the ops are `gt_games_<op>`.
 - **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
   `ending`, the flags it `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
   `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
-  It also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids.
+  It also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids. A shell in
+  `look` comes without its `css`. With `shell`, `read` answers that alone: `{slug, guide}`, or `{slug, shell, picked}`.
 - **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
   confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).
   - The pick: `write_concepts` refuses a concept with `picked`, and refuses to rewrite the concepts once one is
@@ -502,13 +503,13 @@ the ops are `gt_games_<op>`.
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
   character.
 - **The agent proposes looks** (`look_propose`, S3 WP-L2; `app/_server/mcp/tools/gamesLook.ts`, the pure act
-  `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s or three `ArtStyle`s, without `origin`, `round`, a
+  `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s, `ArtStyle`s or `ShellStyle`s, without `origin`, `round`, a
   HUD's `parent` or `ornaments`, or an art style's `sampleSha`/`sampleScreenId` (those are refused by name). The
   door stamps `origin: "agent"` whatever the caller sent, stamps `round` (one past the highest round of that kind
   the look holds, so the first is 1; `@gt/domain/gameLook` `HudStyle.round`, `ArtStyle.round`), mints an id when
   absent (`hud-r2-1`), and reads each item through the look's door: a face outside `HUD_FONTS` is refused as
   `HUD style 2: fonts.display: ...`. The round is appended - re-asking replaces nothing. Past `LOOK_MAX` (24 HUD,
-  12 art) room is made oldest first, stand-ins then the agent's earlier rounds, never the owner's, the picked, a
+  12 art; 9 shells, `SHELL_MAX.held`) room is made oldest first, stand-ins then the agent's earlier rounds, never the owner's, the picked, a
   tuned HUD's parent or anything drawn; every item dropped is named in the answer, and with no room even so the
   round is refused. The write is the owner's acts' write, `mutateGame`: under the game's lock, a compare-and-swap
   when `expectUpdatedAt` is sent, a read-only game refused in the store's words. It starts from the look as the
@@ -518,6 +519,14 @@ the ops are `gt_games_<op>`.
   room's re-read on that turn finds the round, and the desk's ask reads `answered`. Answers `{slug, stage,
   findings, kind, round, ids, dropped: [{id, name, origin, round?}], updatedAt, turnId? | turnRefused?, view}`.
   Picking, arming and drawing a sample stay the owner's.
+- **A shell is a stylesheet** (spark game-engine WP-B1): `{name, idea, css}`, the game's menus as the model draws them
+  over the elements the player puts on every page (`@gt/domain/gameShell`, whose header is the design). Read
+  `shell: "guide"` first: the tree, its states and properties and what the door admits, generated from the code
+  (`@gt/domain/gameShell.guide`). The door (`@gt/domain/gameShell.css` `checkShellCss`) is a list of what may be said:
+  nothing that fetches, no class or attribute outside the tree, no letter or digit in a string that is drawn, no
+  custom property of the engine's set, none read that nobody sets. A refusal names the item and the line:
+  ``shell 2: css: line 14: `url()` is not allowed; ...``. The pick (`pickShellAction`, or none for the engine's plain
+  shell) is the owner's: it has no op and refuses an agent's token.
 - `view` is `/games/<slug>`, the game's Production Room (S2). `/games` lists every game the side holds - title,
   stage on the road (`GAME_STAGES`), screens and how many are pictured, the owning device of a read-only import -
   through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
@@ -529,4 +538,4 @@ the ops are `gt_games_<op>`.
   -> a dead end answered as a finding, media kept off the agent's writes, a read token refused, the asks
   verbatim and never confirmed), `tests/next-server/games-look-propose.test.ts` (look_propose: the round appended
   and paired with its say, exactly three, a face outside the set refused with its path, the origin stamped over
-  the caller's, a read-only game refused, the LOOK_MAX overflow rule).
+  the caller's, a read-only game refused, the LOOK_MAX overflow rule; three shells, their guide and their css by id).

@@ -7,7 +7,7 @@ import { validateGame } from "@gt/domain/gameValidate";
 
 import { createGame, listGames, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
-import { gameView, GAMES_OPS_FAMILY, guard, outlineOf, screenIdArg, slugArg } from "./gamesShape.ts";
+import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, shellRead, slugArg } from "./gamesShape.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
@@ -21,9 +21,10 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 // and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
 // either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
 //
-// THE LOOK (WP-L1) is read whole: the HUD and art proposals, the owner's tuned HUDs (each naming its `parent`) and the
-// two picks, so the agent proposes against what the owner kept. Picking, keeping and dropping are the owner's acts;
-// proposing three is the agent's (`look_propose`, ./gamesLook.ts, WP-L2).
+// THE LOOK (WP-L1) is read whole but for the shells' stylesheets (`shell` answers one, or the guide): the proposals, the
+// owner's tuned HUDs (each naming its `parent`) and the picks, so the agent proposes against what the owner kept.
+// Picking, keeping and dropping are the owner's acts; proposing three is the agent's (`look_propose`, ./gamesLook.ts,
+// WP-L2).
 //
 // TOOL-RESULT ECONOMY: a 300-screen game is large, so `read` answers a compact outline (where each screen's
 // choices lead, the flags they read and write, its lines and picture) and the full screens only for the ids asked.
@@ -102,21 +103,23 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "read",
     title: "Read a game",
-    description: "A game: stage, concepts, flags, roles, locations, a compact outline (offset, limit<=500), proposals, the look (HUD, art, picks) and the validator's findings; full screens only for the ids in screens (<=50).",
+    description: "A game: stage, concepts, flags, roles, locations, compact outline (offset, limit<=500), proposals, look, findings; full screens only for ids in screens (<=50). shell = guide (how to write one) or a held shell's id (its css): only that.",
     input: z
       .object({
         slug: slugArg,
         screens: z.array(screenIdArg).max(FULL_MAX).optional(),
         offset: z.number().int().min(0).optional(),
+        shell: z.string().min(1).max(64).optional(),
         limit: z.number().int().min(1).max(OUTLINE_MAX).optional(),
       })
       .strict(),
     annotations: READS,
     writes: false,
-    run: async ({ slug, screens, offset, limit }) => {
+    run: async ({ slug, screens, offset, limit, shell }) => {
       const r = await guard(() => readGame(slug));
       if (!r.ok) return r;
       const g = r.value;
+      if (shell !== undefined) return shellRead(g, shell);
       const from = offset ?? 0;
       const to = from + (limit ?? OUTLINE_MAX);
       const asked = new Set(screens ?? []);
@@ -136,7 +139,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         ...(asked.size === 0 ? {} : { screens: g.screens.filter((s) => asked.has(s.id)) }),
         ...(missing.length === 0 ? {} : { missing }),
         proposals: (g.proposals ?? []).map((p) => ({ id: p.id, from: p.from, options: p.options.map((o) => o.map((s) => s.id)), ...(p.kept === undefined ? {} : { kept: p.kept }) })),
-        ...(g.look === undefined ? {} : { look: g.look }),
+        ...(g.look === undefined ? {} : { look: lookRead(g.look) }),
         // The sound a screen may name, the walks `check` plays, and the ids no new screen may take.
         ...(g.tracks === undefined ? {} : { tracks: g.tracks.map(({ id, name, kind, seconds }) => ({ id, name, kind, seconds })) }),
         ...(g.tests === undefined ? {} : { tests: g.tests }),

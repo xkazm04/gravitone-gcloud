@@ -8,7 +8,7 @@
 
 import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
-import type { ArtStyle, HudOrnamentSlot, HudStyle } from "@gt/domain/gameLook";
+import type { ArtStyle, HudOrnamentSlot, HudStyle, ShellStyle } from "@gt/domain/gameLook";
 import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
 import type { Finding } from "@gt/domain/gameValidate";
 
@@ -70,10 +70,16 @@ export type RoomLook = {
   readonly pickedArt?: string;
 };
 
+/** A game's shells without their stylesheets; one is read whole with GamesPort.shell. `picked` absent = the engine's
+ *  plain shell. Beside `look`, not in it: no HUD or art act touches them. */
+export type RoomShell = Omit<ShellStyle, "css">;
+export type RoomShells = { readonly held: readonly RoomShell[]; readonly picked?: string };
+
 export type RoomReadOnly = { readonly owner: string; readonly ownerName?: string; readonly at: string };
 
 export type RoomView = {
   readonly side: "fixture" | "real";
+  /** Its `look` holds no shells: they are `shells`. */
   readonly game: Game;
   readonly stage: GameStage;
   /** Present on a game another device owns: every owner act refuses it. */
@@ -91,6 +97,7 @@ export type RoomView = {
   readonly findings: readonly Finding[];
   /** The look proposals and picks (./look.ts). */
   readonly look: RoomLook;
+  readonly shells: RoomShells;
 };
 
 export type GameRow = {
@@ -108,6 +115,8 @@ export type GamesPort = {
   readonly listGames: () => Promise<readonly GameRow[]>;
   /** The room, or undefined for a game that does not exist. A game.json that does not read throws its own sentence. */
   readonly room: (slug: string) => Promise<RoomView | undefined>;
+  /** One held shell with its stylesheet; undefined when the game or the shell is not there. */
+  readonly shell: (slug: string, id: string) => Promise<ShellStyle | undefined>;
 };
 
 /** The picture at a grid width (the blob route makes and keeps a WebP no wider than `w`), or undefined when absent. */

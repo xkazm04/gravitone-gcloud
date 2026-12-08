@@ -4,10 +4,13 @@ import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/
 import type { Game, Line, Location, Role, Screen } from "@gt/domain/game";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
 import { leavesOf } from "@gt/domain/gameExpr";
+import type { GameLook, ShellStyle } from "@gt/domain/gameLook";
+import { shellGuide } from "@gt/domain/gameShell.guide";
 import type { McpFamily } from "@gt/domain/mcp";
 
 import { FoundryError } from "../../../../lib/foundry/runStore.ts";
 
+import type { Obj } from "../op.ts";
 import { carried, LINE_FIELDS, LOCATION_FIELDS, ROLE_FIELDS, SCREEN_FIELDS, studioHeld, studioSent } from "./gamesFields.ts";
 
 // WHAT THE `games` OPS SHARE (./games.ts, ./gamesWrite.ts): the store's thrown FoundryError as a Result, the
@@ -68,6 +71,20 @@ export function outlineOf(s: Screen): OutlineRow {
     lines: s.lines.length,
     picture: s.image?.picked !== undefined ? "picked" : (s.image?.variants.length ?? 0) > 0 ? "drawn" : "none",
   };
+}
+
+/** The look as `read` answers it: whole, but a shell's stylesheet (up to 16 KB, nine held) is read by id (shellRead). */
+export function lookRead(l: GameLook): Omit<GameLook, "shell"> & { readonly shell?: readonly Omit<ShellStyle, "css">[] } {
+  const { shell, ...rest } = l;
+  return { ...rest, ...(shell === undefined ? {} : { shell: shell.map(({ css: _css, ...s }) => s) }) };
+}
+
+/** `read` with `shell`, which answers that alone: "guide" is how a shell is written (generated from the player's tree and
+ *  the stylesheet's door), an id is that held shell with its css. Neither belongs beside a game's outline. */
+export function shellRead(g: Game, shell: string): Result<Obj> {
+  if (shell === "guide") return ok({ slug: g.slug, guide: shellGuide() });
+  const held = g.look?.shell?.find((s) => s.id === shell);
+  return held === undefined ? err("not-found", `${g.slug} has no shell ${shell}`) : ok({ slug: g.slug, shell: held, picked: g.look?.pickedShell === shell });
 }
 
 /* ── the agent's writes, kept off media ──────────────────────────────────── */

@@ -42,7 +42,7 @@ export const FINDING_KINDS = [
   "timer-choice-gated", // a timer whose choice may be closed when the time runs out, or is not there
   "unknown-track", // sound naming no track of the kind played there
   "unknown-pose", // a line's pose its speaker, who has portraits, has none of
-  "look-dangling-pick", // the look's pickedHud or pickedArt names no HUD or art style it holds
+  "look-dangling-pick", // the look's pickedHud, pickedArt or pickedShell names nothing it holds
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
@@ -86,6 +86,8 @@ function lookFindings(g: Game, emit: (f: Finding) => void): void {
     emit({ kind: "look-dangling-pick", at: "pickedHud", message: `The picked HUD \`${l.pickedHud}\` is not among the game's HUD styles.` });
   if (l.pickedArt !== undefined && !(l.art ?? []).some((a) => a.id === l.pickedArt))
     emit({ kind: "look-dangling-pick", at: "pickedArt", message: `The picked art style \`${l.pickedArt}\` is not among the game's art styles.` });
+  if (l.pickedShell !== undefined && !(l.shell ?? []).some((s) => s.id === l.pickedShell))
+    emit({ kind: "look-dangling-pick", at: "pickedShell", message: `The picked shell \`${l.pickedShell}\` is not among the game's shells.` });
 }
 
 /** Every structural defect of the game's graph, its flags, its budgets and its references; [] when clean. */

@@ -27,7 +27,8 @@ import path from "node:path";
 
 import { ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
-import type { ArtStyle, HudStyle } from "@gt/domain/gameLook";
+import type { ArtStyle, HudStyle, ShellStyle } from "@gt/domain/gameLook";
+import { shellGuide } from "@gt/domain/gameShell.guide";
 import { openKernel } from "@gt/kernel/kernel";
 
 import type { McpDeps } from "../../app/_server/mcp/op.ts";
@@ -61,8 +62,9 @@ const deps = (): McpDeps => {
 
 type ToolOut = { isError?: boolean; structuredContent: Record<string, unknown> };
 let n = 0;
-async function propose(args: Record<string, unknown>): Promise<ToolOut> {
-  const r = await answerRpc({ jsonrpc: "2.0", id: ++n, method: "tools/call", params: { name: "gt_games", arguments: { op: "look_propose", ...args } } }, { agent: AGENT, deps: deps(), mode: "family", version: "0.1.0" });
+const propose = (args: Record<string, unknown>): Promise<ToolOut> => games("look_propose", args);
+async function games(op: string, args: Record<string, unknown>): Promise<ToolOut> {
+  const r = await answerRpc({ jsonrpc: "2.0", id: ++n, method: "tools/call", params: { name: "gt_games", arguments: { op, ...args } } }, { agent: AGENT, deps: deps(), mode: "family", version: "0.1.0" });
   const body = (await r.json()) as { result?: ToolOut; error?: unknown };
   expect(body.error).toBeUndefined();
   return body.result as ToolOut;
@@ -101,6 +103,8 @@ const hud = (name: string, over: Record<string, unknown> = {}): Record<string, u
   ...over,
 });
 const art = (name: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({ name, look: `${name}: gouache, soot and amber, 1890s, long lens, thick line, paper grain.`, ...over });
+
+const shell = (name: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({ name, idea: `${name}: the menus.`, css: `.item{opacity:.9}/* ${name} */`, ...over });
 
 const STAND_IN: HudStyle = { ...(hud("Stand-in") as Omit<HudStyle, "id" | "origin">), id: "hud-stand", origin: "stand-in" };
 
@@ -206,5 +210,51 @@ describe("look_propose", () => {
     const l = (await readGame("lantern-quarter")).look;
     expect(l?.hud?.map((h) => h.origin)).toEqual(["stand-in", "stand-in", "stand-in", "agent", "agent", "agent"]);
     expect(l?.art?.[0]?.id).toBe("art-own");
+  });
+});
+
+describe("three shells", () => {
+  it("land as one round, answer the say, and read back without their stylesheets but by id", async () => {
+    seed(game("menus"));
+    const say = must(appendGameSay(store, { slug: "menus", text: "three shells" }, OWNER));
+    const out = await propose({ slug: "menus", kind: "shell", items: [shell("Doors", { origin: "owner", round: 7 }), shell("Album"), shell("Held")], replying: say.turnId });
+    expect(out.isError).toBeUndefined();
+    expect(out.structuredContent).toMatchObject({ kind: "shell", round: 1, ids: ["shell-r1-1", "shell-r1-2", "shell-r1-3"], dropped: [], findings: [] });
+    const g = await readGame("menus");
+    expect(g.look?.shell?.map((s) => [s.name, s.origin, s.round, s.css])).toEqual(["Doors", "Album", "Held"].map((n) => [n, "agent", 1, `.item{opacity:.9}/* ${n} */`]));
+    expect(g.look?.pickedShell).toBeUndefined();
+    expect(must(gameThread(store, "menus")).turns.at(-1)).toMatchObject({ replyTo: say.turnId, text: "Three shells, round 1: Doors · Album · Held." });
+    expect(must(await gameInbox(store, { slug: "menus" })).says).toEqual([]);
+
+    const read = await games("read", { slug: "menus" });
+    expect(read.structuredContent["look"]).toMatchObject({ shell: [{ id: "shell-r1-1", name: "Doors" }, { id: "shell-r1-2" }, { id: "shell-r1-3" }] });
+    expect(JSON.stringify(read.structuredContent)).not.toContain("opacity");
+    expect((await games("read", { slug: "menus", shell: "shell-r1-2" })).structuredContent).toMatchObject({ shell: { name: "Album", css: ".item{opacity:.9}/* Album */" }, picked: false });
+    expect((await games("read", { slug: "menus", shell: "shell-none" })).structuredContent).toMatchObject({ code: "not-found" });
+  });
+
+  it("are refused by the line of the sheet, and the guide says what may stand there", async () => {
+    seed(game("menus-bad"));
+    const out = await propose({ slug: "menus-bad", kind: "shell", items: [shell("A"), shell("B", { css: ".item{color:red}\n.door{color:red}" }), shell("C")] });
+    expect(out.structuredContent).toMatchObject({ code: "invalid" });
+    expect(String(out.structuredContent["detail"])).toMatch(/^shell 2: css: line 2: the class `\.door` is not in the tree/);
+    expect((await readGame("menus-bad")).look).toBeUndefined();
+    const guide = (await games("read", { slug: "menus-bad", shell: "guide" })).structuredContent;
+    expect(guide).toEqual({ slug: "menus-bad", guide: shellGuide() });
+  });
+
+  it("an agent cannot pick one: no key of an item or of the act does", async () => {
+    seed(game("menus-pick"));
+    expect((await propose({ slug: "menus-pick", kind: "shell", items: [shell("A", { picked: true }), shell("B"), shell("C")] })).structuredContent).toMatchObject({ code: "invalid" });
+    expect((await propose({ slug: "menus-pick", kind: "shell", items: [shell("A"), shell("B"), shell("C")], pickedShell: "shell-r1-1" })).structuredContent).toMatchObject({ code: "invalid" });
+    expect((await readGame("menus-pick")).look).toBeUndefined();
+  });
+
+  it("keep each other on a game that holds nothing else, round after round", async () => {
+    const held = { id: "shell-old", name: "Old", origin: "agent", idea: "Old.", css: ".item{opacity:1}", round: 1 } satisfies ShellStyle;
+    seed(game("menus-bare", { concepts: [], look: { title: { screenId: "s-1" }, shell: [held], pickedShell: held.id } }));
+    const out = await propose({ slug: "menus-bare", kind: "shell", items: [shell("A"), shell("B"), shell("C")] });
+    expect(out.structuredContent).toMatchObject({ round: 2 });
+    expect((await readGame("menus-bare")).look).toMatchObject({ title: { screenId: "s-1" }, pickedShell: "shell-old", shell: [{ id: "shell-old" }, { name: "A" }, { name: "B" }, { name: "C" }] });
   });
 });
