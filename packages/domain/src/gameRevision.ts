@@ -80,8 +80,8 @@ function keyWas(k: string, a: unknown, b: unknown): KeyWas {
 }
 
 function screenWas(a: Screen, b: Screen): ScreenWas | undefined {
-  const x = a as unknown as Obj;
-  const y = b as unknown as Obj;
+  const x = a as Obj;
+  const y = b as Obj;
   const was: Record<string, unknown> = {};
   const gone: string[] = [];
   for (const f of new Set([...Object.keys(y), ...Object.keys(x)])) {
@@ -107,8 +107,8 @@ export function changesOf(was: Game, next: Game): { readonly screens: readonly S
     }
   });
   for (const s of next.screens) if (!before.has(s.id)) screens.push({ id: s.id, add: true });
-  const x = was as unknown as Obj;
-  const y = next as unknown as Obj;
+  const x = was as Obj;
+  const y = next as Obj;
   const keys: KeyWas[] = [];
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (!NOT_KEYS.has(k) && !same(x[k], y[k])) keys.push(keyWas(k, x[k], y[k]));
   return { screens, keys };
@@ -124,9 +124,9 @@ export function screenBefore(now: Screen | undefined, w: ScreenWas): Screen | un
   if ("add" in w) return undefined;
   if ("del" in w) return w.del;
   if (now === undefined) return undefined;
-  const out: Record<string, unknown> = { ...(now as unknown as Obj), ...w.was };
+  const out: Record<string, unknown> = { ...(now as Obj), ...w.was };
   for (const f of w.gone ?? []) delete out[f];
-  return out as unknown as Screen;
+  return out as Screen;
 }
 
 /** A key's value before the row (undefined: absent). */
@@ -155,14 +155,14 @@ export function undoRow(g: Game, row: Pick<Revision, "screens" | "keys">, only?:
     else if (i >= 0) screens[i] = back;
     else screens.splice(Math.min("del" in w ? w.at : screens.length, screens.length), 0, back);
   }
-  const out: Record<string, unknown> = { ...(g as unknown as Obj), screens };
+  const out: Record<string, unknown> = { ...(g as Obj), screens };
   for (const w of row.keys) {
     if (only?.keys !== undefined && !only.keys.has(w.k)) continue;
     const v = keyBefore(out[w.k], w);
     if (v === undefined) delete out[w.k];
     else out[w.k] = v;
   }
-  return out as unknown as Game;
+  return out as Game;
 }
 
 /** The game as it stood just after row `n`, and just before it: every later row undone, then that one. */

@@ -5,8 +5,9 @@ import type { Game } from "@gt/domain/game";
 import { reaching, reachStop, REACH_RUNS, REACH_STOPS, type ReachShare, type ReachStop } from "@gt/domain/gameReachShare";
 
 import { billedChars } from "../producers/gameLines.ts";
-// The search's queue is declared there (globalThis.__gtGameSearches); this module waits in it.
-import "./check.ts";
+// The search's queue is declared there (globalThis.__gtGameSearches); this module waits in it. Its type alone is needed:
+// the queue is made on first use by whichever of the two runs first.
+import type {} from "./check.ts";
 import { askLines, readGameNow, type AskOptions, type GameAsk } from "./jobs.ts";
 
 // WHERE RANDOM PLAYERS GO, ON A SERVER (tiger S3): @gt/domain/gameReachShare in slices, for the room's lines department,

@@ -88,7 +88,7 @@ export function revertIn(g: Game, rows: readonly Revision[], n: number): Result<
   const moved = undone.screens.map((s): Screen => (restored.has(s.id) ? { ...retarget(s, renamed), id: renamed.get(s.id) ?? s.id } : s));
   const out: Record<string, unknown> = { ...undone, screens: moved };
   for (const k of keys) if (out[k] !== undefined) out[k] = retarget(out[k], renamed);
-  return ok({ game: out as unknown as Game, refused, renamed: Object.fromEntries(renamed), own: owned(out as unknown as Game) });
+  return ok({ game: out as Game, refused, renamed: Object.fromEntries(renamed), own: owned(out as Game) });
 }
 
 /* ── the cap ──────────────────────────────────────────────────────────────── */

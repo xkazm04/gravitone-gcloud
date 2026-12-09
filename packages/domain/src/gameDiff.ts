@@ -86,8 +86,8 @@ export function gameDiff(a: DiffGame, b: DiffGame, only?: ReadonlySet<string>): 
     const d = screenDiff(a, was.get(id), b, now.get(id));
     return d === undefined ? [] : [d];
   });
-  const x = a as unknown as Readonly<Record<string, unknown>>;
-  const y = b as unknown as Readonly<Record<string, unknown>>;
+  const x = a as Readonly<Record<string, unknown>>;
+  const y = b as Readonly<Record<string, unknown>>;
   const keys = [...new Set([...Object.keys(y), ...Object.keys(x)])].filter((k) => !["screens", "updatedAt", "retired", "slug", "createdAt"].includes(k) && !same(x[k], y[k]));
   return { screens, keys };
 }

@@ -23,8 +23,8 @@ export function cutOf(rows: readonly Revision[], now: Game, n: number): Cut | un
     return { id: w.id, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) };
   });
   const keys = row.keys.map((w): CutKey => {
-    const before = (sides.before as unknown as Obj)[w.k];
-    const after = (sides.after as unknown as Obj)[w.k];
+    const before = (sides.before as Obj)[w.k];
+    const after = (sides.after as Obj)[w.k];
     return { k: w.k, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) };
   });
   return { n, screens, keys };
@@ -40,7 +40,7 @@ export function applyCut(g: Game, cut: Cut, side: "before" | "after"): Game {
     else if (i >= 0) screens[i] = s;
     else screens.push(s);
   }
-  const out: Record<string, unknown> = { ...(g as unknown as Obj), screens };
+  const out: Record<string, unknown> = { ...(g as Obj), screens };
   for (const k of cut.keys) {
     const v = k[side];
     if (v === undefined) delete out[k.k];
@@ -48,5 +48,5 @@ export function applyCut(g: Game, cut: Cut, side: "before" | "after"): Game {
   }
   const t = Date.parse(g.updatedAt);
   out["updatedAt"] = Number.isFinite(t) ? new Date(t + (side === "before" ? 1 : 2)).toISOString() : `${g.updatedAt}+${side}`;
-  return out as unknown as Game;
+  return out as Game;
 }
