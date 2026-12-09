@@ -19,6 +19,7 @@ import type { RoomView } from "../_port/types.ts";
 import { dropBranchAction, dropHudAction, editLineAction, keepBranchAction, pickArtAction, pickHudAction, pickShellAction, pickVariantAction, readShellAction, saveTweakAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
 import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "./_actions/asks.ts";
 import { castingAction, markVoiceAction, pickSlateAction, recordSlateAction } from "./_actions/cast.ts";
+import { liveAction } from "./_actions/live.ts";
 import { setMechanicsAction } from "./_actions/rules.ts";
 import { checkGameAction, dropWalkAction, handBackAction, keepWalkAction, keptTakesAction, stageAction } from "./_actions/staging.ts";
 import { addTrackAction, dropTrackAction } from "./_actions/tracks.ts";
@@ -32,6 +33,7 @@ export const metadata: Metadata = { title: "Gravitone · Game" };
 
 const ACTS: RoomActs = {
   setMechanics: setMechanicsAction,
+  live: liveAction,
   editLine: editLineAction,
   setActiveTake: setActiveTakeAction,
   pickVariant: pickVariantAction,

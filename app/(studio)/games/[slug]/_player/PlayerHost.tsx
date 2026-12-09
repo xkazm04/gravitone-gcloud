@@ -31,6 +31,7 @@ export type PlayerHostProps = {
   /** The walk it opens at the end of, instead of the shortest way to `from`. */
   readonly walk?: WalkTo | undefined;
   readonly keepWalk: RoomActs["keepWalk"];
+  readonly live: RoomActs["live"];
   readonly onKept: () => void;
   /** The device it plays on: the room's, shared with the Look department's monitor. */
   readonly target: Target;
@@ -39,7 +40,7 @@ export type PlayerHostProps = {
   readonly onExit: (screenId: string) => void;
 };
 
-export function PlayerHost({ view, from, walk, target, readShell, keepWalk, onKept, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
@@ -75,6 +76,7 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, onKe
             target={target}
             readShell={readShell}
             keepWalk={keepWalk}
+            live={live}
             onKept={onKept}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
             onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}

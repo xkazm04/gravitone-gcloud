@@ -6,7 +6,7 @@
 // laid over it, and its type sizes read off on the spec plate. The target is the room's, so the Look department's
 // monitor stands on the same one. The owner's tools stay in a service hatch, shut until asked (D), and only over a
 // test: a flag turned by hand must not end in a player's save.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { DeviceShell } from "@gt/ui/components/device/DeviceShell.tsx";
@@ -17,10 +17,12 @@ import { SourceTag } from "@gt/ui/components/source/SourceTag.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 
+import { hereOf } from "@gt/domain/gamePlay";
 import type { Play } from "@gt/domain/gameRun";
 import { GamePlayer } from "@gt/player/components/GamePlayer.tsx";
 import { standing } from "@gt/player/game";
-import { strandedAt } from "@gt/player/state/moves";
+import type { LiveSeam } from "@gt/player/live/seam";
+import { choicesAt, strandedAt } from "@gt/player/state/moves";
 
 import { hudFamily } from "../../_fonts/family.ts";
 import type { RoomHud, RoomView } from "../../_port/types.ts";
@@ -43,6 +45,7 @@ export type PlayConsoleProps = {
   readonly target: Target;
   readonly readShell: RoomActs["readShell"];
   readonly keepWalk: RoomActs["keepWalk"];
+  readonly live: RoomActs["live"];
   readonly onKept: () => void;
   /** Where a picture whose bytes are not here was drawn. */
   readonly elsewhere: string;
@@ -50,7 +53,7 @@ export type PlayConsoleProps = {
   readonly onAt: (play: Play | undefined) => void;
 };
 
-export function PlayConsole({ view, from, origin, target, readShell, keepWalk, onKept, elsewhere, onWhole, onAt }: PlayConsoleProps) {
+export function PlayConsole({ view, from, origin, target, readShell, keepWalk, live, onKept, elsewhere, onWhole, onAt }: PlayConsoleProps) {
   const { player, media, sheet } = usePlayer(view, origin, readShell);
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const [owner, setOwner] = useState(false);
@@ -61,6 +64,19 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, o
   useKeys("gameplay", { drawer: () => (origin === undefined ? false : setOwner((o) => !o)) });
   // The game's picked HUD (with the room's pending pick over it, ../_look/overlay.ts), else the first proposed.
   const hud: RoomHud | undefined = hudInForce(view.look.hud, view.look.pickedHud);
+  // A live screen asks the room's Server Action with the flags and open choices as they stand now; any refusal is null,
+  // and null lets the choices simply appear.
+  const ask: LiveSeam = useCallback(
+    async (i) => {
+      const p = player.snapshot().play;
+      const here = p === undefined ? undefined : hereOf(p.walk);
+      if (p === undefined || here === undefined) return null;
+      const open = choicesAt(game, p).filter((c) => c.locked !== true).map((c) => c.id);
+      const r = await live({ slug: game.slug, screenId: i.screenId, flags: here.flags, open, history: [...i.history], text: i.text }).catch(() => null);
+      return r !== null && r.ok ? r.value : null;
+    },
+    [player, game, live],
+  );
   return (
     <div className={c.console} data-owner={owner ? "" : undefined}>
       <div className={c.bench}>
@@ -82,7 +98,7 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, o
         </div>
         <div className={c.stand}>
           <DeviceShell device={device} title={game.title}>
-            {sheet !== undefined && <GamePlayer player={player} device={device} hud={hud} faces={hudFamily} media={media} sheet={sheet.css} frame={(v) => <PlayFrame v={v} absent={elsewhere} />} />}
+            {sheet !== undefined && <GamePlayer player={player} device={device} hud={hud} faces={hudFamily} media={media} sheet={sheet.css} live={ask} frame={(v) => <PlayFrame v={v} absent={elsewhere} />} />}
             {safe && <Limits device={device} />}
           </DeviceShell>
         </div>

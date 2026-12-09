@@ -9,6 +9,8 @@ import type { GameCasting } from "../../../../../lib/games/castRead.ts";
 import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { SlateLaunch } from "../../../../../lib/producers/voiceSlateRound.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
+import type { LiveAnswer } from "../../../../../lib/games/live.ts";
+import type { LiveInput } from "../_actions/live.ts";
 import type { GameChecked, KeptTake } from "../_actions/staging.ts";
 import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, SetMechanicsInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
@@ -54,6 +56,8 @@ export type RoomActs = {
   /** The rules: the mechanics the game plays, whole or patched (../_actions/rules.ts). Absent until the page hands it over:
    *  the Rules desk then draws the rules with every control off. */
   readonly setMechanics: Act<SetMechanicsInput, ActDone>;
+  /** A live screen's turn (mechanics `live`): the role's answer, or null when the choices should simply appear. */
+  readonly live: Act<LiveInput, LiveAnswer | null>;
 };
 
 export type { GameAsk, GameConfirmed };
