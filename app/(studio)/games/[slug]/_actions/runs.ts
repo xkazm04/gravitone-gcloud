@@ -27,7 +27,8 @@ const newestFirst = (runs: readonly LiveRun[]): readonly LiveRun[] => [...runs].
 const list = action("games runs", listInput, async (i): Promise<Result<readonly LiveRun[]>> => {
   if (SIDE === "fixture") return ok([]);
   const r = listRuns(i.slug);
-  return r.ok ? ok(newestFirst(r.value)) : r;
+  // A trial's runs stay out of the owner's list: the trial's report is what the desk shows for it.
+  return r.ok ? ok(newestFirst(r.value.filter((x) => x.trial === undefined))) : r;
 });
 
 const keep = action("games keep run", keepInput, async (i, who): Promise<Result<{ readonly screens: number }>> => {

@@ -35,6 +35,8 @@ export type LiveRun = {
   readonly paints: number;
   /** When the owner kept it as written screens. */
   readonly kept?: string;
+  /** The trial persona that played it (pipeline/game-trial.mts); absent = a player's run. */
+  readonly trial?: string;
 };
 
 export type LandmarkAt = { readonly screenId: string } & Landmark;

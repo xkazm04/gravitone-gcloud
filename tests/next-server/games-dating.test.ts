@@ -157,6 +157,16 @@ describe("runs and trials", () => {
     expect(room.ok && room.value.map((r) => r.id)).toEqual(["r-bbbbbb", "r-aaaaaa"]);
   });
 
+  it("keeps a trial's runs out of the room's list, and names the persona to the agent", async () => {
+    seed({ screens: [screen("s-1", { landmark: { beat: 1, withinScenes: 2 }, ending: { kind: "good", name: "Thursday" } })] });
+    runs.held.set("r-aaaaaa", run("r-aaaaaa", "2026-12-09T10:00:00.000Z"));
+    runs.held.set("r-cccccc", run("r-cccccc", "2026-12-09T13:00:00.000Z", { trial: "pushy" }));
+    const room = await runsAction({ slug: "late-bar" });
+    expect(room.ok && room.value.map((r) => r.id)).toEqual(["r-aaaaaa"]);
+    const out = (await games("runs", { slug: "late-bar" })).structuredContent;
+    expect((out["runs"] as { id: string; trial?: string }[]).map((r) => [r.id, r.trial])).toEqual([["r-cccccc", "pushy"], ["r-aaaaaa", undefined]]);
+  });
+
   it("answers the trial reports newest first and counts a file that does not read", async () => {
     const report = (at: string, persona: TrialReport["persona"]): TrialReport => ({
       slug: "late-bar",

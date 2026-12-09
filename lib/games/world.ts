@@ -43,6 +43,8 @@ export type WorldDeps = {
   readonly timeoutMs?: number;
   /** The clock a new run is stamped with; absent = now. */
   readonly now?: () => Date;
+  /** A trial persona: a run this call creates is marked as the trial's, out of the owner's runs list. */
+  readonly trial?: string;
 };
 export type NextScene = { readonly run: LiveRun; readonly next: LiveScreen | { readonly landmark: string } };
 
@@ -207,7 +209,7 @@ export async function nextScene(game: Game, run: LiveRun | undefined, walk: Walk
   if (walk.length === 0) return err("invalid", "a walk has at least one step");
   if (run !== undefined && run.slug !== game.slug) return err("invalid", `the run ${run.id} is of ${run.slug}, not ${game.slug}`);
   const at = (d.now?.() ?? new Date()).toISOString();
-  const held: LiveRun = run ?? { id: newRunId(Date.parse(at)), slug: game.slug, rev: game.updatedAt, at, screens: [], pictures: {}, paints: 0 };
+  const held: LiveRun = run ?? { id: newRunId(Date.parse(at)), slug: game.slug, rev: game.updatedAt, at, screens: [], pictures: {}, paints: 0, ...(d.trial === undefined ? {} : { trial: d.trial }) };
   const screens = withRun(game, held).screens;
   const mark = nextLandmark(screens, walk);
   if (mark === undefined) return err("refused", `${game.slug}: the walk is past its last beat, and no scene is written after it`);

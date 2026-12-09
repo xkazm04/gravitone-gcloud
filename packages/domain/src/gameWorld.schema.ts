@@ -36,6 +36,7 @@ export const liveRunSchema = z.strictObject({
   pictures: z.record(z.string().regex(LIVE_SCREEN_RE), z.string().regex(/^b-[0-9]{1,6}$/)),
   paints: z.number().int().min(0).max(WORLD_MAX.paintsPerRun),
   kept: z.string().min(10).max(40).optional(),
+  trial: z.string().regex(/^[a-z][a-z-]{0,23}$/).optional(),
 });
 
 export const parseLiveRun = (input: unknown): Result<LiveRun> => parseAt("live run", liveRunSchema, input) as Result<LiveRun>;

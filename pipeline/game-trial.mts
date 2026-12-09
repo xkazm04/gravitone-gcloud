@@ -258,7 +258,7 @@ export async function runTrial(slug: string, o: TrialOptions, deps: TrialDeps = 
     // is no scene, and the written way on is taken.
     let ahead: string | undefined;
     if (game.mechanics?.world !== undefined && s.ask === undefined) {
-      const w = await nextScene(game, run, walk, world === undefined ? {} : { reason: world });
+      const w = await nextScene(game, run, walk, { trial: o.persona, ...(world === undefined ? {} : { reason: world }) });
       if (w.ok) {
         run = w.value.run;
         ahead = "id" in w.value.next ? w.value.next.id : w.value.next.landmark;

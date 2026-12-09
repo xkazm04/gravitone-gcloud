@@ -16,6 +16,7 @@ export type RunSummary = {
   readonly hits: number;
   readonly draws: number;
   readonly kept?: string;
+  readonly trial?: string;
 };
 
 /** A run in a row: its scenes, the beat and ending it reached, its pictures. */
@@ -37,5 +38,6 @@ export function runSummary(game: Pick<Game, "screens">, run: LiveRun): RunSummar
     hits: Math.max(0, pictures - run.paints),
     draws: run.paints,
     ...(run.kept === undefined ? {} : { kept: run.kept }),
+    ...(run.trial === undefined ? {} : { trial: run.trial }),
   };
 }

@@ -137,6 +137,18 @@ describe("the live world's writer", () => {
     expect(stored.ok && stored.value.screens.map((s) => s.id)).toEqual(["l-1", "l-2"]);
   });
 
+  it("a run made for a trial carries the persona, and a player's run carries none", async () => {
+    seat.answers = [scene(["l-2", "s-2"])];
+    const trial = await nextScene(GAME, undefined, atStart, { ...deps, trial: "pushy" });
+    if (!trial.ok) throw new Error(trial.error.message);
+    expect(trial.value.run.trial).toBe("pushy");
+    const stored = readRun(GAME.slug, trial.value.run.id);
+    expect(stored.ok && stored.value.trial).toBe("pushy");
+    seat.answers = [scene(["l-2", "s-2"])];
+    const played = await nextScene(GAME, undefined, atStart, deps);
+    expect(played.ok && "trial" in played.value.run).toBe(false);
+  });
+
   it("the prompt carries the world, the beats, her heart with revealed secrets only, and a feeling word, never a number", async () => {
     seat.answers = [scene(["l-2", "s-2"])];
     await nextScene(GAME, undefined, atStart, deps);
