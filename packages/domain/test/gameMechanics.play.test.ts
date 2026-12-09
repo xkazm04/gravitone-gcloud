@@ -6,6 +6,7 @@ import { applySets, checkAt, choose as chooseOn, rulesOf, startWalk, stepsFrom, 
 import { reconcile } from "../src/gameReconcile.ts";
 import { back, choose, forward, historyOf, rollAhead, startPlay, type Play } from "../src/gameRun.ts";
 import type { GameSave } from "../src/gameSave.ts";
+import { parseGameSave } from "../src/gameSave.schema.ts";
 import { CLEAN, choice, screen } from "./fixtures/game.clean.ts";
 
 // THE MECHANICS IN PLAY (spark game-mechanics WP-1): bounds clamp every write, a checked choice is two outcomes while
@@ -149,6 +150,25 @@ describe("a reload replays the roll", () => {
     expect(r.play.future).toEqual([]);
     expect(r.changes).toEqual([]);
     expect(reconcile(save({ walk: b.walk, future: ["lie"] }), PLAIN).play.future).toEqual(["lie"]);
+  });
+  it("a future roll the save kept is replayed: forward after a reload lands where the roll did", () => {
+    const b = back(DICE, failed);
+    const r = reconcile(save({ walk: b.walk, future: b.future, rolls: b.rolls ?? {} }), DICE);
+    expect(r.play.future).toEqual(["lie"]);
+    expect(r.play.rolls).toEqual({ 1: FAIL });
+    expect(forward(DICE, r.play).walk.at(-1)?.screen).toBe("s-3");
+  });
+  it("the kept rolls cross the save door as a file writes them", () => {
+    const b = back(DICE, failed);
+    const read = parseGameSave(JSON.parse(JSON.stringify(save({ walk: b.walk, future: b.future, rolls: b.rolls ?? {} }))));
+    expect(read.ok && reconcile(read.value, DICE).play.rolls).toEqual({ 1: FAIL });
+    expect(parseGameSave(JSON.parse(JSON.stringify(save({ walk: b.walk, future: b.future, rolls: { "-1": FAIL } as never })))).ok).toBe(false);
+  });
+  it("a kept roll for a step the walk no longer stands at is dropped", () => {
+    const b = back(DICE, failed);
+    const r = reconcile(save({ walk: b.walk, future: b.future, rolls: { 7: FAIL } }), DICE);
+    expect(r.play.future).toEqual([]);
+    expect(r.play).not.toHaveProperty("rolls");
   });
   it("a value outside bounds tightened since goes back to the initial one", () => {
     const g: Game = { ...DICE, flags: DICE.flags.map((f) => (f.name === "heat" ? { ...f, max: 1 } : f)) };

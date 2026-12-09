@@ -15,7 +15,7 @@ import { inDomain } from "./gameValidate.flags.ts";
 //   the line   is found by its id among the lines spoken there. One that is gone, or no longer spoken, starts the screen
 //              again: a line read twice is better than one never read;
 //   the future is kept as far as it can still be walked, so forward never names a way that is closed. It also ends,
-//              untold, before a checked choice (checks on): a save keeps no roll for the future, and replaying one as a
+//              untold, before a checked choice (checks on) whose roll the save did not keep (`play.rolls`), as replaying one as a
 //              success would turn a fail undone into a win. Choosing it again rolls, as choosing anything does.
 //   a roll     on a walk step is kept as saved: the walk replays the outcome the player rolled.
 //
@@ -72,20 +72,35 @@ function readThrough(s: PlayScreen, here: Step, w: Walk, lines: number): number 
 }
 
 /** How much of the future can still be walked from the end of `w`, and the first way that cannot. */
-function retrace(find: (id: string) => PlayScreen | undefined, w: Walk, future: readonly string[], rules: PlayRules): { readonly future: readonly string[]; readonly cut?: SaveChange } {
+function retrace(find: (id: string) => PlayScreen | undefined, w: Walk, future: readonly string[], rules: PlayRules, rolls: Play["rolls"]): { readonly future: readonly string[]; readonly rolls?: Play["rolls"]; readonly cut?: SaveChange } {
   let here = hereOf(w);
   const taken = new Set(takenOn(w));
   for (const [n, way] of future.entries()) {
     if (here === undefined) return { future: [] };
     const from: Step = here;
     const s = find(from.screen);
-    const next: Step | undefined = s === undefined || s.ending !== undefined ? undefined : stepsFrom(find, from, taken, rules).find((x) => wayOf(x) === way);
-    if (next?.via !== undefined && "roll" in next.via) return { future: future.slice(0, n) };
-    if (next === undefined) return { future: future.slice(0, n), cut: { kind: "future-cut", screen: from.screen, way } };
+    const kept = rolls?.[w.length + n];
+    const outs = s === undefined || s.ending !== undefined ? [] : stepsFrom(find, from, taken, rules).filter((x) => wayOf(x) === way);
+    const checked = outs.some((x) => x.via !== undefined && "roll" in x.via && x.via.roll !== undefined);
+    // A checked way goes on only where the save kept its roll; without one it ends here, untold.
+    if (checked && kept === undefined) return { future: future.slice(0, n), ...rollsAhead(rolls, w.length, n) };
+    const next: Step | undefined = checked ? outs.find((x) => x.via !== undefined && "roll" in x.via && x.via.roll?.ok === kept?.ok) : outs[0];
+    if (next === undefined) return { future: future.slice(0, n), ...rollsAhead(rolls, w.length, n), cut: { kind: "future-cut", screen: from.screen, way } };
     if (next.via !== undefined && "choice" in next.via) taken.add(takenKey(from.screen, way));
     here = next;
   }
-  return { future };
+  return { future, ...rollsAhead(rolls, w.length, future.length) };
+}
+
+/** The rolls of the first `n` ways ahead of a walk `len` long: a roll goes with the future it belongs to. */
+function rollsAhead(rolls: Play["rolls"], len: number, n: number): { readonly rolls?: Play["rolls"] } {
+  if (rolls === undefined) return {};
+  const out: Record<number, NonNullable<Play["rolls"]>[number]> = {};
+  for (let i = 0; i < n; i++) {
+    const r = rolls[len + i];
+    if (r !== undefined) out[len + i] = r;
+  }
+  return Object.keys(out).length === 0 ? {} : { rolls: out };
 }
 
 export function reconcile(save: GameSave, g: RunGame): Reconciled {
@@ -108,9 +123,9 @@ export function reconcile(save: GameSave, g: RunGame): Reconciled {
 
   const lineId = save.play.lineId;
   const found = lineId === undefined ? through : lines.findIndex((l) => l.id === lineId);
-  const ahead = retrace((id) => byId.get(id), walk, save.play.future, rulesOf(g));
+  const ahead = retrace((id) => byId.get(id), walk, save.play.future, rulesOf(g), save.play.rolls);
   return {
-    play: { walk, line: Math.max(0, found), future: ahead.future },
+    play: { walk, line: Math.max(0, found), future: ahead.future, ...(ahead.rolls === undefined ? {} : { rolls: ahead.rolls }) },
     changes: [...fitted.changes, ...(lineId !== undefined && found < 0 ? [{ kind: "line-lost", screen: here.screen, line: lineId } as const] : []), ...(ahead.cut === undefined ? [] : [ahead.cut])],
   };
 }

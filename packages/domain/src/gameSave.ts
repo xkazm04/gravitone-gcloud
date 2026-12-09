@@ -1,4 +1,4 @@
-import type { Walk } from "./gamePlay.ts";
+import type { Roll, Walk } from "./gamePlay.ts";
 
 // WHAT A PLAYER KEEPS (spark game-engine E1-1): a save, what they have seen, and how they like to play. Plain JSON behind
 // a door (./gameSave.schema.ts) - a save file comes from outside, so it is read like any other input and never run.
@@ -15,7 +15,9 @@ export type GameSave = {
   readonly at: string;
   readonly playMs: number;
   readonly screenId: string;
-  readonly play: { readonly walk: Walk; readonly lineId?: string; readonly future: readonly string[] };
+  /** `rolls`: the future's checked choices as they were rolled, by the walk index their step stood at (as `Play.rolls`), so
+   *  a reload replays them rather than cutting the future there; absent when there are none. */
+  readonly play: { readonly walk: Walk; readonly lineId?: string; readonly future: readonly string[]; readonly rolls?: Readonly<Record<number, Roll>> };
 };
 
 /** What was ever seen, over every play-through. The sets only grow: back and loading never change them, and two

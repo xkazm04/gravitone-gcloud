@@ -961,6 +961,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A line with no role would play at zero, so the narrator falls silent.",
   },
   {
+    id: "game-reload-forgets-future-rolls",
+    test: "packages/domain/test/gameMechanics.play.test.ts",
+    file: "packages/domain/src/gameReconcile.ts",
+    find: "if (checked && kept === undefined) return",
+    replace: "if (checked) return",
+    why: "A reload would cut the story ahead at every dice check the player already rolled, so forward stops short.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",
