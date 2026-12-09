@@ -8,6 +8,7 @@ import { playTest, type WalkResult } from "@gt/domain/gameExplore";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { CHECK_STATES, CHECK_STATES_MAX, searchGame, settled } from "../../../../lib/games/check.ts";
+import { leverCounts } from "../../../../lib/games/mechanics.ts";
 import { readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, type McpToolSpec, type Obj } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, slugArg } from "./gamesShape.ts";
@@ -18,7 +19,9 @@ import { gameView, GAMES_OPS_FAMILY, guard, slugArg } from "./gamesShape.ts";
 //
 // An unfinished search leaves `unreached` and `neverOffered` OUT of the answer: an empty list would read as "none".
 // `may-strand` is the one finding the search can settle, so a finished one clears it on every screen where no player
-// was ever left without a way on; `cleared` names them.
+// was ever left without a way on; `cleared` names them. `counts` are the engine's levers the game pulls (ten-ideas 2:
+// locked choices with a note, timed screens, one-time choices, checks, live screens, conditional lines), as the room's
+// Checks department counts them (lib/games/mechanics.ts).
 
 const WITNESSES_MAX = 50;
 const IDS_MAX = 200;
@@ -40,7 +43,7 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "check",
     title: "Check a game",
-    description: "Search every state a player can reach and play the saved walks: stuck screens with their picks, endings (endingPicks: true adds theirs), screens never reached, choices never open. complete:false = the rest is unknown.",
+    description: "Search every state a player can reach and play the saved walks: stuck screens with their picks, endings (endingPicks: true adds theirs), screens never reached, choices never open, lever counts. complete:false = the rest is unknown.",
     input: z.object({ slug: slugArg, maxStates: z.number().int().min(1).max(CHECK_STATES_MAX).optional(), endingPicks: z.boolean().optional() }).strict(),
     annotations: READS,
     writes: false,
@@ -61,6 +64,7 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
           ...(x.complete ? { ...some("unreached", x.unreached, IDS_MAX), ...some("neverOffered", x.neverOffered, IDS_MAX) } : {}),
         },
         tests: await played(g),
+        counts: leverCounts(g),
         findings,
         cleared,
         updatedAt: g.updatedAt,

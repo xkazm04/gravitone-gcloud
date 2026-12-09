@@ -90,8 +90,8 @@ roles: [{name, card}]}`:
 
 `gt_games {op: "write", slug, screens: [...]}` inserts or replaces screens by id (`s-<n>`). A screen is
 `{id, title, happens, locationId, roleIds, lines: [{id, roleId, text, direction?, when?}], choices: [{id, label,
-to, when?, sets?, once?, closed?, closedNote?}], next?: [{id, to, when?, sets?}], sets?, timer?: {seconds, choiceId},
-ending?}`. **A write replaces the screen's words and graph whole**: a line, choice, route, `when` or `timer` you leave
+to, when?, sets?, once?, closed?, closedNote?, check?}], next?: [{id, to, when?, sets?}], sets?, timer?: {seconds, choiceId},
+live?, ending?}` (`check` and `live`: see "mechanics"). **A write replaces the screen's words and graph whole**: a line, choice, route, `when` or `timer` you leave
 out is gone, so read the full screen first and send back all of what `read` gave. Its picture and takes stay by themselves. Staging you leave out stays (see "staging"). `roleId` is a role id or `narrator`; `roleIds`' first two are the
 foreground (their sheets are drawn into the picture).
 
@@ -154,6 +154,58 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   story, do not rewrite the walk. Save one for each ending you author (`check` with
   `endingPicks: true` gives the picks): `write {tests: [{id, name, picks, expect:
   {screen}}]}`.
+
+### mechanics - propose, the owner switches
+
+A mechanic is a per-game plugin: counters, trust, checks, flowchart, live (`@gt/domain/gameMechanics` `MECHANICS`, presets
+`MECHANIC_TEMPLATES`: `detective`, `relationships`, `classic`; the contract is `docs/games-engine.md` "Mechanics (stage 2)").
+`read` answers `mechanics` (what is on); absent means none. **The owner decides which play**, on the room's Rules desk. You
+propose: say in your turn which and why, and only when the owner asks you to set them, `write {mechanics: {...}}` whole
+(`null` switches all off; leave it out and it stands). Whatever the owner sets after you is what holds: do not set it back.
+The data a mechanic plays is yours to write in `flags` and `screens`, and plays plainly while its mechanic is off (a check
+succeeds, a live screen shows its choices); the validator says `mechanic-off` then, a warning, not a fault to fix.
+
+| Mechanic | For | Switch it on when |
+| --- | --- | --- |
+| `counters` | a flag the player should watch move: a meter (`lamps`), a number (`count`) or a word | the story is about a pressure building (suspicion, a cell's size) and steering it is the play |
+| `trust` | one bounded standing per character, under their face | the story turns on who stands by the player; two or three roles, not the whole cast |
+| `checks` | a risky choice rolled against a target, with a written outcome either way | the fiction has real risk (a lie, a climb, a fight) and chance belongs in it |
+| `flowchart` | after an ending, a map of seen routes to play from; marks on choices taken before | the game has several endings worth a second run |
+| `live` | the player questions a character in their own words; the outcome is one of the screen's choices | an interrogation or a negotiation that the choices alone make thin |
+
+**How to author each:**
+
+- **Bounds on every int you show.** `{name, type: "int", initial, min, max}`; `add` clamps into them, which also keeps
+  `check` finite. Show a flag with `show: {label, as, up?, down?}`: `label` up to 40 characters in the story's words
+  ("Hale's suspicion"), `up`/`down` the notice when it moves, up to 60 ("Hale's monocle narrows"). Keep meters coarse:
+  0..5 lamps, not 0..37. A hidden flag stays a secret: show only what the player should steer by.
+- **Trust** is an int flag with `about: <roleId>`, `min` and `max` (0..5), usually `show` too. Move it by 1, at most one move
+  a screen, never on every choice. Read it at **few, late thresholds** (two or three `gt` conditions, near the act's end):
+  each value a later condition reads multiplies the states `check` must search.
+- **A check** goes on a choice: `check: {stat?, target, fail: {to, sets?}}`. Success is the choice's own `to`/`sets`.
+  `stat` is an int flag added to the roll; `target` is what roll + stat must reach (2d6: 7 is about even, 9 hard). **A
+  fail is a scene, never a dead end**: it leads somewhere the story goes on, costs something (`sets`), and is as well
+  written as the success. Not every choice: one or two a scene at most, where risk is the point. For noir and
+  detective stories keep the odds as words (`odds: "words"`, bands like desperate / risky / likely), never "58%".
+- **A live screen**: `live: {roleId, goal, turnsMax, facts}`. `goal` is what the player is after, in the story's words;
+  `turnsMax` 1..8 (4 to 6 for an interrogation). Its **2 to 4 choices are the outcomes** the character can land on
+  ("Hale grows suspicious", "Hale lets it slip"), each with its own `sets`, and every one must lead on. `facts` (up to 12,
+  240 characters each) are what the character knows; mark a fact `secret: true` with a `revealWhen` condition
+  (`{flag: "latch_trust", op: "gt", value: 3}`) and it reaches the model only while that holds. A secret with no
+  `revealWhen` is never told.
+
+**Pull the levers the engine has** (`check` answers `counts: {locked, timed, once, checks, live, conditionalLines}`; the
+room's Checks department shows the same). Targets per act:
+
+- **At least one locked choice with a note**: a door the player sees and cannot open yet, `when` plus a `closedNote` in
+  the story's words ("You never felt the tick go in"). Next run they know there is something to find.
+- **Timers only on chases or deadlines** (fleeing a yard, a door closing), one or two an act. A player may switch timed
+  choices off (`noTimeLimit`): the story must hold when the timer never fires.
+- **`once` where repeating breaks the fiction**: a bribe paid, a question already answered, a search done.
+- **Lines that change with a shown counter**: a line with `when` on a flag you `show` ("Hale says something else when his
+  suspicion is above 3"), so the meter the player watches is heard in the scene, without a new screen.
+
+In your turn give the counts before and after, and say which mechanics you would switch on and why.
 
 ### staging - how a screen plays
 

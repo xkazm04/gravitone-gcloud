@@ -136,3 +136,21 @@ describe("what an agent may not send", () => {
     expect((await readGame("removed")).proposals).toBeUndefined();
   });
 });
+
+describe("the levers and the mechanics marks (spark game-mechanics WP-5)", () => {
+  it("check counts the levers a game pulls; read marks a screen that rolls or is live, and its fail's way out", async () => {
+    expect((await games("check", { slug: "planted" }, READER)).structuredContent["counts"]).toEqual({ locked: 0, timed: 0, once: 0, checks: 0, live: 0, conditionalLines: 0 });
+    const roll = screen("s-1", [go("dash", "s-9", { once: true, check: { stat: "n", target: 7, fail: { to: "s-2", sets: [{ flag: "key", op: "set", value: true }] } } }), go("wait", "s-2", { when: key(true), closedNote: "The gate is shut." })], {
+      timer: { seconds: 8, choiceId: "wait" },
+      live: { roleId: "ada", goal: "Get the name.", turnsMax: 4, facts: [{ text: "She saw the cart.", secret: true, revealWhen: key(true) }] },
+    });
+    await made("levers", [roll, screen("s-2", [go("on", "s-9")]), out], { roles: [{ id: "ada", name: "Ada", card: "a" }], mechanics: { checks: { dice: "2d6", odds: "words", bands: [{ upTo: 0.5, word: "risky" }, { upTo: 1, word: "likely" }] }, live: { turnsMax: 4 } } });
+    expect((await games("check", { slug: "levers" }, READER)).structuredContent["counts"]).toEqual({ locked: 1, timed: 1, once: 1, checks: 1, live: 1, conditionalLines: 0 });
+    const read = (await games("read", { slug: "levers" }, READER)).structuredContent;
+    expect(read["mechanics"]).toMatchObject({ live: { turnsMax: 4 } });
+    const outline = read["outline"] as { id: string; check?: true; live?: true; to: string[]; reads?: string[]; writes?: string[] }[];
+    expect(outline[0]).toMatchObject({ id: "s-1", check: true, live: true, to: ["s-9", "s-2", "s-2"], reads: ["key", "n"], writes: ["key"] });
+    expect(outline[1]?.check).toBeUndefined();
+    expect(outline[1]?.live).toBeUndefined();
+  });
+});

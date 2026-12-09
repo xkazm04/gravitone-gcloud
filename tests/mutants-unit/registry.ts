@@ -921,6 +921,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "Every secret reaches the model whatever the story has revealed, so a role can blurt what it should not know yet.",
   },
   {
+    id: "game-mechanic-off-leaves-a-husk",
+    test: "tests/next-server/games-rules.test.ts",
+    file: "lib/games/mechanics.ts",
+    find: "if (v === null) delete out[id];",
+    replace: "if (v === null) out[id] = {};",
+    why: "A mechanic switched off would stay in the game as an empty object, and the player would play it on.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

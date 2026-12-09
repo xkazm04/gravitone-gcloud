@@ -188,6 +188,8 @@ export const SCREENS = {
   // games-staging: the staging desk over the room.
   "games-checks": { url: "/games/the-tide-clock", open: "Checks" },
   "games-staging": { url: "/games/the-tide-clock", open: "Stage" },
+  // games-rules: the Rules desk over the room (spark game-mechanics WP-5) - each mechanic a switch with its params, the presets.
+  "games-rules": { url: "/games/the-tide-clock", open: "Rules" },
   "games-room": { url: "/games/the-tide-clock" },
   // games-page   the room's production page (WP6a) on the start screen, open: the variants with their picks and ask,
   //              the script with takes, record and edit, and the directions to the agent.

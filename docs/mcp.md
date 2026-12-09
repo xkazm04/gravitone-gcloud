@@ -441,7 +441,7 @@ the ops are `gt_games_<op>`.
 | games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500), `shell?` (`guide`, or a held shell's id) | |
 | games | `create` | `slug`, `title` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
-| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?` | yes |
+| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?`, `mechanics?` (whole; `null`: none) | yes |
 | games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
 | games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
@@ -498,8 +498,11 @@ the ops are `gt_games_<op>`.
   `location/<id>/<field>`. Handing a field back is the owner's, in the room.
 - **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
   every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
-  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, findings, cleared,
+  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, counts, findings, cleared,
   updatedAt, view}`.
+  - `counts` are the engine's levers the game pulls (spark game-mechanics; `lib/games/mechanics.ts`, the room's Checks
+    department counts the same): `{locked, timed, once, checks, live, conditionalLines}` - choices shown locked with a
+    `closedNote`, screens with a `timer`, `once` choices, choices with a `check`, `live` screens, lines with a `when`.
   - `search` is `{complete, states, stuck, endings, unreached, neverOffered}`. `stuck` (a player can be left there
     with no way on) and `endings` carry `{screenId, picks}`: the choice ids from the start, routes followed between
     and after them. `neverOffered` names `<screen>/<choice>`. At most 50 witnesses and 200 ids are listed; a cut
@@ -512,6 +515,16 @@ the ops are `gt_games_<op>`.
     its index), `screen` (the one expected) or `flags` (the comparisons that failed). A walk is written as
     `{id, name, picks, expect: {screen?, flags?}}`, `picks` being choice ids. After the last pick, routes are followed
     only until `expect.screen`. `write` replaces or adds walks by id and removes none: the owner keeps walks too.
+- **Mechanics are per game, and the owner's to switch** (spark game-mechanics; the registry `@gt/domain/gameMechanics`
+  `MECHANICS`, the presets `MECHANIC_TEMPLATES`, the contract in `docs/games-engine.md` "Mechanics (stage 2)"). The data
+  a mechanic plays is the agent's words and graph, written with `write` like any other: `Flag.min`/`max`/`show`/`about`
+  in `flags`, `Choice.check` and `Screen.live` in `screens`. Which mechanics play is `Game.mechanics`: `write` takes it
+  whole as `mechanics` (`null`, or `{}`, switches every one off; left out, it stands), so the agent may propose them;
+  the owner sets them on the room's Rules desk (`setMechanics`, `app/(studio)/games/[slug]/_actions/rules.ts`, owner
+  session only), and the later write is what holds. A mechanic off is its key absent; its data stays and plays plainly
+  (a check succeeds, a live screen shows its choices), and the validator says `mechanic-off`. `read` answers
+  `mechanics`, and marks an outline row `check: true` (a choice rolls; its fail's screen is in `to`, its stat in
+  `reads`, its fail's writes in `writes`) and `live: true`.
 - **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs, priced per
@@ -557,7 +570,7 @@ the ops are `gt_games_<op>`.
   stage on the road (`GAME_STAGES`), screens and how many are pictured, the owning device of a read-only import -
   through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
   canvas draws each game as a river of its stages (`docs/scout-canvas-port.md`, "Games basin"). cx screens: `games`,
-  `games-room`.
+  `games-room`, `games-rules` (the Rules desk).
 - Tests: `tests/next-server/games-relay.test.ts` (say once, inbox and its long-poll, a turn through the door, a
   bad envelope refused whole, a retried turn once) and `tests/next-server/games-mcp.test.ts` (the family within
   the description limit, no owner op in either projection, the round trip create -> concepts -> the owner's pick

@@ -56,6 +56,9 @@ export type OutlineRow = {
   readonly lines: number;
   readonly staging?: Screen["staging"];
   readonly picture: "picked" | "drawn" | "none";
+  /** A choice rolls (`Choice.check`); the screen is a live moment (`Screen.live`). */
+  readonly check?: true;
+  readonly live?: true;
 };
 
 const uniq = (xs: readonly string[]): readonly string[] => [...new Set(xs)];
@@ -63,20 +66,24 @@ const uniq = (xs: readonly string[]): readonly string[] => [...new Set(xs)];
 /** One screen in a few fields: where its ways out lead, the flags it reads and writes, its lines, staging and picture. */
 export function outlineOf(s: Screen): OutlineRow {
   const ways = [...s.choices, ...(s.next ?? [])];
-  const reads = uniq([...ways, ...s.lines].flatMap((x) => leavesOf(x.when).map((c) => c.flag)));
-  const writes = uniq([...ways, s].flatMap((x) => (x.sets ?? []).map((a) => a.flag)));
+  // A check's fail is a way out too: where it leads, what it writes, and the stat it rolls with.
+  const fails = s.choices.flatMap((c) => (c.check === undefined ? [] : [c.check]));
+  const reads = uniq([...[...ways, ...s.lines].flatMap((x) => leavesOf(x.when).map((c) => c.flag)), ...fails.flatMap((k) => (k.stat === undefined ? [] : [k.stat]))]);
+  const writes = uniq([...ways, s, ...fails.map((k) => k.fail)].flatMap((x) => (x.sets ?? []).map((a) => a.flag)));
   return {
     id: s.id,
     title: s.title,
     act: actOf(s.id),
     locationId: s.locationId,
-    to: ways.map((c) => c.to),
+    to: [...ways.map((c) => c.to), ...fails.map((k) => k.fail.to)],
     ...(s.ending === undefined ? {} : { ending: s.ending }),
     ...(reads.length === 0 ? {} : { reads }),
     ...(writes.length === 0 ? {} : { writes }),
     lines: s.lines.length,
     ...(s.staging === undefined ? {} : { staging: s.staging }),
     picture: s.image?.picked !== undefined ? "picked" : (s.image?.variants.length ?? 0) > 0 ? "drawn" : "none",
+    ...(s.choices.some((c) => c.check !== undefined) ? { check: true as const } : {}),
+    ...(s.live === undefined ? {} : { live: true as const }),
   };
 }
 

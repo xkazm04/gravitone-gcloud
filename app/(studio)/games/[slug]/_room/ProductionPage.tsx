@@ -48,6 +48,7 @@ export function ProductionPage({ onAct }: { readonly onAct: (act: number) => voi
   useKeys("gamepage", {
     back,
     stage: () => dispatch({ type: "desk", open: true }),
+    rules: () => dispatch({ type: "rules", open: true }),
     first: () => {
       const c = sc === undefined ? undefined : waysOf(sc)[0];
       if (c === undefined) return false;

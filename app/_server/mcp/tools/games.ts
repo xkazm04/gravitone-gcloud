@@ -106,7 +106,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "read",
     title: "Read a game",
-    description: "A game: stage, concepts, flags, roles, locations, outline (offset, limit<=500), proposals, look, findings. screens = ids (<=50): only those, whole, with pictures (GET) and recorded lines. shell = guide or a shell id: only that.",
+    description: "A game: stage, mechanics, concepts, flags, roles, locations, outline (offset, limit<=500), proposals, look, findings. screens = ids (<=50): only those, whole, with pictures and recorded lines. shell = guide or a shell id: only that.",
     input: z
       .object({
         slug: slugArg,
@@ -132,6 +132,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         slug: g.slug,
         title: g.title,
         stage: gameStageOf(g),
+        ...(g.mechanics === undefined ? {} : { mechanics: g.mechanics }),
         ...(g.start === undefined ? {} : { start: g.start }),
         concepts: g.concepts,
         flags: g.flags,

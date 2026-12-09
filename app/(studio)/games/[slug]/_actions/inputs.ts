@@ -11,10 +11,12 @@ import type { Actor } from "@gt/domain/event";
 import { GAME_MAX } from "@gt/domain/game";
 import { GAME_SLUG_RE } from "@gt/domain/game.schema";
 import { hudStyleSchema } from "@gt/domain/gameLook.schema";
+import { gameMechanicsSchema } from "@gt/domain/gameMechanics.schema";
 import { LINE_STAGING_FIELDS, PLACE_FIELDS, STAGING_FIELDS } from "@gt/domain/gameOwned";
 import { TRACK_KINDS } from "@gt/domain/gameStaging";
 import { receiptModeSchema } from "@gt/domain/produce.schema";
 
+import type { MechanicsChange } from "../../../../../lib/games/rules.ts";
 import { actorOf, type Principal } from "../../../../../lib/principal.ts";
 
 export function actorFor(who: Principal): Actor {
@@ -62,6 +64,18 @@ export const gameInput = z.strictObject({ slug });
 export const keepWalkInput = z.strictObject({ slug, name: z.string().trim().min(1).max(GAME_MAX.title), picks: z.array(lookId).max(500), screenId });
 export const dropWalkInput = z.strictObject({ slug, id: lookId });
 
+// The rules (spark game-mechanics WP-5): the mechanics whole, or a patch whose null switches one off. Each mechanic's params
+// are its door's (@gt/domain/gameMechanics.schema); lib/games/rules.ts writes the result through the game's door.
+const on = gameMechanicsSchema.shape;
+const patch = z.strictObject({
+  counters: on.counters.unwrap().nullable().optional(),
+  trust: on.trust.unwrap().nullable().optional(),
+  checks: on.checks.unwrap().nullable().optional(),
+  flowchart: on.flowchart.unwrap().nullable().optional(),
+  live: on.live.unwrap().nullable().optional(),
+});
+export const setMechanicsInput = z.union([z.strictObject({ slug, mechanics: gameMechanicsSchema, expectUpdatedAt }), z.strictObject({ slug, patch, expectUpdatedAt })]);
+
 export const artInput = z.strictObject({ slug, screenId });
 // The look's draws (S3 WP-L3): an art style's sample (on the named screen, else the game's start or first pictured)
 // and a HUD's three ornaments.
@@ -99,6 +113,8 @@ export type HandBackInput = z.input<typeof handBackInput>;
 export type GameInput = z.input<typeof gameInput>;
 export type KeepWalkInput = z.input<typeof keepWalkInput>;
 export type DropWalkInput = z.input<typeof dropWalkInput>;
+/** The room's spelling of the rules input: the registry's own readonly types (lib/games/rules.ts), which the door reads. */
+export type SetMechanicsInput = { readonly slug: string; readonly expectUpdatedAt?: string } & MechanicsChange;
 export type ArtInput = z.input<typeof artInput>;
 export type SampleInput = z.input<typeof sampleInput>;
 export type OrnamentsInput = z.input<typeof ornamentsInput>;

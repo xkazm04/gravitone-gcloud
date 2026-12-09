@@ -13,6 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import "@gt/ui/keymap/stagingBindings";
+import "@gt/ui/keymap/rulesBindings";
 
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
@@ -43,6 +44,8 @@ import r from "./room.module.css";
 
 // The desk, the player's stage it previews on and its sound load when it is opened.
 const StagingDesk = dynamic(() => import("./StagingDesk.tsx").then((x) => x.StagingDesk), { ssr: false });
+// The game's mechanics (spark game-mechanics WP-5), loaded when opened.
+const RulesDesk = dynamic(() => import("./RulesDesk.tsx").then((x) => x.RulesDesk), { ssr: false });
 
 const ZOOM_KEY = "gt.games.room.z";
 
@@ -197,6 +200,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       },
       open: () => dispatch({ type: "open", id: s.sel }),
       stage: () => dispatch({ type: "desk", open: true }),
+      rules: () => dispatch({ type: "rules", open: true }),
       act: ({ index }) => (m.view.acts.some((a) => a.act === index + 1) ? jumpAct(index + 1) : false),
       lens: ({ index }) => {
         const lens = LENSES[index];
@@ -211,7 +215,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       clear: () => dispatch({ type: "filter", filter: null }),
       match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
     },
-    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules },
   );
 
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
@@ -248,6 +252,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             </footer>
             {s.page && <ProductionPage onAct={jumpAct} />}
             {s.desk && <StagingDesk />}
+            {s.rules && <RulesDesk />}
             {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>

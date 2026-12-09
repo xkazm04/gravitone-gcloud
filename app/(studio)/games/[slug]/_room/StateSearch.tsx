@@ -6,13 +6,14 @@
 // did not find means nothing, so no screen is called unreached and no empty list is called safe.
 //
 // The answer is kept for the visit, outside the inspector, which is built anew for every screen in hand.
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { Fragment, useMemo, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { playTest, type WalkFault, type WalkResult } from "@gt/domain/gameExplore";
 
+import { leverCounts } from "../../../../../lib/games/mechanics.ts";
 import type { GameChecked } from "../_actions/staging.ts";
 import type { WalkTo } from "../_player/origin.ts";
 import type { RoomActs } from "./acts.ts";
@@ -62,8 +63,20 @@ export function StateSearch() {
     else setError(r.error.error);
   };
   const endings = m.endings.length;
+  // The engine's levers the game pulls (ten-ideas 2), counted as the agent's `check` counts them.
+  const lv = useMemo(() => leverCounts(g), [g]);
+  const levers: readonly (readonly [string, number])[] = [["locked", lv.locked], ["timed", lv.timed], ["once", lv.once], ["checks", lv.checks], ["live", lv.live], ["lines with a condition", lv.conditionalLines]];
   return (
     <div className={k.search} data-role="state-search">
+      <SectionLabel variant="panel" text="Levers" />
+      <dl className={k.facts} data-role="levers">
+        {levers.map(([w, n]) => (
+          <Fragment key={w}>
+            <dt>{w}</dt>
+            <dd data-tone={n === 0 ? "unknown" : undefined}>{fmt(n)}</dd>
+          </Fragment>
+        ))}
+      </dl>
       <SectionLabel variant="panel" text="Every way through" {...(x === undefined ? {} : { count: `${fmt(x.states)} states` })} />
       <div className={k.top}>
         {x !== undefined && <Chip label={x.complete ? "complete" : "not finished"} tone={x.complete ? "emerald" : "amber"} casing="lower" />}

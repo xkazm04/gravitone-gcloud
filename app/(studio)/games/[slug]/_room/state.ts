@@ -17,6 +17,8 @@ export type RoomState = {
   readonly page: boolean;
   /** The staging desk is open, over the room or over the page. */
   readonly desk: boolean;
+  /** The Rules desk (the game's mechanics) is open. */
+  readonly rules: boolean;
   /** The screens walked inside the page, and where on that path the page stands. */
   readonly hist: readonly string[];
   readonly hpos: number;
@@ -32,9 +34,10 @@ export type RoomAction =
   | { readonly type: "go"; readonly id: string }
   | { readonly type: "trail"; readonly at: number }
   | { readonly type: "close" }
-  | { readonly type: "desk"; readonly open: boolean };
+  | { readonly type: "desk"; readonly open: boolean }
+  | { readonly type: "rules"; readonly open: boolean };
 
-export const initialState = (sel: string, z: number): RoomState => ({ sel, lens: "story", filter: null, z: clampZoom(z), page: false, desk: false, hist: [], hpos: -1 });
+export const initialState = (sel: string, z: number): RoomState => ({ sel, lens: "story", filter: null, z: clampZoom(z), page: false, desk: false, rules: false, hist: [], hpos: -1 });
 
 const sameFilter = (a: Filter, b: Filter): boolean => a !== null && b !== null && a.kind === b.kind && a.id === b.id;
 
@@ -76,6 +79,8 @@ export function roomReducer(s: RoomState, a: RoomAction): RoomState {
     case "desk":
       // The desk walks the act; a page under it goes on from the screen it was left on.
       return s.page && !a.open ? push({ ...s, desk: false }, s.sel) : { ...s, desk: a.open };
+    case "rules":
+      return { ...s, rules: a.open };
   }
 }
 

@@ -4,6 +4,7 @@
 // characters, screens and lines per act, cast or not - and the flags - each with where it is set and read. Pressing a
 // row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches. The
 // speaker in hand has its casting under its own row.
+import dynamic from "next/dynamic";
 import { Fragment } from "react";
 
 import { Button } from "@gt/ui/components/button/Button.tsx";
@@ -16,6 +17,9 @@ import type { FlagUse } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
 import { fmt, roman } from "./words.ts";
 import i from "./inspector.module.css";
+
+// A flag's bounds, how it is shown and whose trust it is load with a flag that has one (spark game-mechanics WP-5).
+const FlagRules = dynamic(() => import("./RulesParts.tsx").then((x) => x.FlagRules), { ssr: false });
 
 export function Acts({ id }: { readonly id: string }) {
   const { m, dispatch } = useRoom();
@@ -131,6 +135,7 @@ export function FlagsLens({ id }: { readonly id: string }) {
                 {f.type}
                 {f.values !== undefined && ` · ${f.values.join(" | ")}`} · starts {String(f.initial)}
               </span>
+              {(f.min ?? f.max ?? f.show ?? f.about) !== undefined && <FlagRules flag={f} />}
             </span>
             <span className={i.flagCount}>
               <b>{u?.writes.length ?? 0}</b> set · <b>{u?.reads.length ?? 0}</b> read

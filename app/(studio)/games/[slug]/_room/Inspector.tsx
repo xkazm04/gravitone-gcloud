@@ -18,6 +18,8 @@ import i from "./inspector.module.css";
 
 // The state search, its walks and the rules that play them load with the Checks department.
 const StateSearch = dynamic(() => import("./StateSearch.tsx").then((x) => x.StateSearch), { ssr: false });
+// A check's two outcomes and a live screen's facts load with a screen that has one (spark game-mechanics WP-5).
+const ScreenRules = dynamic(() => import("./RulesParts.tsx").then((x) => x.ScreenRules), { ssr: false });
 
 function Pic({ id, wide }: { readonly id: string; readonly wide: boolean }) {
   const { m, dispatch, picture } = useRoom();
@@ -106,6 +108,7 @@ function Story({ id }: { readonly id: string }) {
       ))}
       <SectionLabel variant="panel" {...waysHead(s)} />
       {s.ending !== undefined ? <EndingBanner ending={s.ending} compact /> : <WayRows screen={s} size="compact" onGo={(to) => select(to, "centre")} />}
+      {(s.live !== undefined || s.choices.some((c) => c.check !== undefined)) && <ScreenRules screen={s} />}
       <SectionLabel variant="panel" text="Reached from" count={m.inbound.get(id)?.length || undefined} />
       <FromList id={id} size="compact" onGo={(to) => select(to, "centre")} />
       <Acts id={id} />

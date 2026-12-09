@@ -2,10 +2,12 @@
 
 // THE ROOM'S CONTEXT COLUMN (spark games S2 WP5): beside the spine, on @gt/ui's NavColumn - the material every
 // route's column stands on - the game (its pill), its departments as lenses with their counts, and its acts with the
-// one the stage is in lit. A department is a lens on the same stage, not a page, so its rows are buttons.
+// one the stage is in lit. A department is a lens on the same stage, not a page, so its rows are buttons; Rules opens its
+// desk over the room (./RulesDesk.tsx), as the staging desk is opened.
 import { memo } from "react";
 import { NavColumn, NavGroup } from "@gt/ui/components/navcolumn/NavColumn.tsx";
 import { RoomGlyph, type RoomGlyphName } from "@gt/ui/components/glyph/RoomGlyph.tsx";
+import { MECHANIC_IDS } from "@gt/domain/gameMechanics";
 
 import { Picture } from "./Parts.tsx";
 import { useRoom } from "./RoomContext.tsx";
@@ -28,6 +30,7 @@ export const GameColumn = memo(function GameColumn({ hereAct, onAct }: { readonl
     { lens: "checks", label: "Checks", glyph: "contract", count: fmt(v.findings.length), spoken: `${v.findings.length} findings`, ...(v.findings.length === 0 ? { tone: "ok" as const } : {}) },
     { lens: "look", label: "Look", glyph: "tokens", count: `${v.look.hud.length}·${v.look.art.length}`, spoken: `${v.look.hud.length} HUD styles, ${v.look.art.length} art styles` },
   ];
+  const on = Object.keys(v.game.mechanics ?? {}).length;
   const concept = v.game.concepts.find((x) => x.picked === true) ?? v.game.concepts[0];
   return (
     <NavColumn as="aside" className={c.column} title="Games" label={v.game.title} component="GameColumn">
@@ -56,6 +59,15 @@ export const GameColumn = memo(function GameColumn({ hereAct, onAct }: { readonl
             </button>
           </li>
         ))}
+        <li className={c.li}>
+          <button type="button" className={c.dept} data-role="dept" aria-current={s.rules ? "true" : undefined} onClick={() => dispatch({ type: "rules", open: true })}>
+            <RoomGlyph name="controls" className={c.mark} />
+            Rules
+            <span className={c.count} aria-label={`${on} of ${MECHANIC_IDS.length} mechanics on`}>
+              {on}/{MECHANIC_IDS.length}
+            </span>
+          </button>
+        </li>
       </NavGroup>
       <NavGroup label="Acts">
         {v.acts.map((a) => {
