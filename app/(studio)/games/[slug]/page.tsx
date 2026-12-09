@@ -19,6 +19,7 @@ import type { RoomView } from "../_port/types.ts";
 import { dropBranchAction, dropHudAction, editLineAction, keepBranchAction, pickArtAction, pickHudAction, pickShellAction, pickVariantAction, readShellAction, saveTweakAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
 import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "./_actions/asks.ts";
 import { keepWalkAtAction, pinAction } from "./_actions/pin.ts";
+import { settleReadingAction } from "./_actions/readings.ts";
 import { castingAction, markVoiceAction, pickSlateAction, recordSlateAction } from "./_actions/cast.ts";
 import { liveAction } from "./_actions/live.ts";
 import { setMechanicsAction } from "./_actions/rules.ts";
@@ -36,6 +37,7 @@ const ACTS: RoomActs = {
   setMechanics: setMechanicsAction,
   live: liveAction,
   pin: { pin: pinAction, keepAt: keepWalkAtAction },
+  settleReading: settleReadingAction,
   editLine: editLineAction,
   setActiveTake: setActiveTakeAction,
   pickVariant: pickVariantAction,

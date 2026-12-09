@@ -61,7 +61,7 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "check",
     title: "Check a game",
-    description: "Search every state a player can reach and play the saved walks: stuck screens with their picks, endings (endingPicks: true adds theirs), screens never reached, choices never open, lever counts, readings (re-done choices, echoes, choices that decide endings). complete:false = the rest is unknown.",
+    description: "Search every reachable state, play saved walks: stuck screens with their picks, endings (endingPicks: true adds theirs), never reached, choices never open, levers, readings (re-done, echoes, decides). complete:false = rest unknown.",
     input: z.object({ slug: slugArg, maxStates: z.number().int().min(1).max(CHECK_STATES_MAX).optional(), endingPicks: z.boolean().optional() }).strict(),
     annotations: READS,
     writes: false,
