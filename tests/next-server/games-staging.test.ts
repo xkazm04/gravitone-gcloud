@@ -29,8 +29,8 @@ import path from "node:path";
 
 import { err } from "@gt/domain/errors";
 import type { Choice, Game, Screen } from "@gt/domain/game";
-import type { Exploration } from "@gt/domain/gameExplore";
 import type { StagingSpot } from "@gt/domain/gameOwned";
+import type { Searched } from "@gt/domain/gameReadings";
 
 import type { HandBackInput, StageInput } from "../../app/(studio)/games/[slug]/_actions/inputs.ts";
 import { checkGameAction, dropWalkAction, handBackAction, keepWalkAction, keptTakesAction, stageAction } from "../../app/(studio)/games/[slug]/_actions/staging.ts";
@@ -232,7 +232,7 @@ describe("walks and the search", () => {
   it("runs one search at a time: the same game joins it, another waits, a failure blocks nobody", async () => {
     const g = await readGame("ferry");
     const open: { readonly end: (fail?: boolean) => void; readonly slug: string }[] = [];
-    const run = (x: Game): Promise<Exploration> => new Promise((ok_, no) => open.push({ slug: x.slug, end: (fail) => (fail === true ? no(new Error("out of memory")) : ok_({ complete: true, states: 1, endings: [], stuck: [], unreached: [], neverOffered: [] })) }));
+    const run = (x: Game): Promise<Searched> => new Promise((ok_, no) => open.push({ slug: x.slug, end: (fail) => (fail === true ? no(new Error("out of memory")) : ok_({ complete: true, states: 1, endings: [], stuck: [], unreached: [], neverOffered: [], readings: { redone: [], echoes: [] } })) }));
     const turn = (): Promise<void> => new Promise((r) => setImmediate(r));
     const a = searchGame(g, 10, run);
     const b = searchGame(g, 10, run);

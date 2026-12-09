@@ -7,7 +7,7 @@
 .facts dd{margin:0;color:var(--text);overflow-wrap:anywhere}
 .facts dd[data-tone=ok]{color:var(--emerald)}
 .facts dd[data-tone=bad]{color:var(--rose)}
-.facts dd[data-tone=unknown]{color:var(--amber)}
+.facts dd[data-tone=unknown],.facts dd[data-tone=warn]{color:var(--amber)}
 .walk{display:grid;grid-template-columns:var(--w-shelf-tile) minmax(0,1fr) auto;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-2) 0;border-top:1px solid var(--hair);text-align:left}
 .walk:hover .play,.walk:focus-visible .play{color:var(--cyan)}
 .walkPic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r-xs);overflow:hidden}
@@ -20,3 +20,5 @@
 .keptFoot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
 .keptFoot > button{margin-left:auto}
 .fault{font:400 var(--fs-micro)/1.4 var(--mono);color:var(--rose)}
+.note{font:400 var(--fs-micro)/1.4 var(--mono);color:var(--text)}
+.kept[data-kept] .walkName{color:var(--muted)}

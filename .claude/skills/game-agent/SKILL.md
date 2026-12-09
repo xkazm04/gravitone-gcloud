@@ -165,6 +165,13 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   story, do not rewrite the walk. Save one for each ending you author (`check` with
   `endingPicks: true` gives the picks): `write {tests: [{id, name, picks, expect:
   {screen}}]}`.
+- `readings` (tiger C3) are what the search reads of the choices, each with the `picks` to where it shows:
+  `redone` - a choice open where everything it sets already holds (the letter steamed open a second time): close it
+  there with a `when`, or let it write something new; `echoes` - two choices on one screen that leave the player in
+  the same remembered state wherever both are open: make one write a value something later reads, or say in the turn
+  why the flavour is the point; `decides` - the choices that change which endings stay reachable (absent: unknown).
+  Re-done and echo are also warnings in `findings`. One with `settled: true` the owner kept as written: leave it.
+  Settling is the owner's, never yours.
 
 ### mechanics - propose, the owner switches
 

@@ -6,6 +6,7 @@
 // ./ScriptLine.tsx). The inspector and the production page draw
 // the same line, choice and reached-from rows at two sizes (the winner wrote each twice: `.line`/`.script-line`,
 // `.choice`/`.pg-choice`, `.from`/`.pg-from`).
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import { PlateMissing, Plate } from "@gt/ui/components/desk/Plate.tsx";
@@ -16,6 +17,9 @@ import { waysOf, type Way } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
 import { roman, ROUTE_WORD } from "./words.ts";
 import p from "./parts.module.css";
+
+// What the search read of a choice loads with the first row that draws one (tiger C3).
+const ChoiceWeights = dynamic(() => import("./ChoiceWeights.tsx").then((x) => x.ChoiceWeights), { ssr: false });
 
 export type FaceSize = "card" | "line" | "cast" | "script" | "voice";
 
@@ -127,7 +131,7 @@ export function Arrival({ screen }: { readonly screen: Screen }) {
 
 /** A screen's ways on, choices first and then its routes, as the player tries them. */
 export function WayRows({ screen, size, onGo }: { readonly screen: Screen; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
-  return waysOf(screen).map((w, k) => <ChoiceRow key={`${k}:${w.id}`} way={w} index={k} size={size} onGo={onGo} {...(screen.timer?.choiceId === w.id && w.label !== undefined ? { after: screen.timer.seconds } : {})} />);
+  return waysOf(screen).map((w, k) => <ChoiceRow key={`${k}:${w.id}`} way={w} at={screen.id} index={k} size={size} onGo={onGo} {...(screen.timer?.choiceId === w.id && w.label !== undefined ? { after: screen.timer.seconds } : {})} />);
 }
 
 /** What else holds a choice: taken once, taken by the clock, hidden or explained while it is closed. */
@@ -136,7 +140,7 @@ function holds(w: Way & Partial<Choice>, after: number | undefined): readonly st
 }
 
 /** One way on: its number (a route has none: nobody picks it), words, gate and writes, where it leads, and the picture. */
-export function ChoiceRow({ way: choice, index, size, onGo, after }: { readonly way: Way & Partial<Choice>; readonly after?: number; readonly index: number; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
+export function ChoiceRow({ way: choice, at, index, size, onGo, after }: { readonly way: Way & Partial<Choice>; readonly at?: string; readonly after?: number; readonly index: number; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
   const { m, picture } = useRoom();
   const to = m.screen.get(choice.to);
   const toAct = m.room.get(choice.to)?.act;
@@ -163,6 +167,7 @@ export function ChoiceRow({ way: choice, index, size, onGo, after }: { readonly 
       <span className={p.choiceNo} data-route={choice.label === undefined ? "" : undefined}>{choice.label === undefined ? "→" : index + 1}</span>
       <span className={p.choiceBody}>
         <span className={p.choiceLabel}>{choice.label ?? ROUTE_WORD}</span>
+        {at !== undefined && choice.label !== undefined && <ChoiceWeights screenId={at} choiceId={choice.id} />}
         {size === "page" && conds}
         <span className={p.choiceTo}>
           → <b>{choice.to}</b> {to?.title ?? ""}
