@@ -63,8 +63,10 @@ import {
 const done = (r: Result<Saved>): Result<ActDone> => (r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r);
 
 const by = (who: Principal, act: string) => ({ by: revByActor(actorFor(who), act) });
+// A line edited here is the owner's from then on (lib/games/acts.ts editLine marks it), so an agent's token is refused: the
+// agent writes lines through gt_games write, and never makes a mark of the owner's.
 const edit = action("games edit line", editInput, async (i, who) =>
-  done(await editLine(i.slug, i.screenId, i.lineId, { ...(i.text === undefined ? {} : { text: i.text }), ...(i.direction === undefined ? {} : { direction: i.direction }) }, { ...by(who, "edit line"), ...(i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt }) })),
+  actorFor(who).kind === "agent" ? err("refused", "a line edited here is the owner's; an agent writes lines through gt_games write") : done(await editLine(i.slug, i.screenId, i.lineId, { ...(i.text === undefined ? {} : { text: i.text }), ...(i.direction === undefined ? {} : { direction: i.direction }) }, { ...by(who, "edit line"), ...(i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt }) })),
 );
 const take = action("games active take", takeInput, async (i, who) => done(await setActiveTake(i.slug, i.screenId, i.lineId, i.takeId, by(who, "active take"))));
 const variant = action("games pick variant", variantInput, async (i, who) => done(await pickVariant(i.slug, i.screenId, i.variantId, by(who, "pick variant"))));
