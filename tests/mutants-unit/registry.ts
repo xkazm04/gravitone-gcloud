@@ -993,6 +993,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A keyboard player on the TV or phone target would never see which number picks which choice.",
   },
   {
+    id: "room-walk-drops-failed-rolls",
+    test: "tests/next-server/games-staging-rows.test.ts",
+    file: "app/(studio)/games/[slug]/_player/origin.ts",
+    find: "playPicks(game, walk.picks, walk.to, walk.fails)",
+    replace: "playPicks(game, walk.picks, walk.to)",
+    why: "An ending the search reached through a failed roll would replay as a success and land somewhere else.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

@@ -103,10 +103,10 @@ export function StateSearch() {
         </dl>
       )}
       {x !== undefined && x.stuck.length > 0 && <SectionLabel variant="panel" text="Stuck" count={x.stuck.length} />}
-      {x?.stuck.slice(0, ROWS).map((w) => <WalkRow key={w.screenId} screenId={w.screenId} walk={{ picks: w.picks, to: "end" }} tone="bad" />)}
+      {x?.stuck.slice(0, ROWS).map((w) => <WalkRow key={w.screenId} screenId={w.screenId} walk={{ picks: w.picks, to: "end", ...(w.fails === undefined ? {} : { fails: w.fails }) }} tone="bad" />)}
       {x !== undefined && x.stuck.length > ROWS && <span className={k.more}>+{x.stuck.length - ROWS}</span>}
       {x !== undefined && x.endings.length > 0 && <SectionLabel variant="panel" text="Endings" count={x.endings.length} />}
-      {x?.endings.slice(0, ROWS).map((w) => <WalkRow key={w.screenId} screenId={w.screenId} walk={{ picks: w.picks, to: "end" }} />)}
+      {x?.endings.slice(0, ROWS).map((w) => <WalkRow key={w.screenId} screenId={w.screenId} walk={{ picks: w.picks, to: "end", ...(w.fails === undefined ? {} : { fails: w.fails }) }} />)}
       <SectionLabel variant="panel" text="Kept walks" count={walks.length === 0 ? 0 : `${walks.filter((w) => w.r.pass).length} of ${walks.length} hold`} />
       {error !== undefined && <ErrorLine message={error} live />}
       {walks.map(({ t, r }) => (
