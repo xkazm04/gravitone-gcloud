@@ -1057,6 +1057,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A reading the owner settled as written would come back as a warning on every check.",
   },
   {
+    id: "joins-same-label-counted",
+    test: "packages/domain/test/gameJoins.test.ts",
+    file: "packages/domain/src/gameJoins.ts",
+    find: ".size < 2) continue;",
+    replace: ".size < 1) continue;",
+    why: "A screen every way enters with one wording would be listed as a join, burying the ones whose wordings differ.",
+  },
+  {
+    id: "join-note-outlives-target",
+    test: "packages/domain/test/gameJoins.test.ts",
+    file: "packages/domain/src/gameJoins.ts",
+    find: "at.join.hash === n.targetHash && ",
+    replace: "",
+    why: "A note would keep saying a join fits after the screen it judged was rewritten.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

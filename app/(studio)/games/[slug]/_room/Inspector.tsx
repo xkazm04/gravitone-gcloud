@@ -18,6 +18,7 @@ import i from "./inspector.module.css";
 
 // The state search, its walks and the rules that play them load with the Checks department.
 const StateSearch = dynamic(() => import("./StateSearch.tsx").then((x) => x.StateSearch), { ssr: false });
+const JoinNotes = dynamic(() => import("./JoinNotes.tsx").then((x) => x.JoinNotes), { ssr: false });
 // A check's two outcomes and a live screen's facts load with a screen that has one (spark game-mechanics WP-5).
 const ScreenRules = dynamic(() => import("./RulesParts.tsx").then((x) => x.ScreenRules), { ssr: false });
 
@@ -169,6 +170,7 @@ function Checks({ id }: { readonly id: string }) {
         </p>
       ))}
       <StateSearch />
+      <JoinNotes id={id} />
       <SectionLabel variant="panel" text="Structure" />
       <div className={i.sum}>
         <b>{fmt(d.screens)}</b> screens · <b>{fmt(d.choices)}</b> choices
