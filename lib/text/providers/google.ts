@@ -188,6 +188,9 @@ const MODEL_FOR_TURN: Record<TextRequest["turn"], () => string> = {
   // The other two audio turns hear on the same pinned, priced model.
   "lyric-times": () => SUNO_LISTEN_MODEL,
   "track-listen": () => SUNO_LISTEN_MODEL,
+  // No plan row sends a live answer here (router.ts PLAN: the seat alone); the
+  // entry keeps this table total, as `draft`'s does.
+  "game-live": flash,
   probe: flash,
 };
 

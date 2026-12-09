@@ -70,7 +70,7 @@ const AUDIO_TURNS: readonly string[] = ["suno-listen", "lyric-times", "track-lis
 test("plan: local tries the seat first and the cloud behind it; cloud is Google alone", () => {
   // `draft` is the one turn the local daemon leads (spark scout-vision S6), and the listens (`suno-listen`,
   // `lyric-times`, `track-listen`) carry audio only google hears - each held by its own case below.
-  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && !AUDIO_TURNS.includes(t))) {
+  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && t !== "game-live" && !AUDIO_TURNS.includes(t))) {
     expect(planFor(turn, "local"), `${turn} in local posture`).toEqual(["claude-cli", "google"]);
     expect(planFor(turn, "cloud"), `${turn} in cloud posture`).toEqual(["google"]);
   }
@@ -80,6 +80,11 @@ test("plan: local tries the seat first and the cloud behind it; cloud is Google 
 test("plan: a draft is the local daemon's, the seat behind it, and never a metered key", () => {
   expect(planFor("draft", "local")).toEqual(["ollama", "claude-cli"]);
   expect(planFor("draft", "cloud")).toEqual(["ollama"]);
+});
+
+test("plan: a live game turn is the seat alone, and never a metered key (spark game-mechanics)", () => {
+  expect(planFor("game-live", "local")).toEqual(["claude-cli"]);
+  expect(planFor("game-live", "cloud")).toEqual([]);
 });
 
 test("plan: every listen is google's alone in both postures - no other engine here hears audio", () => {

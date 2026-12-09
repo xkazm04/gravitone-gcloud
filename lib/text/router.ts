@@ -118,6 +118,10 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     "suno-listen": ["google"],
     "lyric-times": ["google"],
     "track-listen": ["google"],
+    // A live screen's answer (lib/games/live.ts): the seat ALONE. No paid
+    // fallback by the owner's rule (spark game-mechanics): a signed-out or
+    // absent seat means the screen's choices simply appear.
+    "game-live": ["claude-cli"],
     probe: ["claude-cli"],
   },
   cloud: {
@@ -142,6 +146,9 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     "suno-listen": ["google"],
     "lyric-times": ["google"],
     "track-listen": ["google"],
+    // No seat on a hosted box and no metered call for play: nobody. The walk
+    // refuses with "no candidates were planned" and the choices appear.
+    "game-live": [],
     probe: ["google"],
   },
 };
@@ -252,6 +259,10 @@ const DEFAULT_TIMEOUT_MS: Record<TurnClass, number> = {
   "suno-listen": 300_000,
   "lyric-times": 300_000,
   "track-listen": 300_000,
+  // The router's floor. The live screen's own 8 s ceiling is its caller's
+  // (lib/games/live.ts aborts through `signal`), because a ceiling under
+  // MIN_TIMEOUT_MS is floored here by design.
+  "game-live": 30_000,
   probe: 30_000,
 };
 
@@ -299,7 +310,10 @@ export function orderFor(
 ): TextProviderId[] {
   const chain = planFor(turn, env);
   const kept = steer.avoid ? chain.filter((id) => id !== steer.avoid) : chain;
-  if (!kept.length) throw noAlternative(steer.avoid as TextProviderId, turn);
+  // A plan the caller's `avoid` emptied is no-alternative; a plan that was empty
+  // to begin with (`game-live` in cloud posture) walks nothing and is refused at
+  // the bottom of the ladder with "no candidates were planned".
+  if (!kept.length && steer.avoid) throw noAlternative(steer.avoid, turn);
 
   const p = steer.prefer;
   if (p && p !== steer.avoid && kept.includes(p) && isConfigured(p))

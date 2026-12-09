@@ -242,6 +242,13 @@ export interface SourceReceipt {
  *                        of a reference track's sound (genre, instruments, form),
  *                        run several times and trusted where the reads agree.
  *                        Audio, so google alone, on the listener's pinned model.
+ *   · `game-live`       lib/games/live.ts — one answer of a role on a game's live
+ *                        screen (spark game-mechanics WP-6): the role card, the
+ *                        goal, the facts the flags allow, the open choices, the
+ *                        history and the player's words in; `{ say, pose?,
+ *                        outcome? }` out. Prompt: pipeline/GAME-LIVE-PROMPT.md.
+ *                        The seat ALONE in local posture and no engine in cloud:
+ *                        studio play only, and never a metered call for it.
  */
 export type TurnClass =
   | "edit-plan"
@@ -263,6 +270,7 @@ export type TurnClass =
   | "suno-listen"
   | "lyric-times"
   | "track-listen"
+  | "game-live"
   | "probe";
 
 /**

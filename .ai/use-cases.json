@@ -155,6 +155,16 @@
       "owner": "gravity"
     },
     {
+      "key": "text.game-live",
+      "name": "Answer as a role on a live game screen",
+      "description": "A live game screen's speaker, goal, the facts it may know and the open choices in, with the player's words quoted as data; one structured answer out (what the role says, a pose, at most one open choice as the outcome). The claude CLI only, never a metered key; late or wrong falls back to the screen's choices.",
+      "kind": "generation",
+      "status": "active",
+      "component": "lib/games/live.ts::askLive -> lib/text/router.ts::reason()",
+      "expected_models": ["claude-opus-5"],
+      "owner": "gravity"
+    },
+    {
       "key": "text.research",
       "name": "Research a subject for a project part",
       "description": "A research turn: a prompt and optional schema in, a sourced answer out; served by the retrieval rung when TEXT_RETRIEVE=1 and by the reasoning door otherwise, plus the follow-up questions on an active research document.",
