@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { setImmediate as breathe } from "node:timers/promises";
 
 import type { Game } from "@gt/domain/game";
@@ -41,10 +42,17 @@ declare global {
 }
 const desk = (): Desk => (globalThis.__gtGameSearches ??= { open: new Map(), last: Promise.resolve() });
 
+/** What a search is joined by: the game's content, never its slug and stamp - an as-if game (@gt/domain/gameAsIf) shares the
+ *  slug, and a hand-edited copy kept the stamp it was copied with (tiger S1). The stamp itself is left out. */
+export function contentKey(g: Game): string {
+  const { updatedAt: _u, ...rest } = g;
+  return createHash("sha1").update(JSON.stringify(rest)).digest("hex");
+}
+
 /** The search of a game as it is written now; `run` is the search itself, for a test to watch. */
 export function searchGame(g: Game, maxStates: number = CHECK_STATES, run: typeof explored = explored): Promise<Searched> {
   const d = desk();
-  const key = `${g.slug} ${g.updatedAt} ${maxStates}`;
+  const key = `${contentKey(g)} ${maxStates}`;
   const same = d.open.get(key);
   if (same !== undefined) return same;
   const mine = d.last.then(() => run(g, maxStates)).finally(() => d.open.delete(key));

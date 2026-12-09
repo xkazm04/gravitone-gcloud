@@ -39,6 +39,9 @@ export type Revision = {
   readonly keys: readonly KeyWas[];
   /** The validator's findings on the game as found and as written. */
   readonly findings: { readonly before: number; readonly after: number };
+  /** The owner's marks (lib/games/owned.ts) the write added and dropped: a revert drops and restores them, so a field it
+   *  puts back is the owner's exactly when it was before. */
+  readonly own?: { readonly added?: readonly string[]; readonly dropped?: readonly string[] };
   /** The game's first row: it came into this store here, and there is nothing before it to put back. */
   readonly created?: true;
   /** A snapshot of this many oldest rows, folded by the cap. */

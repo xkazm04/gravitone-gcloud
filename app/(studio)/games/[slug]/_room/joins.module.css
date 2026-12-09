@@ -1,6 +1,6 @@
 /* ./JoinNotes.tsx in Checks (tiger S4). Tokens only. */
 .notes{display:flex;flex-direction:column;gap:var(--sp-2)}
-.note{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2);border-radius:var(--sp-2);border-left:2px solid var(--emerald);background:var(--glass-hi)}
+.note{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-2);border-radius:var(--sp-2);border-left:var(--stroke-mark) solid var(--emerald);background:var(--glass-hi)}
 .note[data-verdict=misses]{border-left-color:var(--rose)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2)}
 .way{text-align:left;font-size:var(--fs-control-sm);color:var(--ink-bright);line-height:1.3}

@@ -53,6 +53,8 @@ export type PlayConsoleProps = {
   /** Where a picture whose bytes are not here was drawn. */
   readonly elsewhere: string;
   readonly onWhole: (whole: boolean) => void;
+  /** An as-if game (./sandbox.ts): a test whatever the rail asks, so the rail does not offer the whole game. */
+  readonly asIf?: boolean | undefined;
   readonly onAt: (play: Play | undefined) => void;
   /** tiger C1: the pin's acts; absent until the room hands them over, and then the pin's line cannot send. */
   readonly pin?: PinActs | undefined;
@@ -60,8 +62,8 @@ export type PlayConsoleProps = {
   readonly broke?: { readonly pick: string; readonly index: number; readonly screen: string } | undefined;
 };
 
-export function PlayConsole({ view, from, origin, target, readShell, keepWalk, live, onKept, elsewhere, onWhole, onAt, pin, broke }: PlayConsoleProps) {
-  const { player, media, sheet } = usePlayer(view, origin, readShell);
+export function PlayConsole({ view, from, origin, target, readShell, keepWalk, live, onKept, elsewhere, onWhole, onAt, pin, broke, asIf = false }: PlayConsoleProps) {
+  const { player, media, sheet } = usePlayer(view, origin, readShell, asIf);
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const [owner, setOwner] = useState(false);
   const [pinning, setPinning] = useState<PinAt>();
@@ -103,7 +105,7 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, l
       <div className={c.bench}>
         <div className={c.rail}>
           <DeviceSwitch device={device} onDevice={target.setDevice} safe={safe} onSafe={target.setSafe} />
-          <Toggle label="whole game" on={origin === undefined} onToggle={onWhole} />
+          {!asIf && <Toggle label="whole game" on={origin === undefined} onToggle={onWhole} />}
           {at !== undefined && (
             <span className={c.where}>
               <b>{at.screen.id}</b> {at.screen.title}

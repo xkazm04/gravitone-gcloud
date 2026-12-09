@@ -39,7 +39,7 @@ const pin = action("games pin", pinInput, async (i, who: Principal): Promise<Res
 const keepAt = action("games keep walk", keepWalkAtInput, async (i, who: Principal): Promise<Result<TrackDone>> => {
   if (actorFor(who).kind === "agent") return err("refused", AGENT);
   if (SIDE === "fixture") return err("refused", "the fixture side has no game to write (GRAVITONE_PRODUCE_SIDE=fixture)");
-  const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId, ...(i.fails === undefined ? {} : { fails: i.fails }) });
+  const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId, ...(i.fails === undefined ? {} : { fails: i.fails }) }, { by: { kind: "owner", act: "keep walk" } });
   return w.ok ? ok({ updatedAt: w.value.game.updatedAt, findings: w.value.findings.length, id: w.value.id }) : w;
 });
 

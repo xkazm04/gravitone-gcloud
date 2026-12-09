@@ -1,5 +1,6 @@
 import { err, ok, type Result } from "./errors.ts";
 import type { Game, Screen } from "./game.ts";
+import { spotOf, spotKey } from "./gameOwned.ts";
 import { fieldsOf, keyBefore, screenBefore, undoRow, type KeyWas, type Revision, type ScreenWas } from "./gameRevision.ts";
 
 // A REVISION PUT BACK, AND THE CAP THAT FOLDS OLD ROWS (tiger games-making C2), pure.
@@ -21,7 +22,21 @@ export type Reverted = {
   readonly refused: readonly string[];
   /** A removed screen brought back under a fresh id: old id to new. */
   readonly renamed: Readonly<Record<string, string>>;
+  /** The owner's marks the revert restores (`mark`) and drops (`lift`): the row's, inverted, on what it put back. */
+  readonly own: { readonly mark: readonly string[]; readonly lift: readonly string[] };
 };
+
+/** A mark the revert restores or drops, its screen renamed if it came back under a fresh id; undefined when the revert
+ *  held its screen (or the locations) back, or the screen is no longer in the game. */
+function markOn(key: string, g: Game, held: ReadonlySet<string>, renamed: ReadonlyMap<string, string>): string | undefined {
+  const p = spotOf(key);
+  if (p === undefined) return undefined;
+  if (p.on === "location") return held.has("locations") ? undefined : key;
+  const id = p.on === "line" ? p.screenId : p.id;
+  const to = renamed.get(id) ?? id;
+  if (held.has(id) || !g.screens.some((s) => s.id === to)) return undefined;
+  return to === id ? key : spotKey(p.on === "line" ? { ...p, screenId: to } : { ...p, id: to });
+}
 
 const num = (id: string): number => Number(id.slice(2)) || 0;
 
@@ -56,18 +71,24 @@ export function revertIn(g: Game, rows: readonly Revision[], n: number): Result<
     if (by === undefined) keys.add(w.k);
     else refused.push(`${w.k} (#${by.n})`);
   }
-  if (screens.size === 0 && keys.size === 0) return err("conflict", `#${n}: every screen and key it changed was changed again later - ${refused.join(", ")}`);
+  const marksOnly = row.screens.length === 0 && row.keys.length === 0 && (row.own?.added?.length ?? 0) + (row.own?.dropped?.length ?? 0) > 0;
+  if (screens.size === 0 && keys.size === 0 && !marksOnly) return err("conflict", `#${n}: every screen and key it changed was changed again later - ${refused.join(", ")}`);
   const undone = undoRow(g, row, { screens, keys });
   const retired = new Set(g.retired ?? []);
   let free = Math.max(0, ...g.screens.map((s) => num(s.id)), ...[...retired].map(num)) + 1;
   const renamed = new Map<string, string>();
   for (const w of row.screens) if ("del" in w && screens.has(w.id) && retired.has(w.id)) renamed.set(w.id, `s-${free++}`);
-  if (renamed.size === 0) return ok({ game: undone, refused, renamed: {} });
+  const held = new Set(refused.map((x) => x.split(" ")[0] ?? ""));
+  const owned = (g: Game) => {
+    const on = (ks: readonly string[] | undefined): readonly string[] => (ks ?? []).flatMap((k) => markOn(k, g, held, renamed) ?? []);
+    return { mark: on(row.own?.dropped), lift: on(row.own?.added) };
+  };
+  if (renamed.size === 0) return ok({ game: undone, refused, renamed: {}, own: owned(undone) });
   const restored = new Set([...screens].filter((id) => row.screens.some((w) => w.id === id && !("add" in w))));
   const moved = undone.screens.map((s): Screen => (restored.has(s.id) ? { ...retarget(s, renamed), id: renamed.get(s.id) ?? s.id } : s));
   const out: Record<string, unknown> = { ...undone, screens: moved };
   for (const k of keys) if (out[k] !== undefined) out[k] = retarget(out[k], renamed);
-  return ok({ game: out as unknown as Game, refused, renamed: Object.fromEntries(renamed) });
+  return ok({ game: out as unknown as Game, refused, renamed: Object.fromEntries(renamed), own: owned(out as unknown as Game) });
 }
 
 /* ── the cap ──────────────────────────────────────────────────────────────── */
@@ -115,7 +136,12 @@ export function foldPair(a: Revision, b: Revision): Revision {
     const held = keys.get(w.k);
     keys.set(w.k, held === undefined ? w : foldKey(held, w));
   }
-  return { n: a.n, at: b.at, from: a.from, screens: [...screens.values()], keys: [...keys.values()], findings: { before: a.findings.before, after: b.findings.after }, folded: (a.folded ?? 1) + (b.folded ?? 1) };
+  const aa = a.own?.added ?? [];
+  const ad = a.own?.dropped ?? [];
+  const added = [...aa, ...(b.own?.added ?? []).filter((k) => !ad.includes(k) && !aa.includes(k))];
+  const dropped = [...ad, ...(b.own?.dropped ?? []).filter((k) => !aa.includes(k) && !ad.includes(k))];
+  const own = { ...(added.length === 0 ? {} : { added }), ...(dropped.length === 0 ? {} : { dropped }) };
+  return { n: a.n, at: b.at, from: a.from, screens: [...screens.values()], keys: [...keys.values()], findings: { before: a.findings.before, after: b.findings.after }, ...(Object.keys(own).length === 0 ? {} : { own }), folded: (a.folded ?? 1) + (b.folded ?? 1) };
 }
 
 /** The rows under the cap: past `max`, the oldest are folded into one snapshot so that `keep` rows remain. The game's first

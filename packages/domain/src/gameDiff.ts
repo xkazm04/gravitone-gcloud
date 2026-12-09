@@ -98,14 +98,15 @@ export function gameDiff(a: DiffGame, b: DiffGame, only?: ReadonlySet<string>): 
 const NAMED = 4;
 
 /** A row in a few words: "+s-460 +s-461, s-22 choices, s-49 lines/choices"; "20 screens + flags + mechanics". */
-export function revisionWords(r: Pick<Revision, "screens" | "keys" | "created">): string {
+export function revisionWords(r: Pick<Revision, "screens" | "keys" | "created" | "own">): string {
   if (r.created === true) return "came in";
   const add = r.screens.filter((w) => "add" in w).map((w) => w.id);
   const del = r.screens.filter((w) => "del" in w).map((w) => w.id);
   const edit = r.screens.filter((w) => "was" in w);
   const list = (ids: readonly string[], sign: string): readonly string[] => (ids.length === 0 ? [] : ids.length <= NAMED ? [ids.map((id) => `${sign}${id}`).join(" ")] : [`${sign}${ids.length} screens`]);
   const parts = [...list(add, "+"), ...list(del, "−"), ...(edit.length <= NAMED ? edit.map((w) => `${w.id} ${fieldsOf(w).join("/")}`) : [`${edit.length} screens`])];
-  const keys = r.keys.map((k) => k.k);
+  const marks = [...(r.own?.added ?? []).map((k) => `marked ${k}`), ...(r.own?.dropped ?? []).map((k) => `unmarked ${k}`)];
+  const keys = [...r.keys.map((k) => k.k), ...(marks.length <= 2 ? marks : [`${marks.length} marks`])];
   if (parts.length === 0) return keys.length === 0 ? "no change" : keys.join(" + ");
   return [parts.join(", "), ...keys].join(" + ");
 }

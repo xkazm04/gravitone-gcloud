@@ -42,6 +42,7 @@ const rowIn = z.strictObject({
   screens: z.array(screenIn),
   keys: z.array(keyIn),
   findings: z.strictObject({ before: z.number().int().min(0), after: z.number().int().min(0) }),
+  own: z.strictObject({ added: z.array(z.string()).optional(), dropped: z.array(z.string()).optional() }).optional(),
   created: z.literal(true).optional(),
   folded: z.number().int().min(2).optional(),
 });
@@ -84,13 +85,14 @@ const writeAll = async (dir: string, rows: readonly Revision[]): Promise<void> =
 
 /** The row a write leaves, numbered after the last; nothing when the write changed nothing a row keeps. Inside the game's
  *  lock. */
-export async function appendRevision(dir: string, was: Game, next: Game, findings: Revision["findings"], by: RevBy | undefined): Promise<Revision | undefined> {
+export async function appendRevision(dir: string, was: Game, next: Game, findings: Revision["findings"], by: RevBy | undefined, own: NonNullable<Revision["own"]> = {}): Promise<Revision | undefined> {
   const change = changesOf(was, next);
-  if (change.screens.length === 0 && change.keys.length === 0) return undefined;
+  const marked = own.added !== undefined || own.dropped !== undefined;
+  if (change.screens.length === 0 && change.keys.length === 0 && !marked) return undefined;
   const held = await lines(dir);
   const last = held.at(-1);
   const n = last === undefined ? 1 : parseRow(dir, last, held.length - 1).n + 1;
-  const row: Revision = { n, at: next.updatedAt, from: was.updatedAt, ...(by === undefined ? {} : { by }), ...change, findings };
+  const row: Revision = { n, at: next.updatedAt, from: was.updatedAt, ...(by === undefined ? {} : { by }), ...change, findings, ...(marked ? { own } : {}) };
   if (held.length + 1 <= REVS_MAX) await appendFile(revsFile(dir), `${JSON.stringify(row)}\n`, "utf8");
   else await writeAll(dir, capRows([...held.map((l, i) => parseRow(dir, l, i)), row], REVS_MAX, REVS_KEEP));
   return row;

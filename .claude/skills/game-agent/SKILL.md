@@ -308,6 +308,15 @@ directions (a different consequence, a different flag written, a different endin
 wordings. The answer gives each option's findings as if it were kept: fix and propose again before you
 answer if an option would break the graph. Keeping is the owner's; there is no keep op.
 
+The answer also carries `auditions`: one row per option, `{options: [n], delta, findings}`, where `delta`
+is the search as if that option were kept, against the game as it is - `states: [before, after]`,
+`complete`, `endings: {gained, lost}`, `stuck: {added, removed}` (an added one carries the `picks` that
+strand a player there), `unreached` and `neverOffered` `{added, removed}`, and `walks: {broken, fixed}`
+(kept walks by id). A pair, `{options: [n, m], ...}`, is read only when you pass `pairs: true` (each pair
+costs a search of its own, seconds on a large game) or when its two options both write a choice of one
+id on one screen; a pair Keep would refuse answers `{options, conflict}` with Keep's sentence and nothing
+else. An option that strands a player or loses an ending: fix it before you answer, as for findings.
+
 ### art, cast, lines - price, never confirm
 
 Pictures and voices are made by kernel jobs the owner confirms. You ask for the price:

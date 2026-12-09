@@ -9,6 +9,7 @@ import { POSES } from "@gt/domain/gameStaging";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
+import { auditionAll } from "../../../../lib/games/audition.ts";
 import { keptPromises } from "../../../../lib/games/promises.ts";
 import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
@@ -178,11 +179,11 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "propose_branches",
     title: "Propose three branches",
-    description: "Propose three alternative continuations from one screen (options: 3 lists of 1..12 screens). Each option's findings, as if kept, come back; keeping one or more is the owner's.",
-    input: z.object({ slug: slugArg, from: screenIdArg, options: z.array(z.array(z.unknown()).min(1).max(12)).length(OPTIONS) }).strict(),
+    description: "Propose three continuations from one screen (options: 3 lists of 1..12 screens). Answers each option's findings and search delta; pairs: true adds every pair's (or Keep's conflict). Keeping is the owner's.",
+    input: z.object({ slug: slugArg, from: screenIdArg, options: z.array(z.array(z.unknown()).min(1).max(12)).length(OPTIONS), pairs: z.boolean().optional() }).strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, from, options }) => {
+    run: async ({ slug, from, options, pairs }) => {
       const proposalId = mintProposalId(Date.now());
       const w = await mutateGame(slug, (g) => {
         const p = picked(g);
@@ -204,7 +205,10 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
       const bp = w.value.game.proposals?.find((x) => x.id === proposalId);
       if (bp === undefined) return err("internal", `${slug} was saved without the proposal ${proposalId}`);
       const asIfKept = bp.options.map((o) => ({ screens: o.map((s) => s.id), findings: validateGame({ ...w.value.game, screens: mergeScreens(w.value.game.screens, o) }) }));
-      return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept }));
+      // tiger S1: each option, and the pairs asked for or touching one choice, as Keep would write them (lib/games/audition.ts).
+      const heard = await auditionAll(w.value.game, bp.id, pairs === true ? { pairs: true } : {});
+      const auditions = heard.ok ? heard.value.map(({ kept, ...a }) => ({ options: kept.map((k) => k + 1), ...a })) : [];
+      return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept, auditions }));
     },
   }),
   defineOp({

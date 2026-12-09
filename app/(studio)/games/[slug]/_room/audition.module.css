@@ -1,0 +1,17 @@
+/* The audition sheet (./Audition.tsx) and the flip strip over the as-if player (./AsIfPlay.tsx). Tokens only. */
+.sheet{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4) var(--sp-6) 0;overflow:auto}
+.options,.tallies,.row,.acts{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.acts{margin-top:auto;padding:var(--sp-3) 0}
+.first{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.heard,.mark{display:grid;grid-template-columns:14ch auto minmax(0,1fr);align-items:baseline;gap:var(--sp-3);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-xs);background:var(--wash);font-size:var(--fs-ui);line-height:1.45;color:var(--reading)}
+.heard[data-same]{background:none}
+.heard>:last-child,.mark>:nth-child(2){justify-self:start}
+.edge{font:500 var(--fs-micro)/normal var(--mono);color:var(--cyan);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.edge:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:var(--stroke-mark)}
+.label{color:var(--ink-bright)}
+.pair{display:flex;flex-direction:column;gap:var(--sp-1)}
+.was,.now{overflow-wrap:anywhere}
+.was b,.now b{font:400 var(--fs-micro)/normal var(--mono);color:var(--text);margin-right:var(--sp-2)}
+.was{color:var(--text)}
+.now{color:var(--ink-bright)}
+.flip{position:fixed;top:var(--sp-3);left:50%;transform:translateX(-50%);z-index:calc(var(--z-sheet) + 1);display:flex;gap:var(--sp-2)}
