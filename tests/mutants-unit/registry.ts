@@ -953,6 +953,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A player who switched the notices off would still see every counter change announced.",
   },
   {
+    id: "prefs-narrator-silenced",
+    test: "packages/player/test/prefs.test.ts",
+    file: "packages/player/src/shell/prefs.ts",
+    find: "roleId === undefined ? 1 :",
+    replace: "roleId === undefined ? 0 :",
+    why: "A line with no role would play at zero, so the narrator falls silent.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

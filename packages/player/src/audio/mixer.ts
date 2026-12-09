@@ -3,6 +3,7 @@ import type { Track } from "@gt/domain/gameStaging";
 
 import type { MediaResolver } from "../media.ts";
 import type { BufferLike, ContextLike, GainLike, SourceLike } from "./context.ts";
+import { roleLevel } from "../shell/prefs.ts";
 import { Fader } from "./fader.ts";
 import { fetchBytes, Sounds, type FetchBytes, type Loaded, type SoundKind, type SoundProblem } from "./sounds.ts";
 
@@ -22,6 +23,9 @@ import { fetchBytes, Sounds, type FetchBytes, type Loaded, type SoundKind, type 
 // THE BROWSER'S REFUSAL before a gesture is a state, `locked`. The clock stands still then, so music and the voice line
 // asked for meanwhile start from their first second at `unlock`; an effect asked for then is dropped, since its moment is
 // gone. The same holds while the tab is hidden (`suspended`).
+//
+// A VOICE PER ROLE (spark game-mechanics WP-4): each take speaks through a fade of its own, which stands at its role's level
+// (Prefs.roleVolumes, 0..10, absent = 10) on top of the voice bus, and moves with it while the line plays.
 
 export const MIX = {
   crossfade: 1.6,
@@ -40,7 +44,7 @@ export const MIX = {
 export type MixerState = "locked" | "running" | "suspended" | "closed";
 /** How a voice line finished: to its end, cut short, or never heard. */
 export type VoiceEnd = "ended" | "stopped" | "failed";
-export type MixerPrefs = Pick<Prefs, "volumes" | "duck">;
+export type MixerPrefs = Pick<Prefs, "volumes" | "duck" | "roleVolumes">;
 
 export type MixerOptions = {
   readonly context: ContextLike;
@@ -53,7 +57,7 @@ export type MixerOptions = {
 
 type Playing = { readonly source: SourceLike; readonly fade: Fader };
 type Deck = Playing & { readonly track: Track };
-type Speaking = { readonly done: (end: VoiceEnd) => void; playing?: Playing };
+type Speaking = { readonly done: (end: VoiceEnd) => void; readonly roleId?: string; playing?: Playing };
 
 const gainOf = (db: number): number => 10 ** (db / 20);
 /** A stop time no game reaches: a source told to stop cannot be told not to, only to stop later. */
@@ -117,6 +121,7 @@ export class Mixer {
   setPrefs(prefs: MixerPrefs): void {
     this.prefs = prefs;
     for (const bus of ["main", "music", "sfx", "voice"] as const) this.volumes[bus].go(prefs.volumes[bus], MIX.smooth);
+    this.speaking?.playing?.fade.go(roleLevel(prefs, this.speaking.roleId), MIX.smooth);
     this.duck();
   }
 
@@ -245,12 +250,13 @@ export class Mixer {
     });
   }
 
-  /** Speak a take; the one before it is cut. While `locked` or `suspended` it waits, and so does its answer. */
-  voice(blobSha: string): Promise<VoiceEnd> {
+  /** Speak a take, at its role's level; the one before it is cut. While `locked` or `suspended` it waits, and so does its
+   *  answer. */
+  voice(blobSha: string, roleId?: string): Promise<VoiceEnd> {
     this.cut();
     if (this.state() === "closed") return Promise.resolve("stopped");
     return new Promise((done) => {
-      const me: Speaking = { done };
+      const me: Speaking = { done, ...(roleId === undefined ? {} : { roleId }) };
       this.speaking = me;
       void this.sounds.get(blobSha, "voice").then((l) => this.speak(me, l));
     });
@@ -264,7 +270,7 @@ export class Mixer {
       return;
     }
     const { source, gain } = this.source(l.buffer, this.voiceNode);
-    me.playing = { source, fade: new Fader(this.ctx, gain.gain, 1) };
+    me.playing = { source, fade: new Fader(this.ctx, gain.gain, roleLevel(this.prefs, me.roleId)) };
     source.addEventListener("ended", () => {
       if (this.speaking === me) this.over(me, "ended");
     });
@@ -296,9 +302,9 @@ export class Mixer {
     was.done("stopped");
   }
 
-  /** Voices turned down to nothing hold no music down. */
+  /** Voices turned down to nothing hold no music down, nor does a role turned down to nothing. */
   private duck(): void {
-    const down = this.voiced && this.prefs.duck && this.prefs.volumes.voice > 0;
+    const down = this.voiced && this.prefs.duck && this.prefs.volumes.voice > 0 && roleLevel(this.prefs, this.speaking?.roleId) > 0;
     this.duckFade.go(down ? gainOf(MIX.duckDb) : 1, down ? MIX.duckIn : MIX.duckOut);
   }
 

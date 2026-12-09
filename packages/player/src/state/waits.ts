@@ -1,3 +1,5 @@
+import { PREFS_DEFAULTS, type Prefs } from "@gt/domain/gameSave";
+
 // TIME THAT STOPS WITH THE STORY (spark game-engine WP-B2): every wait of a play - the reveal, the reading time, a timed
 // choice, the skip's beat - runs only while the story does. Under a menu, a question or a hidden tab it holds what is left
 // and goes on from there.
@@ -63,3 +65,11 @@ const READ = { cps: 15, look: 900 } as const;
 
 /** How long a line stays up for its reader. */
 export const readingMs = (text: string, autoSpeed: number): number => (READ.look + (text.length / READ.cps) * 1000) / autoSpeed;
+
+/** Auto-play waits for a playing take as well as the reading time: a line stays up max(take, `readingMs`). The take's
+ *  length is never guessed from its bytes - its end is the mixer's `ended` event (../audio/mixer.ts `voice`), so a take
+ *  that is cut, fails or is never heard ends the wait as well. Off, auto goes on at the reading time and the next line
+ *  cuts the take. */
+export function waitsForVoice(p: Pick<Prefs, "waitVoice">): boolean {
+  return p.waitVoice ?? PREFS_DEFAULTS.waitVoice;
+}
