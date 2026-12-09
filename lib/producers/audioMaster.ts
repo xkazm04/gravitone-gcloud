@@ -28,7 +28,7 @@ import type { IncomingFile } from "../sound/takes.ts";
 import type { SoundTake } from "../sound/types.ts";
 import { blobRootOf, kernel } from "../kernelProcess.ts";
 
-// THE AUDIO-MASTER JOB (spark audio-compose-unify S2): one take mastered with tone-1 into a NEW take stacked on it
+// THE AUDIO-MASTER JOB (spark audio-compose-unify S2): one take mastered with MASTER_DEFAULT (deep-1 since 2026-11-24) into a NEW take stacked on it
 // (origin "master", stage "remaster", kept, parentId = the source), $0. The registry line is
 //
 //   { name: "audio-master", producer: audioMasterProducer() },

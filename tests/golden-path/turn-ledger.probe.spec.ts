@@ -453,6 +453,32 @@ test("sweep: a foreign boot whose server is STILL ALIVE on this host keeps its t
   expect(!c.ok && c.why).toBe("not-here");
 });
 
+test("claim: a foreign holder whose server dies AFTER the boot sweep frees its slot at the next start", async () => {
+  // The sweep runs once per directory per process. A second server that was
+  // alive at that sweep and died later used to keep its slot until THIS process
+  // restarted: every start answered busy, naming a turn nobody was running.
+  const { hostname } = await import("node:os");
+  const owner = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
+  try {
+    await writeTurn({ ...foreign("tn-0000000000e5", "p-ledger-10", owner.pid!), host: hostname() });
+    // First touch sweeps the directory: the owner is alive, so the slot is held.
+    expect(await start("p-ledger-10", { note: "blocked" })).toEqual({ outcome: "busy", holder: "tn-0000000000e5" });
+  } finally {
+    owner.kill();
+  }
+  await new Promise<void>((r) => (owner.exitCode !== null || owner.signalCode !== null ? r() : owner.on("exit", () => r())));
+  expect(alive(owner.pid!)).toBe(false);
+
+  await withEngine("recalibrate-ok", async () => {
+    const s = await start("p-ledger-10", { note: "after the owner died" });
+    console.log(`[turns] dead holder after sweep -> ${JSON.stringify(s)}`);
+    await until(idOf(s), ["done"]);
+  });
+  const old = await readTurn("tn-0000000000e5");
+  expect(old?.status).toBe("orphaned");
+  expect(old?.error?.kind).toBe("orphaned");
+});
+
 test("sweep: the runner runs it on first touch of a turn directory", async () => {
   const dead = await deadPid();
   await writeTurn({ ...foreign("tn-0000000000c3", "p-ledger-8", dead), host: undefined });

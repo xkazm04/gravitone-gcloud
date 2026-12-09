@@ -1,0 +1,47 @@
+{
+  "schema": "conform-run/1",
+  "worker": "42ffcd2e-23bf-4215-84f4-425cc2f6db02",
+  "subject": "translation-quality-measurement",
+  "evaluatedAt": "2026-11-27T22:03:07.700786+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [],
+  "declined": [
+    {
+      "subject": "translation-quality-measurement",
+      "context": "scout-engine-core",
+      "reason": "withdrawn after review: reviewer (sonnet): Both anchors are incidental. registry.ts:76 only lists the scout's governing visual-media subjects, and mesh-score.ts:8 is a doc comment saying the scorer moved out of mesh-critique.ts. Neither line shows that translated text is absent. The absence holds only because of the grep, and a broader searc"
+    },
+    {
+      "subject": "translation-quality-measurement",
+      "context": "foundry-mesh-gates",
+      "reason": "withdrawn after review: reviewer (sonnet): Both anchors are incidental. registry.ts:76 only lists the scout's governing visual-media subjects, and mesh-score.ts:8 is a doc comment saying the scorer moved out of mesh-critique.ts. Neither line shows that translated text is absent. The absence holds only because of the grep, and a broader searc"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-11-27T22:03:07.700786+00:00",
+      "bundle": "localization",
+      "subjects": [
+        "translation-quality-measurement"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "scout-engine-core",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-11-27T22:03:07.700786+00:00",
+      "bundle": "localization",
+      "subjects": [
+        "translation-quality-measurement"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "foundry-mesh-gates",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

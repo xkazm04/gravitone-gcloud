@@ -34,8 +34,9 @@ export function viewerOrders(table: ReelTable): number[][] {
   // A running total only ever rises, so two rows cannot flip back and forth: a one-win lead is a real lead and
   // is drawn the period it happens (measured on 1,149 F1 races: the 6% margin hid Clark's 1968 lead entirely
   // and showed Hamilton on top seven months after he passed Schumacher). Volumes and shares do flicker, and
-  // keep the margin.
-  const orders = stickyOrders(series, P, table.cumulative ? { rel: 0, abs: 0 } : defaultHysteresis(axisMax > 0 ? axisMax : 1));
+  // keep the margin: the default, or the table's own flat margin where 6% is wider than the real gaps.
+  const h = table.cumulative ? { rel: 0, abs: 0 } : table.margin !== undefined ? { rel: 0, abs: table.margin } : defaultHysteresis(axisMax > 0 ? axisMax : 1);
+  const orders = stickyOrders(series, P, h);
   endOnTruth(orders, series.map((s) => s[P - 1] ?? 0));
   return orders;
 }

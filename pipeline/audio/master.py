@@ -48,7 +48,7 @@ import loudness
 OUT_RATE = 48000
 
 # One row per recipe. NEVER edit a row a master was made with: a changed sound is a new row.
-# tone-1 is the default (@gt/domain/release MASTER_DEFAULT). uni-1/2/3 are RETIRED: the owner heard all three as
+# deep-1 is the default (@gt/domain/release MASTER_DEFAULT) since 2026-11-24; tone-1 before it. uni-1/2/3 are RETIRED: the owner heard all three as
 # degrading a track on another device (2026-11-16); they stay so an old master still names a real recipe.
 RECIPES = {
     "uni-1": {
@@ -130,7 +130,27 @@ RECIPES = {
         "targetLufs": -14.0,
         "ceilingDbtp": -1.0,       # the gain stops here instead of limiting
     },
+    # 2026-11-24, the owner's pick after a level-matched audition of seven variants on "Names Held Fast": tone-1's
+    # correction with the D4 "dolby" stages on top (master_deep.py) - depth, a mono low end, side highs, bass harmonics.
+    "deep-1": {
+        "chain": "deep",
+        "target": "misu-vol2",
+        "strength": 0.5, "maxCutDb": 1.5, "maxBoostDb": 0.75,
+        "floorHz": 30.0, "ceilHz": 12000.0, "taperHz": 2000.0,   # tone-1's correction, unchanged
+        "depthHz": 90.0, "depthDb": 3.5,           # low shelf: weight
+        "mudHz": 300.0, "mudDb": -2.0,             # low-mid bell (0.8 octave)
+        "airHz": 10000.0, "airDb": 2.0,            # high shelf: air
+        "monoBelowHz": 120.0,                      # side lows removed: the bass in the middle
+        "sideAirHz": 2500.0, "sideAirDb": 4.5,     # side highs lifted
+        "harmLoHz": 40.0, "harmHiHz": 110.0, "harmDrive": 4.0, "harmMix": 0.4,
+        "taps": 16385,
+        "targetLufs": -14.0,
+        "ceilingDbtp": -1.0,
+    },
 }
+
+# The chains that aim at a target curve (a recipe's file, or a house genre's reference files).
+_CURVE_CHAINS = ("tone", "deep")
 
 _CHUNK = 1 << 18
 _GUARD = 256
@@ -269,7 +289,7 @@ def master_file(inp, out, rid, read_audio, reference_files=None, reference_cache
     if os.path.abspath(inp) == os.path.abspath(out):
         raise RecipeRefused("the master would overwrite its source; name another --out")
     refs = list(reference_files or [])
-    if refs and row.get("chain") != "tone":
+    if refs and row.get("chain") not in _CURVE_CHAINS:
         raise RecipeRefused(f"recipe {rid!r} has no target curve; reference files apply to a tone chain only")
     if any(os.path.abspath(r) == os.path.abspath(inp) for r in refs):
         raise RecipeRefused("the source is one of its own reference files")
@@ -282,15 +302,19 @@ def master_file(inp, out, rid, read_audio, reference_files=None, reference_cache
         raise RecipeRefused(f"{inp} has no integrated loudness or loudness range (silent, or under 3 s); nothing to master")
     x = to_rate(data, rate)
     del data
-    target = {"kind": "recipe", "name": row["target"]} if row.get("chain") == "tone" else None
-    if row.get("chain") == "tone":
+    target = {"kind": "recipe", "name": row["target"]} if row.get("chain") in _CURVE_CHAINS else None
+    if row.get("chain") in _CURVE_CHAINS:
         import master_tone
+
+        chain = master_tone
+        if row["chain"] == "deep":
+            import master_deep as chain
 
         shape = None
         if refs:
             shape, cached = master_tone.reference_shape(refs, read_audio, reference_cache)
             target = {"kind": "files", "n": len(refs), "cached": cached}
-        y, _corr, _gain, _stopped = master_tone.apply(x, OUT_RATE, row, shape)
+        y, _corr, _gain, _stopped = chain.apply(x, OUT_RATE, row, shape)
         deepest, passes = 0.0, 1  # no limiter in this chain
     else:
         x = pre_chain(x, OUT_RATE, row)

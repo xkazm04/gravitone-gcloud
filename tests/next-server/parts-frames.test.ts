@@ -24,7 +24,7 @@ import { makeRealPart } from "../../app/(studio)/projects/[id]/_part/real.ts";
 
 const dirs: string[] = [];
 afterAll(() => {
-  for (const d of dirs) rmSync(d, { recursive: true, force: true });
+  for (const d of dirs) rmSync(d, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
 });
 let open: Kernel[] = [];
 afterEach(() => {

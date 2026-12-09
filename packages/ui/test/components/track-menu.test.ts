@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACK_LIMITS, type TrackFacts } from "@gt/domain/track";
 
 import { draftOf, draftProblem, houseOptions, isEmptyPatch, NEW_GENRE, NO_GENRE, patchOf } from "../../src/components/track-editor/draft.ts";
-import { opensMenu, placeMenu, stepItem, trackItems, withMaster } from "../../src/components/track-menu/menu.ts";
+import { opensMenu, placeMenu, stepItem, trackItems, withMaster, withSuno } from "../../src/components/track-menu/menu.ts";
 import { pressUndo, showUndo, UNDO_MS, undoNote } from "../../src/components/track-menu/undo.ts";
 
 const FACTS: TrackFacts = { title: "Night Drive", style: "warm tape synths", houseGenre: "synthwave", releaseGenre: "Electronic" };
@@ -58,10 +58,27 @@ describe("the menu's keys and place", () => {
   });
 });
 
+describe("Open in Suno", () => {
+  it("leads the list when the track has a page there, once, and is absent when it has none", () => {
+    const items = trackItems({ onEdit: () => undefined, onDelete: () => undefined });
+    const url = "https://suno.com/song/0d357cea-3362-4b7a-8114-7d889a4a400a";
+    const led = withSuno(items, url);
+    expect(led.map((i) => [i.id, i.label])).toEqual([["suno", "Open in Suno"], ["edit", "Edit"], ["delete", "Delete"]]);
+    expect(withSuno(led, url).map((i) => i.id)).toEqual(["suno", "edit", "delete"]);
+    expect(withSuno(items, null)).toBe(items);
+    expect(withSuno(items, "")).toBe(items);
+    const open = vi.fn();
+    vi.stubGlobal("window", { open });
+    led[0]!.onSelect();
+    expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("the draft", () => {
   it("starts from the record and sends nothing when nothing changed", () => {
     const d = draftOf(FACTS);
-    expect(d).toEqual({ title: "Night Drive", house: "synthwave", freshHouse: "", release: "Electronic", style: "warm tape synths", structure: "" });
+    expect(d).toEqual({ title: "Night Drive", house: "synthwave", freshHouse: "", release: "Electronic", style: "warm tape synths", structure: "", sunoUrl: "" });
     expect(isEmptyPatch(patchOf(FACTS, d))).toBe(true);
     // Whitespace around an unchanged value is no change.
     expect(isEmptyPatch(patchOf(FACTS, { ...d, title: " Night Drive ", style: "warm tape synths\n" }))).toBe(true);
@@ -82,6 +99,16 @@ describe("the draft", () => {
     expect(draftProblem({ ...d, house: NEW_GENRE, freshHouse: "x".repeat(TRACK_LIMITS.houseGenreMax + 1) })).toBe(`new genre is over ${TRACK_LIMITS.houseGenreMax} characters`);
     expect(draftProblem({ ...d, style: "x".repeat(TRACK_LIMITS.style + 1) })).toBe(`style is over ${TRACK_LIMITS.style} characters`);
     expect(draftProblem({ ...d, structure: "x".repeat(TRACK_LIMITS.structure + 1) })).toBe(`structure is over ${TRACK_LIMITS.structure} characters`);
+  });
+
+  it("sends a take's link as typed, never a clip's own, and names a link that is not a Suno page", () => {
+    const url = "https://suno.com/song/0d357cea-3362-4b7a-8114-7d889a4a400a";
+    expect(patchOf(FACTS, { ...draftOf(FACTS), sunoUrl: ` ${url} ` })).toEqual({ sunoUrl: url });
+    expect(patchOf({ ...FACTS, sunoUrl: url }, { ...draftOf(FACTS), sunoUrl: "" })).toEqual({ sunoUrl: null });
+    const fixed: TrackFacts = { ...FACTS, sunoUrl: url, sunoUrlFixed: true };
+    expect(isEmptyPatch(patchOf(fixed, { ...draftOf(fixed), sunoUrl: "https://suno.com/s/other123" }))).toBe(true);
+    expect(draftProblem({ ...draftOf(FACTS), sunoUrl: "https://suno.com/s/AbCdEf12?sh=x" })).toBeNull();
+    expect(draftProblem({ ...draftOf(FACTS), sunoUrl: "suno.com/song/abc" })).toBe("suno link is not https://suno.com/song/<id> or https://suno.com/s/<id>");
   });
 
   it("offers none, every known house genre, the track's own when unknown, then a new one", () => {

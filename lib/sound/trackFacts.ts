@@ -12,7 +12,9 @@
 //
 // THE MAPPING. Take: style <-> `prompt` ("" is absent), houseGenre <-> `terms.genre[0]`, releaseGenre,
 // structure, title. Clip: style <-> `prompt.style`, houseGenre <-> the "genre" `lane`, releaseGenre,
-// structure, title <-> its display `title` (`prompt.title` stays what it was made from).
+// structure, title <-> its display `title` (`prompt.title` stays what it was made from). A clip's structure
+// falls back to the lyrics box Suno holds for it (`prompt.lyrics`, its sections and words in order) until a
+// person records one. sunoUrl: a clip's own `url` (fixed), else the take's recorded link.
 //
 // ONE LOCK. Every write runs inside the sound store's withStore, which suno.json shares (./suno/store.ts "one
 // lock, not two"). The group is judged and the patch held to the door BEFORE the first mutation, so a refusal
@@ -69,6 +71,7 @@ function takeFacts(t: SoundTake): Facts {
   if (house !== undefined && house !== "") out.houseGenre = house;
   const release = releaseGenreOf(t.releaseGenre);
   if (release !== undefined) out.releaseGenre = release;
+  if (t.sunoUrl !== undefined && t.sunoUrl !== "") out.sunoUrl = t.sunoUrl;
   return out;
 }
 
@@ -76,7 +79,12 @@ function clipFacts(c: SunoClip): Facts {
   const out: Facts = { title: c.title.trim() === "" ? c.songId : c.title };
   const style = c.prompt?.style ?? "";
   if (style.trim() !== "") out.style = style;
-  if (c.structure !== undefined && c.structure !== "") out.structure = c.structure;
+  const structure = c.structure !== undefined && c.structure !== "" ? c.structure : (c.prompt?.lyrics ?? "").trim();
+  if (structure !== "") out.structure = structure;
+  if (c.url !== "") {
+    out.sunoUrl = c.url;
+    out.sunoUrlFixed = true;
+  }
   if (c.lane?.axis === "genre" && c.lane.value !== "") out.houseGenre = c.lane.value;
   const release = releaseGenreOf(c.releaseGenre);
   if (release !== undefined) out.releaseGenre = release;
@@ -89,6 +97,11 @@ function factsOf(g: Group): TrackFacts {
   const partners: Facts[] = g.ref.store === "take" ? [...(g.clip === undefined ? [] : [clipFacts(g.clip)]), ...g.takes.slice(1).map(takeFacts)] : g.takes.map(takeFacts);
   const out = g.ref.store === "take" ? takeFacts(own as SoundTake) : clipFacts(own as SunoClip);
   for (const p of partners) for (const k of ["style", "structure", "houseGenre", "releaseGenre"] as const) if (out[k] === undefined && p[k] !== undefined) (out as Record<string, unknown>)[k] = p[k];
+  // A clip in the group is the song's page on Suno: its url wins over a link recorded on a take.
+  if (g.clip !== undefined && g.clip.url !== "") {
+    out.sunoUrl = g.clip.url;
+    out.sunoUrlFixed = true;
+  }
   return out;
 }
 
@@ -116,6 +129,7 @@ function takePatchOf(t: SoundTake, p: TrackFactsPatch): TakeWrite {
   if (p.style !== undefined) out.prompt = p.style ?? "";
   if (p.structure !== undefined) out.structure = p.structure;
   if (p.releaseGenre !== undefined) out.releaseGenre = p.releaseGenre;
+  if (p.sunoUrl !== undefined) out.sunoUrl = p.sunoUrl;
   if (p.houseGenre !== undefined) {
     const rest = t.terms.genre.slice(1);
     out.terms = { genre: p.houseGenre === null ? rest : [p.houseGenre, ...rest.filter((g) => g !== p.houseGenre)] };

@@ -170,13 +170,12 @@ describe.skipIf(NOT_READY !== null)("master uni-1", () => {
   });
 });
 
-describe.skipIf(NOT_READY !== null)("master tone-1 (the default)", () => {
-  it("is the default recipe, and a quiet source rises to -14 +/- 0.5 LUFS with no limiter at work", async () => {
-    expect(MASTER_DEFAULT).toBe("tone-1");
+describe.skipIf(NOT_READY !== null)("master tone-1", () => {
+  it("a quiet source rises to -14 +/- 0.5 LUFS with no limiter at work", async () => {
     const [l, r] = mix(48_000, 6, 0.1, false, 21);
     wav16(at("quiet.wav"), 48_000, l, r);
-    const out = at(masterName(at("quiet.wav"), MASTER_DEFAULT));
-    const m = must(await masterFile(at("quiet.wav"), out, MASTER_DEFAULT));
+    const out = at(masterName(at("quiet.wav"), "tone-1"));
+    const m = must(await masterFile(at("quiet.wav"), out, "tone-1"));
     expect(m.recipe).toBe("tone-1");
     expect(m.before.lufs).toBeLessThan(-16);
     expect(m.limitDb).toBe(0);
@@ -199,6 +198,31 @@ describe.skipIf(NOT_READY !== null)("master tone-1 (the default)", () => {
     const before = must(await measureFile(at("quiet.wav")));
     const after = must(await measureFile(at(masterName(at("quiet.wav"), "tone-1"))));
     expect(Math.abs((after.durationS ?? 0) - (before.durationS ?? 0))).toBeLessThan(0.002);
+  });
+});
+
+describe.skipIf(NOT_READY !== null)("master deep-1 (the default)", () => {
+  it("is the default recipe: -14 +/- 0.5 LUFS, no limiter, the ceiling held, the length kept", async () => {
+    expect(MASTER_DEFAULT).toBe("deep-1");
+    const [l, r] = mix(48_000, 6, 0.1, false, 22);
+    wav16(at("quiet-deep.wav"), 48_000, l, r);
+    const out = at(masterName(at("quiet-deep.wav"), MASTER_DEFAULT));
+    const m = must(await masterFile(at("quiet-deep.wav"), out, MASTER_DEFAULT));
+    expect(m.recipe).toBe("deep-1");
+    expect(m.limitDb).toBe(0);
+    const re = must(await measureFile(out));
+    expect(judge(re, MASTER_TARGET)).toBeNull();
+    expect(Math.abs((re.integratedLufs ?? 0) - -14)).toBeLessThanOrEqual(0.5);
+    expect(re.truePeakDb ?? 0).toBeLessThanOrEqual(-1);
+    expect(re.clippedSamples).toBe(0);
+    const before = must(await measureFile(at("quiet-deep.wav")));
+    expect(Math.abs((re.durationS ?? 0) - (before.durationS ?? 0))).toBeLessThan(0.002);
+  });
+
+  it("aims at reference files as tone-1 does", async () => {
+    const out = at("quiet-deep.ref.wav");
+    const m = must(await masterFile(at("quiet-deep.wav"), out, "deep-1", { referenceFiles: [at("quiet.wav")] }));
+    expect(m.target).toEqual({ kind: "files", n: 1, cached: false });
   });
 });
 

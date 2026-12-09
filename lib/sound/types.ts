@@ -195,6 +195,8 @@ export interface SoundTake {
   releaseGenre?: Genre;
   /** When a person archived it (ISO): hidden from every desk and list, files kept (lib/sound/archive.ts). */
   archivedAt?: string;
+  /** Where the song lives on suno.com, recorded by a person or pipeline/suno-link-backfill.mts (@gt/domain/track SUNO_URL). */
+  sunoUrl?: string;
 }
 
 /** A track-facts write on a take (lib/sound/trackFacts.ts) and the patch route's new keys: `terms` carries only
@@ -205,6 +207,7 @@ export type TakeFactsPatch = {
   structure?: string | null;
   releaseGenre?: Genre | null;
   archivedAt?: string | null;
+  sunoUrl?: string | null;
 };
 
 /** Everything a take's patch may carry: the judgement and Library keys, and the track facts. */

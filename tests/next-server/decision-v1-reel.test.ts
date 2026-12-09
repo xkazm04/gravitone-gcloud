@@ -108,12 +108,12 @@ describe("a reel's stops, named and counted (pure)", () => {
     expect(words(reelScheduleOf("calendar: youtube friday", "2026-11-17T21:40:00.000Z"))).toBe('invalid: calendar: "friday" is not an ISO instant');
   });
 
-  it("publish.json's defaults name the source and its licence, in a title a platform takes and three to eight tags", () => {
+  it("publish.json's defaults name the source without a link (a new channel may not paste one), in a title a platform takes and three to eight tags", () => {
     const p = defaultPublish(IDEA, { unit: "wins", granularity: "race", source: SOURCE }, "short");
     expect(p.title).toBe(IDEA.title);
     expect(p.title.length).toBeLessThanOrEqual(100);
-    expect(p.description).toContain("Source: Demo Results Archive (https://example.invalid/results)");
-    expect(p.description).toContain("Licence: CC BY 4.0");
+    expect(p.description).toContain("Data: Demo Results Archive");
+    expect(p.description).not.toMatch(/https?:\/\//);
     expect(p.tags.length).toBeGreaterThanOrEqual(3);
     expect(p.tags.length).toBeLessThanOrEqual(8);
   });

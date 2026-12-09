@@ -3350,7 +3350,11 @@
           "revision": 6,
           "changedAt": "2026-09-17",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/kernel/src/library/schema.ts:8 The context is the Library's asset index, a projection of things other sources own plus the ventures head tables. It records no runs and no spans: a case-insensitive grep of packages/kernel/src/library and packages/kernel/src/ventures for span, trace, traceparent, waterfall, otel and parentSpan found nothing, so the subject's precondition (a run recorded as a tree of spans) does not hold here.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:2834875c395bfaad",
+          "evaluatedRevision": 6
         }
       ],
       "governance": "governed"
@@ -6559,8 +6563,12 @@
           "revision": 5,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "not-applicable",
+          "arrived": true,
+          "evidence": "packages/producers/src/cover/define.ts:17 The context only renders sung music covers: SheetSage2 reads a song section into an ABC score, then YuE2 renders it with a style and lyrics. It never generates non-musical sound (hits, risers, whooshes, ambiences or loops). A case-insensitive search of lib/sound/cover, lib/producers, packages/producers/src/cover*, and lib/library/feeds found no foley, riser, whoosh, ambience, 'sound effect' or envelope. 'sfx' appears only in the voice and sound producers outside this context.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:4138f0757b58efac",
+          "evaluatedRevision": 5
         },
         {
           "subject": "generated-music-acceptance",
@@ -7352,9 +7360,13 @@
           "revision": 2,
           "changedAt": "2026-10-31",
           "confidence": "probable",
-          "state": "unknown",
+          "state": "not-applicable",
           "arrived": true,
-          "priorNotApplicable": 3
+          "priorNotApplicable": 3,
+          "evidence": "packages/domain/src/audio.yue2.ts:42 This context uses a third-party open-weights model (m-a-p/YuE2-3B) and only defines zod doors for render, score and post requests, take facts, scores and blind A/B events; it never packages, exports or ships a trained model, so the precondition (packaging a model for consumers that never read its training code) does not hold. Searching packages/domain for safetensors, onnx, torchscript and metadata.json found nothing; the only checkpoint filenames in the repo are consumer-side constants in lib/ (e.g. lib/sound/cover/yue2.ts:23)",
+          "evaluatedAt": "2026-11-29",
+          "evaluatedAgainst": "sha256-b2:bd272d2a3cc87197",
+          "evaluatedRevision": 2
         },
         {
           "subject": "prompt-assembly",
@@ -8429,7 +8441,11 @@
           "revision": 3,
           "changedAt": "2026-10-27",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/calendar.ts:90 The context is presentational: pure functions and React components that take slots, channels and `nowMs` as arguments or props and hold no replica, no change stream and no poll loop. A search of packages/ui/src/components/floor/ for replica, resync, desync, informer, resourceVersion, bookmark and relist found nothing. The only nearby words are 'watching' in a comment, 'stale'/'snapshot' in ChannelReadiness.tsx comments, and the CSS `cursor` property, so the subject's precondition does not hold here.",
+          "evaluatedAt": "2026-11-26",
+          "evaluatedAgainst": "sha256-b2:26e858c401316003",
+          "evaluatedRevision": 3
         },
         {
           "subject": "agent-instruction-files",
@@ -9449,8 +9465,8 @@
           "revision": 8,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 4
+          "priorNotApplicable": 4,
+          "state": "unknown"
         },
         {
           "subject": "supply-chain",
@@ -14439,8 +14455,8 @@
           "revision": 13,
           "changedAt": "2026-09-05",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 2
+          "priorNotApplicable": 2,
+          "state": "unknown"
         }
       ],
       "governance": "governed"
@@ -14553,8 +14569,12 @@
           "revision": 2,
           "changedAt": "2026-10-21",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "not-applicable",
+          "arrived": true,
+          "evidence": "lib/music-clip/analyze.ts:1 The engine's input is a finished song (mp3 + lyrics sheet + style prompt), not a recorded or live stream; a case-insensitive search of lib/music-clip for livestream, live stream, live show, chatter, chatRate, preroll, pre-roll, highlight, moment, marker, raid, twitch and broadcast found nothing, and the only 'transcript' hit is a beats.ts comment saying 'not for transcription', so there is no host, crowd signal, stream moment or clip-from-stream publish step for this subject to govern.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:ac9b45455bb38636",
+          "evaluatedRevision": 2
         },
         {
           "subject": "live-system-demo-film",
@@ -18643,7 +18663,11 @@
           "revision": 7,
           "changedAt": "2026-10-10",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "lib/localEntry.ts:8 The runtime serves one configuration per process: one machine's store, one local owner, and one data universe fixed when the process starts. Searching lib/, packages/kernel/src and packages/domain/src for multi-tenant, tenantId, withTenant, tenantScope and currentTenant found nothing, so the subject's precondition (one process serving several isolated configurations) does not hold.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:e25b75ee0d820e2b",
+          "evaluatedRevision": 7
         },
         {
           "subject": "supply-chain",
@@ -18734,8 +18758,8 @@
           "revision": 6,
           "changedAt": "2026-10-05",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 2
+          "priorNotApplicable": 2,
+          "state": "unknown"
         },
         {
           "subject": "agent-memory",
@@ -19000,8 +19024,8 @@
           "revision": 8,
           "changedAt": "2026-10-22",
           "confidence": "probable",
-          "state": "unknown",
-          "priorNotApplicable": 4
+          "priorNotApplicable": 4,
+          "state": "unknown"
         },
         {
           "subject": "module-design",
@@ -20428,7 +20452,11 @@
           "revision": 7,
           "changedAt": "2026-09-04",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "app/_server/sse.ts:6 The seam's only long-lived stream is an SSE feed of ledger events over a seq cursor, not a terminal. I searched the whole repo case-insensitively for node-pty, xterm, tmux, pseudo-terminal, conpty and ptyProcess, and the only hit was the docs file .claude/patterns/library.md, with none in app/ or lib/. So nothing here hosts the PTY-backed interactive sessions the subject's precondition needs.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:c3ef11aba4a471f5",
+          "evaluatedRevision": 7
         },
         {
           "subject": "agent-memory",
@@ -23342,7 +23370,11 @@
           "revision": 4,
           "changedAt": "2026-11-06",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "deviation",
+          "evidence": "packages/ui/src/board/boardGate.ts:144 The Board's undo sends only the packet id and a base revision, and the retry in `revised` re-reads and re-sends it once on a `conflict`. The kernel's planUndo (packages/kernel/src/decision/core.ts:125) then reverts the newest act on the packet whoever wrote it, so an undo that loses a race with another tab or an agent takes back that peer's act instead of this operator's.",
+          "evaluatedAt": "2026-11-24",
+          "evaluatedAgainst": "sha256-b2:603f6b60c26e287d",
+          "evaluatedRevision": 4
         },
         {
           "subject": "agent-memory",
@@ -23618,7 +23650,11 @@
           "revision": 2,
           "changedAt": "2026-09-26",
           "confidence": "probable",
-          "state": "unknown"
+          "state": "not-applicable",
+          "evidence": "packages/ui/src/storage/useStored.ts:10 The only state this context holds is browser localStorage shared between tabs (no leader, no committed-write log, no standby nodes serving reads) plus a client-side freshness tracker for an SSE/poll edge. A case-insensitive search of all five directories for replica, leader, follower, standby and invalidat returned 0 hits, so no single-leader read-serving replica exists here for the subject to govern.",
+          "evaluatedAt": "2026-11-23",
+          "evaluatedAgainst": "sha256-b2:1c92d27744edd729",
+          "evaluatedRevision": 2
         },
         {
           "subject": "keyboard-shortcuts",
@@ -24765,8 +24801,12 @@
           "revision": 7,
           "changedAt": "2026-09-03",
           "confidence": "probable",
-          "state": "unknown",
-          "arrived": true
+          "state": "deviation",
+          "arrived": true,
+          "evidence": "packages/ui/src/components/suno/SunoPromptCard.tsx:73 Copy all pastes the version's exclude merged with the live taste profile, filtered by chip toggles that are never recorded, and the card's slider override is local too, yet VerdictBar pins the take's verdict to promptId alone, so the verdict is attributed to a stored prompt state that differs from what actually produced the take.",
+          "evaluatedAt": "2026-11-26",
+          "evaluatedAgainst": "sha256-b2:e895b228981cf506",
+          "evaluatedRevision": 7
         },
         {
           "subject": "quality-gates",

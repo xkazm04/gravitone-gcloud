@@ -171,7 +171,9 @@ test("keys: EVERY module that writes localStorage is on one of the owner's two l
     // naming their keys for the same reason.
     // lib/jobs.tsx's bell read marks (`gravitone.jobs.v1`, the retired job store's key) retired
     // with JobsProvider at L74; the eviction keeps naming the key for the same reason.
-    "lib/useRemembered.ts": { evicted: "gravitone.ui.v1" },
+    // lib/useRemembered.ts (`gravitone.ui.v1`, the remembered folds and tabs) was deleted on
+    // 2026-12-01 with no caller left - @gt/ui's useStored replaced it; the eviction keeps naming
+    // the key for the same reason.
     // The game room's stage scale (2026-11-23, spark games WP5): evicted with the account, a preference.
     "app/(studio)/games/[slug]/_room/Room.tsx": { evicted: "gt.games.room.z" },
     // The pipeline board's LIVE/STUB arm (app/foundry/pipeline/arm.ts) retired with v1's /foundry
@@ -193,9 +195,10 @@ test("keys: EVERY module that writes localStorage is on one of the owner's two l
   const writers = localStorageWriters();
   console.log(`[identity] localStorage writers walked: ${writers.length} — ${writers.join(", ")}`);
   // The walk read something. A walk that finds nothing would pass every
-  // assertion below in a voice indistinguishable from success. (Two since L74: lib/jobs.tsx's
-  // read marks, the third writer, retired with JobsProvider.)
-  expect(writers.length).toBeGreaterThanOrEqual(2);
+  // assertion below in a voice indistinguishable from success. (One since 2026-12-01: the landing's
+  // device tier. lib/jobs.tsx's read marks retired with JobsProvider at L74, and
+  // lib/useRemembered.ts was deleted with no caller left.)
+  expect(writers.length).toBeGreaterThanOrEqual(1);
 
   for (const file of writers) {
     const row = table[file];

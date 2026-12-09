@@ -1,0 +1,54 @@
+{
+ "schema": "conform-run/1",
+ "worker": "06180b53-82a7-4e1c-b922-01249e134f60",
+ "subject": "read-serving-replicas",
+ "evaluatedAt": "2026-11-23T22:02:48.744738+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "ui-keymap-layers-storage",
+   "subject": "read-serving-replicas",
+   "bundle": "software-engineering",
+   "state": "not-applicable",
+   "evidence": "packages/ui/src/storage/useStored.ts:10 The only state this context holds is browser localStorage shared between tabs (no leader, no committed-write log, no standby nodes serving reads) plus a client-side freshness tracker for an SSE/poll edge. A case-insensitive search of all five directories for replica, leader, follower, standby and invalidat returned 0 hits, so no single-leader read-serving replica exists here for the subject to govern.",
+   "techniques": [
+    {
+     "technique": "forward-on-storage-error",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/storage/store.ts:40 The backing is browser localStorage (getItem/setItem/removeItem). There is no read-only replica shim and no authority to forward a refused write to."
+    },
+    {
+     "technique": "committed-write-invalidation-hook",
+     "verdict": "not-applicable",
+     "evidence": "packages/ui/src/freshness/core.ts:90 Freshness is a client tracking an edge's value, heartbeat or failure. It does not invalidate derivations on replicas from a committed-write stream."
+    }
+   ],
+   "absenceTerms": [
+    "replica",
+    "leader",
+    "follower",
+    "standby",
+    "invalidat"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-23T22:02:48.744738+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "read-serving-replicas"
+   ],
+   "techniques": [
+    "committed-write-invalidation-hook",
+    "forward-on-storage-error"
+   ],
+   "deviations": 0,
+   "context": "ui-keymap-layers-storage",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

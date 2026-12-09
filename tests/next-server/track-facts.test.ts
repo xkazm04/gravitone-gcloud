@@ -109,22 +109,47 @@ describe("saveTrackFacts on a take", () => {
 describe("saveTrackFacts on a clip", () => {
   it("saves each field where the clip keeps it, and clears with null", async () => {
     const f = must(await saveTrackFacts({ store: "clip", id: "sc-solo" }, { title: "Glass", style: "glassy pads", structure: "[Hook]", houseGenre: "ambient", releaseGenre: "Ambient" }));
-    expect(f).toEqual({ title: "Glass", style: "glassy pads", structure: "[Hook]", houseGenre: "ambient", releaseGenre: "Ambient" });
+    expect(f).toEqual({ title: "Glass", style: "glassy pads", structure: "[Hook]", houseGenre: "ambient", releaseGenre: "Ambient", ...{ sunoUrl: "https://suno.com/song/song-sc-solo", sunoUrlFixed: true } });
     const c = onDisk().clips.find((x) => x.id === "sc-solo")!;
     expect([c.title, c.prompt?.style, c.structure, c.lane, c.releaseGenre]).toEqual(["Glass", "glassy pads", "[Hook]", { axis: "genre", value: "ambient" }, "Ambient"]);
     expect(c.verdict).toBe("keep");
     const cleared = must(await saveTrackFacts({ store: "clip", id: "sc-solo" }, { style: null, structure: null, houseGenre: null, releaseGenre: null }));
-    expect(cleared).toEqual({ title: "Glass" });
+    expect(cleared).toEqual({ title: "Glass", ...{ sunoUrl: "https://suno.com/song/song-sc-solo", sunoUrlFixed: true } });
     const after = onDisk().clips.find((x) => x.id === "sc-solo")!;
     expect(["lane", "releaseGenre", "structure"].filter((k) => k in after)).toEqual([]);
   });
 
   it("a fact saved on either side of a pair reads the same from both", async () => {
     // The pulled take holds none of its clip's facts: they read through from the clip.
-    expect(must(await readTrackFacts({ store: "take", id: "st-pulled" }))).toEqual({ title: "Take st-pulled", style: "dark synth, 120 bpm", houseGenre: "synthwave", releaseGenre: "Electronic" });
+    expect(must(await readTrackFacts({ store: "take", id: "st-pulled" }))).toEqual({ title: "Take st-pulled", style: "dark synth, 120 bpm", houseGenre: "synthwave", releaseGenre: "Electronic", sunoUrl: "https://suno.com/song/song-sc-pair", sunoUrlFixed: true });
     must(await saveTrackFacts({ store: "take", id: "st-pulled" }, { structure: "[Build]", houseGenre: "darksynth" }));
     expect(must(await readTrackFacts({ store: "clip", id: "sc-pair" }))).toMatchObject({ structure: "[Build]", houseGenre: "darksynth" });
     expect(onDisk().clips.find((c) => c.id === "sc-pair")?.lane).toEqual({ axis: "genre", value: "darksynth" });
+  });
+});
+
+describe("the song on Suno (the owner, 2026-11-23)", () => {
+  it("reads a clip's lyrics box as its structure until a person records one", async () => {
+    seed([], [clip("sc-lyr", { prompt: { style: "x", lyrics: "[Intro]\nOld soul\n[Verse 1]\nCorner table" } })]);
+    expect(must(await readTrackFacts({ store: "clip", id: "sc-lyr" })).structure).toBe("[Intro]\nOld soul\n[Verse 1]\nCorner table");
+    must(await saveTrackFacts({ store: "clip", id: "sc-lyr" }, { structure: "[Drop]" }));
+    expect(must(await readTrackFacts({ store: "clip", id: "sc-lyr" })).structure).toBe("[Drop]");
+    expect(onDisk().clips[0]?.prompt?.lyrics).toBe("[Intro]\nOld soul\n[Verse 1]\nCorner table");
+  });
+
+  it("records a take's link, clears it with null, and refuses a link that is not a Suno page", async () => {
+    const f = must(await saveTrackFacts({ store: "take", id: "st-solo" }, { sunoUrl: "https://suno.com/song/0d357cea-3362-4b7a-8114-7d889a4a400a" }));
+    expect(f.sunoUrl).toBe("https://suno.com/song/0d357cea-3362-4b7a-8114-7d889a4a400a");
+    expect(f.sunoUrlFixed).toBeUndefined();
+    expect(onDisk().takes.find((t) => t.id === "st-solo")?.sunoUrl).toBe("https://suno.com/song/0d357cea-3362-4b7a-8114-7d889a4a400a");
+    expect(refused(await saveTrackFacts({ store: "take", id: "st-solo" }, { sunoUrl: "https://example.com/song/abc" }))).toMatch(/^invalid: .*Suno link/);
+    must(await saveTrackFacts({ store: "take", id: "st-solo" }, { sunoUrl: null }));
+    expect("sunoUrl" in onDisk().takes.find((t) => t.id === "st-solo")!).toBe(false);
+  });
+
+  it("a take pulled from a clip reads the clip's page, fixed, over a link of its own", async () => {
+    must(await saveTrackFacts({ store: "take", id: "st-pulled" }, { sunoUrl: "https://suno.com/s/AbCdEf12" }));
+    expect(must(await readTrackFacts({ store: "take", id: "st-pulled" }))).toMatchObject({ sunoUrl: "https://suno.com/song/song-sc-pair", sunoUrlFixed: true });
   });
 });
 

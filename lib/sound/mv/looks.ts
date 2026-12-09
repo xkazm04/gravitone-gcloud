@@ -8,8 +8,14 @@
 // still per track would need the positions found again.
 
 import type { SceneFx } from "./compositor";
+import { CUT_AND_PASTE_EDGES, CUT_AND_PASTE_PIECES } from "./cutAndPaste";
 
-export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre";
+export type MvLookId = "siren-rain" | "garage-red" | "arch-lyre" | "ring-lyre" | "clean" | "cut-and-paste" | "paste-pulse";
+
+/** No placed light and no dust: the still and the edge light that swells with the low band, nothing else. The
+ *  owner, 2026-11-23: music visualizers "with gpt image generation without sparkle effects". It has no
+ *  coordinates, so unlike the other looks it fits ANY picture - a generated still per track included. */
+const CLEAN: SceneFx = { intensity: 1, dust: 0 };
 
 /** Misu Vol 2 cover: a siren singing on rain-wet temple steps, two braziers
  *  beside her, ghostly kithara / aulos / frame drum over the sea, moon upper
@@ -206,13 +212,49 @@ const RING_LYRE: SceneFx = {
   ],
 };
 
-export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE };
+/** Music Vol 3 cover (90s hip hop): a black-and-white photocopy collage taped to paper - a violin on a torn red
+ *  shape, hands on piano keys, a tenement, milk crates of records, a torn blank strip. The owner picked it on
+ *  2026-11-26 over nine others, in the round that asked for a moving element that is not light or sparks: the
+ *  five pasted pieces step on the kicks and snares and hold between them, like stop-motion on twos. No edge
+ *  light and no dust (intensity 0, dust 0): the paper is the only thing that moves. The arc lets the fullest
+ *  passages step wider than the sparse ones. */
+const CUT_AND_PASTE: SceneFx = {
+  intensity: 0,
+  dust: 0,
+  arc: { smoothS: 12, lo: 0.8, hi: 1.25 },
+  // Toner grain and paper tooth are the picture; the default crf 30 smears them.
+  crf: 24,
+  cutouts: { pieces: CUT_AND_PASTE_PIECES },
+};
+
+/** Music Vol 3 cover, the second try (owner, 2026-11-26, on the stepped pieces: "the movement does not look very
+ *  good ... make the images stable, creating a pulse visualization from center of the screen where we would
+ *  control the movement and add new element compliment the artstyle"). Nothing in the picture moves. Every kick
+ *  sends a wave of toner-black halftone out from the centre, every snare one of tomato red at its own screen
+ *  angle, printed on the backing paper and passing BEHIND the five pasted pieces; the violin stands on the
+ *  centre, so the waves leave from behind it. No edge light, no dust. */
+const PASTE_PULSE: SceneFx = {
+  intensity: 0,
+  dust: 0,
+  // Halftone dots are fine detail in motion. Measured 2026-11-26 on 22 s of this look (pre-chorus into chorus):
+  // crf 23 made 15.3 MB, 26 made 11.2 MB, 28 made 9.1 MB, the dots crisp at all three and the paper's grain
+  // softer at each step. 26 is about 100 MB for a 3:25 track.
+  crf: 26,
+  pulse: { x: 0.493, y: 0.5, over: CUT_AND_PASTE_EDGES },
+};
+
+export const MV_LOOKS: Record<MvLookId, SceneFx> = { "siren-rain": SIREN_RAIN, "garage-red": GARAGE_RED, "arch-lyre": ARCH_LYRE, "ring-lyre": RING_LYRE, clean: CLEAN, "cut-and-paste": CUT_AND_PASTE, "paste-pulse": PASTE_PULSE };
 
 /** What a look draws, in one sentence for the YouTube text turn - the
  *  picture, never the music. Without it the turn describes the generic
  *  visualizer (measured 2026-10-14: "particles and one glowing element" under
  *  a rain-and-braziers video). */
 export const MV_LOOK_NOTES: Record<MvLookId, string> = {
+  clean: "one still picture made for the track, with a soft edge light that swells with the beat; no particles or effects",
+  "paste-pulse":
+    "the album's own cover art: a black-and-white photocopy collage taped to paper - a violin on torn red, hands on piano keys, a tenement block, milk crates of records - held still while waves of halftone ink, black on the kick and red on the snare, spread from behind the violin across the paper; no light effects",
+  "cut-and-paste":
+    "the album's own cover art: a black-and-white photocopy collage taped to paper - a violin on torn red, hands on piano keys, a tenement block, milk crates of records - whose cut-out pieces shift on every kick and snare and hold still between them, like stop-motion; no light effects",
   "siren-rain":
     "the album's own cover art: a siren singing on rain-wet marble temple steps beside a night sea, with falling rain, flickering braziers and pale blue light carried from her voice to ghostly ancient instruments; the light swells with the track",
   "garage-red":

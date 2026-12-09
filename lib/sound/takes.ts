@@ -15,6 +15,7 @@
 import path from "node:path";
 
 import { GENRES } from "@gt/domain/release";
+import { SUNO_URL } from "@gt/domain/track";
 
 import { isArchived } from "./archive";
 import { syncVerdict, verdictRow } from "./ledger";
@@ -415,6 +416,7 @@ const PATCHABLE = new Set([
   "structure",
   "releaseGenre",
   "archivedAt",
+  "sunoUrl",
 ]);
 
 /** The new keys, held to the contract: refused by name, never cut short or guessed. */
@@ -449,6 +451,12 @@ function factsPatchOf(b: Record<string, unknown>): TakeFactsPatch {
       p.releaseGenre = hit;
     }
   }
+  if ("sunoUrl" in b) {
+    if (b.sunoUrl !== null && typeof b.sunoUrl !== "string") throw new SoundError("sunoUrl must be a string, or null to clear it", 400);
+    const u = typeof b.sunoUrl === "string" ? b.sunoUrl.trim() : "";
+    if (u !== "" && !SUNO_URL.test(u)) throw new SoundError(`not a Suno link: ${JSON.stringify(u)}`, 400);
+    p.sunoUrl = u === "" ? null : u;
+  }
   if ("archivedAt" in b) {
     if (b.archivedAt === null) p.archivedAt = null;
     else {
@@ -461,7 +469,7 @@ function factsPatchOf(b: Record<string, unknown>): TakeFactsPatch {
 }
 
 /** Set, keep or delete one optional key: undefined leaves it, null deletes it. */
-function setOrDrop<K extends "structure" | "releaseGenre" | "archivedAt">(t: SoundTake, k: K, v: SoundTake[K] | null | undefined): void {
+function setOrDrop<K extends "structure" | "releaseGenre" | "archivedAt" | "sunoUrl">(t: SoundTake, k: K, v: SoundTake[K] | null | undefined): void {
   if (v === undefined) return;
   if (v === null) delete t[k];
   else t[k] = v;
@@ -512,7 +520,7 @@ export async function patchTakeTx(tx: StoreTx, id: string, patch: TakeWrite, now
   const i = store.takes.findIndex((t) => t.id === id);
   if (i === -1) throw new SoundError(`no take ${id}`, 404);
   const prev = store.takes[i];
-  const { terms, structure, releaseGenre, archivedAt, ...plain } = patch;
+  const { terms, structure, releaseGenre, archivedAt, sunoUrl, ...plain } = patch;
   const next: SoundTake = {
     ...prev,
     ...plain,
@@ -529,6 +537,7 @@ export async function patchTakeTx(tx: StoreTx, id: string, patch: TakeWrite, now
   setOrDrop(next, "structure", structure);
   setOrDrop(next, "releaseGenre", releaseGenre);
   setOrDrop(next, "archivedAt", archivedAt);
+  setOrDrop(next, "sunoUrl", sunoUrl);
   // Rejection reasons belong to a rejection; keeping a take drops them.
   if (patch.verdict === "kept" && !("reasons" in patch)) next.reasons = [];
   applyRules(next, prev, now.toISOString());

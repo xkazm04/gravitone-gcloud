@@ -49,6 +49,17 @@ export interface ReelEvent {
   readonly url: string;
 }
 
+/** A sourced side series keyed by the race's entity ids, on its own periods (e.g. yearly beside a monthly race). */
+export interface ReelLayer {
+  readonly id: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly periods: readonly string[];
+  /** Entity id -> one value per layer period; null where there is no observation. Ids must be the race's. */
+  readonly values: Readonly<Record<string, readonly (number | null)[]>>;
+  readonly source: ReelSource;
+}
+
 export interface ReelTable {
   readonly v: 1;
   /** What one value counts ("wins", "TWh", "page views"). */
@@ -57,6 +68,20 @@ export interface ReelTable {
   readonly granularity: string;
   /** True when values are running totals (a cumulative race driven by discrete events). */
   readonly cumulative: boolean;
+  /**
+   * A flat overtaking margin in the table's own unit, replacing the default (6% of the value) on a table that is
+   * not cumulative. For values that sit far from zero, where 6% is wider than every real gap: Elo ratings of
+   * 1,800-2,100 needed about 115 points to redraw the order and lagged the real leader by years (operator,
+   * 2026-11-25: "lets do the flat 10-point margin"). Absent: the default.
+   */
+  readonly margin?: number;
+  /**
+   * Second dimensions beside the race, each with its own clock and source: issued in the block with the table
+   * so the page may show them without typing a number (operator, 2026-11-25, on trade-gap: "Consider adding
+   * another dimension to connect data into insight not visible on first sight"). They never enter the
+   * continuity measure or the timing plan.
+   */
+  readonly layers?: readonly ReelLayer[];
   /** One label per REAL observation. An interpolated step does not belong here. */
   readonly periods: readonly string[];
   readonly entities: readonly ReelEntity[];
@@ -84,9 +109,9 @@ export interface CutSpec {
 export const REEL_FPS = 30;
 
 /** The length a cut may be, in seconds. A track outside it was made for another cut. */
-export const CUT_SECONDS: Readonly<Record<ReelCut, readonly [number, number]>> = { short: [30, 60], long: [120, 240] };
+export const CUT_SECONDS: Readonly<Record<ReelCut, readonly [number, number]>> = { short: [30, 180], long: [120, 240] };
 
-/** 30-60 s vertical and 2-4 min landscape, at 30 fps. The timeline grows with the table inside its clamp. */
+/** 30-180 s vertical (YouTube takes a Short up to 3 min; the table alone plans 30-60 s) and 2-4 min landscape, at 30 fps. The timeline grows with the table inside its clamp. */
 export const CUTS: Readonly<Record<ReelCut, CutSpec>> = {
   short: { lane: "stat", width: 1080, height: 1920, hookFrames: 60, endFrames: 90, framesPerPeriod: 4, minTimeline: 750, maxTimeline: 1650 },
   long: { lane: "edu", width: 1920, height: 1080, hookFrames: 90, endFrames: 210, framesPerPeriod: 12, minTimeline: 3300, maxTimeline: 6900 },

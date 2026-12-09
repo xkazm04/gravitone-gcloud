@@ -265,9 +265,21 @@ export async function listTurns(): Promise<TurnRecord[]> {
 }
 
 /** The live record holding `slot`, if any. The LEDGER is the truth here, not
- *  this process's memory, so a turn another living server holds is seen. */
+ *  this process's memory, so a turn another living server holds is seen.
+ *
+ *  A holder whose owner has died SINCE the boot sweep is orphaned here, at the
+ *  claim, by the sweep's own rule. The sweep runs once per directory per
+ *  process, so without this a second server on this checkout (the cx capture
+ *  server on :3007) that died mid-turn kept its slot until THIS server
+ *  restarted - every start refused, naming a turn nobody was running. */
 export async function slotHolder(slot: string): Promise<TurnRecord | null> {
-  return (await listTurns()).find((r) => r.slot === slot && LIVE.has(r.status)) ?? null;
+  for (const r of await listTurns()) {
+    if (r.slot !== slot || !LIVE.has(r.status)) continue;
+    if (ownerAlive(r)) return r;
+    const out = await orphanIfGone(r.id);
+    if (out && LIVE.has(out.status)) return out;
+  }
+  return null;
 }
 
 /* ── the boot sweep ───────────────────────────────────────────────────────── */
@@ -285,6 +297,25 @@ function ownerAlive(r: TurnRecord): boolean {
   }
 }
 
+/** Orphan one record if it is still live and its owner is gone, re-checked
+ *  under the per-id queue. Returns the record as it now stands. */
+function orphanIfGone(id: string): Promise<TurnRecord | null> {
+  return updateTurn(id, (cur) =>
+    LIVE.has(cur.status) && !ownerAlive(cur)
+      ? {
+          ...cur,
+          status: "orphaned",
+          endedAt: new Date().toISOString(),
+          error: {
+            kind: "orphaned",
+            message:
+              "The server that was running this turn stopped before it finished. Its result was never received; nothing was changed.",
+          },
+        }
+      : null,
+  );
+}
+
 /**
  * Mark every live record whose owning process is gone `orphaned`. Never
  * re-dispatched (background-jobs#startup-sweeps): a minutes-long paid turn is
@@ -295,20 +326,7 @@ export async function sweepTurns(): Promise<{ orphaned: string[] }> {
   const orphaned: string[] = [];
   for (const r of await listTurns()) {
     if (!LIVE.has(r.status) || ownerAlive(r)) continue;
-    const out = await updateTurn(r.id, (cur) =>
-      LIVE.has(cur.status) && !ownerAlive(cur)
-        ? {
-            ...cur,
-            status: "orphaned",
-            endedAt: new Date().toISOString(),
-            error: {
-              kind: "orphaned",
-              message:
-                "The server that was running this turn stopped before it finished. Its result was never received; nothing was changed.",
-            },
-          }
-        : null,
-    );
+    const out = await orphanIfGone(r.id);
     if (out?.status === "orphaned") orphaned.push(r.id);
   }
   return { orphaned };

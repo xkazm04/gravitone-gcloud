@@ -2,9 +2,9 @@
 name: music-video
 memory: none
 category: Content
-description: Turn a folder of finished tracks (an album) into music videos, unattended, on the render box - one Leonardo still per track (GPT Image 2.5 Sunburst through the studio's credit pool), particles and low-band edge light over it, a 1080p mp4 plus a paste-ready YouTube title/description/tags written BESIDE each source file. Wraps pipeline/music-video.mts (plan / run / collect / status); each track is the same kernel job Runs (/projects/runs) shows and acts on. Invoke with /music-video <folder> [--versions all|main|instrumental] [--prompt "..."] [--limit N] [--again] [--dry] [--budget-usd X] [--detach], or /music-video status | collect <folder>.
-argument-hint: "<folder> [--versions all|main|instrumental] [--prompt \"...\"] [--limit N] [--again] [--dry] [--budget-usd X] [--detach] | status | collect <folder>"
-allowed-tools: Read, Bash, PowerShell, Glob, Grep
+description: Turn a folder of finished tracks (an album) into music videos, unattended, on the render box - one Leonardo still per track (GPT Image 2.5 Sunburst through the studio's credit pool), particles and low-band edge light over it, a 1080p mp4 plus a paste-ready YouTube title/description/tags written BESIDE each source file. Wraps pipeline/music-video.mts (plan / run / collect / status); each track is the same kernel job Runs (/projects/runs) shows and acts on. A new album starts with the cover round - candidate covers drawn by Codex image turns (pipeline/mv-covers.mts), each with one moving element that is not light or sparkles, on an Artifact page for the operator's verdict. Invoke with /music-video <folder> [--versions all|main|instrumental] [--prompt "..."] [--limit N] [--again] [--dry] [--budget-usd X] [--detach], /music-video <folder> covers, or /music-video status | collect <folder>.
+argument-hint: "<folder> [covers] [--versions all|main|instrumental] [--prompt \"...\"] [--limit N] [--again] [--dry] [--budget-usd X] [--detach] | status | collect <folder>"
+allowed-tools: Read, Write, Edit, Bash, PowerShell, Glob, Grep
 ---
 
 # Music video: an album in, a video beside every track out
@@ -41,6 +41,108 @@ The studio provider deletes each Leonardo generation once its still is downloade
 Keep / Drop on the Board (`/board/pkt:mv:mv/settled`); Regenerate and Send to Calendar on the
 video's job in Runs (`/projects/runs?job=kernel:job:run:mv.<id>.<stamp>`); the slot then lives on
 the Floor's calendar (`/floor?slot=<id>`). Never close the operator's Chrome.
+
+## Before the videos: the cover round (a new album)
+
+An album with no cover yet (no `mv-album.json`, no `--still`) gets its cover first: N candidate covers
+drawn by Codex image turns on the operator's ChatGPT seat, each built around ONE thing that moves, and a
+page where the operator gives the verdict. `pipeline/mv-covers.mts` draws; the session writes the brief
+and the page. No studio browser, no studio credits, nothing opens the store.
+
+```bash
+npx tsx pipeline/mv-covers.mts list "<folder>" --json
+npx tsx pipeline/mv-covers.mts draw "<folder>" [--only id,id] [--again] [--parallel N] --json
+```
+
+Measured 2026-11-26 (codex-cli 0.170.0): five turns at once, 1672×941 each, every one back inside
+~2 min; ten covers in two waves of five. A seat is a quota, not a meter - say the count, then draw.
+Run the draw in a background shell; a picture on disk is a finished cover, so a rerun resumes.
+
+1. **Read the album, not a track's subject.** `style.txt`, the titles, the tempo
+   (`music-clip/timeline.json` → `tempo.bpmGlobal` when the track was analysed). A cover is never a
+   portrait of a person a track names; the draw welds "no recognisable real person" onto every prompt,
+   with the no-text clause (the title is set by hand later) and the read-nothing rule.
+2. **Write `<folder>/mv-covers/brief.json`:** `{ "v": 1, "album", "covers": [{ "id", "name", "element",
+   "motion", "prompt" }] }`. Ten by default, each a different art language of the album's era AND a
+   different element. `element` and `motion` are the record of what moves and which way; only `prompt`
+   reaches the image turn.
+3. **The element is a thing in the picture, not light on it.** Every look through `ring-lyre` is placed
+   light, sparks, dust or rain, and the owner's word on 2026-11-26 is that it is overused. The families
+   that round found: **bass** (a surface the kick displaces: speaker cones, a car on its springs),
+   **rotation** (a record label, tape reels), **glyph** (marks that travel or are written in time: a
+   painted train, a page of handstyles), **print** (the halftone screen and its plates), **line** (strings
+   as standing waves), **layer** (cut-outs stepping on the beat), **signal** (the tape's own faults).
+   Do not propose glows, sparkles, particles or light streams.
+4. **The prompt fixes the geometry the motion needs,** because the compositor moves regions of ONE still:
+   a turning thing is a perfect circle seen exactly head-on or from above, with nothing overlapping it
+   (the tonearm parked off the record); a travelling band runs edge to edge with nothing in front of it;
+   strings run level across the whole width; cut-outs do not overlap. Leave one quiet region for the title.
+5. **Look at every picture** (Read the PNG) before it goes on the page; redraw one whose geometry failed
+   with `--only <id> --again`.
+6. **The verdict page** is an Artifact (the owner does not read md or json): one cover per row, the
+   picture large, the motion running over it in CSS at the album's tempo (clipped copies of the picture's
+   own regions, transformed - a pumped circle, a turned label, a scrolled band), direction marks and a
+   still view as toggles, and per cover `winner | mix | drop` plus a note in the page's db (collection
+   `covers`, doc id = the cover's id; doc `overall` for a note on the round). Sources under
+   `foundry-out/mv-covers/<album>/`. Read the verdicts with ArtifactData `list` on `covers`; never write
+   one.
+7. **After the pick** the element is built for real: a primitive on `SceneFx`
+   (`lib/sound/mv/compositor.ts`, seek-stable - a function of the frame index and the baked envelope,
+   nothing carried between frames), a look in `lib/sound/mv/looks.ts` measured off the picked picture,
+   and `<folder>/mv-album.json` `{"still":"mv-covers/<id>.png","look":"<look>"}`. A look that moves
+   things sets `intensity: 0` and `dust: 0`: no edge light, no particles.
+8. **The proof before the run.** A stretch of the real track through the real compositor, with sound:
+   ```bash
+   GRAVITONE_STORE_PATH=<temp file> npx tsx pipeline/mv-look-frames.mts "<still>" "<track>" <look> <outDir> clip:<start>:<seconds>
+   ffmpeg -framerate 30 -i <outDir>/clip/f%06d.png -ss <start> -t <seconds> -i "<track>" -c:v libx264 -crf 24 -pix_fmt yuv420p -c:a aac -shortest proof.mp4
+   ```
+   660 frames (22 s) take about 2 min. Show one drummed stretch and one sparse one (the intro), open
+   frames at 100% where pieces come close, and put the clips on the verdict page as doc `proof`
+   (winner = go, mix = rework, drop). `plan` / `run` as below only after the go; a `--still` album
+   spends no studio credits, one text turn a track.
+
+### The first built element: cut-outs (`cut-and-paste`, Music Vol 3, 2026-11-26)
+
+`SceneFx.cutouts` moves pieces of the still itself: each is cut along an outline traced a margin of
+paper OUTSIDE it and stepped to a new pose on the track's hits, then held (stop-motion). What that round
+measured, for the next layer element:
+
+- **One picture was enough.** The moved piece carries its own paper, which covers the copy of itself
+  left in the still - no cut-outs and no clean plate were drawn. It holds while a piece's worst travel
+  stays inside the margin (26 px of a 941-high picture, ~30 px on the frame; a test holds it).
+- **Outlines are measured:** `python -I pipeline/mv-cutout-outlines.py <cover.png> <spec.json> <outDir>`
+  (the spec names each piece's seed and bounding rectangles; keep it beside the cover as
+  `mv-covers/<id>.pieces.json`). Read `overlay.jpg` before using the numbers: an outline must take a
+  piece's tape with it.
+- **Steps come from the envelope's onsets, not a beat grid** - the mv envelope's tempo is three
+  candidates and has no phase. A kick is an onset the low band answers, a snare one only the flux marks.
+- **Count the steps per section before rendering.** On "Sydney Sweeney" the drums gave the intro 3
+  steps in 17 s and the outro none: with the light off, a still picture. Pieces marked `soft` (the
+  instruments) now take the quiet onsets where no drum is near, one piece at a time.
+- **The owner's verdict on its proof (2026-11-26): "the movement does not look very good"** - on both
+  clips, with no word on why. The look stays as `cut-and-paste` for comparison. Stills cannot show
+  whether a motion reads well: the frames were clean and the motion was still refused, so a moving
+  element is not proven until the owner has watched a clip.
+
+### The second built element: the pulse (`paste-pulse`, same cover, 2026-11-26)
+
+The owner's order after that proof: "make the images stable, creating a pulse visualization from center
+of the screen where we would control the movement and add new element compliment the artstyle".
+`SceneFx.pulse` leaves the picture alone and prints on it: every hit sends one wave out from a point at
+a fixed speed, and where it passes the dots of a halftone screen swell and shrink. What carries over:
+
+- **The new element is taken from the cover's own craft.** A photocopy collage got halftone ink, two
+  inks at two screen angles (kick black, snare the cover's one red). Another cover wants its own: ask
+  what the picture is made of before drawing anything on it.
+- **It is printed, not overlaid:** the dots multiply into the picture (the paper's grain shows through)
+  and the pasted pieces are drawn back on top, so a wave runs behind them. That needs each piece's OWN
+  edge - the outline tool with `"margin": 2, "simplify": 1.2` (`mv-covers/<id>.edges.json`), not the
+  26 px margin the moving cut-outs use.
+- **Controlled means one rule:** a wave's radius is speed x age; a dot never leaves its lattice point.
+  The tunables are `PulseFx`'s: `x`, `y`, `speed`, `frontPx`, `tailPx`, `lifeS`, `spacingPx`, `dot`,
+  `gain`, `inks`.
+- **Say how long the picture is completely still.** On "Sydney Sweeney": 10.4 s of 3:25, the longest
+  5.2 s as the outro fades.
 
 ## Before the first run on a machine (check, then say what is missing)
 
@@ -111,6 +213,33 @@ Board: the settled videos are one pile in the Floor's video lane (`/board/pkt:mv
 Every job also stays in Runs (`/projects/runs`): select the video's job, and its inspector holds
 Regenerate (one part, through a receipt) and Send to Calendar (a channel and a UTC hour). Name that
 place in the report; do not act there for the operator.
+
+### When the videos are too big: size-bound copies
+
+A look that prints or moves marks across the whole picture costs bits: the `paste-pulse` album came out
+at 72-137 MB a track (crf 26), and the owner's word on 2026-11-26 was "the clips are too huge ... 50-60MB
+range without sacrificing music quality".
+
+```bash
+npx tsx pipeline/mv-compact.mts "<folder>" [--mb 55] [--out <dir>] [--tune animation|film|grain|none] [--parallel 3] --json
+```
+
+It writes `<folder>/compact/<same name>.mp4` and never touches a source: the picture re-encoded in two
+passes to a bitrate computed from the track's length (so every track lands at the target whatever its
+length), the sound stream copied packet for packet and proved identical by its hash. Nothing is spent and
+no store is opened; a copy on disk is finished, so a rerun resumes. Measured on that album (16 tracks,
+61.7 min, three at a time): every copy 53.7-54.7 MiB, every sound stream identical.
+
+- **The target is a size, so say the cost in picture, per track.** The longest and busiest track is
+  squeezed hardest: "Keep the Window Cracked" (4:47, 137 -> 54.4 MiB) scored VMAF 89.8 against its own
+  source over the full length; at 100% the smallest dots and the paper's grain are slightly softer.
+- **libx264 veryslow beat HEVC and AV1 on this look** (the table is in `lib/sound/mv/compact.ts`): a held
+  picture with marks swelling in place is what many reference frames are for. Do not assume the newer
+  codec; measure 40 s of the heaviest track first. `--tune animation` is for a printed or drawn look.
+- **It is a second generation.** The copy is made from the crf encode, not from the frames. A look whose
+  album must fit a size from the start should get its bound at the render instead.
+- Open one copy's frames beside its source before reporting, and name both folders: the originals stay
+  as the archive until the operator removes them.
 
 ## Report
 

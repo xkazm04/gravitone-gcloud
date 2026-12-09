@@ -55,6 +55,15 @@ youtube slot (at the time in the keep's `calendar: youtube <ISO>` note, or the n
 there is none), so say plainly at STOP 3 when a cut is silent or its table is proof-only: the keep is what
 schedules it.
 
+**The Reel Desk is where stops and verdicts are exchanged** (the owner, 2026-11-23): an Artifact page,
+https://claude.ai/artifact/7HfVSosZ5N2phmAimdAQHA (source `foundry-out/reels/_desk/reel-desk-2.html`; the first desk was lost on 2026-11-24). At every stop,
+file the reel there with `ArtifactData` `set` on `reels/<slug>`: `{slug, title, hook, path, stop` (idea | data |
+proof | cut)`, order, measured {steps, entities, onScreen, leadChanges, movements, events}, leaders, source,
+sourceUrl, licence, publishable` ("yes" | "proof only" | "open")`, ask, folder, updatedAt}`. The owner answers on
+the page; read `verdicts` (doc id `<slug>--<stop>`: `{verdict: go | rework | drop, note, at}`) with `ArtifactData`
+`list` at the start of a session and before the next verb. A `go` is the owner's word to run the next stage;
+`rework` carries the note to act on; never write a verdict yourself.
+
 ## 1. The idea - `new`
 
 ```bash
@@ -64,6 +73,13 @@ npx tsx pipeline/reel.mts new <folder> --idea idea.json     # {title, hook, path
 - `hook` is a question, at most 90 characters. It never names who ends on top.
 - `path` says why someone keeps watching, with names and dates: the lead changes, the collapse, the
   comeback. A payoff that lives only in the last frame is not a path.
+- **An idea is a good race AND a trend.** When brainstorming, always pair a dataset shape that passes the gate
+  with a topic trending now, from which large traction can be expected (the owner, 2026-11-23: GTA VI, Hulu's
+  discontinuation). Read what is trending in Google Trends (https://trends.google.com/trending?geo=US&sort=search-volume)
+  and in other countries too (GB, DE, IN, BR, JP, MX...), aggregating for global traction, plus current news.
+  The trend is the hook; the race is the reason to keep watching: find the race inside the hot topic (GTA VI ->
+  best-selling games, month by month), and drop a hot topic that has no race rather than force it. Each idea
+  names its trend and the evidence that it is trending.
 - Take ideas from `knowledge/reel/backlog.md` (`/reel ideas` prints it) or bring one. Refuse the shapes that
   cannot hold a viewer whatever the topic: one record holder at a time, a list of yearly winners, a few
   decades of yearly points, a fill-in where things only switch on.
@@ -83,9 +99,11 @@ The table is the controlled content. Assemble it as JSON (`lib/reel/types.ts` `R
 Rules that are yours, because the CLI cannot see them:
 
 - **One period per real observation.** Never interpolate rows into the table to reach a step count.
-- **The licence is read, not remembered.** Open the source's terms and copy what they say. A source that is
-  non-commercial, or whose terms you could not read, may be used for a proof and **never for a published
-  cut**: say so at the stop.
+- **The licence is read, not remembered.** Open the source's terms and copy what they say. Widely published
+  facts (results, points, prices, populations, rankings anyone can look up) are not held back by one dataset's
+  missing licence: the owner ruled so on 2026-11-23. What stays proof-only is a measurement only one party makes
+  and forbids reusing (a panel's share figures, a ratings provider's own index under non-commercial terms): say so
+  at the stop.
 - **Every event is checked against a public page** whose url goes on the event. An event you cannot confirm
   is dropped, never guessed. 5 to 15 events; each is something the data visibly reacts to.
 - `null` means no observation (the entity is drawn as absent); `0` means a real zero.
@@ -113,7 +131,7 @@ npx tsx pipeline/reel.mts track <folder> short --file bed.mp3
 ```
 
 A reel's sound is one instrumental bed, played whole: the cut is planned to the track's real length, so a
-track must sit inside the cut's range (30-60 s, 120-240 s) or it is refused. The ten lofi directions and the
+track must sit inside the cut's range (30-180 s, 120-240 s) or it is refused. The ten lofi directions and the
 Suno call for them are in `knowledge/reel/sound-prompts.md`. **Making a track spends the operator's Suno
 credits: say the spend and get a yes first, every batch.** Attaching a different track restarts that cut,
 because its clock changed. With no track the cut is silent and as long as its table asks.
@@ -181,6 +199,98 @@ the legibility floor inside the safe box, and the picture must move. A failed ga
 attached), the contact sheet, the gate lines, the renderer and the render time. A cut with no track is silent
 and not publishable. Keeping, publishing and scheduling are the operator's acts.
 
+## 7. Reddit - the pack the operator posts by hand
+
+```bash
+npx tsx pipeline/reel.mts reddit <folder>
+```
+
+Once a cut is made or a film is encoded, this writes `<folder>/reddit.md`. It holds the files with their
+sizes, the r/dataisbeautiful title with `[OC]` (landscape file), up to three topic communities matched on the
+reel's words (vertical file), and the source comment: the specific page, its licence, the works it cites, the
+tool and the Suno bed. That comment goes in as the FIRST top-level comment, as r/dataisbeautiful's [OC] rule
+requires. The file is regenerated on every run, so edit `publish.json` instead. It refuses a reel with no
+video or no named source and licence.
+
+**Never post for the operator.** There is no API path: Reddit's Data API needs an approval a personal tool is
+unlikely to get (the Responsible Builder Policy), and the communities expect the author in the thread. A
+topic community is a lead, not a verdict: the operator reads its sidebar before posting.
+
+## 8. The essay film - a thesis, a long roll, research behind it
+
+Some briefs are a thesis, not a race ("why do wars happen, who paid, who gained"). That reel is one long film on the
+film path (`pipeline/REEL-FILM-PROMPT.md`, a page pair and a module under `<reel>/film/`), not two CLI cuts. What
+follows was learned on `war-ledger` (2026-11-24: 115 wars, 13,000 years, 294.76 s); the owner called the research and
+the execution exemplary, so this is the method to repeat.
+
+**Research**
+
+- **Fan out by era, one brief for all.** Write `research/BRIEF.md` (the row shape, the rules, what counts as a source)
+  and give each agent one era and one output file; a sixth gathers interpretations (dated quotes from named thinkers).
+  Tell every agent to write its file early and keep writing: a usage limit killed four of them mid-run, and the ones
+  with a file on disk resumed where they stopped.
+- **A figure keeps its range and its source.** Each row holds low, best, high and where they came from. Best is the
+  source's own best, else the geometric mean of low and high; a floor alone counts, a ceiling alone does not. A double
+  count is settled in `overrides.json` (this war is counted in that one), never by deleting a row. The screen says "by
+  estimate" wherever a number is one.
+- **Estimates and probable theories are welcome; invented numbers are not.** The owner's ruling for entertainment and
+  education reels (2026-11-24): appeal over licence caution, literature estimates allowed. "No number from memory"
+  still holds: the build script refuses a screen line whose digits are not in the roll's own figure.
+- **Test the premise before the film is built on it, and keep the answer when it disagrees with the hook.** The brief
+  expected war to pay; the measurement said the damage is where the war is fought (output per head, home soil: median
+  -2.3%, n=100) and that fighting away pays no better than staying out (+3.1%, n=127, against +3.0% for bystanders).
+  The film says that. An honest finding is the payoff the viewer did not know (look.md 12).
+- **Reframe until the roll moves.** Eight regions gave 13 overtakes, under the floor; fifteen areas by coordinates gave
+  23 and five lead changes. The entities of an event roll are places.
+
+**The look is judged before the film is written**
+
+- **Anything the owner judges goes on a page.** The owner does not read md or json. Each essay reel gets its own
+  Artifact page with a database: every variant as a frame or a clip (15 MB a file at most, so re-encode), one verdict
+  control per variant (winner, mix in, drop, a note), and the research as readable cards. Read the verdicts with
+  `ArtifactData`; never write one. "Mix in" is an order: the winner absorbs the idea the note names.
+- **Climb a ladder of cost, and stop on every rung.** Stills first (three hand-made, three image-model concept boards:
+  a board is a brief for the page, it is never in the film), then five seconds of the winner in motion, then three
+  derivations from the studio's best finished film, then a proof of chosen moments, then the full render. The winner
+  here was built on the empires atlas module: start from the best film the studio has, not from a blank page.
+
+**Writing it**
+
+- **Layout is data.** One module, and each page calls it with a layout object (boxes, a type scale, which treatment
+  each element takes). The phone face is a second object, not a fork, and a new treatment is an option. That is what
+  let three treatments of the words be photographed on both faces in minutes.
+- **Pace by weight, to the bed's exact length.** One slot per item, a staged item weighing more (3.4x here: 4.5 s
+  against 1.3 s), the total equal to the track. "Bigger jumps early, detail near the present" came out of the roll's
+  own density; nobody tuned a clock.
+- **Words are tested at reading speed before the full render.** The first full film was "beautiful" and its quotes
+  were "almost impossible to read": 8,843 frames drawn again for a fault three stills would have shown. A sentence on
+  screen gets its own plate and its own band; photograph it on both faces, at the busiest moment, first.
+- **Ask before halving the holds.** The phone film at step 2 makes a 4.5 s item 2.3 s; with sentences on screen the
+  owner sent it back and asked for the desktop's length and speed in the phone layout. A vertical film over 180 s is
+  not a Short on YouTube: say so before rendering it, and ask where it is going. Here the answer was TikTok only
+  (which takes uploads well past three minutes; read its limits on the day, the guides disagree), so YouTube got the
+  landscape video alone.
+
+**Rendering and handing over**
+
+- **Render in parts, detached, each with a log that ends `EXIT n`** (about 2,200 frames a part; `--shared` named by
+  hand outside the standard folder). Join with a stream copy. A seam is checked by PSNR against the frames beside it:
+  a low reading that matches its neighbours is the camera moving, not a break.
+- **Read both contact sheets before reporting.** The phone sheet showed the last quote lying across the ending; the
+  desktop sheet could not have, the two layouts share a band only on the phone.
+- **The release size is the owner's number.** Two-pass x264 to the target with the sound copied (200 MB asked, 199.1
+  made, for 4:54 at 1080p); the studio's 50 / 30 MB defaults are for a two-minute film.
+- **Say what was not checked.** A film read from stills and sheets was not watched in motion and its mix was not
+  heard: the report says so in those words.
+- **A film rendered by hand is invisible to the studio until it is on the record.** `/reels`, the Board and
+  `publish.mts draft` read `reel.json`'s `film`; a film joined from hand-rendered parts has none. Write the record in
+  place through the library's own functions (`withFilmRender`, `withBed`, `withCopy` in `lib/reel/film.ts`, measured
+  with `probeMedia` and `sha256File`), as `war-ledger/film/register.mts` does, and the words to `film/publish.json`
+  (no URL in a description). Never `reel-import --again` onto the folder the film lives in: it deletes `film/` first.
+- **A YouTube draft is the owner's order, each time.** On it: `publish.mts draft --reel <slug> --kind video --account
+  <id>`, then `PUBLISH_MODE=live ... publish <slotId>`; the upload is private and the owner makes it public. This
+  writes a slot to the operator's calendar, which is the act asked for, not a rehearsal.
+
 ## Rules
 
 - **No generation in the picture.** No image model, no video model. If a reel seems to need a picture, it
@@ -189,6 +299,11 @@ and not publishable. Keeping, publishing and scheduling are the operator's acts.
 - **No logos, flags drawn from memory, or likenesses of real people.** Names as type, colour by entity.
 - **Speculation is labelled.** A what-if shows the real line beside a line marked FICTION for its whole
   length, and its source line says so.
+- **What-ifs and fantasy are welcome** (the owner, 2026-11-23): for entertainment and thought value, an idea batch
+  may include counterfactual or fantasy scenarios, grounded in a real baseline and labelled as fiction on screen.
+  Their payoff is a consequence the viewer did not know, never a number converted into a novelty unit (look.md 12).
+- **No source line is owed on screen** (the owner, 2026-11-23): these are entertainment videos, not research.
+  The table still records its source and licence; the description names the source in words, never a URL.
 - **Never open the operator's store.** This CLI reads and writes one folder and nothing else.
 - **Do not commit a reel folder.** `foundry-out/` is the operator's output, not the repo's.
 - After a session that made a cut, add one dated line to `knowledge/reel/backlog.md` under the idea: the

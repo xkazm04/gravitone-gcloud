@@ -1,6 +1,7 @@
 // THE MASTER STAGE'S VIEW CONTRACT (spark audio-compose-unify S2, WP0): what the server reads for one take and hands
 // the stage's client island, and the acts it calls. WP6's engine builder fills it from the store and the job;
 // the stage's look (prototyped, then wired) draws only this. Pure types: safe on both sides.
+import type { MasterRecipe } from "@gt/domain/release";
 
 /** Loudness with its basis (registry generated-music-acceptance: a number without its basis is unmeasured). */
 export type Loudness = { readonly lufs: number; readonly dbtp: number; readonly basis: "integrated, whole file" };
@@ -28,8 +29,8 @@ export type MasterState =
   | { readonly kind: "failed"; readonly runId: string; readonly error: string }
   | { readonly kind: "done"; readonly master: MasterTrack; readonly recipe: MasterRecipeName };
 
-/** The recipe a master is made with; one today. */
-export type MasterRecipeName = "tone-1";
+/** The recipe a master was made with (tone-1 until 2026-11-24, deep-1 since), or a press of Master would run. */
+export type MasterRecipeName = MasterRecipe;
 
 export type MasterView = {
   /** What a press of Master would run (spark audio-compose-unify S3), so the stage names it before there is a version. */

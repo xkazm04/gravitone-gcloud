@@ -17,13 +17,15 @@
 //     continues; quorum short is `critique-quorum`; resume inside the step
 //     never re-runs a reviewer whose review exists; a malformed review gets one
 //     retry; a reviewer's write is recorded
+//   · a revision killed at any write and resumed is given the post its reviewers
+//     read, never the half-ingested or already revised one
 //   · the `critique` check item; the registry write-back of the block and
 //     critique/{reviews,dispositions}.json against the throwaway registry
 //   · the review prompt's lenses and contract, the writer's critique phases
 //   · a trial run's METHOD lens and trial summary (appended for a trial only), the
 //     reviewer workspace's `experiment/` (allowed by the seam, text only, 2 MB)
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { test, expect } from "@playwright/test";
@@ -56,13 +58,14 @@ import {
   validatePanel,
   validateReview,
 } from "@/lib/articles/critique";
-import { approveRun, createRun, defaultDeps, driveRun, getRunDetail, resumeRun } from "@/lib/articles/engine";
+import { revise } from "@/lib/articles/critiqueWriter";
+import { approveRun, createRun, defaultDeps, driveRun, getRunDetail, resumeRun, reworkRun, type EngineDeps } from "@/lib/articles/engine";
 import { buildPrompt, buildReviewPrompt, loadPromptFile, loadReviewPromptFile, type PromptTrial } from "@/lib/articles/prompt";
 import { runDir } from "@/lib/articles/store";
-import type { CritiqueDetail, Review } from "@/lib/articles/types";
+import type { CritiqueDecisionRecord, CritiqueDetail, Review } from "@/lib/articles/types";
 
 import { keepEnv } from "./_helpers";
-import { ARTICLE_ENV, articleSandbox, ROOT, type ArticleSandbox } from "./_articles";
+import { ARTICLE_ENV, articleSandbox, killAtWrite, ROOT, treeText, type ArticleSandbox } from "./_articles";
 
 keepEnv([...ARTICLE_ENV, "PROBE_FAKE_API_KEY", "PROBE_SECRET_THING"]);
 test.describe.configure({ timeout: 180_000 });
@@ -452,6 +455,128 @@ test("resume inside the critique: an invalid writer answer is retried once, then
   expect(argvLog().filter((l) => !l.entries.includes("inputs")).length, "a closed round runs no reviewer").toBe(reviewersBefore);
 });
 
+/* ── a revision that was interrupted ──────────────────────────────────── */
+
+/** Deps that note the post each reviewer and each revision turn was given. */
+function watched() {
+  const reviewed: Record<string, string>[] = [];
+  const revised: Record<string, string>[] = [];
+  const real = deps();
+  const d: EngineDeps = {
+    ...real,
+    runReviewer: (c) => (reviewed.push(treeText(path.join(c.cwd, "post"))), real.runReviewer(c)),
+    runAgent: (i) => (/ARTICLE-PHASE: revise$/m.test(i.prompt) && revised.push(treeText(path.join(i.cwd, "inputs", "post"))), real.runAgent(i)),
+  };
+  return { deps: d, reviewed, revised };
+}
+
+test("resume inside a revision: the writer is given the post the reviewers read, and a rework takes the kept copy with its round", async () => {
+  process.env.STUB_CRITIQUE_DECISIONS = "rewrite,keep";
+  const w = watched();
+  const { id } = await createRun({ topic: { kind: "free", text: "the token tax" } }, w.deps);
+  const { killed } = await killAtWrite(runDir(id), (c) => c.includes("round-1/revised.json"), () => driveRun(id, w.deps));
+  expect(killed).toBe(true);
+  expect(readFileSync(at(id, "post/post.md"), "utf8"), "the revision was in place when the drive died").toContain("revised after review round 1");
+  expect(w.reviewed[0]["post.md"]).not.toContain("revised after review round 1");
+
+  await resumeRun(id);
+  const done = await driveRun(id, w.deps);
+  expect(done.status, done.error).toBe("awaiting-approval");
+  expect(w.revised).toHaveLength(2);
+  expect(w.revised[1], "the resumed writer's post").toEqual(w.reviewed[0]);
+
+  // a rework moves the round, copy included; the next critique keeps its own
+  await reworkRun(id, "tighten the opening", w.deps);
+  expect(existsSync(at(id, "critique/round-1"))).toBe(false);
+  expect(treeText(at(id, "rework/1/before/critique/round-1/reviewed/post"))).toEqual(w.reviewed[0]);
+  w.reviewed.length = 0;
+  const again = await driveRun(id, w.deps);
+  expect(again.status, again.error).toBe("awaiting-approval");
+  expect(w.revised).toHaveLength(3);
+  expect(w.revised[2]).toEqual(w.reviewed[0]);
+});
+
+/** A run whose round 1 is reviewed and decided and whose revision has not begun. */
+async function decided(decision: "rewrite" | "research") {
+  process.env.STUB_CRITIQUE_DECISIONS = decision;
+  const real = deps();
+  const run = await createRun({ topic: { kind: "free", text: "the token tax" } }, real);
+  const { killed } = await killAtWrite(runDir(run.id), (c) => /critique-r1-(revise|research)-prompt|round-1\/reviewed/.test(c), () => driveRun(run.id, real));
+  expect(killed).toBe(true);
+  expect(json(run.id, "critique/round-1/decision.json")).toMatchObject({ decision });
+  const panel = await loadPanel(ROOT, {});
+  const d = json<CritiqueDecisionRecord>(run.id, "critique/round-1/decision.json");
+  return { id: run.id, revise: (over: EngineDeps) => revise(run.id, 1, panel, d, over) };
+}
+
+for (const decision of ["rewrite", "research"] as const) {
+  test(`a revision (${decision}) killed before EVERY write, then resumed: every writer turn gets the reviewed post`, async () => {
+    const run = await decided(decision);
+    const dir = runDir(run.id);
+    const seed = path.join(box.dir, "seed");
+    cpSync(dir, seed, { recursive: true });
+    const want = treeText(path.join(seed, "post"));
+    const given: { post: Record<string, string>; sources: number }[] = [];
+    const real = deps();
+    const d: EngineDeps = {
+      ...real,
+      runAgent: (i) => {
+        given.push({ post: treeText(path.join(i.cwd, "inputs", "post")), sources: (JSON.parse(readFileSync(path.join(i.cwd, "inputs", "sources.json"), "utf8")) as unknown[]).length });
+        return real.runAgent(i);
+      },
+    };
+    const whole = await killAtWrite(dir, () => false, () => run.revise(d));
+    const turns = decision === "research" ? 2 : 1;
+    expect(given, "an uninterrupted revision's turns").toHaveLength(turns);
+    // sources.json is NOT kept back: the rewrite reads what the re-research just wrote
+    expect(given[turns - 1].sources).toBe(decision === "research" ? 9 : 8);
+
+    const K = whole.made.length;
+    const differ: string[] = [];
+    for (let k = 1; k <= K; k++) {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+      cpSync(seed, dir, { recursive: true });
+      expect((await killAtWrite(dir, (_, n) => n === k, () => run.revise(d))).killed, `k=${k} must actually kill`).toBe(true);
+      given.length = 0;
+      await run.revise(d);
+      expect(given.length, `k=${k}: a resumed revision runs at least its rewrite`).toBeGreaterThan(0);
+      if (given.some((g) => JSON.stringify(g.post) !== JSON.stringify(want))) differ.push(`${k}: ${whole.made[k - 1]}`);
+      expect(existsSync(at(run.id, "critique/round-1/reviewed.partial")), `k=${k}: a half-taken copy is left`).toBe(false);
+    }
+    console.log(`[critique] ${decision}: stop points K=${K}, the resumed writer's post differs at ${differ.length}`);
+    expect(differ).toEqual([]);
+  });
+}
+
+test("a revision is refused, with no turn and no copy, when post/ is not the post the reviewers read", async () => {
+  const run = await decided("rewrite");
+  const turns: string[] = [];
+  const d: EngineDeps = { ...deps(), runAgent: (i) => (turns.push(i.prompt), deps().runAgent(i)) };
+  const refused = async (why: RegExp) => {
+    await expect(run.revise(d)).rejects.toThrow(why);
+    expect(turns).toEqual([]);
+    expect(readdirSync(at(run.id, "critique/round-1")).filter((n) => n.startsWith("reviewed"))).toEqual([]);
+  };
+  const md = readFileSync(at(run.id, "post/post.md"), "utf8");
+  writeFileSync(at(run.id, "post/post.md"), " \n");
+  await refused(/post\/post\.md is missing or empty/);
+  rmSync(at(run.id, "post"), { recursive: true });
+  await refused(/post\/post\.md is missing or empty/);
+
+  // a run an older build left between the new post and revised.json: that build kept no copy, but
+  // its revise receipt is there and the text is not the one in the reviewers' prompts
+  mkdirSync(at(run.id, "post"));
+  writeFileSync(at(run.id, "post/index.html"), "<p>x</p>");
+  writeFileSync(at(run.id, "post/post.md"), `${md}\nRevised.\n`);
+  writeFileSync(at(run.id, "agent/critique-r1-revise.json"), JSON.stringify({ outcome: "completed" }));
+  await refused(/post\/post\.md is not the post round 1's reviewers read.*critique\/round-1\/revised\.json/);
+
+  // the same receipt over the post the reviewers did read (its answer was refused): revised
+  writeFileSync(at(run.id, "post/post.md"), md);
+  await run.revise(d);
+  expect(turns).toHaveLength(1);
+});
+
 test("a malformed review gets one retry; twice malformed is errored; a reviewer's write is recorded", async () => {
   process.env.STUB_REVIEWERS = "gemini=garbage-once,gpt=garbage,opus=write";
   const run = await toGate();
@@ -554,6 +679,12 @@ test("write-back: publication.json `critique` and critique/{reviews,dispositions
   // the PR says who reviewed
   const gh = JSON.parse(readFileSync(path.join(box.dir, "gh.log"), "utf8").trim()) as string[];
   expect(gh[gh.indexOf("--body") + 1]).toMatch(/- Critique: 2 rounds, decision keep; reviewers opus \(claude claude-opus-5-5\) completed, gemini4 \(agy gemini-4-argon\) unavailable/);
+  // the kept copy of the reviewed post stays in the run: nothing of it is published
+  expect(existsSync(at(run.id, "critique/round-1/reviewed/post/post.md"))).toBe(true);
+  const published = git(box.origin, "ls-tree", "-r", "--name-only", ref, base).trim().split("\n");
+  expect(published.filter((f) => f.startsWith(`${base}/critique/`))).toEqual([`${base}/critique/dispositions.json`, `${base}/critique/reviews.json`]);
+  expect(published.filter((f) => f.includes("reviewed"))).toEqual([]);
+  expect(git(box.origin, "show", `${ref}:${base}/post.md`)).toContain("revised after review round 1");
   // and the stub gate learned the record (counts, both files, rounds)
   expect(landed.landing?.gates.every((g) => g.ok)).toBe(true);
 

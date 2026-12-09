@@ -228,12 +228,18 @@ const UNSUPPORTED_KEYWORDS = [
  * three levels down is exactly as unenforceable as one at the root, and a
  * translation that only looked at the top level would report `native` for a
  * schema whose real constraints were dropped.
+ *
+ * Every object also gets `propertyOrdering`: its own keys, as authored. A model writes left to right, so a
+ * field can only follow from the fields before it, and the author's order is the one to ask for. The v1beta
+ * `Schema` reference has the field on the one recursive type `responseSchema` is made of (read 2026-12-08).
+ * This REQUESTS the order; no live reply has been read for whether it is kept.
  */
 export function toResponseSchema(schema: Record<string, unknown>): Record<string, unknown> | null {
   let lost = false;
 
-  const walk = (node: unknown): unknown => {
-    if (Array.isArray(node)) return node.map(walk);
+  // `names`: this node is the value of `properties`, a map whose keys are field names and not keywords.
+  const walk = (node: unknown, names = false): unknown => {
+    if (Array.isArray(node)) return node.map((n) => walk(n));
     if (!node || typeof node !== "object") return node;
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
@@ -246,7 +252,12 @@ export function toResponseSchema(schema: Record<string, unknown>): Record<string
         lost = true;
         continue;
       }
-      out[k] = walk(v);
+      out[k] = walk(v, k === "properties" && !names);
+    }
+    const props = out.properties;
+    if (!names && out.propertyOrdering === undefined && props && typeof props === "object") {
+      const order = Object.keys(props);
+      if (order.length > 0) out.propertyOrdering = order;
     }
     return out;
   };

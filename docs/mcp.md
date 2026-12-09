@@ -96,7 +96,7 @@ screen shows the thing, the value carries `view`, a deep-link path: `/projects/<
 
 `GRAVITONE_MCP_PROJECTION` is read once when the server starts. It is server-only.
 
-- `family` (default): eight tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas` and `gt_games`. Each takes
+- `family` (default): nine tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, `gt_games` and `gt_trees`. Each takes
   `{op, ...args}`. Its `inputSchema` is a JSON-Schema `oneOf` over its ops, discriminated by `op`. Its
   annotations are the most severe of its ops'.
 - `operation`: one tool per op, `gt_<family>_<op>`.
@@ -565,3 +565,24 @@ the ops are `gt_games_<op>`.
   verbatim and never confirmed), `tests/next-server/games-look-propose.test.ts` (look_propose: the round appended
   and paired with its say, exactly three, a face outside the set refused with its path, the origin stamped over
   the caller's, a read-only game refused, the LOOK_MAX overflow rule; three shells, their guide and their css by id).
+
+## The song trees (2026-11-23)
+
+The music Rubric's song trees (`/audio?s=rubric`) on the agent door: `gt_trees`, or `gt_trees_<op>` in the
+operation projection. The ops are the lib functions the screen's Server Actions call (`lib/sound/songTrees.ts`,
+`lib/sound/songTrees/group.ts`) with the token's actor, so an agent's placement is one audit event per act, like a
+person's. Nothing scores a track or spends. A key is `take:<id>` or `clip:<id>`; a song is `st-<12 hex>` or
+`derived:<root key>`. The CLI twin is `node pipeline/song-trees.mts` (`read`, `group [--write]`, `match`, `new`,
+`unmatch`; a write names its store with `SOUND_STORE_DIR` or `--real`).
+
+| Family | Op | Args | Writes |
+| --- | --- | --- | --- |
+| trees | `read` | `q?` (title words) | |
+| trees | `match` | `key`, `song`, `parent`, `how` (`version`, `master`, `cover`, `remake`) | yes |
+| trees | `new_tree` | `key`, `title?` | yes |
+| trees | `unmatch` | `key` | yes |
+| trees | `group_titles` | `apply?` (default false: the plan only) | yes |
+
+`match` moves a placed track with its whole branch; a song's root does not move, and nothing moves under its own
+branch. `group_titles` files only loose tracks: under the song rooted at the title, else under a namesake already
+placed, else the eldest starts a song and the rest go under it as versions. "Untitled" groups nothing.

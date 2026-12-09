@@ -205,6 +205,8 @@ export const SCREENS = {
   "audio-lessons": { url: "/audio?s=lessons" },
   "audio-strengths": { url: "/audio?s=strengths" },
   "audio-rubric": { url: "/audio?s=rubric" },
+  "audio-rubric-unfolded": { url: "/audio?s=rubric", open: "open midnight inventory" },
+  "audio-rubric-sfx": { url: "/audio?s=rubric&kind=sfx" },
   "audio-batch": { url: "/audio?s=batch" },
   "audio-batch-sfx": { url: "/audio?s=batch&kind=sfx" },
   // the cover desk (spark track-mirror-studio) over the dev-only fixture (_cover/desk/fixture.ts), one cover per
