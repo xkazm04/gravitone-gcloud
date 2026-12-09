@@ -1,4 +1,5 @@
 import type { Game, Line, Location, Screen } from "./game.ts";
+import { holdPen, penOf } from "./gamePen.ts";
 import type { Staging } from "./gameStaging.ts";
 
 // WHAT THE OWNER STAGED STAYS THE OWNER'S (spark game-engine WP-E). Staging is shared: the agent writes it and the owner changes
@@ -40,6 +41,9 @@ export function spotOf(key: string): StagingSpot | undefined {
   const field = one(PLACE_FIELDS, b);
   return on !== "location" || field === undefined ? undefined : { on, id: a, field };
 }
+
+/** A key owned.json may hold: a staging field, or the owner's pen on words and ways (./gamePen.ts). */
+export const isOwnedKey = (key: string): boolean => spotOf(key) !== undefined || penOf(key) !== undefined;
 
 type Staged = Pick<Game, "screens" | "locations">;
 
@@ -87,13 +91,22 @@ export type HeldOver = {
 
 /**
  * The next game with every marked field as it was. A mark goes with its screen, line or location; a pose also goes when
- * its line is given to another speaker, whose face it never was.
+ * its line is given to another speaker, whose face it never was. A pen mark (./gamePen.ts) also puts back a line or way the
+ * write left out, and keeps out one the owner dropped.
  */
 export function holdOwned(was: Game, next: Game, marks: readonly string[]): HeldOver {
   let game = next;
   const kept: string[] = [];
   const back: string[] = [];
   for (const key of marks) {
+    const pen = penOf(key);
+    if (pen !== undefined) {
+      const h = holdPen(was, next, game, pen);
+      game = h.game;
+      if (h.keep) kept.push(key);
+      if (h.back) back.push(key);
+      continue;
+    }
     const p = spotOf(key);
     if (p === undefined || !hasSpot(was, p) || !hasSpot(game, p)) continue;
     if (p.on === "line" && p.field === "pose" && lineAt(was, p)?.roleId !== lineAt(game, p)?.roleId) continue;
