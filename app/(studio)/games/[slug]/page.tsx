@@ -20,6 +20,7 @@ import { dropBranchAction, dropHudAction, editLineAction, keepBranchAction, pick
 import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "./_actions/asks.ts";
 import { keepWalkAtAction, pinAction } from "./_actions/pin.ts";
 import { settleReadingAction } from "./_actions/readings.ts";
+import { revertRevisionAction, revisionDiffAction, revisionsAction } from "./_actions/revisions.ts";
 import { castingAction, markVoiceAction, pickSlateAction, recordSlateAction } from "./_actions/cast.ts";
 import { liveAction } from "./_actions/live.ts";
 import { setMechanicsAction } from "./_actions/rules.ts";
@@ -38,6 +39,9 @@ const ACTS: RoomActs = {
   live: liveAction,
   pin: { pin: pinAction, keepAt: keepWalkAtAction },
   settleReading: settleReadingAction,
+  revisions: revisionsAction,
+  revisionDiff: revisionDiffAction,
+  revertRevision: revertRevisionAction,
   editLine: editLineAction,
   setActiveTake: setActiveTakeAction,
   pickVariant: pickVariantAction,

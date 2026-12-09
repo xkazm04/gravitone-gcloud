@@ -29,7 +29,7 @@ const { Room } = await import("../../app/(studio)/games/[slug]/_room/Room.tsx");
 const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], casting: {}, rounds: {}, stale: [], dryOnly: true } as const;
 const KEYS = { view: "view", live: "live" };
 const never = (): Promise<never> => Promise.reject(new Error("an act pressed during a server render"));
-const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askArtSample: never, askOrnaments: never, askLine: never, askUncovered: never, confirm: never, casting: never, recordSlate: never, markVoice: never, pickSlate: never, pickVoice: never, pickHud: never, pickArt: never, pickShell: never, readShell: never, saveTweak: never, dropHud: never, stage: never, handBack: never, keptTakes: never, addTrack: never, dropTrack: never, keepWalk: never, dropWalk: never, check: never, setMechanics: never, live: never, settleReading: never };
+const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askArtSample: never, askOrnaments: never, askLine: never, askUncovered: never, confirm: never, casting: never, recordSlate: never, markVoice: never, pickSlate: never, pickVoice: never, pickHud: never, pickArt: never, pickShell: never, readShell: never, saveTweak: never, dropHud: never, stage: never, handBack: never, keptTakes: never, addTrack: never, dropTrack: never, keepWalk: never, dropWalk: never, check: never, setMechanics: never, live: never, settleReading: never, revisions: never, revisionDiff: never, revertRevision: never };
 
 const fixture = async () => {
   const v = await fixtureGames.room("the-tide-clock");

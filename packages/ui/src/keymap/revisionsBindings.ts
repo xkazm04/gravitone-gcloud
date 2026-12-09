@@ -2,7 +2,7 @@
 // hand opened in story words, and undone with U.
 //
 // They join the app's one table when this module loads, and not in bindings.ts, for the reason auditionBindings.ts gives
-// (rulesBindings.ts is the same shape). Two rows open the sheet from modes that table already holds.
+// (rulesBindings.ts is the same shape). One row opens the sheet from the room's mode.
 import { KEYMAP } from "./bindings.ts";
 import { compile, type Binding, type Compiled } from "./keymap.ts";
 
@@ -10,7 +10,6 @@ export const REVISIONS = "revisions";
 
 export const revisions: readonly Binding[] = [
   { mode: "games", keys: ["H"], verb: "revisions", does: "revisions" },
-  { mode: "gamepage", keys: ["H"], verb: "revisions", does: "revisions" },
   { mode: REVISIONS, keys: ["↑", "↓"], verb: "row", does: "revision", repeat: true },
   { mode: REVISIONS, keys: ["⏎"], verb: "open", does: "open" },
   { mode: REVISIONS, keys: ["U"], verb: "revert", does: "revert" },
