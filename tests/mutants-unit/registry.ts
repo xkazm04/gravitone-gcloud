@@ -1113,6 +1113,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "An agent could rewrite the owner's pin until it passed instead of fixing the story.",
   },
   {
+    id: "agent-edits-owner-line",
+    test: "tests/next-server/games-pen.test.ts",
+    file: "app/(studio)/games/[slug]/_actions/acts.ts",
+    find: "actorFor(who).kind === \"agent\" ? err(\"refused\", \"a line edited here",
+    replace: "false ? err(\"refused\", \"a line edited here",
+    why: "An agent token could edit a line through the room and have it marked as the owner's words.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",
