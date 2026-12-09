@@ -1097,6 +1097,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "The owner's line edit would carry no mark, so an agent rewrite from an older read would replace it again.",
   },
   {
+    id: "read-route-drops-failed-rolls",
+    test: "packages/domain/test/gameRead.test.ts",
+    file: "packages/domain/src/gameRead.ts",
+    find: "playPicks(g, w.picks, w.to, w.fails)",
+    replace: "playPicks(g, w.picks, w.to)",
+    why: "An ending reached through a failed roll would read as the success branch's script.",
+  },
+  {
+    id: "agent-overwrites-pin",
+    test: "tests/next-server/games-pin.test.ts",
+    file: "app/_server/mcp/tools/gamesShape.ts",
+    find: "if (pin !== undefined &&",
+    replace: "if (false &&",
+    why: "An agent could rewrite the owner's pin until it passed instead of fixing the story.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",
