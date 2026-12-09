@@ -28,6 +28,8 @@ import path from "node:path";
 import { err } from "@gt/domain/errors";
 import type { Choice, Game, Screen } from "@gt/domain/game";
 
+import { editLineAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
+import { revertRevisionAction, revisionsAction } from "../../app/(studio)/games/[slug]/_actions/revisions.ts";
 import { handBackPenAction, keepWayAction, wayAsIfAction } from "../../app/(studio)/games/[slug]/_actions/ways.ts";
 import type { McpDeps } from "../../app/_server/mcp/op.ts";
 import type { Agent } from "../../app/_server/mcp/principal.ts";
@@ -103,6 +105,17 @@ describe("a line the owner edited is held", () => {
     ]);
   });
 
+  it("refuses the room's line edit to an agent's token: it would make a mark of the owner's", async () => {
+    const before = file();
+    who.current = AGENT;
+    expect(wire(await editLineAction({ slug: "ferry", screenId: "s-1", lineId: "l2", text: "Mine now." }))).toMatch(/^refused: .*owner/);
+    expect(file()).toBe(before);
+    expect(await owned()).toEqual([]);
+    who.current = OWNER;
+    expect(wire(await editLineAction({ slug: "ferry", screenId: "s-1", lineId: "l2", text: "Mine now." }))).toBe("accepted");
+    expect(await owned()).toEqual(["line/s-1/l2/text"]);
+  });
+
   it("marks only the field edited, and hands back: then the agent's next write moves it", async () => {
     await editLine("ferry", "s-1", "l2", { text: "It was, and worse." });
     expect(await owned()).toEqual(["line/s-1/l2/text"]);
@@ -156,6 +169,43 @@ describe("a way the owner edited is held", () => {
     expect(wire(await keepWayAction({ slug: "ferry", edit: { act: "drop", screenId: "s-1", wayId: "on" } }))).toMatch(/^refused: .*owner/);
     expect(wire(await handBackPenAction({ slug: "ferry", keys: ["way/s-1/on/dropped"] }))).toMatch(/^refused: .*owner/);
     expect(file()).toBe(before);
+  });
+});
+
+describe("a revert and the owner's pen", () => {
+  /** The newest revision's number. */
+  const newest = async (): Promise<number> => {
+    const r = await revisionsAction({ slug: "ferry" });
+    if (!r.ok) throw new Error(r.error.error);
+    return r.value[0]?.n ?? 0;
+  };
+
+  it("does not bring back a way the owner dropped: the drop mark holds it out, and the revert hears which", async () => {
+    expect(wire(await keepWayAction({ slug: "ferry", edit: { act: "drop", screenId: "s-1", wayId: "on" } }))).toBe("accepted");
+    const dropped = await newest();
+    const r = await revertRevisionAction({ slug: "ferry", n: dropped });
+    expect(r.ok, wire(r)).toBe(true);
+    expect(r.ok && r.value.back).toEqual(["way/s-1/on/dropped"]);
+    expect((await of("s-1"))?.choices.map((c) => c.id)).toEqual(["steam"]);
+    expect(await owned()).toEqual(["way/s-1/on/dropped"]);
+    // Handed back, the same revert puts the way back.
+    expect(wire(await handBackPenAction({ slug: "ferry", keys: ["way/s-1/on/dropped"] }))).toBe("accepted");
+    const again = await revertRevisionAction({ slug: "ferry", n: dropped });
+    expect(again.ok, wire(again)).toBe(true);
+    expect((await of("s-1"))?.choices.map((c) => c.id)).toEqual(["steam", "on"]);
+  });
+
+  it("does not overwrite a field the owner marked, and keeps the mark", async () => {
+    expect(wire(await keepWayAction({ slug: "ferry", edit: { act: "set", screenId: "s-1", wayId: "steam", patch: { when: SEALED } } }))).toBe("accepted");
+    expect((await editLine("ferry", "s-1", "l2", { text: "It was, and worse." })).ok).toBe(true);
+    // Reverting the way edit's row would take the condition off; the owner's mark keeps it on.
+    const r = await revertRevisionAction({ slug: "ferry", n: (await newest()) - 1 });
+    expect(r.ok, wire(r)).toBe(true);
+    expect(r.ok && r.value.back).toEqual(["way/s-1/steam/when"]);
+    const s = await of("s-1");
+    expect(s?.choices[0]?.when).toEqual(SEALED);
+    expect(s?.lines[1]?.text).toBe("It was, and worse.");
+    expect(await owned()).toEqual(["line/s-1/l2/text", "way/s-1/steam/when"]);
   });
 });
 
