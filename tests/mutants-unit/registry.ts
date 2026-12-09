@@ -1017,6 +1017,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A once-choice taken would stay open in the random plays, inflating the screens behind it.",
   },
   {
+    id: "pin-expectation-inverted",
+    test: "packages/domain/test/gameWalk.test.ts",
+    file: "packages/domain/src/gameWalk.ts",
+    find: "filter((c) => up.has(c))",
+    replace: "filter((c) => !up.has(c))",
+    why: "A pinned 'must be closed' choice would fault when closed and pass when still open, so the fixed story would read as broken.",
+  },
+  {
+    id: "pin-kept-while-failing-refused",
+    test: "tests/next-server/games-pin.test.ts",
+    file: "lib/games/staging.ts",
+    find: "pinnedOnly(r) &&",
+    replace: "false &&",
+    why: "A pin could not be kept while the fault it pins still stands, so a fault seen in play would never become a test.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

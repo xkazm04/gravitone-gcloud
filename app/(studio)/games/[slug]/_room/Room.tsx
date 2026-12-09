@@ -253,7 +253,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             {s.page && <ProductionPage onAct={jumpAct} />}
             {s.desk && <StagingDesk />}
             {s.rules && <RulesDesk />}
-            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} onKept={refresh} onExit={player.exit} />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} pin={roomActs.pin} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

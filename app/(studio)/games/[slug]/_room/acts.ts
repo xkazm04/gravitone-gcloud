@@ -11,12 +11,15 @@ import type { SlateLaunch } from "../../../../../lib/producers/voiceSlateRound.t
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { LiveAnswer } from "../../../../../lib/games/live.ts";
 import type { LiveInput } from "../_actions/live.ts";
+import type { PinActs } from "../_player/PinBar.tsx";
 import type { GameChecked, KeptTake } from "../_actions/staging.ts";
 import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, SetMechanicsInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
 type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
 
 export type RoomActs = {
+  /** Pin a fault in play (tiger C1). */
+  readonly pin?: PinActs;
   readonly editLine: Act<EditInput, ActDone>;
   readonly setActiveTake: Act<TakeInput, ActDone>;
   readonly pickVariant: Act<VariantInput, ActDone>;
