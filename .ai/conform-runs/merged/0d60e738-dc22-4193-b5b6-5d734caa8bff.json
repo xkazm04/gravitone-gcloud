@@ -1,0 +1,36 @@
+{
+  "schema": "conform-run/1",
+  "worker": "0d60e738-dc22-4193-b5b6-5d734caa8bff",
+  "subject": "serving-process-topology",
+  "evaluatedAt": "2026-11-24T22:19:46.641286+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [],
+  "declined": [
+    {
+      "subject": "serving-process-topology",
+      "context": "runtime-support-and-local-mode",
+      "reason": "withdrawn after review: reviewer (sonnet): The anchor lib/kernelProcess.ts:35 is only the kernel() accessor and doesn't show that no serving topology exists. The context's own files point the other way: lib/diskTx.ts describes multiple processes (the Node server, the CLI and Python writers) sharing files, and packages/domain/src/load.ts ment"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-11-24T22:19:46.641286+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "serving-process-topology"
+      ],
+      "techniques": [
+        "cache-residency-sets-the-balancing-unit",
+        "hot-loop-isolation",
+        "one-config-object-as-engine-state",
+        "probe-the-runtime-not-the-config",
+        "process-count-as-a-formula"
+      ],
+      "deviations": 0,
+      "context": "runtime-support-and-local-mode",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

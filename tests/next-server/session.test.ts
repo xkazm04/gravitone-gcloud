@@ -59,6 +59,14 @@ describe("resolveSession", () => {
     expect(kindOf(await verifySession("x".repeat(5000), "read"))).toBe("refused:malformed");
   });
 
+  // A Server Action (every studio act, the productions screen's included: take, cut, cast, lesson, venture) knows its
+  // caller only through this door. An agent's minted token is not a sign-in: put in the cookie it is refused, never
+  // read as the operator, and a granted local entry does not stand in for it.
+  it("an agent's CLI token in the cookie is refused, never the operator", async () => {
+    const agentToken = `gt_${"a".repeat(43)}`;
+    for (const local of [false, true]) expect(kindOf(await resolveSession(agentToken, "money", undefined, local))).toMatch(/^refused:/);
+  });
+
   it("no cookie and no posture is missing-token, never a guess", async () => {
     expect(kindOf(await resolveSession(undefined, "read"))).toBe("refused:missing-token");
   });

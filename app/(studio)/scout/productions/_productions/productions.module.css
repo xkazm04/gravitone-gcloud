@@ -44,8 +44,19 @@
 .lesson textarea{width:100%}
 .lesson{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);width:100%;padding:var(--sp-4);background:var(--ink-2);border:1px solid var(--hair);border-radius:var(--r-tile)}
 
+/* a role's slates, over the page: what stands around one, then the board in the rest of the sheet */
+.receipt{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-3);width:100%;min-width:0}
+.receipt > section{width:100%;min-width:0}
+.sheet{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.sheet .receipt{flex:none;padding:0 var(--sp-6) var(--sp-4)}
+.sheetTop{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-5);padding:var(--sp-4) var(--sp-6)}
+.sheetActs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-left:auto}
+.sheetBrief{font:500 var(--fs-ui)/1.5 var(--sans);color:var(--reading)}
+
 @media (max-width:1099px){
   .graphLayout{display:flex;flex-direction:column;overflow:auto}
   .scroll,.inspector{flex:none;overflow:visible;border-left:none}
   .five{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Confirm's enter keycap is the Floor's binding, which this page does not hold. */
+.receipt kbd{display:none}

@@ -11,6 +11,9 @@ direction is the operator's ear to decide.
   length, so nothing is trimmed, looped or faded mid-phrase. Short: `duration` 60. Long: `duration` 240.
 - **One create returns two songs**, charged to the account's credits. Ten prompts at one length is twenty
   songs. Say the spend and get a yes before a batch.
+- **Two pairs for triage, always** (the owner, 2026-11-24: "For song selection always generate two pairs for
+  triage before assigning the song"). A bed starts as two creates (four takes) on the Reel Desk; nothing is attached
+  to a cut until the owner picks one. The owner may instead hand over a Suno song of their own, with a trim and fade.
 - The call, through the Suno MCP `audio-create`:
 
   ```json

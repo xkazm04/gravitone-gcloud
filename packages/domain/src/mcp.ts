@@ -16,8 +16,9 @@ import type { ComposerInput, Receipt } from "./produce.ts";
  *  lab's (spark yue2-song-lab): its own family because the read and launch tools' descriptions are full; `release`
  *  is a release's packaging (spark studio-to-release), its own family for the same reason; `canvas` is the scout
  *  canvas's conversation (spark canvas-agent); `games` is the decision-story games' (spark games), an outside agent
- *  setting up and driving one game. */
-export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas", "games"] as const;
+ *  setting up and driving one game; `trees` the music
+ *  rubric's song trees (2026-11-23). */
+export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas", "games", "trees"] as const;
 export type McpFamily = (typeof MCP_FAMILIES)[number];
 
 /** `family`: one tool per family (`gt_read` + `op`). `operation`: one tool per op (`gt_read_projects`). */

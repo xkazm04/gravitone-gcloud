@@ -2,12 +2,12 @@
 // `present` - a sha whose bytes are on this device gets the blob route's URL; one that is not keeps its sha and no URL.
 import { blobRoute } from "@/lib/library/media";
 import { takeIsStale } from "@/lib/games/takes";
-import { gameStageOf, type Game } from "@gt/domain/game";
+import { gameStageOf, isRecorded, type Game } from "@gt/domain/game";
 import { actOf, gameActs, gameBeats, gameDepartments, gameSpeakers, playedTake } from "@gt/domain/gameRoom";
 import { validateGame } from "@gt/domain/gameValidate";
 
-import { lookOf } from "./look.ts";
-import type { GameRow, RoomPicture, RoomScreen, RoomView } from "./types.ts";
+import { lookOf, shellsOf, withoutShells } from "./look.ts";
+import type { GameRow, RoomPicture, RoomPortrait, RoomScreen, RoomView } from "./types.ts";
 
 /** Whether a blob's bytes are on this device. */
 export type Present = (sha: string) => boolean;
@@ -19,7 +19,7 @@ export function pictureOf(sha: string, present: Present): RoomPicture {
   return url === null ? { sha } : { sha, url };
 }
 
-export function buildRoom(g: Game, side: RoomView["side"], present: Present): RoomView {
+export function buildRoom(g: Game, side: RoomView["side"], present: Present, owned: readonly string[] = []): RoomView {
   const beats = gameBeats(g);
   const findings = validateGame(g);
   const onScreen = new Map<string, number>();
@@ -31,7 +31,7 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     let stale = 0;
     for (const l of s.lines) {
       const t = playedTake(l);
-      if (t === undefined) continue;
+      if (t === undefined || !isRecorded(t)) continue;
       voiced += 1;
       if (takeIsStale(l, t)) stale += 1;
     }
@@ -53,9 +53,11 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
   for (const l of g.locations) if (l.plateSha !== undefined) plates[l.id] = pictureOf(l.plateSha, present);
   const sheets: Record<string, RoomPicture> = {};
   for (const r of g.roles) if (r.sheetSha !== undefined) sheets[r.id] = pictureOf(r.sheetSha, present);
+  const portraits: Record<string, readonly RoomPortrait[]> = {};
+  for (const r of g.roles) if (r.portraits !== undefined) portraits[r.id] = r.portraits.map((p) => ({ pose: p.pose, picture: pictureOf(p.blobSha, present), ...(p.dry === undefined ? {} : { dry: p.dry }) }));
   return {
     side,
-    game: g,
+    game: withoutShells(g),
     stage: gameStageOf(g),
     ...(g.readOnly === undefined ? {} : { readOnly: g.readOnly }),
     longest: beats.longest,
@@ -65,8 +67,11 @@ export function buildRoom(g: Game, side: RoomView["side"], present: Present): Ro
     speakers: gameSpeakers(g),
     plates,
     sheets,
+    portraits,
+    owned,
     findings,
     look: lookOf(g, (sha) => pictureOf(sha, present)),
+    shells: shellsOf(g),
   };
 }
 

@@ -13,8 +13,13 @@
 // THE LOOK (WP-L1): a HUD or art style picked, a tweak kept as a tuned HUD, a tuned HUD dropped - lib/games/look.ts,
 // each against the stamp the room read. On the fixture side they land in the fixture's memory (../../_port/fixture.ts
 // fixtureMutate) through the same acts. They start from the look as the room shows it (../../_port/look.ts).
-import { ok, type Result } from "@gt/domain/errors";
+//
+// THE SHELL (spark game-engine WP-B1): picked the same way, null for the engine's plain one, and the owner's alone: an
+// act-scope token is refused, since the model that drew three may not choose between them. `readShellAction` answers one
+// shell's stylesheet; the room itself carries none.
+import { err, ok, type Result } from "@gt/domain/errors";
 import type { GameSay } from "@gt/domain/game.schema";
+import type { ShellStyle } from "@gt/domain/gameLook";
 
 import { dropBranch, editLine, keepBranch, pickVariant, setActiveTake } from "../../../../../lib/games/acts.ts";
 import { lookActsOn, type LookOptions } from "../../../../../lib/games/look.ts";
@@ -25,7 +30,7 @@ import { kernel } from "../../../../../lib/kernelStore.ts";
 import { action } from "../../../../_server/action.ts";
 import { fixtureMutate } from "../../_port/fixture.ts";
 import { shownLook } from "../../_port/look.ts";
-import { SIDE } from "../../_port/port.ts";
+import { serverGames, SIDE } from "../../_port/port.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import {
   actorFor,
@@ -34,6 +39,7 @@ import {
   editInput,
   keepInput,
   pickLookInput,
+  readShellInput,
   saveTweakInput,
   sayInput,
   takeInput,
@@ -44,6 +50,7 @@ import {
   type EditInput,
   type KeepInput,
   type PickLookInput,
+  type ReadShellInput,
   type SaveTweakInput,
   type SayInput,
   type TakeInput,
@@ -64,6 +71,13 @@ const look = () => lookActsOn(SIDE === "fixture" ? fixtureMutate : mutateGame);
 const lookOpts = (expectUpdatedAt: string | undefined): LookOptions => ({ shown: (g) => shownLook(g).look, ...(expectUpdatedAt === undefined ? {} : { expectUpdatedAt }) });
 const pickHud = action("games pick HUD", pickLookInput, async (i) => done(await look().pickHud(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
 const pickArt = action("games pick art style", pickLookInput, async (i) => done(await look().pickArt(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
+const pickShell = action("games pick shell", pickLookInput, async (i, who) =>
+  actorFor(who).kind === "agent" ? err("refused", "a game's shell is picked by its owner, never by an agent") : done(await look().pickShell(i.slug, i.id, lookOpts(i.expectUpdatedAt))),
+);
+const readShell = action("games read shell", readShellInput, async (i): Promise<Result<ShellStyle>> => {
+  const s = await serverGames().shell(i.slug, i.id);
+  return s === undefined ? err("not-found", `${i.slug} has no shell ${i.id}`) : ok(s);
+});
 const keepTweak = action("games keep HUD tweak", saveTweakInput, async (i): Promise<Result<TweakDone>> => {
   const r = await look().saveTweak(i.slug, i.parentId, i.hud, lookOpts(i.expectUpdatedAt));
   return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length, id: r.value.id }) : r;
@@ -98,6 +112,12 @@ export async function pickHudAction(input: PickLookInput): Promise<ActionResult<
 }
 export async function pickArtAction(input: PickLookInput): Promise<ActionResult<ActDone>> {
   return pickArt(input);
+}
+export async function pickShellAction(input: PickLookInput): Promise<ActionResult<ActDone>> {
+  return pickShell(input);
+}
+export async function readShellAction(input: ReadShellInput): Promise<ActionResult<ShellStyle>> {
+  return readShell(input);
 }
 export async function saveTweakAction(input: SaveTweakInput): Promise<ActionResult<TweakDone>> {
   return keepTweak(input);

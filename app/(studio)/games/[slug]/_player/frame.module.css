@@ -1,0 +1,25 @@
+/* ./PlayFrame.tsx: what a play adds to the HUD's frame (../_look/hud.module.css, whose custom properties it reads). Sizes are
+   the frame's own (cqh, --hud-unit). The three --hud-* on .frame repeat that sheet's defaults, for the token gate. */
+@keyframes run{from{transform:none}to{transform:scaleX(0)}}
+@keyframes nod{50%{transform:translateY(.5cqh)}}
+@keyframes enter{from{opacity:0}to{opacity:1}}
+.frame{--hud-accent:var(--cyan);--hud-display:var(--serif);--hud-unit:1cqh;--for:10s;--face:17cqh;position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;cursor:default}
+.frame[data-contrast=high]{--hud-panel:var(--letterbox);--hud-choice:var(--letterbox);--hud-speaker:var(--ink-bright)}
+.frame .choice:focus{outline:.5cqh solid var(--hud-accent);outline-offset:.4cqh;box-shadow:none}
+.frame[data-form=portrait] .choice:focus{outline-width:.9cqw;outline-offset:.7cqw}
+.note{display:block;font-size:.8em}
+.face{position:absolute;left:3cqh;bottom:2cqh;width:var(--face);height:var(--face);object-fit:cover;border-radius:.8cqh}
+.frame[data-face] .face ~ *{box-sizing:border-box;min-height:calc(var(--face) - 1cqh);padding-left:calc(var(--face) + 2.4cqh)}
+.frame[data-form=portrait]{--face:26cqw}
+.frame[data-form=portrait] .face{left:4cqw;bottom:auto;top:2cqh}
+.frame[data-form=portrait][data-face] .face ~ *{min-height:var(--face);padding-left:calc(var(--face) + 4cqw)}
+.more{position:absolute;right:0;bottom:0;width:1.6cqh;height:1cqh;opacity:0;background:var(--hud-accent);clip-path:polygon(0 0,100% 0,50% 100%)}
+.more[data-up]{opacity:1;animation:nod 1.4s var(--ease) infinite}
+.frame .timer{position:absolute;left:0;right:0;bottom:0;min-height:0;height:.8cqh;padding:0;background:var(--hud-accent);transform-origin:left;animation:run var(--for) linear both}
+.timer[data-paused]{animation-play-state:paused}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(3 * var(--hud-unit));box-sizing:border-box;padding:0 8cqw 12cqh;text-align:center;background:linear-gradient(to top,var(--letterbox),transparent 70%);animation:enter var(--dur-slow) var(--ease) both}
+.endName{font-family:var(--hud-display);font-weight:500;font-size:calc(9 * var(--hud-unit));line-height:1.05;color:var(--ink-bright);text-wrap:balance}
+.ways{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(2 * var(--hud-unit))}
+.ways .choice{width:auto}
+.frame[data-still] .more{animation:none}
+@media (prefers-reduced-motion: reduce){.more,.end{animation:none}}

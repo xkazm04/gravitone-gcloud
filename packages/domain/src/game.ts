@@ -1,5 +1,8 @@
+import type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 import type { GameLook } from "./gameLook.ts";
+import type { LineBeat, Pose, Staging, Track, Weather } from "./gameStaging.ts";
 import type { Drift } from "./productionGraph.ts";
+import type { VoiceFacts, VoiceSettings } from "./voiceCast.ts";
 
 // A DECISION-STORY GAME (spark games, 2026-11-22). A game is a directed graph of SCREENS: each screen is one
 // picture (drawn three times, one picked), what happens on it, the lines its roles speak, and the choices that
@@ -15,8 +18,6 @@ export type GameStage = (typeof GAME_STAGES)[number];
 
 export const FLAG_TYPES = ["bool", "int", "enum"] as const;
 export type FlagType = (typeof FLAG_TYPES)[number];
-export const COND_OPS = ["eq", "ne", "gt", "lt"] as const;
-export type CondOp = (typeof COND_OPS)[number];
 export const ASSIGN_OPS = ["set", "add"] as const;
 export type AssignOp = (typeof ASSIGN_OPS)[number];
 export const ENDING_KINDS = ["good", "bad", "neutral"] as const;
@@ -24,6 +25,9 @@ export type EndingKind = (typeof ENDING_KINDS)[number];
 
 /** The speaker id of a line no role speaks. */
 export const NARRATOR = "narrator";
+
+/** What a game is called in a path, a store and a save. */
+export const GAME_SLUG_RE = /^[a-z0-9][a-z0-9-]{1,63}$/;
 
 /** Text budgets (registry node-text-budget-and-localization-surface): inputs to authoring, held by the door. */
 export const GAME_MAX = {
@@ -35,6 +39,9 @@ export const GAME_MAX = {
   choice: 80,
   line: 240,
   direction: 80,
+  closedNote: 80,
+  routes: 6,
+  tests: 64,
   linesPerScreen: 12,
   choicesPerScreen: 6,
   variants: 3,
@@ -42,7 +49,7 @@ export const GAME_MAX = {
   flags: 64,
 } as const;
 
-export type FlagValue = boolean | number | string;
+export type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 
 export type Flag = {
   readonly name: string;
@@ -52,7 +59,6 @@ export type Flag = {
   readonly initial: FlagValue;
 };
 
-export type Cond = { readonly flag: string; readonly op: CondOp; readonly value: FlagValue };
 export type Assign = { readonly flag: string; readonly op: AssignOp; readonly value: FlagValue };
 
 export type Choice = {
@@ -60,7 +66,21 @@ export type Choice = {
   readonly label: string;
   readonly to: string;
   /** Offered only when this holds. */
-  readonly when?: Cond;
+  readonly when?: Expr;
+  /** What a closed choice looks like: shown locked (absent), or not shown. */
+  readonly closed?: "hide" | "lock";
+  /** Why it is locked, in the story's words. */
+  readonly closedNote?: string;
+  /** Gone once taken on this walk (read off the walk, so back undoes it). */
+  readonly once?: true;
+  readonly sets?: readonly Assign[];
+};
+
+/** A way on that no one picks: the first whose condition holds is taken, on a press, when no choice is open. */
+export type Route = {
+  readonly id: string;
+  readonly to: string;
+  readonly when?: Expr;
   readonly sets?: readonly Assign[];
 };
 
@@ -72,6 +92,13 @@ export type Take = {
   /** Characters billed for it. */
   readonly chars: number;
   readonly at: string;
+  /** The words and direction it was spoken from (./gameText.ts lineHash); absent on a take made before E1. */
+  readonly textHash?: string;
+  /** The speech engine and settings it was spoken with: its cast's. Absent on a take made before WP-V (eleven_v3). */
+  readonly model?: string;
+  readonly settings?: VoiceSettings;
+  /** A DRY run's silent stand-in: never counts as recorded. */
+  readonly dry?: true;
 };
 
 export type Line = {
@@ -79,11 +106,18 @@ export type Line = {
   /** A role id, or NARRATOR. */
   readonly roleId: string;
   readonly text: string;
-  /** An eleven_v3 direction tag, e.g. "whispering". */
+  /** An audio tag the speech engine performs, e.g. "whispering". */
   readonly direction?: string;
   readonly takes: readonly Take[];
   /** The take id played; absent = the newest. */
   readonly active?: string;
+  /** Spoken only when this holds under the flags on arrival. */
+  readonly when?: Expr;
+  /** The speaker's portrait while it is up; absent = neutral. */
+  readonly pose?: Pose;
+  /** A Track id of kind `sfx`, played as it comes up. */
+  readonly sfx?: string;
+  readonly beat?: LineBeat;
 };
 
 export type ImageVariant = {
@@ -121,6 +155,13 @@ export type Screen = {
   /** Present on an authored ending; a terminal without it is a defect. */
   readonly ending?: Ending;
   readonly image?: ScreenImage;
+  /** Applied on arrival, after what led here and before the lines; the start screen included. */
+  readonly sets?: readonly Assign[];
+  /** Ways on when no choice is open, read in order. An unconditional last one is the guaranteed way out. */
+  readonly next?: readonly Route[];
+  /** Takes `choiceId` when the time runs out; counts from the choices appearing. */
+  readonly timer?: { readonly seconds: number; readonly choiceId: string };
+  readonly staging?: Staging;
 };
 
 export type ConceptRole = { readonly name: string; readonly card: string };
@@ -144,9 +185,20 @@ export type Role = {
   readonly characterId?: string;
   /** The ElevenLabs voice, once cast. */
   readonly voiceId?: string;
+  /** What that voice is and the engine it was chosen on. Absent on a role cast before WP-V: designed, read on eleven_v3. */
+  readonly voice?: VoiceFacts;
   /** The invariant sheet, once drawn (background). */
   readonly sheetSha?: string;
+  /** One framed portrait per drawn pose. */
+  readonly portraits?: readonly Portrait[];
+  /** The voice is a DRY run's stand-in: the role is not cast. */
+  readonly voiceDry?: true;
 };
+
+/** Who reads the lines no role speaks. `voiceDry` as a role's: a DRY round's pick, so the narrator is not cast. */
+export type NarratorCast = { readonly voiceId: string; readonly voice: VoiceFacts; readonly voiceDry?: true };
+
+export type Portrait = { readonly pose: Pose; readonly blobSha: string; readonly at: string; readonly dry?: true };
 
 export type Location = {
   readonly id: string;
@@ -154,6 +206,18 @@ export type Location = {
   readonly card: string;
   /** The empty plate, once drawn (background). */
   readonly plateSha?: string;
+  /** What plays here unless the screen says otherwise: a Track id of kind `music`. */
+  readonly music?: string;
+  readonly weather?: Weather;
+};
+
+/** A saved walk: the picks from the start, and what must hold where they end. */
+export type GameTest = {
+  readonly id: string;
+  readonly name: string;
+  /** Choice ids in order; a route between two of them is taken by itself. */
+  readonly picks: readonly string[];
+  readonly expect: { readonly screen?: string; readonly flags?: readonly Cond[] };
 };
 
 /** Three alternative continuations the agent proposed from one screen; the owner keeps one or more. */
@@ -174,29 +238,40 @@ export type Game = {
   readonly roles: readonly Role[];
   readonly locations: readonly Location[];
   readonly screens: readonly Screen[];
+  /** The narrator's cast; absent = the catalog's narration voice. */
+  readonly narrator?: NarratorCast;
   readonly proposals?: readonly BranchProposal[];
   /** The HUD and art-style proposals, the owner's tuned HUDs and picks (./gameLook.ts, its door ./gameLook.schema.ts). */
   readonly look?: GameLook;
+  readonly tracks?: readonly Track[];
+  /** Deleted screen ids, kept by the store: a save may still name one, so the door refuses its reuse. */
+  readonly retired?: readonly string[];
+  readonly tests?: readonly GameTest[];
   /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
   readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };
   readonly createdAt: string;
   readonly updatedAt: string;
 };
 
+/** A take someone spoke: a DRY run's silence is not one. */
+export const isRecorded = (t: Pick<Take, "dry">): boolean => t.dry !== true;
+/** A role with a real voice: a DRY run's stand-in voice is not a casting. */
+export const isCast = (r: Pick<Role, "voiceId" | "voiceDry">): boolean => r.voiceId !== undefined && r.voiceDry !== true;
+
 const pickedVariant = (s: Screen): boolean => s.image?.picked !== undefined;
 const voiced = (g: Game, s: Screen): boolean =>
-  s.lines.every((l) => l.takes.length > 0 || (l.roleId !== NARRATOR && !g.roles.some((r) => r.id === l.roleId)));
+  s.lines.every((l) => l.takes.some(isRecorded) || (l.roleId !== NARRATOR && !g.roles.some((r) => r.id === l.roleId)));
 
 /**
  * The stage a game is at, read off what it holds: the first gap names it. `playable` = every screen has a picked
- * picture and every line a take.
+ * picture, every role a voice and every line a take; a DRY run's stand-in voice or take is still the gap.
  */
 export function gameStageOf(g: Game): GameStage {
   if (!g.concepts.some((c) => c.picked === true)) return "concepts";
   if (g.start === undefined || g.screens.length === 0) return "outline";
   if (g.screens.some((s) => s.happens.length === 0)) return "screens";
   if (!g.screens.every(pickedVariant)) return "art";
-  if (g.roles.some((r) => r.voiceId === undefined)) return "cast";
+  if (!g.roles.every(isCast)) return "cast";
   if (!g.screens.every((s) => voiced(g, s))) return "lines";
   return "playable";
 }

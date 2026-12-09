@@ -307,6 +307,22 @@ export const PRICE_TABLE: readonly PriceRow[] = [
   },
   {
     provider: "elevenlabs-voice",
+    model: "eleven_v4",
+    unit: "character",
+    per: 1000,
+    source: "ElevenLabs credits, read per call from the character-cost header. Measured 2026-12-08: 21 calls, 2,345 characters as sent, headers summing to 1,029 - one afternoon on one plan, so no rate is declared.",
+    checked: "2026-12-08",
+  },
+  {
+    provider: "elevenlabs-voice",
+    model: "eleven_ttv_v3",
+    unit: "character",
+    per: 1000,
+    source: "ElevenLabs credits: a voice design call on this model reports no character cost (2026-12-08), so its consumption is read off the subscription's balance and shown on the round. No rate is declared.",
+    checked: "2026-12-08",
+  },
+  {
+    provider: "elevenlabs-voice",
     model: "eleven_multilingual_ttv_v2",
     unit: "character",
     per: 1000,

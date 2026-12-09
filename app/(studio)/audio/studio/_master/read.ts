@@ -2,6 +2,7 @@ import "server-only";
 
 import { AUDIO_MASTER_EVENTS, parseAudioMasterKept, parseAudioMasterMade, type AudioMasterKept, type AudioMasterMade } from "@gt/domain/audio.master";
 import { err, ok, type Result } from "@gt/domain/errors";
+import { MASTER_DEFAULT } from "@gt/domain/release";
 import type { Job } from "@gt/domain/job";
 import { queryEvents } from "@gt/kernel/events-query";
 import { measuresByItem } from "@gt/kernel/library/measures";
@@ -28,7 +29,7 @@ import type { Loudness, MasterState, MasterTrack, MasterView } from "./view.ts";
 // an Arrange stack) reads the stage of the take it was made from, so every entry lands on the same A/B.
 
 const OPEN: readonly Job["state"][] = ["planned", "queued", "running", "paused", "interrupted"];
-const RECIPE = "tone-1" as const;
+const RECIPE = MASTER_DEFAULT;
 const BASIS = "integrated, whole file" as const;
 
 const levelOf = (lufs: number | null | undefined, dbtp: number | null | undefined): Loudness | null =>
@@ -64,7 +65,7 @@ function newest<T>(store: Store, type: string, takeId: string, parse: (raw: unkn
 
 /** The view's state from the newest job, the versions held and what the job said it made. */
 function stateOf(job: { readonly job: Job; readonly at: string } | null, master: SoundTake | undefined, made: AudioMasterMade | undefined, peaksOf: PeaksOf): MasterState {
-  const done = (m: SoundTake): MasterState => ({ kind: "done", master: trackOf(m, levelOf(made?.masterId === m.id ? made.after.lufs : m.measured?.lufs, made?.masterId === m.id ? made.after.dbtp : m.measured?.truePeakDb), peaksOf), recipe: RECIPE });
+  const done = (m: SoundTake): MasterState => ({ kind: "done", master: trackOf(m, levelOf(made?.masterId === m.id ? made.after.lufs : m.measured?.lufs, made?.masterId === m.id ? made.after.dbtp : m.measured?.truePeakDb), peaksOf), recipe: made?.masterId === m.id ? made.recipe : RECIPE });
   if (job !== null && OPEN.includes(job.job.state)) return { kind: "running", runId: job.job.id, startedAt: job.at };
   if (job !== null && job.job.state === "failed") return { kind: "failed", runId: job.job.id, error: job.job.error?.message ?? "the master job failed" };
   if (job !== null && job.job.state === "cancelled") return { kind: "failed", runId: job.job.id, error: "the master job was cancelled" };

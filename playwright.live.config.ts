@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -8,7 +8,19 @@ import { defineConfig, devices } from "@playwright/test";
 // kernel, so a lane server with no store path opened foundry-out/gravitone.sqlite and wrote test
 // activity into it (found 2026-10-16, Phase 5). One temp store per lane run; a spec that needs its
 // own universe still sets its own.
-const LANE_STORE = path.join(mkdtempSync(path.join(tmpdir(), "gt-live-store-")), "gravitone.sqlite");
+// Made only when the env has no store yet: the runner makes it, every worker inherits the variable.
+// Removed when the process that made it exits (sqlite may still be closing, so retry).
+const OWN_STORE_DIR = process.env["GRAVITONE_STORE_PATH"] === undefined ? mkdtempSync(path.join(tmpdir(), "gt-live-store-")) : undefined;
+const LANE_STORE = path.join(OWN_STORE_DIR ?? tmpdir(), "gravitone.sqlite");
+if (OWN_STORE_DIR !== undefined) {
+  process.once("exit", () => {
+    try {
+      rmSync(OWN_STORE_DIR, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+    } catch {
+      // best effort: never fail a run over temp cleanup
+    }
+  });
+}
 // ...and the SPECS share it. The server half above was not enough: a spec that opens the kernel
 // itself (ledger.live reads and writes events) fell back to foundry-out/gravitone.sqlite whenever
 // the shell that started the lane had no GRAVITONE_STORE_PATH, and migrated the operator's store

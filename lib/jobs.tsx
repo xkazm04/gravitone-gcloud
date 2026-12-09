@@ -37,7 +37,6 @@ export interface Job {
   /** Kernel jobs report no fraction; kept so a card can choose between a track and a shimmer. */
   measured: boolean;
   progress: number;
-  clearedAt?: number;
 }
 
 /** What the server action answers: the jobs, and the ledger seq they were read at. */

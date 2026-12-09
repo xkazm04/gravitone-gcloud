@@ -9,11 +9,12 @@
 import type { ReactNode } from "react";
 
 import { PlateMissing, Plate } from "@gt/ui/components/desk/Plate.tsx";
-import { NARRATOR, type Choice, type Ending, type Line } from "@gt/domain/game";
+import { NARRATOR, type Choice, type Ending, type Line, type Screen } from "@gt/domain/game";
 
 import { pictureUrl, type RoomPicture } from "../../_port/types.ts";
+import { waysOf, type Way } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
-import { roman, setText, whenText } from "./words.ts";
+import { roman, ROUTE_WORD } from "./words.ts";
 import p from "./parts.module.css";
 
 export type FaceSize = "card" | "line" | "cast" | "script" | "voice";
@@ -66,7 +67,7 @@ const Glyph = ({ d }: { readonly d: string }) => (
   </svg>
 );
 
-/** A choice's gate (`if latch_trusted = true`, dashed) or one of its writes (`hale_suspicion +1`, solid). */
+/** A gate ("only if Latch is trusted", dashed) or a write ("sets: the fire is set", solid). */
 export const CondChip = ({ text, set = false }: { readonly text: string; readonly set?: boolean }) => (
   <span className={p.cond} data-set={set ? "" : undefined}>
     {text}
@@ -96,21 +97,58 @@ export function LineRow({ line }: { readonly line: Line; readonly size: "compact
           {line.direction !== undefined && <span className={p.dir}>{line.direction}</span>}
         </div>
         <div className={p.lineText}>{line.text}</div>
+        <LineGate line={line} />
       </div>
     </div>
   );
 }
 
-/** One choice: its number, words, gate and writes, where it leads, and the picture there. */
-export function ChoiceRow({ choice, index, size, onGo }: { readonly choice: Choice; readonly index: number; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
+/** When a line is spoken; nothing for one that always is. */
+export function LineGate({ line }: { readonly line: Line }) {
+  const { m } = useRoom();
+  return line.when === undefined ? null : (
+    <span className={p.conds}>
+      <CondChip text={m.when(line.when)} />
+    </span>
+  );
+}
+
+/** What a screen writes as the player arrives; nothing for one that writes nothing. */
+export function Arrival({ screen }: { readonly screen: Screen }) {
+  const { m } = useRoom();
+  return screen.sets === undefined || screen.sets.length === 0 ? null : (
+    <span className={p.conds} data-role="arrival-sets">
+      {screen.sets.map((a, k) => (
+        <CondChip key={k} text={`on arrival: ${m.sets(a)}`} set />
+      ))}
+    </span>
+  );
+}
+
+/** A screen's ways on, choices first and then its routes, as the player tries them. */
+export function WayRows({ screen, size, onGo }: { readonly screen: Screen; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
+  return waysOf(screen).map((w, k) => <ChoiceRow key={`${k}:${w.id}`} way={w} index={k} size={size} onGo={onGo} {...(screen.timer?.choiceId === w.id && w.label !== undefined ? { after: screen.timer.seconds } : {})} />);
+}
+
+/** What else holds a choice: taken once, taken by the clock, hidden or explained while it is closed. */
+function holds(w: Way & Partial<Choice>, after: number | undefined): readonly string[] {
+  return [...(w.once === true ? ["once"] : []), ...(after === undefined ? [] : [`by itself after ${after} s`]), ...(w.closed === "hide" ? ["hidden until then"] : []), ...(w.closedNote === undefined ? [] : [`locked: “${w.closedNote}”`])];
+}
+
+/** One way on: its number (a route has none: nobody picks it), words, gate and writes, where it leads, and the picture. */
+export function ChoiceRow({ way: choice, index, size, onGo, after }: { readonly way: Way & Partial<Choice>; readonly after?: number; readonly index: number; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
   const { m, picture } = useRoom();
   const to = m.screen.get(choice.to);
   const toAct = m.room.get(choice.to)?.act;
-  const conds = (choice.when !== undefined || (choice.sets?.length ?? 0) > 0) && (
+  const held = holds(choice, after);
+  const conds = (choice.when !== undefined || held.length > 0 || (choice.sets?.length ?? 0) > 0) && (
     <span className={p.conds}>
-      {choice.when !== undefined && <CondChip text={whenText(choice.when)} />}
-      {(choice.sets ?? []).map((a) => (
-        <CondChip key={`${a.flag}${a.op}`} text={size === "page" ? `sets ${setText(a)}` : setText(a)} set />
+      {choice.when !== undefined && <CondChip text={m.when(choice.when)} />}
+      {held.map((t) => (
+        <CondChip key={t} text={t} />
+      ))}
+      {(choice.sets ?? []).map((a, k) => (
+        <CondChip key={k} text={`sets: ${m.sets(a)}`} set />
       ))}
     </span>
   );
@@ -122,9 +160,9 @@ export function ChoiceRow({ choice, index, size, onGo }: { readonly choice: Choi
       data-gated={choice.when !== undefined ? "" : undefined}
       onClick={() => onGo(choice.to)}
     >
-      <span className={p.choiceNo}>{index + 1}</span>
+      <span className={p.choiceNo} data-route={choice.label === undefined ? "" : undefined}>{choice.label === undefined ? "→" : index + 1}</span>
       <span className={p.choiceBody}>
-        <span className={p.choiceLabel}>{choice.label}</span>
+        <span className={p.choiceLabel}>{choice.label ?? ROUTE_WORD}</span>
         {size === "page" && conds}
         <span className={p.choiceTo}>
           → <b>{choice.to}</b> {to?.title ?? ""}
@@ -143,7 +181,7 @@ export function ChoiceRow({ choice, index, size, onGo }: { readonly choice: Choi
   );
 }
 
-/** The screens with a choice into this one, each with the choice's words; the start says so. */
+/** The screens with a way into this one, each with the choice's words; the start says so. */
 export function FromList({ id, size, onGo }: { readonly id: string; readonly size: "compact" | "page"; readonly onGo: (id: string) => void }) {
   const { m, picture } = useRoom();
   const ins = m.inbound.get(id) ?? [];
@@ -164,7 +202,8 @@ export function FromList({ id, size, onGo }: { readonly id: string; readonly siz
                   <span className={p.fromId}>{e.from}</span> {s?.title ?? ""}
                 </span>
                 <span className={p.fromWords}>
-                  “{e.choice.label}”{e.choice.when !== undefined && ` · ${whenText(e.choice.when)}`}
+                  {e.way.label === undefined ? ROUTE_WORD : `“${e.way.label}”`}
+                  {e.way.when !== undefined && ` · ${m.when(e.way.when)}`}
                 </span>
               </span>
             )}

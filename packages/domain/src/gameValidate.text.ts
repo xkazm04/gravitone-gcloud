@@ -1,4 +1,5 @@
 import { GAME_MAX, NARRATOR, type Game } from "./game.ts";
+import { STAGING_MAX } from "./gameStaging.ts";
 
 // BUDGETS AND REFERENCES, for ./gameValidate.ts. The door (./game.schema.ts) refuses most over-budget text on the
 // way in; this covers a game built in memory (a fixture, a proposal being merged) before it reaches the door, and
@@ -22,6 +23,10 @@ function gameText(g: Game, emit: Emit): void {
   over(emit, -1, undefined, "The game's title", undefined, g.title.length, GAME_MAX.title);
   over(emit, -1, undefined, "The game", undefined, g.screens.length, GAME_MAX.screens, "screens");
   over(emit, -1, undefined, "The game", undefined, g.flags.length, GAME_MAX.flags, "flags");
+  over(emit, -1, undefined, "The game", undefined, g.tracks?.length ?? 0, STAGING_MAX.tracks, "tracks");
+  over(emit, -1, undefined, "The game", undefined, g.tests?.length ?? 0, GAME_MAX.tests, "saved walks");
+  for (const t of g.tracks ?? []) over(emit, -1, undefined, `Track \`${t.id}\`'s name`, t.id, t.name.length, GAME_MAX.title);
+  for (const t of g.tests ?? []) over(emit, -1, undefined, `The saved walk \`${t.id}\`'s name`, t.id, t.name.length, GAME_MAX.title);
   for (const c of g.concepts) {
     over(emit, -1, undefined, `Concept \`${c.id}\`'s title`, c.id, c.title.length, GAME_MAX.title);
     over(emit, -1, undefined, `Concept \`${c.id}\`'s premise`, c.id, c.premise.length, GAME_MAX.premise);
@@ -52,9 +57,13 @@ export function textFindings(g: Game, emit: Emit): void {
     over(emit, i, id, `What happens on ${id}`, undefined, s.happens.length, GAME_MAX.happens);
     over(emit, i, id, id, undefined, s.lines.length, GAME_MAX.linesPerScreen, "lines");
     over(emit, i, id, id, undefined, s.choices.length, GAME_MAX.choicesPerScreen, "choices");
+    over(emit, i, id, id, undefined, s.next?.length ?? 0, GAME_MAX.routes, "routes");
     if (s.ending !== undefined) over(emit, i, id, `The ending on ${id}`, undefined, s.ending.name.length, GAME_MAX.title);
     if (s.image !== undefined) over(emit, i, id, `The picture on ${id}`, undefined, s.image.variants.length, GAME_MAX.variants, "variants");
-    for (const c of s.choices) over(emit, i, id, `Choice \`${c.id}\` on ${id}`, c.id, c.label.length, GAME_MAX.choice);
+    for (const c of s.choices) {
+      over(emit, i, id, `Choice \`${c.id}\` on ${id}`, c.id, c.label.length, GAME_MAX.choice);
+      if (c.closedNote !== undefined) over(emit, i, id, `The closed note of choice \`${c.id}\` on ${id}`, c.id, c.closedNote.length, GAME_MAX.closedNote);
+    }
     for (const l of s.lines) {
       over(emit, i, id, `Line \`${l.id}\` on ${id}`, l.id, l.text.length, GAME_MAX.line);
       if (l.direction !== undefined) over(emit, i, id, `The direction of line \`${l.id}\` on ${id}`, l.id, l.direction.length, GAME_MAX.direction);

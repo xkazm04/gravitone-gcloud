@@ -188,13 +188,17 @@ export async function imageLab(browser: Browser) {
       );
     },
     /** Mean luminance per sample and mean absolute change between neighbours, at 96 px wide. */
+    // One sample per evaluate: a 2-minute 1920x1080 cut samples 241 frames, and handing them all over as one
+    // argument (~hundreds of MB of base64) closed the page mid-call (measured 2026-11-24, ai-lookups long). Only the
+    // 96-px grey of the previous sample is kept in the page between calls; the numbers are the same as before.
     async motion(samples: Buffer[]): Promise<{ luma: number[]; delta: number[] }> {
-      return page.evaluate(async (urls) => {
-        const c = document.createElement("canvas");
-        const x = c.getContext("2d", { willReadFrequently: true })!;
-        const grays: Float32Array[] = [];
-        const luma: number[] = [];
-        for (const u of urls) {
+      const luma: number[] = [];
+      const delta: number[] = [];
+      for (const b of samples) {
+        const r = await page.evaluate(async (u) => {
+          const w = window as unknown as { __motionPrev?: Float32Array };
+          const c = document.createElement("canvas");
+          const x = c.getContext("2d", { willReadFrequently: true })!;
           const im = await new Promise<HTMLImageElement>((res) => {
             const i = new Image();
             i.onload = () => res(i);
@@ -210,17 +214,21 @@ export async function imageLab(browser: Browser) {
             g[j] = 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
             sum += g[j];
           }
-          grays.push(g);
-          luma.push(sum / g.length);
-        }
-        const delta: number[] = [];
-        for (let k = 1; k < grays.length; k++) {
-          let s = 0;
-          for (let j = 0; j < grays[k].length; j++) s += Math.abs(grays[k][j] - grays[k - 1][j]);
-          delta.push(s / grays[k].length);
-        }
-        return { luma, delta };
-      }, samples.map((b) => toUrl(b)));
+          let dl: number | null = null;
+          const prev = w.__motionPrev;
+          if (prev !== undefined && prev.length === g.length) {
+            let s = 0;
+            for (let j = 0; j < g.length; j++) s += Math.abs(g[j] - prev[j]);
+            dl = s / g.length;
+          }
+          w.__motionPrev = g;
+          return { luma: sum / g.length, delta: dl };
+        }, toUrl(b));
+        luma.push(r.luma);
+        if (r.delta !== null) delta.push(r.delta);
+      }
+      await page.evaluate(() => { delete (window as unknown as { __motionPrev?: Float32Array }).__motionPrev; });
+      return { luma, delta };
     },
     close: () => page.close(),
   };

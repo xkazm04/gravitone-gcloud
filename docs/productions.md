@@ -124,7 +124,7 @@ them. A brief is described, not spoken, so it may carry tags.
 Previews are compared at one level: two-pass ffmpeg loudnorm to -18 LUFS, -2 dBTP, the second pass applying what the
 first measured, spawned without a shell. `preview.lufs` is the level ffmpeg reports for the written file.
 
-`pickVoice` is the only way a vendor voice is created (`POST /v1/text-to-voice`, a voice slot, 17 of 30 used): operator only,
+`pickVoice` is the only way a vendor voice is created (`POST /v1/text-to-voice`, a voice slot): operator only,
 after the preview was heard, on a finished round. Picking twice is the same job's conflict.
 
 Credits: no budget and no refusal. Each call reads what it consumed: the `character-cost` response header, else the
@@ -132,11 +132,33 @@ subscription `character_count` delta (polled, because the balance lags). `voiceR
 `creditsRead`, or `unread` with `unreadCalls` when neither answered. The delta counts anything else the account spent meanwhile.
 
 A dry round answers with silent stand-ins, books a would-call per design and runs no ffmpeg. A stand-in's `lufs` is the
-target, not a measurement. Speech is `speakWithVoice` on `eleven_v3`, `direction` as audio tags; a model that would speak tags
+target, not a measurement. Speech is `speakWithVoice` on the cast's own model and settings
+(`castSpeechOf`), `direction` as audio tags; a model that would speak tags
 aloud is refused. It has no default voice (`castVoiceIdOf`); George remains the explainer narration's, which expires 2026-12-31.
 
 A crash holds `cloud.elevenlabs` like every paid lane (`holdLaneIn`): the step in flight may have spent, so the operator
 acknowledges and retries. Stored steps are not repeated.
+
+### A slate (spark game-engine WP-V)
+
+A role's voices can come from a slate instead of five previews of one brief. `requestSlate` runs the text seat twice: it names
+library searches, then writes the slate from the rows they answered (`pipeline/CASTING-PROMPT.md` `voice-search` and `slate`).
+A slate the door refuses goes back once with the refusal. The door is `@gt/domain/voiceSlate`, the same as for games (`docs/mcp.md`).
+
+`requestRound` hears an unheard slate beside the five faces. A library candidate reads every line on `eleven_v4`, stability 0.45 and
+similarity 0.8; a designed one is one `eleven_ttv_v3` call, its 3 previews. The receipt states characters per candidate and in
+total. Each candidate is levelled by ONE gain, from its plain line to -18 LUFS, so a quiet line stays quieter
+(`lib/music/voiceLevel.ts`). A candidate that fails is booked as failed and the rest go on; recording again buys only what is missing.
+
+The owner marks (`markProductionVoice`) and picks. A second `requestSlate` answers the marks, and `requestSlateVoices` records it in
+the same round: the faces stay and kept voices are not bought again. A library pick writes the cast at once, with no create job
+and no voice slot. A designed pick goes through create, which reads the slots first and refuses when they are full, naming the
+count. Nothing deletes a vendor voice.
+
+The cast keeps `voice` (`VoiceFacts`: source, name, model, settings). A cast without it was made before and is spoken on
+`eleven_v3`. The picked plain clip's words become the role's audition line, because the cut lays that clip.
+
+No live call has been made: `tests/next-server/production-slate.test.ts` runs on fakes.
 
 ## Casting (S4)
 

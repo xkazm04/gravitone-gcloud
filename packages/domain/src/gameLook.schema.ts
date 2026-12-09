@@ -16,7 +16,10 @@ import {
   type ArtStyle,
   type GameLook,
   type HudStyle,
+  type ShellStyle,
 } from "./gameLook.ts";
+import { checkShellCss } from "./gameShell.css.ts";
+import { SHELL_MAX } from "./gameShell.ts";
 
 // A GAME'S LOOK ON THE DOOR (spark games S3 WP-L1): the HUD and art-style proposals, the owner's tuned copies and the
 // two picks, as ./game.schema.ts admits them under `look`. Faces from the curated set only, colours as hex, shapes and
@@ -25,7 +28,8 @@ import {
 //
 // Every HUD and art style says whose it is (`origin`): a fixture stand-in, the agent's, or the owner's - a tuned HUD
 // is the owner's and nothing else is. What the door refuses: a bad shape, two HUDs (or two art styles) under one id, a
-// tuned HUD whose parent is not a proposal held beside it, an origin that disagrees with `parent`. What it admits: a pick naming no HUD or art style - that is a finding
+// tuned HUD whose parent is not a proposal held beside it, an origin that disagrees with `parent`, a shell whose
+// stylesheet says anything ./gameShell.css.ts does not list. What it admits: a pick naming nothing held - that is a finding
 // (./gameValidate.ts `look-dangling-pick`), because a pick is a reference like a choice's target, and the owner's
 // acts (lib/games/look.ts) refuse to make one.
 
@@ -56,6 +60,7 @@ export const hudStyleSchema = z.strictObject({
   colors: z.strictObject({ subtitle: color, speaker: color, panel: color, choice: color, choiceText: color, accent: color }),
   panel: z.strictObject({ shape: z.enum(HUD_PANEL_SHAPES), position: z.enum(HUD_PANEL_POSITIONS), width: bounded(HUD_BOUNDS.width) }),
   choices: z.strictObject({ shape: z.enum(HUD_CHOICE_SHAPES), layout: z.enum(HUD_CHOICE_LAYOUTS) }),
+  portrait: z.strictObject({ side: z.enum(["left", "right"]), shape: z.enum(["square", "round"]) }).optional(),
   ornaments: z.strictObject({ corner: ornament.optional(), frame: ornament.optional(), buttonPlate: ornament.optional() }).optional(),
   round,
 });
@@ -71,6 +76,21 @@ export const artStyleSchema = z.strictObject({
   round,
 });
 
+/** The stylesheet through its own door; the refusal is that door's sentence, with the line in the sheet. */
+const shellCss = z.string().min(1).superRefine((css, ctx) => {
+  const r = checkShellCss(css);
+  if (!r.ok) ctx.addIssue({ code: "custom", message: r.error.message });
+});
+
+export const shellStyleSchema = z.strictObject({
+  id,
+  name: words(GAME_MAX.title),
+  origin: z.enum(LOOK_ORIGINS),
+  idea: words(SHELL_MAX.idea),
+  css: shellCss,
+  round,
+});
+
 const unique = (xs: readonly { readonly id: string }[]): boolean => new Set(xs.map((x) => x.id)).size === xs.length;
 
 /** A tuned HUD is the owner's, and only a tuned HUD is. */
@@ -83,6 +103,7 @@ const parentsHeld = (hs: readonly { readonly id: string; readonly parent?: strin
 };
 
 export const gameLookSchema = z.strictObject({
+  title: z.strictObject({ screenId }).optional(),
   hud: z
     .array(hudStyleSchema)
     .max(LOOK_MAX.hud)
@@ -91,8 +112,10 @@ export const gameLookSchema = z.strictObject({
     .refine(ownerTuned, { message: "a HUD is the owner's (origin owner) exactly when it is tuned from a proposal" })
     .optional(),
   art: z.array(artStyleSchema).max(LOOK_MAX.art).refine(unique, { message: "two art styles share one id" }).optional(),
+  shell: z.array(shellStyleSchema).max(SHELL_MAX.held).refine(unique, { message: "two shells share one id" }).optional(),
   pickedHud: id.optional(),
   pickedArt: id.optional(),
+  pickedShell: id.optional(),
 });
 
 export function parseHudStyle(input: unknown): Result<HudStyle> {
@@ -100,6 +123,9 @@ export function parseHudStyle(input: unknown): Result<HudStyle> {
 }
 export function parseArtStyle(input: unknown): Result<ArtStyle> {
   return parseAt("art style", artStyleSchema, input);
+}
+export function parseShellStyle(input: unknown): Result<ShellStyle> {
+  return parseAt("shell", shellStyleSchema, input);
 }
 export function parseGameLook(input: unknown): Result<GameLook> {
   return parseAt("game look", gameLookSchema, input);

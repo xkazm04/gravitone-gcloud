@@ -3,15 +3,21 @@
 // in an order that keeps branches from crossing, every edge, who reaches whom, the endings, each voice's first line,
 // where each flag is written and read, and a search haystack. Nothing here is written back onto the records (the
 // winner hung `_d/_x/_y` on its screen objects, room.js 25-46): every figure is a Map beside them.
-import { NARRATOR, type Assign, type Choice, type Line, type Screen } from "@gt/domain/game";
+import { NARRATOR, type Assign, type Expr, type Line, type Route, type Screen } from "@gt/domain/game";
+import { leavesOf } from "@gt/domain/gameExpr";
+import { portraitFor } from "@gt/domain/gamePortrait";
 import type { GameSpeaker } from "@gt/domain/gameRoom";
+import { setWords, whenWords } from "@gt/domain/gameWords";
 
 import type { RoomScreen, RoomView } from "../../_port/types.ts";
-import { NARRATOR_NAME } from "./words.ts";
+import { NARRATOR_NAME, ROUTE_WORD } from "./words.ts";
 
-export type Inbound = { readonly from: string; readonly choice: Choice; readonly index: number };
-export type Edge = { readonly from: string; readonly to: string; readonly index: number; readonly gated: boolean };
-export type FlagUse = { readonly screen: string; readonly choice: Choice; readonly index: number; readonly assign?: Assign };
+/** A way out of a screen: a choice, or a route, which nobody picks and so has no label. */
+export type Way = Route & { readonly label?: string };
+export type Inbound = { readonly from: string; readonly way: Way; readonly index: number };
+export type Edge = { readonly from: string; readonly to: string; readonly index: number; readonly gated: boolean; readonly route: boolean };
+/** Where a flag is read or written: `at` is what does it, in the story's words (a choice, a line, the arrival). */
+export type FlagUse = { readonly screen: string; readonly at: string; readonly when?: Expr; readonly assign?: Assign };
 export type FlagIndex = { readonly writes: readonly FlagUse[]; readonly reads: readonly FlagUse[] };
 export type Voice = GameSpeaker & { readonly first?: { readonly screen: string; readonly line: Line } };
 export type Filter = { readonly kind: "voice" | "flag"; readonly id: string } | null;
@@ -42,7 +48,22 @@ export type RoomModel = {
   readonly haystack: readonly { readonly id: string; readonly title: string; readonly hay: string }[];
   readonly roleName: (id: string) => string;
   readonly locationName: (id: string) => string;
+  /** A condition and a write as the owner reads them (@gt/domain/gameWords). */
+  readonly when: (x: Expr) => string;
+  readonly sets: (a: Assign) => string;
 };
+
+/** Every way out of a screen: its choices, then its routes, in the order the player tries them. */
+export const waysOf = (s: Screen): readonly Way[] => [...s.choices, ...(s.next ?? [])];
+
+/** Everything on a screen that reads or writes a flag. */
+function usesOf(s: Screen): readonly { readonly at: string; readonly when?: Expr; readonly sets?: readonly Assign[] }[] {
+  return [
+    ...(s.sets === undefined ? [] : [{ at: "on arrival", sets: s.sets }]),
+    ...s.lines.flatMap((l) => (l.when === undefined ? [] : [{ at: l.text, when: l.when }])),
+    ...waysOf(s).map((w) => ({ ...w, at: w.label ?? ROUTE_WORD })),
+  ];
+}
 
 const num = (id: string): number => {
   const n = Number(id.slice(2));
@@ -90,14 +111,17 @@ export function roomModel(view: RoomView): RoomModel {
   const flags = new Map<string, { writes: FlagUse[]; reads: FlagUse[] }>(g.flags.map((f) => [f.name, { writes: [], reads: [] }]));
   for (const s of g.screens) {
     const outs: string[] = [];
-    s.choices.forEach((c, index) => {
-      if (c.when !== undefined) flags.get(c.when.flag)?.reads.push({ screen: s.id, choice: c, index });
-      for (const a of c.sets ?? []) flags.get(a.flag)?.writes.push({ screen: s.id, choice: c, index, assign: a });
+    for (const u of usesOf(s)) {
+      const { at, when } = u;
+      if (when !== undefined) for (const f of new Set(leavesOf(when).map((x) => x.flag))) flags.get(f)?.reads.push({ screen: s.id, at, when });
+      for (const a of u.sets ?? []) flags.get(a.flag)?.writes.push({ screen: s.id, at, assign: a });
+    }
+    waysOf(s).forEach((c, index) => {
       if (!screen.has(c.to) || c.to === s.id) return;
-      edges.push({ from: s.id, to: c.to, index, gated: c.when !== undefined });
+      edges.push({ from: s.id, to: c.to, index, gated: c.when !== undefined, route: c.label === undefined });
       if (!outs.includes(c.to)) outs.push(c.to);
       const list = inbound.get(c.to) ?? [];
-      list.push({ from: s.id, choice: c, index });
+      list.push({ from: s.id, way: c, index });
       inbound.set(c.to, list);
     });
     out.set(s.id, outs);
@@ -149,6 +173,8 @@ export function roomModel(view: RoomView): RoomModel {
     haystack,
     roleName,
     locationName,
+    when: (x) => whenWords(g, x),
+    sets: (a) => setWords(g, a),
   };
 }
 
@@ -158,17 +184,17 @@ export function matches(m: RoomModel, f: Filter, id: string): boolean {
   const s = m.screen.get(id);
   if (s === undefined) return false;
   if (f.kind === "voice") return s.lines.some((l) => l.roleId === f.id);
-  return s.choices.some((c) => c.when?.flag === f.id || (c.sets ?? []).some((a) => a.flag === f.id));
+  return usesOf(s).some((u) => leavesOf(u.when).some((x) => x.flag === f.id) || (u.sets ?? []).some((a) => a.flag === f.id));
 }
 
 /** The speakers of a screen, each once, in line order. */
 export const speakersOf = (s: Screen): readonly string[] => [...new Set(s.lines.map((l) => l.roleId))];
 
-/** The flags a screen's choices touch: a read (`when`) or a write (`sets`), one entry per flag and way. */
-export function flagsOf(s: Screen): readonly { readonly flag: string; readonly way: "read" | "write"; readonly cond?: Choice["when"]; readonly assign?: Assign }[] {
-  const seen = new Map<string, { flag: string; way: "read" | "write"; cond?: Choice["when"]; assign?: Assign }>();
-  for (const c of s.choices) {
-    if (c.when !== undefined) seen.set(`${c.when.flag}|r`, { flag: c.when.flag, way: "read", cond: c.when });
+/** The flags a screen touches: a read (`when`) or a write (`sets`), one entry per flag and way. */
+export function flagsOf(s: Screen): readonly { readonly flag: string; readonly way: "read" | "write"; readonly cond?: Expr; readonly assign?: Assign }[] {
+  const seen = new Map<string, { flag: string; way: "read" | "write"; cond?: Expr; assign?: Assign }>();
+  for (const c of usesOf(s)) {
+    for (const x of leavesOf(c.when)) seen.set(`${x.flag}|r`, { flag: x.flag, way: "read", cond: x });
     for (const a of c.sets ?? []) seen.set(`${a.flag}|w`, { flag: a.flag, way: "write", assign: a });
   }
   return [...seen.values()];
@@ -189,4 +215,18 @@ export function find(m: RoomModel, q: string, limit = 14): { readonly hits: read
     .slice(0, limit)
     .map(({ x }) => ({ id: x.id, inTitle: x.title.includes(toks[0] ?? "") }));
   return { hits, total: all.length };
+}
+
+/** The portrait a line plays with, and the words for a pose nobody drew. */
+export function poseOf(g: RoomView["game"], l: Line): { readonly pose: string; readonly plays?: string; readonly missing?: string } {
+  const pose = l.pose ?? "neutral";
+  const plays = portraitFor(g.roles.find((r) => r.id === l.roleId), l.pose)?.pose;
+  if (plays === pose) return { pose, plays };
+  return plays === undefined ? { pose, missing: "not drawn · no portrait plays" } : { pose, plays, missing: `not drawn · ${plays} plays` };
+}
+
+/** The heading over a screen's ways on: a screen nobody chooses on has routes, and an ending has neither. */
+export function waysHead(s: Screen): { readonly text: string; readonly count?: number } {
+  if (s.ending !== undefined) return { text: "Ending" };
+  return s.choices.length === 0 && s.next !== undefined ? { text: "Routes", count: s.next.length } : { text: "Choices", count: s.choices.length };
 }

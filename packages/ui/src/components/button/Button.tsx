@@ -49,10 +49,12 @@ export type ButtonProps = {
   readonly pending?: boolean;
   readonly onPress?: () => void;
   readonly href?: string;
+  /** With `href`: open it in a new browser tab (an outside page, such as a song on suno.com). */
+  readonly newTab?: boolean;
   readonly submit?: boolean;
 };
 
-export function Button({ label, tone = "neutral", size = "md", solid = false, shortcut, glyph, badge, tally, glyphAfter, disabled = false, pending = false, onPress, href, submit = false }: ButtonProps) {
+export function Button({ label, tone = "neutral", size = "md", solid = false, shortcut, glyph, badge, tally, glyphAfter, disabled = false, pending = false, onPress, href, newTab = false, submit = false }: ButtonProps) {
   const cls = cx(s.btn, size === "sm" && s.sm, size === "lg" && s.lg, tone !== "neutral" && s[tone], solid && s.solid, pending && !disabled && s.pending);
   const body = (
     <>
@@ -66,7 +68,7 @@ export function Button({ label, tone = "neutral", size = "md", solid = false, sh
   );
   if (href !== undefined && !disabled && !pending) {
     return (
-      <a className={cls} href={href}>
+      <a className={cls} href={href} {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
         {body}
       </a>
     );

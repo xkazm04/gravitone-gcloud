@@ -1,21 +1,22 @@
 import { parseAt } from "./door.ts";
 import { err, ok, type Result } from "./errors.ts";
 import type { Game } from "./game.ts";
-import { LOOK_MAX, LOOK_ROUND_MAX, type ArtStyle, type GameLook, type HudStyle, type LookOrigin } from "./gameLook.ts";
-import { artStyleSchema, hudStyleSchema } from "./gameLook.schema.ts";
+import { LOOK_MAX, LOOK_ROUND_MAX, type ArtStyle, type GameLook, type HudStyle, type LookOrigin, type ShellStyle } from "./gameLook.ts";
+import { artStyleSchema, hudStyleSchema, shellStyleSchema } from "./gameLook.schema.ts";
+import { SHELL_MAX } from "./gameShell.ts";
 
 // THE AGENT'S THREE LOOKS, APPENDED (spark games S3 WP-L2), pure: what `gt_games look_propose` does to a game's look
 // under the store's lock (app/_server/mcp/tools/gamesLook.ts, through lib/games/store.ts mutateGame). The owner says
-// "three HUD styles" or "three art styles"; the agent answers with exactly three, and they join the look as one round.
+// "three HUD styles", "three art styles" or "three shells" (./gameShell.ts); the agent answers with exactly three, and they join the look as one round.
 //
 // WHOSE THEY ARE IS THE DOOR'S WORD, NOT THE CALLER'S. Each item is stamped `origin: "agent"` and the round it came in
 // (one past the highest round of that kind the look holds; the first is round 1), whatever the caller sent; an id is
 // minted when absent (`hud-r2-1`). What the agent may not carry is refused by name: a `parent` (a tuned copy is the
 // owner's), an ornament or a sample (drawn later, on receipts the owner confirms). Then each item passes the door
-// (./gameLook.schema.ts): the curated faces, the bounds, the colours - and a refusal names the item and the path.
+// (./gameLook.schema.ts): the curated faces, the bounds, the colours, a shell's stylesheet - and a refusal names the item and the path.
 //
 // RE-ASKING REPLACES NOTHING. The owner compares across rounds, so a round is appended. When the look would pass its
-// budget (LOOK_MAX: 24 HUD, 12 art), room is made oldest first: stand-ins, then the agent's earlier rounds. Never
+// budget (24 HUD, 12 art, 9 shells), room is made oldest first: stand-ins, then the agent's earlier rounds. Never
 // dropped: the owner's items, the picked one, a proposal a tuned HUD names as its parent, an item with something drawn
 // (an ornament, a sample), and this round's three. Every item dropped comes back named in `dropped`; when there is no
 // room even so, the round is refused and nothing is written.
@@ -23,7 +24,7 @@ import { artStyleSchema, hudStyleSchema } from "./gameLook.schema.ts";
 /** A proposal is exactly this many. */
 export const LOOK_PROPOSAL = 3;
 
-export const LOOK_KINDS = ["hud", "art"] as const;
+export const LOOK_KINDS = ["hud", "art", "shell"] as const;
 export type LookKind = (typeof LOOK_KINDS)[number];
 
 export type LookDropped = { readonly id: string; readonly name: string; readonly origin: LookOrigin; readonly round?: number };
@@ -38,9 +39,10 @@ export type LookProposed = {
   readonly dropped: readonly LookDropped[];
 };
 
-type Item = HudStyle | ArtStyle;
+type Item = HudStyle | ArtStyle | ShellStyle;
 
-const KIND_WORD: Readonly<Record<LookKind, string>> = { hud: "HUD style", art: "art style" };
+const KIND_WORD: Readonly<Record<LookKind, string>> = { hud: "HUD style", art: "art style", shell: "shell" };
+const MAX: Readonly<Record<LookKind, number>> = { hud: LOOK_MAX.hud, art: LOOK_MAX.art, shell: SHELL_MAX.held };
 /** What an agent's item may not carry, per kind, and why. */
 const HELD: Readonly<Record<LookKind, readonly (readonly [string, string])[]>> = {
   hud: [
@@ -52,6 +54,7 @@ const HELD: Readonly<Record<LookKind, readonly (readonly [string, string])[]>> =
     ["sampleScreenId", "a sample is drawn on a receipt the owner confirms"],
     ["sampleDry", "a sample is drawn on a receipt the owner confirms"],
   ],
+  shell: [],
 };
 
 const isRecord = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -79,7 +82,7 @@ export function agentLookItems(kind: LookKind, raws: readonly unknown[], round: 
     if (given !== undefined && taken.has(given)) return err("conflict", `${door}: the look already holds ${given}; send another id, or none and one is minted`);
     const id = given ?? mintId(kind, round, i + 1, taken);
     const stamped = { ...raw, id, origin: "agent", round };
-    const p: Result<Item> = kind === "hud" ? parseAt(door, hudStyleSchema, stamped) : parseAt(door, artStyleSchema, stamped);
+    const p: Result<Item> = kind === "hud" ? parseAt(door, hudStyleSchema, stamped) : kind === "art" ? parseAt(door, artStyleSchema, stamped) : parseAt(door, shellStyleSchema, stamped);
     if (!p.ok) return p;
     taken.add(id);
     out.push(p.value);
@@ -89,7 +92,7 @@ export function agentLookItems(kind: LookKind, raws: readonly unknown[], round: 
 
 /** Which held items may make room, oldest first: stand-ins, then the agent's earlier rounds. */
 function droppable(kind: LookKind, held: readonly Item[], l: GameLook): readonly Item[] {
-  const picked = kind === "hud" ? l.pickedHud : l.pickedArt;
+  const picked = { hud: l.pickedHud, art: l.pickedArt, shell: l.pickedShell }[kind];
   const parents = new Set((l.hud ?? []).flatMap((h) => (h.parent === undefined ? [] : [h.parent])));
   const drawn = (x: Item): boolean => ("ornaments" in x && x.ornaments !== undefined) || ("sampleSha" in x && x.sampleSha !== undefined);
   const free = held.filter((x) => x.id !== picked && !parents.has(x.id) && !drawn(x));
@@ -104,12 +107,12 @@ function droppable(kind: LookKind, held: readonly Item[], l: GameLook): readonly
 
 /** The agent's three appended to the look as one round; room made as the header says, or the round refused. */
 export function proposeLookIn(g: Game, l: GameLook, kind: LookKind, raws: readonly unknown[]): Result<LookProposed> {
-  const held: readonly Item[] = (kind === "hud" ? l.hud : l.art) ?? [];
+  const held: readonly Item[] = l[kind] ?? [];
   const round = nextRound(held);
   if (round > LOOK_ROUND_MAX) return err("refused", `${g.slug}: the look counts to round ${LOOK_ROUND_MAX}`);
   const items = agentLookItems(kind, raws, round, held);
   if (!items.ok) return items;
-  const max = LOOK_MAX[kind];
+  const max = MAX[kind];
   const over = held.length + items.value.length - max;
   const room = over > 0 ? droppable(kind, held, l).slice(0, over) : [];
   if (room.length < over) {
@@ -117,7 +120,7 @@ export function proposeLookIn(g: Game, l: GameLook, kind: LookKind, raws: readon
   }
   const gone = new Set(room.map((x) => x.id));
   const next = [...held.filter((x) => !gone.has(x.id)), ...items.value];
-  const look: GameLook = kind === "hud" ? { ...l, hud: next as readonly HudStyle[] } : { ...l, art: next as readonly ArtStyle[] };
+  const look: GameLook = { ...l, [kind]: next };
   return ok({
     game: { ...g, look },
     kind,

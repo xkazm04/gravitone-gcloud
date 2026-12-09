@@ -33,6 +33,14 @@ export function pickArtIn(g: Game, l: GameLook, id: string | null): Result<Game>
   return ok(withLook(g, { ...rest, pickedArt: id }));
 }
 
+/** Picks one shell, or none: the engine's plain one. */
+export function pickShellIn(g: Game, l: GameLook, id: string | null): Result<Game> {
+  const { pickedShell: _p, ...rest } = l;
+  if (id === null) return ok(withLook(g, rest));
+  if (!(l.shell ?? []).some((s) => s.id === id)) return err("not-found", `${g.slug} has no shell ${id}`);
+  return ok(withLook(g, { ...rest, pickedShell: id }));
+}
+
 /** An id beside the ones held: `<parent>-tuned`, then `-tuned-2`, ... */
 function tunedId(parent: string, taken: ReadonlySet<string>): string {
   const base = `${parent.slice(0, 64 - "-tuned-99".length)}-tuned`;

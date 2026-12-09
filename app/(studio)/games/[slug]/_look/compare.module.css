@@ -1,8 +1,9 @@
 /* ./CompareSheet.tsx: a dialog well short of the window - three columns of screens over a parameter matrix whose
    disagreeing rows are lit. Each screen box is a size container at its target's aspect, so the shared frame and
-   the phone re-flow both fit it. Enters with the one curve. */
+   the phone re-flow both fit it. Enters with the one curve, beside the
+   studio's spine, which stands over it. */
 @keyframes open{from{opacity:0;transform:translateY(var(--sp-5)) scale(.985)}to{opacity:1;transform:none}}
-.scrim{position:fixed;inset:0;z-index:var(--z-sheet);display:grid;place-items:center;padding:var(--sp-8);background:var(--ink-veil)}
+.scrim{position:fixed;inset:0 0 0 var(--w-spine);z-index:var(--z-sheet);display:grid;place-items:center;padding:var(--sp-8);background:var(--ink-veil)}
 .sheet{display:flex;flex-direction:column;gap:var(--sp-5);width:min(100%,calc(var(--sp-9) * 30));max-height:100%;overflow:auto;padding:var(--sp-6);border-radius:var(--r-pane);background:var(--sheet-ground);border:thin solid var(--hair-3);box-shadow:var(--cast);animation:open var(--dur-slow) var(--ease) both}
 .sheet:focus{outline:none}
 .head{display:flex;align-items:baseline;gap:var(--sp-4)}

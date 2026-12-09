@@ -126,6 +126,9 @@ export type SunoClip = SunoClipRef & {
   /** When a person archived it (ISO): hidden from every desk and list, the record kept
    *  (lib/sound/archive.ts). Omitted while live. */
   archivedAt?: string;
+  /** Spark rubric-song-trees: the rubric's scores on a clip no take was pulled from (lib/sound/songTrees.ts
+   *  scoreTrack), whole 1-10 per music dimension, null a cleared one. Omitted when never scored. */
+  ratings?: Record<string, number | null>;
 };
 
 /** A kept Suno song no take has been mastered from yet: the "Take picked,

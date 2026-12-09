@@ -6,10 +6,12 @@
 // picture exists (it was drawn, on the device `readOnly` names, or on the fixture side's owner) and is not here. The URL
 // is the kernel blob route; `pictureUrl(p, w)` gives the same picture at a grid width (320 | 640 | 1280).
 
+import type { GameCasting } from "@/lib/games/castRead";
 import type { Drift } from "@gt/domain/productionGraph";
 import type { Game, GameStage } from "@gt/domain/game";
-import type { ArtStyle, HudOrnamentSlot, HudStyle } from "@gt/domain/gameLook";
+import type { ArtStyle, HudOrnamentSlot, HudStyle, ShellStyle } from "@gt/domain/gameLook";
 import type { GameAct, GameDepartments, GameSpeaker } from "@gt/domain/gameRoom";
+import type { Pose } from "@gt/domain/gameStaging";
 import type { Finding } from "@gt/domain/gameValidate";
 
 export type RoomPicture = {
@@ -70,10 +72,18 @@ export type RoomLook = {
   readonly pickedArt?: string;
 };
 
+/** A game's shells without their stylesheets; one is read whole with GamesPort.shell. `picked` absent = the engine's
+ *  plain shell. Beside `look`, not in it: no HUD or art act touches them. */
+export type RoomShell = Omit<ShellStyle, "css">;
+export type RoomShells = { readonly held: readonly RoomShell[]; readonly picked?: string };
+
+export type RoomPortrait = { readonly pose: Pose; readonly picture: RoomPicture; readonly dry?: true };
+
 export type RoomReadOnly = { readonly owner: string; readonly ownerName?: string; readonly at: string };
 
 export type RoomView = {
   readonly side: "fixture" | "real";
+  /** Its `look` holds no shells: they are `shells`. */
   readonly game: Game;
   readonly stage: GameStage;
   /** Present on a game another device owns: every owner act refuses it. */
@@ -88,9 +98,14 @@ export type RoomView = {
   /** Per location id / role id, only where one is drawn. */
   readonly plates: Readonly<Record<string, RoomPicture>>;
   readonly sheets: Readonly<Record<string, RoomPicture>>;
+  /** Per role id, the drawn poses: a dry round's stand-in card is among them, as it is in the player. */
+  readonly portraits: Readonly<Record<string, readonly RoomPortrait[]>>;
+  /** The staging fields the owner decided, as @gt/domain/gameOwned spells them. */
+  readonly owned: readonly string[];
   readonly findings: readonly Finding[];
   /** The look proposals and picks (./look.ts). */
   readonly look: RoomLook;
+  readonly shells: RoomShells;
 };
 
 export type GameRow = {
@@ -108,6 +123,10 @@ export type GamesPort = {
   readonly listGames: () => Promise<readonly GameRow[]>;
   /** The room, or undefined for a game that does not exist. A game.json that does not read throws its own sentence. */
   readonly room: (slug: string) => Promise<RoomView | undefined>;
+  /** One held shell with its stylesheet; undefined when the game or the shell is not there. */
+  readonly shell: (slug: string, id: string) => Promise<ShellStyle | undefined>;
+  /** One speaker's casting rounds (a role, or `narrator`); undefined when the game or the speaker is not there. */
+  readonly casting: (slug: string, roleId: string) => Promise<GameCasting | undefined>;
 };
 
 /** The picture at a grid width (the blob route makes and keeps a WebP no wider than `w`), or undefined when absent. */

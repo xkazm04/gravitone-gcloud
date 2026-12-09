@@ -6,25 +6,32 @@ import { ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
 import type { GameLook } from "@gt/domain/gameLook";
 
-import type { RoomLook } from "../../_port/types.ts";
+import type { RoomLook, RoomShells } from "../../_port/types.ts";
+import { shellsAsLook } from "./menus/source.ts";
 
 export type LookOverlay = {
   /** The game's stamp the act was made over. */
   readonly at: string;
   readonly look: RoomLook;
+  /** The menus, which the port keeps beside the look: their pick is one of the same acts. */
+  readonly shells: RoomShells;
 };
 
 /** The look the room shows: an act's answer still pending over this game, else the game's as read. */
 export function shownLook(look: RoomLook, at: string, o: LookOverlay | null): RoomLook {
   return o !== null && o.at === at ? o.look : look;
 }
+export function shownShells(shells: RoomShells, at: string, o: LookOverlay | null): RoomShells {
+  return o !== null && o.at === at ? o.shells : shells;
+}
 
 /** The look a pure act leaves, as the room draws it: the art keeps its resolved samples, the stand-ins their tag (an
  *  act adds only the owner's). */
-export function lookAfter(game: Game, look: RoomLook, op: (g: Game, l: GameLook) => Result<Game>): Result<RoomLook> {
+export function lookAfter(game: Game, look: RoomLook, shells: RoomShells, op: (g: Game, l: GameLook) => Result<Game>): Result<Omit<LookOverlay, "at">> {
   const held: GameLook = {
     hud: look.hud,
     art: look.art,
+    ...shellsAsLook(shells),
     ...(look.pickedHud === undefined ? {} : { pickedHud: look.pickedHud }),
     ...(look.pickedArt === undefined ? {} : { pickedArt: look.pickedArt }),
   };
@@ -32,11 +39,14 @@ export function lookAfter(game: Game, look: RoomLook, op: (g: Game, l: GameLook)
   if (!r.ok) return r;
   const next = r.value.look ?? {};
   return ok({
-    source: "game",
-    standIn: look.standIn,
-    hud: next.hud ?? [],
-    art: look.art,
-    ...(next.pickedHud === undefined ? {} : { pickedHud: next.pickedHud }),
-    ...(next.pickedArt === undefined ? {} : { pickedArt: next.pickedArt }),
+    look: {
+      source: "game",
+      standIn: look.standIn,
+      hud: next.hud ?? [],
+      art: look.art,
+      ...(next.pickedHud === undefined ? {} : { pickedHud: next.pickedHud }),
+      ...(next.pickedArt === undefined ? {} : { pickedArt: next.pickedArt }),
+    },
+    shells: { held: shells.held, ...(next.pickedShell === undefined ? {} : { picked: next.pickedShell }) },
   });
 }

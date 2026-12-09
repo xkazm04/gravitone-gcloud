@@ -259,15 +259,21 @@ async function duration(file: string, deps: IngestDeps): Promise<number> {
   return n;
 }
 
+/** The frames `keyframes` cuts into its work directory (`f-%05d.jpg`), and nothing else there. */
+const isCutFrame = (name: string): boolean => /^f-\d{5}\.jpg$/.test(name);
+
 async function keyframes(dir: string, s: ScoutSource, file: string, work: string, deps: IngestDeps): Promise<{ files: string[]; at: Record<string, number> }> {
   await mkdir(work, { recursive: true });
+  // A worker that died mid-unit leaves its frames here. ffmpeg writes over an image sequence without being asked
+  // (no -y needed) and exits 0, so a shorter second cut would keep the first one's tail, frames with no time.
+  for (const stale of (await readdir(work)).filter(isCutFrame)) await rm(path.join(work, stale));
   // One frame per CUT, each stamped with its time (ingest.py:91-114).
   const cut = await tool(deps, "ffmpeg", ["-hide_banner", "-nostdin", "-i", file, "-vf", sceneFilter(), "-fps_mode", "vfr", "-q:v", "3", path.join(work, "f-%05d.jpg")], {
     timeoutMs: 20 * MIN * 1000,
     maxBuffer: 32 * 1024 * 1024,
   });
   const times = ptsTimes(cut.stderr);
-  const frames = (await readdir(work)).filter((n) => /^f-\d{5}\.jpg$/.test(n)).sort();
+  const frames = (await readdir(work)).filter(isCutFrame).sort();
   if (frames.length === 0) throw new SourceFailure(`no cut above scene ${SCENE_THRESHOLD} in ${clock(s.durationS ?? 0)}: nothing to sample`);
   // The gates' thumbnail, every frame in one pass: grey, then 160x90 (ingest.py:131 convert("L").resize).
   const raw = await tool(deps, "ffmpeg", ["-hide_banner", "-nostdin", "-v", "error", "-i", path.join(work, "f-%05d.jpg"), "-vf", `format=gray,scale=${MEASURE_W}:${MEASURE_H}:flags=bicubic`, "-f", "rawvideo", "pipe:1"], {

@@ -23,7 +23,8 @@
 .area{resize:vertical;line-height:1.5}
 .dirField{height:var(--h-field);font:400 var(--fs-control-sm)/1 var(--mono)}
 
-.cast{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.cast{display:flex;flex-direction:column;gap:var(--sp-3);margin:var(--sp-2) 0 var(--sp-4);padding:var(--sp-2) var(--sp-snug)}
+.voiceName{font-size:var(--fs-ui);font-weight:600;color:var(--ink-bright)}
 .cand{display:flex;align-items:center;gap:var(--sp-3);min-height:calc(var(--h-chip) + var(--sp-2));font-size:var(--fs-control-sm);color:var(--text)}
 .cand[data-picked]{color:var(--done-text)}
 .grow{flex:1;min-width:0}

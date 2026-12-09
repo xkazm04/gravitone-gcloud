@@ -76,6 +76,19 @@ describe("departments and speakers", () => {
     expect(sp[0]?.perAct).toEqual([7]);
   });
 
+  it("counts no dry take and no dry voice, and never plays a dry take over a recorded one", () => {
+    const dry: Take = { ...take("t2", 9), dry: true };
+    const withTakes = (takes: Take[]) => bend("s-1", (s) => ({ ...s, lines: s.lines.map((l, i): Line => (i === 0 ? { ...l, takes } : l)) }));
+    expect(gameDepartments(withTakes([dry]), never)).toMatchObject({ voiced: 0, takes: 0, waiting: { lines: 14 } });
+    expect(gameDepartments(withTakes([take("t1", 9), dry]), never)).toMatchObject({ voiced: 1, takes: 1, waiting: { lines: 13 } });
+    const l: Line = { id: "l1", roleId: "ada", text: "Hi", takes: [take("t1", 2), dry] };
+    expect(playedTake(l)?.id).toBe("t1");
+    expect(playedTake({ ...l, takes: [dry] })?.id).toBe("t2");
+    const voiced = (over: object) => ({ ...CLEAN, roles: CLEAN.roles.map((r) => ({ ...r, voiceId: "v", ...over })) });
+    expect([gameDepartments(voiced({}), never), gameDepartments(voiced({ voiceDry: true }), never)].map((d) => [d.cast, d.uncast])).toEqual([[1, 0], [0, 1]]);
+    expect(gameSpeakers(voiced({ voiceDry: true }))[0]?.cast).toBe(false);
+  });
+
   it("plays the active take, else the newest", () => {
     const l: Line = { id: "l1", roleId: "ada", text: "Hi", takes: [take("t1", 2), take("t2", 2)] };
     expect(playedTake(l)?.id).toBe("t2");

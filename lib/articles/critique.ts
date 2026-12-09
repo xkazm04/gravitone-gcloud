@@ -14,6 +14,7 @@
 //   critique/round-<n>/closed.json          the round reached quorum
 //   critique/round-<n>/dispositions.json    the writer, one per finding
 //   critique/round-<n>/decision.json        the writer, one per round
+//   critique/round-<n>/reviewed/            the post (a trial's patches too) as reviewed
 //   critique/round-<n>/revised.json         the writer revised the post
 //
 // EVERYTHING A MODEL RETURNS IS UNTRUSTED INPUT. A review is parsed out of a

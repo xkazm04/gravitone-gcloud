@@ -1,6 +1,6 @@
 "use server";
 
-// THE ROOM'S RECEIPTS (spark games S2 WP6a): pictures, takes and auditions, each priced first and launched only on the
+// THE ROOM'S RECEIPTS (spark games S2 WP6a): pictures and takes, each priced first and launched only on the
 // owner's confirm. Server Actions through the one action core; the room gets them as props from its page.
 //
 //   askArt / askLines   lib/games/jobs.ts: the ask prices the work and leaves its record; the receipt IS its token. The
@@ -10,33 +10,23 @@
 //   askOrnaments        same receipt and confirm (lib/games/lookDraw.ts names it). The look they read is the one the
 //                       room shows (../../_port/look.ts shownLook): a game that holds none sends its stand-ins as the
 //                       seed the landing writes down.
-//   voice round / pick  lib/games/cast.ts: the production casting round owned by a game role. Without a token the round
-//                       answers its receipt; the confirm carries the token (and the round id the receipt was read under)
-//                       back. The pick launches the create job whose ending writes the role's voiceId.
+//   voice pick          lib/games/cast.ts: the pick of a five-preview round opened before the slate (./cast.ts casts by
+//                       slate). It launches the create job whose ending writes the role's voiceId.
 //
 // LIVE IS REFUSED under GRAVITONE_DRY_ONLY=1 here, before the store is asked, in the kernel's own words - and live is
 // otherwise armed by the kernel's own gate (armLive) inside the confirm. An agent never confirms: confirmAsk and
 // pickVoice refuse any actor that is not the owner (./inputs.ts actorFor).
-import { randomBytes } from "node:crypto";
-
 import { err, ok, type Result } from "@gt/domain/errors";
 import { dryOnlyFrom } from "@gt/kernel/dryrun";
 
-import { requestGameVoiceRound, pickGameVoice } from "../../../../../lib/games/cast.ts";
+import { pickGameVoice } from "../../../../../lib/games/cast.ts";
 import { askArt, askLines, askLook, confirmAsk, readGameNow, type GameAsk, type GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { LookScope } from "../../../../../lib/games/lookDraw.ts";
 import { kernel } from "../../../../../lib/kernelStore.ts";
-import type { VoiceRoundLaunch } from "../../../../../lib/producers/productionVoices.ts";
 import { action } from "../../../../_server/action.ts";
 import { holdsLook, shownLook } from "../../_port/look.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
-import { actorFor, artInput, confirmInput, LIVE_REFUSED, lineInput, ornamentsInput, pickInput, roundInput, sampleInput, uncoveredInput, type ArtInput, type ConfirmInput, type LineInput, type OrnamentsInput, type PickInput, type RoundInput, type SampleInput, type UncoveredInput } from "./inputs.ts";
-
-const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
-const roundIdNow = (): string => `r-${Date.now().toString(36)}${[...randomBytes(2)].map((b) => BASE36[b % 36] ?? "0").join("")}`;
-
-/** A round's answer, with the round id its receipt was read under (the confirm sends it back). */
-export type RoundAnswer = VoiceRoundLaunch & { readonly roundId: string };
+import { actorFor, artInput, confirmInput, LIVE_REFUSED, lineInput, ornamentsInput, pickInput, sampleInput, uncoveredInput, type ArtInput, type ConfirmInput, type LineInput, type OrnamentsInput, type PickInput, type SampleInput, type UncoveredInput } from "./inputs.ts";
 
 const art = action("games ask art", artInput, (i, who): Result<GameAsk> => askArt(i.slug, { kind: "screens", screenIds: [i.screenId] }, { actor: actorFor(who) }));
 /** The look a draw reads: the game's own, else the stand-ins the room shows, carried as the seed. */
@@ -59,16 +49,6 @@ const confirm = action("games confirm", confirmInput, (i, who): Result<GameConfi
   const dryOnly = dryOnlyFrom(process.env);
   if (i.mode === "live" && dryOnly) return err("refused", LIVE_REFUSED, { detail: "dry-only" });
   return confirmAsk(i.receiptId, i.mode, { actor: actorFor(who), dryOnly });
-});
-const round = action("games voice round", roundInput, (i, who): Result<RoundAnswer> => {
-  const dryOnly = dryOnlyFrom(process.env);
-  if (i.mode === "live" && dryOnly) return err("refused", LIVE_REFUSED, { detail: "dry-only" });
-  const k = kernel();
-  if (!k.ok) return k;
-  const actor = actorFor(who);
-  const roundId = i.roundId ?? roundIdNow();
-  const r = requestGameVoiceRound(k.value.store, { slug: i.slug, roleId: i.roleId, roundId, mode: i.mode, by: actor.id, actor, dryOnly, ...(i.token === undefined ? {} : { token: i.token }) });
-  return r.ok ? ok({ ...r.value, roundId }) : r;
 });
 const pick = action("games voice pick", pickInput, (i, who): Result<{ readonly jobId: string }> => {
   const dryOnly = dryOnlyFrom(process.env);
@@ -96,9 +76,6 @@ export async function askUncoveredAction(input: UncoveredInput): Promise<ActionR
 }
 export async function confirmAskAction(input: ConfirmInput): Promise<ActionResult<GameConfirmed>> {
   return confirm(input);
-}
-export async function voiceRoundAction(input: RoundInput): Promise<ActionResult<RoundAnswer>> {
-  return round(input);
 }
 export async function pickVoiceAction(input: PickInput): Promise<ActionResult<{ readonly jobId: string }>> {
   return pick(input);

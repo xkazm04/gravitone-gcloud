@@ -79,6 +79,7 @@ export {
   type VoiceProofOutcome,
   type VoiceRoute,
 } from "./production.machine.ts";
+import { voiceFactsSchema } from "./voiceCast.ts";
 
 export const productionIdSchema = z.string().regex(PRODUCTION_ID_RE).brand<"ProductionId">();
 export type ProductionId = z.output<typeof productionIdSchema>;
@@ -139,6 +140,8 @@ export type ProductionTake = z.output<typeof productionTakeSchema>;
 export const roleCastSchema = z.object({
   characterId: characterIdSchema,
   voiceId: text,
+  /** What that voice is and the engine it was chosen on. Absent on a cast before WP-V: designed, read on eleven_v3. */
+  voice: voiceFactsSchema.optional(),
   roundId: text,
   pickedAt: at,
   pickedBy: text,
@@ -176,7 +179,10 @@ export const characterCandidateSchema = z.discriminatedUnion("origin", [
 ]);
 export type CharacterCandidate = z.output<typeof characterCandidateSchema>;
 
-/** One of a round's 5 designed voices. No vendor voice exists until the pick (`createdVoiceId`). */
+/**
+ * One of a round's voices: five designed ones, or what a slate put up (./voiceSlate.ts). No vendor voice is made until a
+ * designed one is picked (`createdVoiceId`); a library voice exists already.
+ */
 export const voiceCandidateSchema = z.object({
   id: text,
   label: text,
@@ -184,6 +190,8 @@ export const voiceCandidateSchema = z.object({
   design: text,
   /** Omitted until the design call answers. Mastered to one level before comparison. */
   preview: z.object({ url: text, lufs: z.number() }).optional(),
+  /** Why it has no preview and will not get one on this recording. */
+  error: text.optional(),
   /** Omitted until the operator has played the preview: the pick stays locked. */
   heardAt: at.optional(),
   /** The vendor voice, created only on the pick. */
@@ -202,7 +210,9 @@ export const castRoundSchema = z.object({
   roleId: text,
   at,
   characters: z.array(characterCandidateSchema).length(ROUND_CHARACTERS),
-  voices: z.array(voiceCandidateSchema).length(ROUND_VOICES),
+  voices: z.array(voiceCandidateSchema).min(1).max(30),
+  /** The slate its voices came from; absent on a round of five designed ones. */
+  slateId: text.optional(),
   /** Candidate ids; each key omitted until picked. */
   picks: z.object({ character: text.optional(), voice: text.optional() }),
   creditsUsed: z.number().int().nonnegative(),
@@ -218,7 +228,7 @@ export const castRoundSchema = z.object({
   voiceJob: castJobSchema.optional(),
   /** The picked voice's creation job, while a pick is waiting on the vendor. */
   createJob: castJobSchema.optional(),
-});
+}).refine((r) => r.slateId !== undefined || r.voices.length === ROUND_VOICES, { message: "a round without a slate hears five voices", path: ["voices"] });
 export type CastRound = z.output<typeof castRoundSchema>;
 
 export const characterRecordSchema = z.object({

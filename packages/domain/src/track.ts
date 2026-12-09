@@ -26,6 +26,11 @@ export type TrackFacts = {
   readonly structure?: string;
   readonly houseGenre?: string;
   readonly releaseGenre?: Genre;
+  /** Where the song lives on suno.com (https://suno.com/song/<id>): a clip's own url, or the link a person (or the
+   *  backfill, pipeline/suno-link-backfill.mts) recorded on a take. */
+  readonly sunoUrl?: string;
+  /** The link is a Suno clip's own (the track is, or was pulled from, that clip): it is read, never patched. */
+  readonly sunoUrlFixed?: true;
 };
 
 /** A key set to null clears it; an omitted key is left as it is. */
@@ -35,6 +40,7 @@ export type TrackFactsPatch = {
   readonly structure?: string | null;
   readonly houseGenre?: string | null;
   readonly releaseGenre?: Genre | null;
+  readonly sunoUrl?: string | null;
 };
 
 /** One archived track, as the archived view lists it. A take and its clip list once, as the take. */
@@ -42,7 +48,10 @@ export type ArchivedTrack = { readonly ref: TrackRef; readonly title: string; re
 
 /** Suno v6's style box (lib/sound/suno/store.ts STYLE_MAX), its lyrics box as the atlas holds a structure
  *  (lib/sound/suno/atlas.ts STRUCTURE_MAX), Suno's title, and the canvas's house-genre rule. */
-export const TRACK_LIMITS = { title: 80, style: 1000, structure: 5000, houseGenreMin: 1, houseGenreMax: 40 } as const;
+export const TRACK_LIMITS = { title: 80, style: 1000, structure: 5000, houseGenreMin: 1, houseGenreMax: 40, sunoUrl: 200 } as const;
+
+/** A suno.com song page or its short share link; a query (`?sh=...`) is kept. */
+export const SUNO_URL = /^https:\/\/(www\.)?suno\.com\/(song|s)\/[A-Za-z0-9_-]{4,64}\/?(\?[^\s]*)?$/;
 
 /** The sound store's id shape (lib/sound/store.ts ID_RE). */
 const TRACK_ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -60,6 +69,7 @@ export const trackFactsPatchSchema = strictObject({
   structure: optional(nullable(text(TRACK_LIMITS.structure))),
   houseGenre: optional(nullable(string().check(trim(), minLength(TRACK_LIMITS.houseGenreMin), maxLength(TRACK_LIMITS.houseGenreMax)))),
   releaseGenre: optional(nullable(zEnum(GENRES))),
+  sunoUrl: optional(nullable(string().check(trim(), maxLength(TRACK_LIMITS.sunoUrl), regex(SUNO_URL, "a Suno link is https://suno.com/song/<id> or https://suno.com/s/<id>")))),
 });
 
 export function parseTrackRef(input: unknown): Result<TrackRef> {

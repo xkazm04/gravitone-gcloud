@@ -7,7 +7,7 @@ import { err, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
 import type { ProductionId, ProductionSource, ProductionStage } from "@gt/domain/production";
 
-import type { AudioDecisionInput, CastLaunchInput, CastLaunchView, CutLaunchInput, CutLaunchView, ProductionsView, RoleEditInput, TakeLaunchView, TakeRequestInput, VentureWordsInput } from "./contract.ts";
+import type { AudioDecisionInput, CastLaunchInput, CastLaunchView, CutLaunchInput, CutLaunchView, ProductionsView, RoleEditInput, TakeLaunchView, TakeRequestInput, VentureWordsInput, VoiceMarkInput } from "./contract.ts";
 import { fixtureProductions } from "./fixture.ts";
 import { realProductions } from "./real.ts";
 
@@ -21,6 +21,7 @@ export type ServerProductions = {
   readonly castLaunch: (input: CastLaunchInput, who: Actor) => Promise<Result<CastLaunchView>>;
   readonly saveRoles: (id: ProductionId, roles: readonly RoleEditInput[], who: Actor) => Promise<Result<ProductionsView>>;
   readonly heard: (id: ProductionId, roundId: string, voiceId: string, at: string, who: Actor) => Promise<Result<ProductionsView>>;
+  readonly markVoice: (input: VoiceMarkInput, who: Actor) => Promise<Result<ProductionsView>>;
   readonly pick: (id: ProductionId, roundId: string, character: string, voice: string, saveToLibrary: boolean, who: Actor) => Promise<Result<ProductionsView>>;
   readonly recast: (id: ProductionId, roleId: string, who: Actor) => Promise<Result<ProductionsView>>;
   readonly retryVoices: (id: ProductionId, roundId: string, who: Actor) => Promise<Result<ProductionsView>>;
@@ -45,6 +46,7 @@ const fixtureSide: ServerProductions = {
   castLaunch: async () => err("refused", SCRIPTED),
   saveRoles: async () => err("refused", SCRIPTED),
   heard: async () => err("refused", SCRIPTED),
+  markVoice: async () => err("refused", SCRIPTED),
   pick: async () => err("refused", SCRIPTED),
   recast: async () => err("refused", SCRIPTED),
   retryVoices: async () => err("refused", SCRIPTED),

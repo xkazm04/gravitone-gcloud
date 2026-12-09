@@ -24,6 +24,7 @@ import {
   type ProductionRole,
   type RoleCast,
 } from "@gt/domain/production";
+import type { VoiceFacts } from "@gt/domain/voiceCast";
 
 import { createCastCharacterIn, readCharacter, recordCharacterUseIn, saveCharacterIn } from "../characters/store.ts";
 import { append } from "../events.ts";
@@ -187,6 +188,11 @@ export function nextDrawAttemptIn(t: Tx, productionId: string, roundId: string, 
   t.run("UPDATE cast_candidates SET state = 'pending', error = NULL WHERE production_id = ? AND round_id = ? AND state IN ('failed', 'refused')", productionId, roundId);
 }
 
+/** The round hears another recording: a slate recorded again, or the slate that answers the last one. Its faces stay. */
+export function setVoiceJobIn(t: Tx, productionId: string, roundId: string, jobId: string): void {
+  t.run("UPDATE cast_rounds SET voice_job_id = ? WHERE production_id = ? AND id = ?", jobId, productionId, roundId);
+}
+
 /** A slot's new card, from the seat. */
 export function landCardIn(t: Tx, productionId: string, roundId: string, slot: number, card: CharacterCard): void {
   t.run("UPDATE cast_candidates SET card = ? WHERE production_id = ? AND round_id = ? AND slot = ? AND origin = 'new'", JSON.stringify(must(parseAt("card", characterCardSchema, card))), productionId, roundId, slot);
@@ -299,9 +305,10 @@ export function markHeardIn(t: Tx, productionId: string, roundId: string, voiceI
   t.run("UPDATE cast_rounds SET heard = json_set(heard, ?, ?) WHERE production_id = ? AND id = ?", `$."${voiceId}"`, at, productionId, roundId);
 }
 
-export type PickInput = { readonly productionId: string; readonly roundId: string; readonly character: string; readonly voice: string; readonly saveToLibrary: boolean; readonly createJobId: string };
+export type PickInput = { readonly productionId: string; readonly roundId: string; readonly character: string; readonly voice: string; readonly saveToLibrary: boolean; readonly createJobId?: string };
 
-/** The operator's pick, in the pick's own transaction beside the job that creates the voice. The role is cast only when that job lands. */
+/** The operator's pick, in the pick's own transaction beside the job that creates the voice. The role is cast only when that
+ *  job lands; a library voice exists already, so its pick has no such job and `completeCastIn` follows in the same transaction. */
 export function recordPickIn(t: Tx, input: PickInput, actor: Actor): void {
   operatorOnly(actor, "picks a cast");
   const p = production(t, input.productionId);
@@ -313,7 +320,7 @@ export function recordPickIn(t: Tx, input: PickInput, actor: Actor): void {
   if (role.cast !== undefined) throw new AppError("refused", `cast: ${role.name} is already cast; re-cast the role to pick again`);
   const c = round.candidates.find((x) => `c-${x.slot}` === input.character);
   if (c === undefined || c.state !== "ready") throw new AppError("refused", `cast: ${input.character} has nothing to pick in this round`);
-  t.run("UPDATE cast_rounds SET pick_character = ?, pick_voice = ?, save_to_library = ?, picked_at = ?, picked_by = ?, create_job_id = ? WHERE production_id = ? AND id = ?", input.character, input.voice, input.saveToLibrary ? 1 : 0, t.at, actor.id, input.createJobId, input.productionId, input.roundId);
+  t.run("UPDATE cast_rounds SET pick_character = ?, pick_voice = ?, save_to_library = ?, picked_at = ?, picked_by = ?, create_job_id = ? WHERE production_id = ? AND id = ?", input.character, input.voice, input.saveToLibrary ? 1 : 0, t.at, actor.id, input.createJobId ?? null, input.productionId, input.roundId);
 }
 
 export type CompletedCast = { readonly role: ProductionRole; readonly character: CharacterRecord };
@@ -323,7 +330,7 @@ export type CompletedCast = { readonly role: ProductionRole; readonly character:
  * optional save to the Library, and `cast.picked`. Idempotent on (round, voice): a re-driven job settles once. A pick
  * that has moved on (the operator picked another voice meanwhile) writes nothing.
  */
-export function completeCastIn(t: Tx, input: { readonly productionId: string; readonly roundId: string; readonly voice: string; readonly voiceId: string; readonly dry: boolean }, actor: Actor): CompletedCast | undefined {
+export function completeCastIn(t: Tx, input: { readonly productionId: string; readonly roundId: string; readonly voice: string; readonly voiceId: string; readonly facts?: VoiceFacts; readonly dry: boolean }, actor: Actor): CompletedCast | undefined {
   const p = production(t, input.productionId);
   const round = roundOf(t, input.productionId, input.roundId);
   if (round === undefined || round.pickVoice !== input.voice || round.pickCharacter === undefined) return undefined;
@@ -348,7 +355,7 @@ export function completeCastIn(t: Tx, input: { readonly productionId: string; re
     character = round.saveToLibrary ? saveCharacterIn(t, c.characterId, who) : held;
   }
   recordCharacterUseIn(t, { id: character.id, productionId: input.productionId }, who);
-  const cast: RoleCast = { characterId: character.id, voiceId: input.voiceId, roundId: round.id, pickedAt: t.at, pickedBy: who.id, ...(input.dry ? { dry: true as const } : {}) };
+  const cast: RoleCast = { characterId: character.id, voiceId: input.voiceId, ...(input.facts === undefined ? {} : { voice: input.facts }), roundId: round.id, pickedAt: t.at, pickedBy: who.id, ...(input.dry ? { dry: true as const } : {}) };
   writeRoles(t, input.productionId, p.roles.map((r) => (r.id === role.id ? { ...r, cast } : r)));
   append(t, { actor, type: PRODUCTION_EVENTS.castPicked, subject: { kind: "production", id: input.productionId }, data: { roundId: round.id, roleId: role.id, characterId: character.id, voiceId: input.voiceId, dry: input.dry } });
   return { role: { ...role, cast }, character };

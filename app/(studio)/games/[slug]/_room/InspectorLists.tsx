@@ -2,16 +2,19 @@
 
 // The inspector's two lists that filter the stage (winner room.js 183-207): the voices - each speaker's lines,
 // characters, screens and lines per act, cast or not - and the flags - each with where it is set and read. Pressing a
-// row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches.
+// row sets the filter: the stage dims every other screen, the ribbon veils them, and `[` `]` walk the matches. The
+// speaker in hand has its casting under its own row.
+import { Fragment } from "react";
+
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { NARRATOR } from "@gt/domain/game";
 
 import { Casting, RecordUncovered } from "./Casting.tsx";
 import { Direct } from "./Direct.tsx";
-import { ChoiceRow, CondChip, EndingBanner, Face, LineRow, Picture, SectionLabel } from "./Parts.tsx";
+import { CondChip, EndingBanner, Face, LineRow, Picture, SectionLabel, WayRows } from "./Parts.tsx";
 import type { FlagUse } from "./model.ts";
 import { useRoom } from "./RoomContext.tsx";
-import { fmt, roman, setText, whenText } from "./words.ts";
+import { fmt, roman } from "./words.ts";
 import i from "./inspector.module.css";
 
 export function Acts({ id }: { readonly id: string }) {
@@ -24,10 +27,15 @@ export function Acts({ id }: { readonly id: string }) {
   );
 }
 
+const CastChip = ({ cast }: { readonly cast: "cast" | "not cast" | "catalog" }) => <span className={cast === "cast" ? i.castChip : cast === "catalog" ? i.catalogChip : i.uncastChip}>{cast}</span>;
+
 export function VoicesLens({ id }: { readonly id: string }) {
   const { m, s, dispatch } = useRoom();
   const d = m.view.departments;
   const on = s.filter?.kind === "voice" ? s.filter.id : null;
+  // The narrator is heard uncast too, in the catalog's narration voice; only a voice of its own is a casting.
+  const told = m.view.game.narrator;
+  const narrator = told === undefined ? "catalog" : told.voiceDry === true ? "not cast" : "cast";
   const cast = m.view.speakers.filter((v) => v.cast).length;
   const peak = Math.max(1, ...m.voices.flatMap((v) => v.perAct));
   const here = m.screen.get(id);
@@ -43,31 +51,28 @@ export function VoicesLens({ id }: { readonly id: string }) {
       </div>
       <div>
         {m.voices.map((v) => (
-          <button key={v.id} type="button" className={i.voice} aria-pressed={on === v.id} onClick={() => dispatch({ type: "filter", filter: { kind: "voice", id: v.id } })}>
-            <Face role={v.id} size="voice" />
-            <span>
-              <span className={i.voiceName}>{v.name}</span>
-              <span className={i.voiceMeta}>
-                {fmt(v.lines)} lines · {fmt(v.chars)} chars · {v.screens.length} screens
+          <Fragment key={v.id}>
+            <button type="button" className={i.voice} aria-pressed={on === v.id} onClick={() => dispatch({ type: "filter", filter: { kind: "voice", id: v.id } })}>
+              <Face role={v.id} size="voice" />
+              <span>
+                <span className={i.voiceName}>{v.name}</span>
+                <span className={i.voiceMeta}>
+                  {fmt(v.lines)} lines · {fmt(v.chars)} chars · {v.screens.length} screens
+                </span>
               </span>
-            </span>
-            <span className={i.voiceSide}>
-              <span className={i.spark} role="img" aria-label={`lines per act: ${v.perAct.join(", ")}`}>
-                {v.perAct.map((n, k) => (
-                  <i key={k} style={{ height: `${Math.max(2, (n / peak) * 18).toFixed(1)}px` }} />
-                ))}
+              <span className={i.voiceSide}>
+                <span className={i.spark} role="img" aria-label={`lines per act: ${v.perAct.join(", ")}`}>
+                  {v.perAct.map((n, k) => (
+                    <i key={k} style={{ height: `${Math.max(2, (n / peak) * 18).toFixed(1)}px` }} />
+                  ))}
+                </span>
+                <CastChip cast={v.id === NARRATOR ? narrator : v.cast ? "cast" : "not cast"} />
               </span>
-              <span className={v.cast ? i.castChip : i.uncastChip}>{v.cast ? "cast" : "not cast"}</span>
-            </span>
-          </button>
+            </button>
+            {on === v.id && <Casting roleId={v.id} />}
+          </Fragment>
         ))}
       </div>
-      {chosen !== undefined && chosen.id !== NARRATOR && (
-        <>
-          <SectionLabel variant="panel" text={`Casting · ${chosen.name}`} />
-          <Casting roleId={chosen.id} />
-        </>
-      )}
       {chosen?.first !== undefined && (
         <>
           <SectionLabel variant="panel" text={`First line · ${chosen.name}`} />
@@ -99,7 +104,7 @@ function Use({ u, text, set }: { readonly u: FlagUse; readonly text: string; rea
         </span>{" "}
         {s?.title ?? ""}
         <br />
-        <CondChip text={text} set={set} /> <span className={i.useId}>{u.choice.label}</span>
+        <CondChip text={text} set={set} /> <span className={i.useId}>{u.at}</span>
       </span>
     </button>
   );
@@ -136,19 +141,19 @@ export function FlagsLens({ id }: { readonly id: string }) {
       {use !== undefined ? (
         <>
           <SectionLabel variant="panel" text="Set at" count={use.writes.length} />
-          {use.writes.map((u) => (
-            <Use key={`${u.screen}:${u.index}:w`} u={u} text={u.assign === undefined ? "" : setText(u.assign)} set />
+          {use.writes.map((u, k) => (
+            <Use key={k} u={u} text={u.assign === undefined ? "" : m.sets(u.assign)} set />
           ))}
           <SectionLabel variant="panel" text="Read at" count={use.reads.length} />
-          {use.reads.map((u) => (
-            <Use key={`${u.screen}:${u.index}:r`} u={u} text={u.choice.when === undefined ? "" : whenText(u.choice.when)} set={false} />
+          {use.reads.map((u, k) => (
+            <Use key={k} u={u} text={u.when === undefined ? "" : m.when(u.when)} set={false} />
           ))}
         </>
       ) : (
         here !== undefined && (
           <>
             <SectionLabel variant="panel" text={`${id} · ${here.title}`} />
-            {here.ending !== undefined ? <EndingBanner ending={here.ending} compact /> : here.choices.map((c, k) => <ChoiceRow key={c.id} choice={c} index={k} size="compact" onGo={(to) => select(to, "centre")} />)}
+            {here.ending !== undefined ? <EndingBanner ending={here.ending} compact /> : <WayRows screen={here} size="compact" onGo={(to) => select(to, "centre")} />}
           </>
         )
       )}

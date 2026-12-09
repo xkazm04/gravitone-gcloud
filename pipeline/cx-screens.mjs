@@ -184,6 +184,10 @@ export const SCREENS = {
   "games-play": { url: "/games/the-tide-clock/play" },
   "games-play-from": { url: "/games/the-tide-clock/play?from=s-4" },
   "games-look": { url: "/games/the-tide-clock", open: "Look" },
+  // games-checks: the room's Checks department, the state search and the kept walks.
+  // games-staging: the staging desk over the room.
+  "games-checks": { url: "/games/the-tide-clock", open: "Checks" },
+  "games-staging": { url: "/games/the-tide-clock", open: "Stage" },
   "games-room": { url: "/games/the-tide-clock" },
   // games-page   the room's production page (WP6a) on the start screen, open: the variants with their picks and ask,
   //              the script with takes, record and edit, and the directions to the agent.
@@ -201,6 +205,8 @@ export const SCREENS = {
   "audio-lessons": { url: "/audio?s=lessons" },
   "audio-strengths": { url: "/audio?s=strengths" },
   "audio-rubric": { url: "/audio?s=rubric" },
+  "audio-rubric-unfolded": { url: "/audio?s=rubric", open: "open midnight inventory" },
+  "audio-rubric-sfx": { url: "/audio?s=rubric&kind=sfx" },
   "audio-batch": { url: "/audio?s=batch" },
   "audio-batch-sfx": { url: "/audio?s=batch&kind=sfx" },
   // the cover desk (spark track-mirror-studio) over the dev-only fixture (_cover/desk/fixture.ts), one cover per
@@ -213,6 +219,7 @@ export const SCREENS = {
   "audio-cover-remixed": { url: "/audio?s=compose&start=cover&fixture=remixed" },
   // Spark suno-advisor: the scripted Suno conversation, and its kit pieces.
   "audio-suno": { url: "/audio?s=studio&source=fixture&session=night-drive" },
+  "kit-casting": { url: "/kit/audio#audition" },
   "kit-suno": { url: "/kit/audio#suno" },
   // The conversation shell's specimens (spark audio-compose-unify S3; the games room's top bar, spark games WP8).
   "kit-studio": { url: "/kit/audio#studio" },

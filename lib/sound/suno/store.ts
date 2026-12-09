@@ -233,6 +233,9 @@ export interface ClipPatch {
   structure?: string | null;
   /** null restores the clip. */
   archivedAt?: string | null;
+  /** Spark rubric-song-trees: scores merged over the held ones, as a take's are (lib/sound/takes.ts patchTakeTx).
+   *  Not on the wire (CLIP_PATCHABLE): only lib/sound/songTrees.ts scoreTrack writes it, past checkRatings. */
+  ratings?: Readonly<Record<string, number | null>>;
 }
 
 const CLIP_PATCHABLE = new Set(["verdict", "lane", "releaseGenre", "title", "style", "structure", "archivedAt"]);
@@ -286,6 +289,7 @@ export function applyClipPatch(c: SunoClip, patch: ClipPatch): void {
   else if (patch.structure !== undefined) c.structure = patch.structure;
   if (patch.archivedAt === null) delete c.archivedAt;
   else if (patch.archivedAt !== undefined) c.archivedAt = patch.archivedAt;
+  if (patch.ratings !== undefined) c.ratings = { ...(c.ratings ?? {}), ...patch.ratings };
 }
 
 /** The gate's writes on one clip: its verdict, its lane, or both at once. */

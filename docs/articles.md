@@ -52,6 +52,7 @@ for every read-modify-write, and a corrupt `run.json` is refused, never replaced
 | `critique/round-<n>/prompts/<id>.md` | engine | the exact review prompt sent |
 | `critique/round-<n>/closed.json` | engine | the round reached quorum |
 | `critique/round-<n>/{dispositions,decision}.json` | writer, validated | one disposition per finding; `{round, decision, rationale}` |
+| `critique/round-<n>/reviewed/` | engine | `post/` as the round's reviewers read it (and a trial run's `patches.json`, `patches.rejected.json` and `patches/`), kept when a revision begins; every turn of that revision reads it |
 | `critique/round-<n>/{researched,revised}.json` | engine | the writer researched again / revised the post after this round |
 | `check.json`, `check/*.png` | check step | the deterministic report and screenshots at 390 and 1440 px (and 1440 dark) |
 | `agent/<step>.json`, `agent/<step>-prompt.md` | engine | each agent turn's outcome, turns, cost and the exact prompt sent |
@@ -398,7 +399,11 @@ on this account), each at effort `high` with `timeoutMin` 25. The run snapshots 
 
 Resume works at file level. A reviewer whose review file exists never runs again. A round with
 `closed.json` runs no reviewer. A round with a decision runs no writer turn. A round with
-`revised.json` is not revised again.
+`revised.json` is not revised again. A revision that was interrupted starts again from
+`reviewed/`, the post its reviews are about, never from what the interrupted attempt left in
+`post/`. A run an older build stopped inside a revision has no such copy: when `post/post.md` is
+missing, or is not the text in the round's review prompts, the revision is refused before any turn,
+and the error names the ways on.
 
 Cost bound, in agent turns: 8 at the least (research, outline, draft, four reviewers, one writer
 answer) and 26 at the most (two rounds, each with four reviewers plus four retries, a writer answer

@@ -10,6 +10,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// The room reads its remembered device through the shell's store; here a real one over nothing stored.
+vi.mock("../../app/(studio)/_shell/Providers.tsx", async () => {
+  const [{ createStore }, { KEYS }, { readJson }] = await Promise.all([import("@gt/ui/storage/store"), import("../../app/(studio)/_shell/keys.ts"), import("../../app/(studio)/_shell/plain.ts")]);
+  const made = createStore(KEYS, () => null, readJson);
+  if (!made.ok) throw made.error;
+  return { useShell: () => ({ store: made.value, toast: () => undefined }) };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined, push: () => undefined }) }));
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -37,7 +44,7 @@ import { proposeLookIn } from "@gt/domain/gameLookPropose";
 import { closeProcessKernel, processKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
 
-import { pickArtAction, pickHudAction, sayAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
+import { pickArtAction, pickHudAction, pickShellAction, readShellAction, sayAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
 import { askArtSampleAction, askOrnamentsAction, confirmAskAction } from "../../app/(studio)/games/[slug]/_actions/asks.ts";
 import { shownLook } from "../../app/(studio)/games/_port/look.ts";
 import { serverGames } from "../../app/(studio)/games/_port/port.ts";
@@ -72,7 +79,7 @@ const value = <T,>(r: { ok: true; value: T } | { ok: false; error: { error: stri
   return r.value;
 };
 const never = (): Promise<never> => Promise.reject(new Error("pressed during a server render"));
-const ACTS: LookStepActs = { say: sayAction, pickHud: pickHudAction, pickArt: pickArtAction, saveTweak: never, dropHud: never, askArtSample: askArtSampleAction, askOrnaments: askOrnamentsAction, confirm: confirmAskAction };
+const ACTS: LookStepActs = { say: sayAction, pickHud: pickHudAction, pickArt: pickArtAction, pickShell: pickShellAction, readShell: readShellAction, saveTweak: never, dropHud: never, askArtSample: askArtSampleAction, askOrnaments: askOrnamentsAction, confirm: confirmAskAction };
 
 async function view() {
   const v = await serverGames().room(SLUG);
@@ -85,9 +92,9 @@ async function renderRoomLook(): Promise<string> {
   const m = roomModel(v);
   const acts = new Proxy({}, { get: () => never }) as RoomActs;
   const room: RoomCtx = { m, s: { ...initialState(m.start ?? "s-1", 1), lens: "look" }, dispatch: () => undefined, stage: { toBeat: () => undefined, centre: () => undefined, reveal: () => undefined }, select: () => undefined, picture: () => undefined, plate: () => undefined, sheet: () => undefined, elsewhere: "elsewhere", acts, refresh: () => undefined, play: () => undefined };
-  const live = { side: "real", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
+  const live = { side: "real", head: 0, presence: "none", waiting: false, jobs: [], casting: {}, rounds: {}, stale: [], dryOnly: true } as const;
   const target = { device: "tv", safe: false, setDevice: () => undefined, setSafe: () => undefined } as const;
-  return renderToStaticMarkup(h(RoomProvider, { value: room, children: h(LiveProvider, { value: live, children: h(LookHost, { look: v.look, overlay: null, onOverlay: () => undefined, target }) }) }));
+  return renderToStaticMarkup(h(RoomProvider, { value: room, children: h(LiveProvider, { value: live, children: h(LookHost, { look: v.look, shells: v.shells, overlay: null, onOverlay: () => undefined, target, onMenu: () => undefined }) }) }));
 }
 const render = async (): Promise<string> => renderToStaticMarkup(h(LookStep, { view: await view(), live: { jobs: [] }, acts: ACTS }));
 

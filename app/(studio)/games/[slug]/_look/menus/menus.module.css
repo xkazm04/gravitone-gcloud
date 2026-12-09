@@ -1,0 +1,45 @@
+/* ./MenuBank.tsx, ./MenuPages.tsx, ./MenuCompare.tsx, ./lazy.tsx: the desk's second bank. A preview's frame is the size
+   container its page is drawn to, at its target's aspect. The bank scrolls; a round is three across, newest first, and
+   the plain menus lie across the foot as a row of their own. Armed: a cyan rim. On the monitor: the scope's rim is white. */
+.frame{position:relative;display:block;width:100%;aspect-ratio:16 / 9;overflow:hidden;background:var(--letterbox)}
+.frame[data-device=phone]{aspect-ratio:9 / 19.5}
+.unread{position:absolute;inset:0;display:grid;place-items:center;font:600 var(--fs-micro)/1 var(--mono);color:var(--ink-bright)}
+.waiting{border-radius:var(--r-pane);background:var(--ink-1);border:thin solid var(--hair-2)}
+
+.bank{container-type:inline-size;display:flex;flex-direction:column;gap:var(--sp-3);min-height:0;overflow:auto}
+.round{display:flex;flex-direction:column;gap:var(--sp-1)}
+.roundN{font:600 var(--fs-micro)/1 var(--mono);font-style:normal;color:var(--muted)}
+.strips{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+.strip{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0;padding:var(--sp-2);border-radius:var(--r);background:var(--ink-1);border:thin solid var(--hair-2);transition:border-color var(--dur) var(--ease)}
+.strip[data-armed]{border-color:var(--cyan);box-shadow:0 0 0 var(--ring-halo) var(--cyan-a)}
+.strip[data-plain]{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"scope head" "scope idea";grid-template-rows:auto 1fr;gap:var(--sp-1) var(--sp-3)}
+.strip[data-plain] .scope{grid-area:scope}
+
+.scope{display:block;width:100%;padding:0;border-radius:var(--r-sm);overflow:hidden;border:thin solid var(--hair-2);transition:border-color var(--dur-fast) var(--ease)}
+.scope:hover{border-color:var(--hair-3)}
+.scope[aria-pressed=true]{border-color:var(--ink-bright);box-shadow:0 0 0 thin var(--ink-bright)}
+.scope:focus-visible{outline:var(--stroke-mark) solid var(--focus-line);outline-offset:var(--sp-nudge)}
+
+.head{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.head > :last-child:not(.name){margin-left:auto;flex:none}
+.n{font:700 var(--fs-h3)/1 var(--mono);color:var(--ink-bright)}
+.strip[data-armed] .n,.rack .n{color:var(--cyan)}
+.name{min-width:0;font:500 var(--fs-ui)/1.2 var(--sans);color:var(--ink-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idea{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 var(--fs-micro)/1.35 var(--sans);color:var(--text)}
+.whole{margin:0;font:400 var(--fs-meta)/1.4 var(--sans);color:var(--text)}
+
+.rack{display:flex;flex-direction:column;gap:var(--sp-2);min-height:0;overflow:auto;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-pane);background:var(--ink-1);border:thin solid var(--hair-2)}
+.pages{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.pages[data-device=phone]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pages li{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.page{font:600 var(--fs-micro)/1 var(--mono);color:var(--muted)}
+.scope[aria-pressed=true] + .page{color:var(--ink-bright)}
+
+.sheet{width:100%}
+.side{width:100%;border-radius:var(--r-sm);overflow:hidden}
+.side[data-device=phone]{align-self:center;width:auto;height:calc(100vh - var(--sp-9) * 8);aspect-ratio:9 / 19.5;max-width:100%}
+
+/* A desk with no room for three names side by side lays every channel across, as the plain ones always are. */
+@container (max-width: 480px){.strips{grid-template-columns:minmax(0,1fr)}.strip{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"scope head" "scope idea";grid-template-rows:auto 1fr;gap:var(--sp-1) var(--sp-3)}.strip .scope{grid-area:scope;align-self:start}}
+
+@media (prefers-reduced-motion: reduce){.strip,.scope{transition:none}}

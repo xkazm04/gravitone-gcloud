@@ -286,6 +286,9 @@ export async function setUpRenderPage(page: Page, setup: RenderPageSetup): Promi
             buildBloomTexture: (m: unknown, p: EffectParams, rgb?: [number, number, number]) => CanvasImageSource;
             limitFlashRate: (low: number[], fps: number, t: number, m: number) => number[];
             focalPulseTrack: (low: number[], fps: number, t: number, m: number) => number[];
+            buildCutoutPieces: (poster: CanvasImageSource, pw: number, ph: number, fx: unknown) => unknown;
+            cutoutHits: (onsetFrames: number[], flux: number[], low: number[], fps: number, fx: unknown) => unknown;
+            pulseHits: (onsetFrames: number[], flux: number[], low: number[], fps: number, fx: unknown) => unknown;
             renderFrame: (ctx: CanvasRenderingContext2D, input: Record<string, unknown>) => void;
           };
         }).__Compositor;
@@ -305,6 +308,25 @@ export async function setUpRenderPage(page: Page, setup: RenderPageSetup): Promi
         if (scene) {
           extras.scene = scene;
           extras.midBand = envelope.bands.mid;
+          // A collage look's pieces are cut from the poster ONCE and its steps picked from the envelope ONCE;
+          // the raw low band, not the flash-safe one: a step moves paper and flashes nothing.
+          if (scene.cutouts) {
+            extras.cutouts = {
+              pieces: compositor.buildCutoutPieces(img, img.naturalWidth, img.naturalHeight, scene.cutouts),
+              hits: compositor.cutoutHits(envelope.onsetFrames, envelope.flux, envelope.bands.low, envelope.fps, scene.cutouts),
+            };
+          }
+          // A pulse look's waves pass BEHIND the picture's pieces: those are cut once, on their own edge
+          // (a 1 px feather), and its hits picked once.
+          if (scene.pulse) {
+            extras.pulse = {
+              over: compositor.buildCutoutPieces(img, img.naturalWidth, img.naturalHeight, {
+                pieces: (scene.pulse.over ?? []).map((poly) => ({ poly, dx: 0, dy: 0, rot: 0 })),
+                featherPx: 1,
+              }),
+              hits: compositor.pulseHits(envelope.onsetFrames, envelope.flux, envelope.bands.low, envelope.fps, scene.pulse),
+            };
+          }
         }
         if (focal) {
           extras.focal = {

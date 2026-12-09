@@ -56,6 +56,8 @@ export type AskProps = {
   readonly confirm: (view: AskView, live: boolean) => Promise<ActionResult<AskConfirmed>>;
   /** The receipt's token depends on its mode: arming live re-reads it. */
   readonly rereads?: boolean;
+  /** The press itself asks for the live work (what a dry round left to record): the receipt opens armed. */
+  readonly armed?: boolean;
   readonly tone?: "neutral" | "cyan";
 };
 
@@ -71,10 +73,10 @@ export type AskState = {
 };
 
 /** One receipt's state: read, armed, confirmed. The press and the receipt may be drawn apart (./ScriptLine.tsx). */
-export function useAsk({ price, confirm, rereads = false }: Pick<AskProps, "price" | "confirm" | "rereads">): AskState {
+export function useAsk({ price, confirm, rereads = false, armed = false }: Pick<AskProps, "price" | "confirm" | "rereads" | "armed">): AskState {
   const { refresh } = useAskHost();
   const [reading, setReading] = useState<Reading | null>(null);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(armed);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
   const inflight = useRef(false);
@@ -107,7 +109,7 @@ export function useAsk({ price, confirm, rereads = false }: Pick<AskProps, "pric
       if (!r.ok) return setError(r.error.error);
       if (r.value.kind === "stale") return setReading({ view: r.value.fresh, changed: true });
       setReading(null);
-      setLive(false);
+      setLive(armed);
       refresh();
     });
 
@@ -161,8 +163,8 @@ export function AskReceipt({ label, state, className }: { readonly label: string
   );
 }
 
-export function Ask({ label, price, confirm, rereads = false, tone = "neutral" }: AskProps) {
-  const state = useAsk({ price, confirm, rereads });
+export function Ask({ label, price, confirm, rereads = false, armed = false, tone = "neutral" }: AskProps) {
+  const state = useAsk({ price, confirm, rereads, armed });
   return (
     <>
       <AskPress label={label} state={state} tone={tone} />

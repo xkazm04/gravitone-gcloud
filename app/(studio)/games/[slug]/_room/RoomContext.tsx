@@ -6,6 +6,7 @@ import { createContext, useContext, useMemo, type Dispatch, type ReactNode } fro
 
 import type { RoomPicture } from "../../_port/types.ts";
 import type { RoomLive } from "../_live/types.ts";
+import type { WalkTo } from "../_player/origin.ts";
 import type { RoomActs } from "./acts.ts";
 import { AskHostProvider, type AskHost } from "./askHost.tsx";
 import type { RoomModel } from "./model.ts";
@@ -34,8 +35,8 @@ export type RoomCtx = {
   /** The owner's acts (WP6a) and a re-read of the server after an act. */
   readonly acts: RoomActs;
   readonly refresh: () => void;
-  /** Open the player over the room on a screen (S3 P0; a read-only game plays too). */
-  readonly play: (screenId: string) => void;
+  /** Open the player over the room on a screen (S3 P0; a read-only game plays too), or at the end of a walk. */
+  readonly play: (screenId: string, walk?: WalkTo) => void;
   /** Present on a read-only game: the device that owns it, named. Every act control is off. */
   readonly locked?: string;
 };

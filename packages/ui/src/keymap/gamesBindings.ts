@@ -21,13 +21,9 @@ export const games: Binding[] = [
   { mode: "gamepage", keys: ["⌫", "←"], verb: "back", does: "back" },
   { mode: "gamepage", keys: ["→"], verb: "first", does: "first choice" },
   { mode: "gamepage", keys: NINE, verb: "choose", does: "choice" },
-  // The player over the room (WP6b; S3 P0): Space or → brings the next subtitle, a number takes the choice offered at
-  // that place, Backspace walks one screen back, Home starts again from the screen it opened on, D the owner's drawer,
+  // The player over the room. The story's own keys are the game's: @gt/player hears them on its box, in the studio as in a
+  // web build (packages/player/src/input/commands.ts). The studio hears what is around the game: D the owner's drawer,
   // Escape (the layer's close) back to the room on the screen it was on.
-  { mode: "gameplay", keys: ["Space", "→"], verb: "next", does: "next line" },
-  { mode: "gameplay", keys: NINE, verb: "choose", does: "choice" },
-  { mode: "gameplay", keys: ["⌫"], verb: "back", does: "back" },
-  { mode: "gameplay", keys: ["Home"], verb: "restart", does: "start again" },
   { mode: "gameplay", keys: ["D"], verb: "drawer", does: "owner" },
   { mode: "gameplay", keys: ["Esc"], verb: "room", does: "room" },
 ];

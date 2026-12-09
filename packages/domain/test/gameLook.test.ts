@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { parseGame } from "../src/game.schema.ts";
 import type { Game } from "../src/game.ts";
-import type { GameLook, HudStyle } from "../src/gameLook.ts";
-import { dropHudIn, pickArtIn, pickHudIn, saveTweakIn } from "../src/gameLookActs.ts";
+import type { GameLook, HudStyle, ShellStyle } from "../src/gameLook.ts";
+import { dropHudIn, pickArtIn, pickHudIn, pickShellIn, saveTweakIn } from "../src/gameLookActs.ts";
 import { parseGameLook } from "../src/gameLook.schema.ts";
+import { proposeLookIn } from "../src/gameLookPropose.ts";
+import { SHELL_MAX } from "../src/gameShell.ts";
 import { validateGame } from "../src/gameValidate.ts";
 import { CLEAN } from "./fixtures/game.clean.ts";
 
@@ -61,6 +63,56 @@ describe("the look's door", () => {
     const g: Game = { ...CLEAN, look: { ...LOOK, pickedHud: "hud-gone" } };
     expect(parseGame(g).ok).toBe(true);
     expect(validateGame(g)).toEqual([{ kind: "look-dangling-pick", at: "pickedHud", message: "The picked HUD `hud-gone` is not among the game's HUD styles." }]);
+  });
+});
+
+const SHELL: ShellStyle = { id: "shell-doors", name: "Doors", origin: "agent", idea: "The scene cut into tall doors.", css: ".item{overflow:hidden}", round: 1 };
+const shells = (n: number): readonly ShellStyle[] => Array.from({ length: n }, (_, i) => ({ ...SHELL, id: `shell-${i}`, name: `Shell ${i}`, round: Math.floor(i / 3) + 1 }));
+
+describe("a game's shells", () => {
+  it("are admitted whole, and a game without the keys parses as before", () => {
+    const look: GameLook = { ...LOOK, shell: [SHELL], pickedShell: SHELL.id };
+    expect(parseGame({ ...CLEAN, look })).toMatchObject({ ok: true, value: { look } });
+    const old = parseGame({ ...CLEAN, look: LOOK });
+    expect(old.ok && old.value.look).toEqual(LOOK);
+    expect(parseGame(CLEAN).ok).toBe(true);
+  });
+
+  it.each([
+    ["a stylesheet its own door refuses", { shell: [SHELL, { ...SHELL, id: "b", css: ".item{\nbackground:url(x)}" }] }, /^game look: shell\.1\.css: line 2: `url\(\)` is not allowed/],
+    ["no stylesheet", { shell: [{ ...SHELL, css: "" }] }, /^game look: shell\.0\.css: /],
+    ["an idea past its length", { shell: [{ ...SHELL, idea: "x".repeat(SHELL_MAX.idea + 1) }] }, /^game look: shell\.0\.idea: /],
+    ["a key a shell does not have", { shell: [{ ...SHELL, js: "x" }] }, /^game look: shell\.0: /],
+    ["two shells under one id", { shell: [SHELL, SHELL] }, /^game look: shell: two shells share one id$/],
+    ["more than a look holds", { shell: shells(SHELL_MAX.held + 1) }, /^game look: shell: /],
+  ])("refuses %s, by path", (_what, look, sentence) => {
+    const r = parseGameLook(look);
+    expect(r.ok ? "admitted" : r.error.message).toMatch(sentence);
+  });
+
+  it("a dangling pick is admitted and found", () => {
+    const g: Game = { ...CLEAN, look: { ...LOOK, shell: [SHELL], pickedShell: "shell-gone" } };
+    expect(parseGame(g).ok).toBe(true);
+    expect(validateGame(g)).toEqual([{ kind: "look-dangling-pick", at: "pickedShell", message: "The picked shell `shell-gone` is not among the game's shells." }]);
+  });
+
+  it("the owner picks a held one, or none", () => {
+    const l: GameLook = { ...LOOK, shell: [SHELL] };
+    const p = pickShellIn(CLEAN, l, SHELL.id);
+    expect(p.ok && p.value.look).toEqual({ ...l, pickedShell: SHELL.id });
+    expect(pickShellIn(CLEAN, l, "shell-gone")).toMatchObject({ ok: false, error: { code: "not-found" } });
+    const none = pickShellIn(CLEAN, { ...l, pickedShell: SHELL.id }, null);
+    expect(none.ok && none.value.look).toEqual(l);
+  });
+
+  it("a round past nine takes the oldest, never the picked one", () => {
+    const l: GameLook = { ...LOOK, shell: shells(9), pickedShell: "shell-1" };
+    const three = ["A", "B", "C"].map((name) => ({ name, idea: name, css: SHELL.css }));
+    const p = proposeLookIn(CLEAN, l, "shell", three);
+    if (!p.ok) throw p.error;
+    expect(p.value.dropped.map((d) => d.id)).toEqual(["shell-0", "shell-2", "shell-3"]);
+    expect(p.value.game.look?.shell?.map((s) => s.id)).toEqual(["shell-1", "shell-4", "shell-5", "shell-6", "shell-7", "shell-8", "shell-r4-1", "shell-r4-2", "shell-r4-3"]);
+    expect(p.value.game.look).toMatchObject({ hud: LOOK.hud, art: LOOK.art, pickedShell: "shell-1" });
   });
 });
 

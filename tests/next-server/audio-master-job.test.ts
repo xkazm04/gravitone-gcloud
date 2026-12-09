@@ -27,6 +27,7 @@ const ROOT = vi.hoisted(() => {
 
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { MASTER_DEFAULT } from "@gt/domain/release";
 
 import { AUDIO_MASTER_EVENTS, type MasterResult } from "@gt/domain/audio.master";
 import { ok, type Result } from "@gt/domain/errors";
@@ -171,7 +172,7 @@ describe("the audio-master job, the sidecar faked", () => {
     const src = await seedTake("t-src", null, null, { songId: "song-1", title: "Glass Harbour" });
     const run = must(await runBody({ takeId: src.id }, OP));
     expect(takeOfJob(run.runId)).toBe(src.id);
-    expect(must(masterRequestOf(store, run.runId))).toMatchObject({ takeId: src.id, recipe: "tone-1", by: OP.id });
+    expect(must(masterRequestOf(store, run.runId))).toMatchObject({ takeId: src.id, recipe: MASTER_DEFAULT, by: OP.id });
     // A second press while it is queued answers the same job.
     expect(must(launchMaster(store, src.id, { actor: OP }))).toMatchObject({ jobId: run.runId, existing: true });
     expect(must(await readMasterView(urlOf(src.id))).state).toMatchObject({ kind: "running", runId: run.runId });
@@ -191,7 +192,7 @@ describe("the audio-master job, the sidecar faked", () => {
     expect(made[0]?.data).toMatchObject({ masterId: m.id, reference: { kind: "misu", reason: "no house genre" }, before: { lufs: -17.2, dbtp: -2.1 }, after: { lufs: -14, dbtp: -1 }, basis: "integrated, whole file" });
 
     const v = must(await readMasterView(urlOf(src.id)));
-    expect(v.state).toMatchObject({ kind: "done", recipe: "tone-1", master: { takeId: m.id, loudness: { lufs: -14, dbtp: -1, basis: "integrated, whole file" } } });
+    expect(v.state).toMatchObject({ kind: "done", recipe: MASTER_DEFAULT, master: { takeId: m.id, loudness: { lufs: -14, dbtp: -1, basis: "integrated, whole file" } } });
     expect(v.source.loudness).toEqual({ lufs: -17.2, dbtp: -2.1, basis: "integrated, whole file" });
     expect(v.matched).toEqual({ sourceDb: 0, masterDb: -3.2 });
     expect(v.kept).toBeUndefined();
@@ -233,7 +234,7 @@ describe("the audio-master job, the sidecar faked", () => {
     const m = await getTake(masterTakeId(run.runId));
     expect(m.peaks).toEqual([0.25, 1, 0.5]);
     const v = must(await readMasterView(urlOf(src.id)));
-    expect(v.recipe).toBe("tone-1");
+    expect(v.recipe).toBe(MASTER_DEFAULT);
     expect(v.source.peaks).toEqual([0.1, 0.9, 0.4]);
     expect(v.state.kind === "done" && v.state.master.peaks).toEqual([0.25, 1, 0.5]);
   });

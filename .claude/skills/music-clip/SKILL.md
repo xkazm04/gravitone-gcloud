@@ -388,6 +388,45 @@ and was worth the time".
 - **The LTX negative prompt does nothing:** LTX-2.5 distilled samples at CFG 1. Write the prohibitions into
   the positive motion line ("no extra figures appear; no cuts").
 
+### The mixed-worlds path - several art styles in one film (Sydney Sweeney, 2026-11-26)
+
+A film can change art style between sections: each style is a world with its own builder and scene page, and the
+worlds are composed into each other at the joins. Sydney Sweeney went from Board A to a 3:24.8 film in five worlds
+(paper toy theatre, 16-bit game, graffiti wall, hand-drawn sketchbook, anime cel) in one day and three note
+rounds; the operator on v3: "Video is beautiful". The tools the operator allowed: web technology, Blender, Codex
+image turns; no video model, no local model. The whole method, with the builder brief, is
+`pipeline/music-clip/WORLDS-PROMPT.md`; read it before the first motion test. In short:
+
+1. **Motion tests after Board A, before any treatment.** The operator shortlists cards; one builder per style
+   builds the SAME 3 bars and story beat with the track under it (`music-clip/motion/<id>/clip.mp4`), in parallel.
+   He picks on motion and may mix: "each arc (mini-story) of the song can use one of the variant". Board T and
+   Board B are skipped on this path; the CLI's stage stays at `board-a` and `shots` is not used.
+2. **Lyric times from the generator.** With the studio's Suno grant "not connected", read the song's word
+   alignment through the Suno connector (free) and keep the line times in the plan. The dry map's section labels
+   are wrong until then (verse 1 was 17 s early here).
+3. **The story sheet on a page, then the plan as data.** Variants of how the worlds share the bars go on the
+   notes page for a verdict. The pick becomes `film/worlds.json`; `worlds.mts plan` writes `film/plan.json` with
+   every boundary on the output frame grid.
+4. **One builder per world, the motion-test agents resumed** (`SendMessage` keeps their engine in context), each
+   writing only `film/<world>/` and its `film/segments/<id>.mp4`. One reference sheet of each lead in `film/refs/`,
+   passed on every image turn.
+5. **`worlds.mts assemble`, then measure the assembled file** (blackdetect, freezedetect, a sheet of the frames
+   either side of every join) before the operator watches.
+6. **Note rounds on the page**: one card per segment with its clip, the builder's named weak shots and a slip;
+   your own measured defects on the whole-cut card. Notes go to builders verbatim; kept segments are not restaged.
+7. **Joins composed with handle frames** once the segments are kept: the guest world's own frames inside a prop
+   of the host world, a full-frame lock with the host's grade bypassed, the cut between identical pictures.
+
+What the three rounds threw out, so the next film does not build it: pinned limbs on flat puppets ("Arms buggy
+across all scenes" - use whole-figure pose cards); hard cuts between unrelated drawn pictures ("sudden illogical
+transformation" - one continuous picture, cut-in bands, a carry line per cut); a 3D vehicle in a flat-art world;
+a return to the framing world just before the climax ("does not seem logical" - enter the climax from the last
+scene of the style before it); flat-colour handshakes between worlds (a second of black on the bar line); an
+ending that is two figures standing ("static and nothing much happens").
+
+A vertical Short is cut from the finished film per shot (crop window, two stacked crops, or the whole frame over
+a blurred copy), never as one centre crop: 9:16 keeps 31.6% of a 16:9 frame's width.
+
 ### Delivery - always the same encode
 
 The render (`cut.mts`, NVENC H.264 ~16 Mb/s + AAC 384 kb/s from the master) is the ARCHIVE, about 0.5 GB for

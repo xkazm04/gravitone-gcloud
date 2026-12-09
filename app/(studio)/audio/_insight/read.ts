@@ -11,12 +11,16 @@ import { kernel } from "../../../../lib/kernelStore.ts";
 import { batchEngine } from "../../../../lib/sound/batch.ts";
 import type { EngineDef } from "../../../../lib/sound/engines.ts";
 import { computeInsights } from "../../../../lib/sound/insights.ts";
+import { readSongTrees } from "../../../../lib/sound/songTrees.ts";
 import { readLedger } from "../../../../lib/sound/store.ts";
 import { listTakes } from "../../../../lib/sound/takes.ts";
 import { takeFileHref } from "../../../../lib/sound/takeHref.ts";
 import type { SoundTake } from "../../../../lib/sound/types.ts";
 import type { Kind } from "../_audio/desk.ts";
 import type { Read } from "../_audio/read.ts";
+import { songTreeFixture } from "./trees/fixture.ts";
+import { songTreeViewOf } from "./trees/fromRead.ts";
+import type { SongTreeView } from "./trees/view.ts";
 
 // THE AUDIO DESK'S INSIGHT SECTIONS, READ ON THE SERVER (Phase 6, L66) - strengths, rubric and
 // batch, each from v1's own stores through their own readers, one kind at a time:
@@ -26,6 +30,9 @@ import type { Read } from "../_audio/read.ts";
 //   rubric     the judged takes of the kind, unscored first, each with its rubric breakdown and
 //              its brief held against the ingest measure of its bytes (kernel audio_measures by
 //              Library item, lib/sound/measureRun.ts wrote it), else what v1 measured on it;
+//   song trees the music rubric: every live music take and kept Suno clip as one song-tree view
+//              (lib/sound/songTrees.ts), or on the fixture side the seeded library of ./trees/fixture.ts
+//              playing the served fixture takes' audio;
 //   batch      which engine a batch of the kind runs on, from the desk's registry.
 // Each part fails on its own: an unreadable ledger is a line over the table, not a blank page.
 
@@ -163,4 +170,17 @@ export function readBatch(kind: Kind, reg: readonly EngineDef[]): BatchView {
   const e = batchEngine(reg, kind);
   const name = (id: string): string => reg.find((x) => x.id === id)?.name ?? id;
   return { kind, engine: e.ok ? { ok: true, value: { id: e.value, name: name(e.value) } } : { ok: false, error: e.error.message } };
+}
+
+/** The music rubric's song trees, and which side served them: the fixture side's acts echo in memory. */
+export type SongTreesRead = { readonly side: "fixture" | "real"; readonly trees: Read<SongTreeView> };
+
+export async function readSongTreeView(): Promise<SongTreesRead> {
+  if (FIXTURE_MODE) {
+    const srcs = await read(async () => (await listTakes({ kind: "music", fixtures: true })).filter(judged).flatMap((t) => (t.file === null ? [] : [takeFileHref(t.id)])));
+    return { side: "fixture", trees: { ok: true, value: songTreeFixture(srcs.ok ? srcs.value : []) } };
+  }
+  const r = await read(() => readSongTrees());
+  if (!r.ok) return { side: "real", trees: r };
+  return { side: "real", trees: r.value.ok ? { ok: true, value: songTreeViewOf(r.value.value) } : { ok: false, error: r.value.error.message } };
 }

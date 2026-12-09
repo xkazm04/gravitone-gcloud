@@ -4,12 +4,14 @@ import path from "node:path";
 import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/errors";
 import type { Game, Screen } from "@gt/domain/game";
 import { parseGame, parseScreen } from "@gt/domain/game.schema";
+import { holdOwned } from "@gt/domain/gameOwned";
 import { validateGame, type Finding } from "@gt/domain/gameValidate";
 
 import { outPath } from "../fixtures/roots.ts";
 import { afterWrite } from "../knowhow/hook.ts";
 import { FoundryError, readJson, writeJsonAtomic } from "../foundry/runStore.ts";
 import { withRunLock } from "../foundry/verdictLog.ts";
+import { readOwned, writeOwned } from "./owned.ts";
 
 // THE GAMES' STORE (spark games): one folder per game, `<root>/<slug>/game.json`, as reels keep theirs. Every write
 // passes the door (@gt/domain/game.schema) and comes back with the validator's findings - a graph that parses can
@@ -42,7 +44,12 @@ export type GameSummary = {
   readonly updatedAt: string;
 };
 
-export type Saved = { readonly game: Game; readonly findings: readonly Finding[] };
+export type Saved = {
+  readonly game: Game;
+  readonly findings: readonly Finding[];
+  /** Staging the owner decided that this write would have moved: each was put back (@gt/domain/gameOwned). */
+  readonly back?: readonly string[];
+};
 
 const GAME_FILE = "game.json";
 const gameFile = (slug: string): string => path.join(gameDir(slug), GAME_FILE);
@@ -100,6 +107,41 @@ function refuseReadOnly(g: Game): void {
   if (g.readOnly !== undefined) throw new FoundryError(`${g.slug} is read-only here: the device ${g.readOnly.ownerName ?? g.readOnly.owner} owns it.`, 409);
 }
 
+/**
+ * The next game with every screen id it drops, and every one dropped before, in `retired`: a save may still name a
+ * removed screen, and a new one under its id would be another place. The store keeps the list, so a caller that leaves
+ * it out, or writes a game it read long ago, shortens nothing.
+ */
+function retiring(was: Game, next: Game): Game {
+  const held = new Set(next.screens.map((s) => s.id));
+  const gone = was.screens.filter((s) => !held.has(s.id)).map((s) => s.id);
+  const retired = [...new Set([...(was.retired ?? []), ...(next.retired ?? []), ...gone])];
+  return retired.length === 0 ? next : { ...next, retired };
+}
+
+/** The marks a write makes and lifts: the owner's staging acts alone (./staging.ts). */
+export type OwnedChange = { readonly mark?: readonly string[]; readonly lift?: readonly string[] };
+
+/**
+ * EVERY WRITE OF A GAME THAT EXISTS ENDS HERE, under its lock: removed ids retired, the owner's staging held, the door, the
+ * file. The owner's marks hold against every writer by default - the agent's write, a branch kept, a landing - and only
+ * the act that moves a field names it. Marks are written first: a crash in between leaves a mark on the value as it was.
+ */
+async function commit(was: Game, next: Game, updatedAt: string, own: OwnedChange = {}): Promise<Saved> {
+  const dir = gameDir(was.slug);
+  const before = await readOwned(dir);
+  const moving = new Set([...(own.mark ?? []), ...(own.lift ?? [])]);
+  const held = holdOwned(was, retiring(was, next), before.filter((k) => !moving.has(k)));
+  const g = door({ ...held.game, updatedAt });
+  const marks = [...held.marks, ...(own.mark ?? [])];
+  if (marks.length !== before.length || marks.some((k) => !before.includes(k))) await writeOwned(dir, marks);
+  const saved = await save(g);
+  return held.back.length === 0 ? saved : { ...saved, back: held.back };
+}
+
+/** The staging fields the owner decided on a game this device owns. */
+export const ownedOf = (g: Game): Promise<readonly string[]> => (g.readOnly === undefined ? readOwned(gameDir(g.slug)) : Promise.resolve([]));
+
 async function save(g: Game): Promise<Saved> {
   await writeJsonAtomic(gameFile(g.slug), g);
   // The know-how projection exports a game this device owns (lib/knowhow/hook.ts never throws); a read-only one is
@@ -126,8 +168,9 @@ export async function writeGame(game: unknown): Promise<Saved> {
   const g = door(game);
   return withRunLock(gameDir(g.slug), async () => {
     if (!(await exists(gameFile(g.slug)))) throw new FoundryError(`There is no game \`${g.slug}\`.`, 404);
-    refuseReadOnly(await readGame(g.slug));
-    return save({ ...g, updatedAt: now() });
+    const was = await readGame(g.slug);
+    refuseReadOnly(was);
+    return commit(was, g, now());
   });
 }
 
@@ -150,7 +193,7 @@ export async function patchScreens(slug: string, screens: readonly unknown[]): P
         next.push(s);
       } else next[i] = s;
     }
-    return save(door({ ...g, screens: next, updatedAt: now() }));
+    return commit(g, { ...g, screens: next }, now());
   });
 }
 
@@ -159,6 +202,7 @@ export async function patchScreens(slug: string, screens: readonly unknown[]): P
 export type MutateOptions = {
   /** The `updatedAt` the caller read; a game that has moved on since is a conflict, and nothing is written. */
   readonly expectUpdatedAt?: string;
+  readonly own?: OwnedChange;
 };
 
 /** A FoundryError's status as the error taxonomy's code. */
@@ -193,7 +237,7 @@ export async function mutateGame(slug: string, fn: (g: Game) => Result<Game>, o:
       const next = fn(g);
       if (!next.ok) return next;
       if (next.value.slug !== g.slug || next.value.createdAt !== g.createdAt) return err("refused", `${slug}: an act changes neither the slug nor createdAt`);
-      return ok(await save(door({ ...next.value, updatedAt: stampAfter(g.updatedAt) })));
+      return ok(await commit(g, next.value, stampAfter(g.updatedAt), o.own));
     });
   } catch (e) {
     return asResult(e);

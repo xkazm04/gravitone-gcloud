@@ -37,7 +37,7 @@ export type Mutant = {
  * unguarded probe lowers the live count and the same probe asks for this number
  * to be lowered to match, so the gain is kept.
  */
-export const UNGUARDED_PROBE_BUDGET = 152;
+export const UNGUARDED_PROBE_BUDGET = 150;
 
 export const MUTANTS: Mutant[] = [
   {
@@ -95,14 +95,6 @@ export const MUTANTS: Mutant[] = [
     find: "(lines.length > maxLines || widest(lines, size_, weight) > width)",
     replace: "(lines.length > maxLines)",
     why: "An unbreakable URL, handle or compound word keeps the line COUNT in range, so the overlay never shrinks and the text runs past the safe zone on every platform reframe - the defect 7dc56b5 fixed.",
-  },
-  {
-    id: "poll-freshness-failure-never-restores",
-    probe: "poll-freshness.probe.spec.ts",
-    file: "lib/pollFreshness.ts",
-    find: "failAt <= okAt",
-    replace: "false",
-    why: "A poll edge that failed once stays flagged forever: every later successful read still shows the server-did-not-answer banner, so the operator stops trusting the one signal that says a status is stale.",
   },
   {
     id: "repair-no-shrink-guard-off",
@@ -615,5 +607,45 @@ export const MUTANTS: Mutant[] = [
     find: 'return this.kind === "refused" || this.kind === "rate-limited" || this.kind === "no-key";',
     replace: 'return this.kind === "refused" || this.kind === "rate-limited" || this.kind === "no-key" || this.kind === "protected-material";',
     why: "A protected-material (recitation) block hops down the chain, so the next vendor is asked to produce exactly what the first one declined to reproduce.",
+  },
+  {
+    id: "reasoning-stdout-decoded-per-chunk",
+    probe: "cli-utf8-chunk-boundary.probe.spec.ts",
+    file: "lib/claudeCli.ts",
+    find: "      outChunks.push(c);",
+    replace: '      outChunks.push(Buffer.from(c.toString("utf8"), "utf8"));',
+    why: "An em dash or curly quote whose bytes straddle a pipe chunk lands in the engine's answer as replacement characters.",
+  },
+  {
+    id: "research-prompt-cache-ignores-path",
+    probe: "prompt-cache-per-path.probe.spec.ts",
+    file: "lib/turns/assemble/research.ts",
+    find: "  const hit = cache.get(at);",
+    replace: "  const hit = cache.get(at) ?? [...cache.values()][0];",
+    why: "A server whose cwd has no pipeline/ is served the research prompt another directory read, instead of being told the install is broken.",
+  },
+  {
+    id: "dead-foreign-holder-keeps-slot",
+    probe: "turn-ledger.probe.spec.ts",
+    file: "lib/turns/ledger.ts",
+    find: "    if (ownerAlive(r)) return r;",
+    replace: "    return r;",
+    why: "A second server that died mid-turn after the boot sweep holds its slot until this server restarts, and every start of that kind is refused.",
+  },
+  {
+    id: "inspector-shelf-reads-as-call-site",
+    probe: "dev-locate.probe.spec.ts",
+    file: "app/_dev-inspector/devLocate.ts",
+    find: '  "/packages/ui/",',
+    replace: "",
+    why: "The dev inspector's default copy lands on the @gt/ui primitive's own file instead of the screen that drew it.",
+  },
+  {
+    id: "announcer-stop-is-final",
+    probe: "announcement.probe.spec.ts",
+    file: "lib/announcer.tsx",
+    find: "      stopped = false;",
+    replace: "",
+    why: "Strict Mode's simulated unmount stops the announcer for good, so on every dev server the live regions stay empty.",
   },
 ];

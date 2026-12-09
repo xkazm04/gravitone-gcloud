@@ -7,10 +7,12 @@ import type { Actor, EventData } from "@gt/domain/event";
 import type { Game } from "@gt/domain/game";
 import { parseGame } from "@gt/domain/game.schema";
 import { LANE_CAPACITY } from "@gt/domain/lane";
+import type { Pose } from "@gt/domain/gameStaging";
 import type { Receipt } from "@gt/domain/produce";
+import { SPEECH_V3 } from "@gt/domain/voiceCast";
 import { armLive, dryOnlyFrom, DRY } from "@gt/kernel/dryrun";
 import { append, rowsToEvents } from "@gt/kernel/events";
-import { enqueueIn } from "@gt/kernel/job";
+import { enqueueIn, loadJob } from "@gt/kernel/job";
 import { readQueue } from "@gt/kernel/records/read";
 import { receiptFor, type PlanLine } from "@gt/kernel/records/receipt";
 import type { Reader, Store } from "@gt/kernel/store";
@@ -21,14 +23,14 @@ import { kernel } from "../kernelProcess.ts";
 import { artDrawOption, DRAW_SECONDS, GAME_ART_LANE } from "../producers/gameArt.ts";
 import { GAME_LINES_LANE, lineEstimate, linesOption, lineWork } from "../producers/gameLines.ts";
 import { artChunks } from "./chunks.ts";
-import { artWork, type DrawLook } from "./draw.ts";
+import { artWork, portraitChunks, type DrawLook } from "./draw.ts";
 import { isLookScope, lookWork, type LookScope } from "./lookDraw.ts";
 import { gameDir, isGameSlug } from "./store.ts";
 
 // WHAT A GAME ASKS THE KERNEL TO MAKE (spark games). The outside agent never spends: it calls these through the MCP
 // door (WP2) and gets a RECEIPT back; the owner confirms it in the app (S2) or a confirm call. The producers are
 // `game-art` (Codex on the seat, $0, references: a location plate + up to two role sheets; lib/producers/gameArt.ts)
-// and `game-lines` (ElevenLabs v3 in the role's cast voice, priced per character; lib/producers/gameLines.ts).
+// and `game-lines` (ElevenLabs in the role's cast voice, on the engine it was cast on, priced per character; lib/producers/gameLines.ts).
 //
 // A RECEIPT IS ITS TOKEN. An ask prices the work through the kernel receipt path (`receiptFor`: the lines, their
 // options, the queue as read) and records `game.ask` {slug, producer, scope} under the subject `game-ask:<token>`. The
@@ -41,6 +43,13 @@ import { gameDir, isGameSlug } from "./store.ts";
 // (./chunks.ts says how; job ids gameChunkJobId). A read-only game (another device's) prices nothing. `usd` is null where
 // the price row has no rate, never a guessed figure.
 //
+// PORTRAITS LEAVE A SLOT FREE (spark game-engine WP-D): a portraits receipt splits over one job fewer than the seat has
+// slots, so the seat's other work is not behind a whole cast's faces. A job holds one slot for its life (the kernel
+// leases `seat.text#<i>`), so the number of jobs is the number of slots.
+//
+// A RECEIPT REHEARSED DRY can still be confirmed live: its dry jobs settled, and if what they left did not change the
+// price (a dry portrait never replaces a drawn one), the live jobs launch beside them under `<job>:live`.
+//
 // THE PICKED ART STYLE (S3 WP-L4): an art ask on a game with a picked art style is drawn in it - the receipt names it
 // ("in Woodcut broadside") and the request carries it (./draw.ts drawLookOf), so the job draws what was priced.
 //
@@ -51,20 +60,22 @@ import { gameDir, isGameSlug } from "./store.ts";
 // (`parseGame`) the store's own read passes; the acts that run later read through lib/games/store.ts.
 
 /** What to draw. `cast` = an invariant sheet per role without one; `locations` = a plate per location without one;
- *  `screens` = three variants per screen (every screen without a picked variant, or the named ones). Sheets and plates
- *  a screen needs are drawn first, in the background, unasked. */
+ *  `screens` = three variants per screen (every screen without a picked variant, or the named ones); `portraits` = one
+ *  per pose (./draw.ts DEFAULT_POSES, or the named ones) that a speaking role, or a named one, has not had drawn - naming
+ *  both roles and poses draws those again. Sheets and plates a screen or a portrait needs are drawn first, unasked. */
 export type ArtScope =
   | { readonly kind: "cast" }
   | { readonly kind: "locations" }
-  | { readonly kind: "screens"; readonly screenIds?: readonly string[] };
+  | { readonly kind: "screens"; readonly screenIds?: readonly string[] }
+  | { readonly kind: "portraits"; readonly roleIds?: readonly string[]; readonly poses?: readonly Pose[] };
 
-/** What to voice. `uncovered` = every line with no take (optionally only on the named screens); `line` = one line,
+/** What to voice. `uncovered` = every line with no recorded take (optionally only on the named screens); `line` = one line,
  *  a new take (the screen modal's regenerate). */
 export type LineScope =
   | { readonly kind: "uncovered"; readonly screenIds?: readonly string[] }
   | { readonly kind: "line"; readonly screenId: string; readonly lineId: string };
 
-/** A priced ask, not yet launched. `usd` is 0 for seat work and null where the price row declares no rate (eleven_v3:
+/** A priced ask, not yet launched. `usd` is 0 for seat work and null where the price row declares no rate (speech:
  *  ElevenLabs credits, read per call), never a guessed figure; `units` = draws or characters. */
 export type GameAsk = {
   readonly receiptId: string;
@@ -139,20 +150,21 @@ function requestLook(l: DrawLook): { readonly artId: string; readonly name: stri
 function priceArt(r: Reader, g: Game, scope: ArtScope, now: number): Result<Priced> {
   const w = artWork(g, scope);
   if (!w.ok) return w;
-  const { sheets, plates, variants } = w.value;
-  const units = sheets.length + plates.length + variants.length;
+  const { sheets, plates, variants, portraits } = w.value;
+  const units = sheets.length + plates.length + variants.length + portraits.length;
   const skipped = w.value.skipped.length === 0 ? "" : `; ${plural(w.value.skipped.length, "screen")} not drawable: ${w.value.skipped.join("; ")}`;
   if (units === 0) return err("refused", `${g.slug}: nothing to draw for ${scope.kind}${skipped}`);
   const screens = new Set(variants.map((v) => v.screenId)).size;
-  const parts = [variants.length === 0 ? "" : `${plural(screens, "screen")}, ${plural(variants.length, "variant")}`, sheets.length === 0 ? "" : plural(sheets.length, "cast sheet"), plates.length === 0 ? "" : plural(plates.length, "location plate")].filter((p) => p !== "");
+  const parts = [variants.length === 0 ? "" : `${plural(screens, "screen")}, ${plural(variants.length, "variant")}`, portraits.length === 0 ? "" : `${plural(new Set(portraits.map((p) => p.roleId)).size, "role")}, ${plural(portraits.length, "portrait")}`, sheets.length === 0 ? "" : plural(sheets.length, "cast sheet"), plates.length === 0 ? "" : plural(plates.length, "location plate")].filter((p) => p !== "");
   const line: PlanLine = { key: `game-art:${g.slug}/${scope.kind}@${w.value.digest}`, label: `game art · ${plural(units, "draw")}`, lane: GAME_ART_LANE, units, option: artDrawOption(), after: [], order: 0, status: "pending" };
   const receipt = receiptFor({ subject: { kind: "run", lane: "image" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
   const slots = LANE_CAPACITY[GAME_ART_LANE];
-  const chunks = artChunks(g, { sheets, plates, variants }, slots);
+  const faces = scope.kind === "portraits";
+  const chunks = faces ? portraitChunks({ sheets, portraits }, slots - 1).map((c) => ({ ...c, plates: [], variants: [] })) : artChunks(g, { sheets, plates, variants }, slots);
   const carried = requestLook(w.value.look);
   const look = carried === undefined ? {} : { look: carried };
-  const requests = chunks.map((c) => data({ slug: g.slug, sheets: c.sheets, plates: c.plates, variants: c.variants, ...look, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } }));
-  const split = chunks.length > 1 ? `, as ${chunks.length} jobs side by side on the seat's ${slots} slots` : "";
+  const requests = chunks.map((c) => data({ slug: g.slug, ...c, ...look, estimates: { draw: { seconds: DRAW_SECONDS, usd: 0 } } }));
+  const split = chunks.length > 1 ? `, as ${chunks.length} jobs side by side on ${faces ? `${slots - 1} of ` : ""}the seat's ${slots} slots` : "";
   const style = carried === undefined ? "" : ` in ${carried.name}`;
   return ok({ ask: { producer: GAME_ART, units, usd: 0, what: `${parts.join(" + ")}${style} on the Codex seat${split}${skipped}` }, receipt, requests });
 }
@@ -163,13 +175,18 @@ function priceLines(r: Reader, g: Game, scope: LineScope, now: number): Result<P
   const skipped = w.value.skipped === 0 ? "" : `; ${plural(w.value.skipped, "line")} skipped: no cast voice for ${w.value.skipped === 1 ? "its role" : "their roles"}`;
   if (w.value.units.length === 0) return err("refused", `${g.slug}: no line to voice${skipped}`);
   const on = new Date(now).toISOString();
-  const units = w.value.units.map((u) => ({ ...u, estimate: lineEstimate(u.chars, on) }));
-  const digest = units.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}`).join("\u0000");
-  const line: PlanLine = { key: `game-lines:${g.slug}/${scope.kind}@${createHash("sha256").update(digest).digest("hex").slice(0, 16)}`, label: `game lines · ${plural(units.length, "line")}`, lane: GAME_LINES_LANE, units: w.value.chars, option: linesOption(on), after: [], order: 0, status: "pending" };
-  const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines: [line], plan: [line], queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
+  const units = w.value.units.map((u) => ({ ...u, estimate: lineEstimate(u.chars, on, u.model) }));
+  const digestOf = (some: typeof units): string => createHash("sha256").update(some.map((u) => `${u.screenId}/${u.lineId}#${g.screens.find((s) => s.id === u.screenId)?.lines.find((l) => l.id === u.lineId)?.takes.length ?? 0}:${u.voiceId}:${u.chars}:${u.text}:${u.direction ?? ""}${u.model === undefined ? "" : `:${u.model}`}${u.settings === undefined ? "" : `:${u.settings.stability}/${u.settings.similarity}`}`).join("\u0000")).digest("hex").slice(0, 16);
+  // One receipt line per engine: each is another price row, and a game can hold voices cast on both.
+  const engines = [...new Set(units.map((u) => u.model ?? SPEECH_V3))].sort();
+  const lines = engines.map((model, order): PlanLine => {
+    const some = units.filter((u) => (u.model ?? SPEECH_V3) === model);
+    return { key: `game-lines:${g.slug}/${scope.kind}@${digestOf(some)}`, label: `game lines · ${plural(some.length, "line")}`, lane: GAME_LINES_LANE, units: some.reduce((n, u) => n + u.chars, 0), option: linesOption(on, model), after: [], order, status: "pending" };
+  });
+  const receipt = receiptFor({ subject: { kind: "run", lane: "audio" }, lines, plan: lines, queue: readQueue(r), capacity: LANE_CAPACITY, now, mode: "live" });
   const usd = receipt.totals.unpriced === 0 ? receipt.totals.usd : null;
-  const priced = usd !== null ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on).unpricedReason ?? "ElevenLabs credits"})`;
-  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs v3, ${priced}${skipped}` }, receipt, requests: [data({ slug: g.slug, lines: units })] });
+  const priced = usd !== null ? `$${usd.toFixed(2)}` : `unpriced (${linesOption(on, engines[0]).unpricedReason ?? "ElevenLabs credits"})`;
+  return ok({ ask: { producer: GAME_LINES, units: w.value.chars, usd, what: `${plural(units.length, "line")}, ${plural(w.value.chars, "character")} in cast voices on ElevenLabs ${engines.map((m) => m.replace("eleven_", "")).join(" and ")}, ${priced}${skipped}` }, receipt, requests: [data({ slug: g.slug, lines: units })] });
 }
 
 function priced(r: Reader, slug: string, s: Scope, now: number): Result<Priced> {
@@ -234,6 +251,14 @@ function launchedOf(r: Reader, base: string): readonly string[] {
   return [base, ...more.sort((a, b) => n(a) - n(b))];
 }
 
+/** Whether these jobs were a rehearsal that is over: all dry, none still to run. */
+const rehearsed = (r: Reader, ids: readonly string[]): boolean =>
+  ids.length > 0 &&
+  ids.every((id) => {
+    const { job } = loadJob(r, id);
+    return job.mode.kind === "dry" && (job.state === "done" || job.state === "cancelled");
+  });
+
 /** Launches a receipt the owner confirmed (never the agent). `mode` live arms spend; dry runs stand-ins. */
 export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOptions = {}): Result<GameConfirmed> {
   const actor = o.actor ?? OWNER;
@@ -245,8 +270,9 @@ export function confirmAsk(receiptId: string, mode: "dry" | "live", o: ConfirmOp
   const out = store.value.tx((t): Result<GameConfirmed> => {
     const asked = askOf(t, receiptId);
     if (asked === undefined) return err("not-found", `no game ask has the receipt ${receiptId.slice(0, 80)}`);
-    const jobId = gameJobId(asked.producer, asked.slug, receiptId);
-    // Confirmed twice: the jobs it launched, never a second set.
+    const first = gameJobId(asked.producer, asked.slug, receiptId);
+    const jobId = mode === "live" && rehearsed(t, launchedOf(t, first)) ? `${first}:live` : first;
+    // Confirmed twice in one mode: the jobs it launched, never a second set.
     const held = launchedOf(t, jobId);
     if (held.length > 0) return ok({ kind: "launched", jobIds: held });
     const p = priced(t, asked.slug, asked, now);

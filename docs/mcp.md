@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesLook}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -96,7 +96,7 @@ screen shows the thing, the value carries `view`, a deep-link path: `/projects/<
 
 `GRAVITONE_MCP_PROJECTION` is read once when the server starts. It is server-only.
 
-- `family` (default): eight tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas` and `gt_games`. Each takes
+- `family` (default): nine tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, `gt_games` and `gt_trees`. Each takes
   `{op, ...args}`. Its `inputSchema` is a JSON-Schema `oneOf` over its ops, discriminated by `op`. Its
   annotations are the most severe of its ops'.
 - `operation`: one tool per op, `gt_<family>_<op>`.
@@ -438,15 +438,20 @@ the ops are `gt_games_<op>`.
 | games | `inbox` | `slug?`, `after?` (the last answer's `next`), `waitS?` (0..25) | |
 | games | `turn` | `slug`, `text`, `replyTo?`, `turnId?`, `screens?`, `proposalId?`, `receiptId?`, `check?` | yes |
 | games | `list` | `limit?` (1..200, default 50) | |
-| games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500) | |
+| games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500), `shell?` (`guide`, or a held shell's id) | |
 | games | `create` | `slug`, `title` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
-| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `start?` | yes |
+| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?` | yes |
 | games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
-| games | `ask_art` | `slug`, `scope` (`cast`, `locations`, or `screens` with `screenIds?`) | yes |
+| games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
 | games | `ask_lines` | `slug`, `scope` (`uncovered` with `screenIds?`, or `line` with `screenId`, `lineId`) | yes |
-| games | `look_propose` | `slug`, `kind` (`hud` or `art`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
+| games | `voice_search` | `search?`, `gender?`, `age?`, `accent?`, `useCase?`, `descriptive?`, `language?`, `limit?`, `page?` | yes (what it answered) |
+| games | `cast_propose` | `slug`, `roleId` (or `narrator`), `brief`, `lines?` (3..5), `candidates` (4..10 with the kept ones), `replying?` | yes |
+| games | `cast_read` | `slug`, `roleId`, `slateId?` | |
+| games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
+| games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000), `endingPicks?` (each ending with the picks that reach it) | |
+| games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
@@ -458,9 +463,13 @@ the ops are `gt_games_<op>`.
   and `at`, refuses a `replyTo` the game never heard, and refuses a game that does not exist.
 - **Every write answers the validator's findings** (`@gt/domain/gameValidate`): `{slug, stage, findings, view}`
   plus what it wrote. A graph that parses but cannot be played is written and named, never refused.
-- **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `to`,
-  `ending`, the flags its choices `reads` and `writes`, `lines`, `picture`: picked, drawn or none), paged by
-  `offset`/`limit` (`truncated` and `next` past the page), and full screens only for the ids in `screens`.
+- **`read` is compact by default.** A 300-screen game is large, so it answers an `outline` (per screen: `act`, `locationId`, `to`,
+  `ending`, the flags it `reads` and `writes`, `lines`, `staging`, `picture`: picked, drawn or none), paged by
+  `offset`/`limit` (`truncated` and `next` past the page), and no full screens. With `screens` (ids) it answers
+  those alone, as `write` takes them back: no prompts and no takes, but `pictures` (the picked one's address, for a GET with
+  the same token) and `recorded` (`<screen>/<line>` with a take).
+  The compact answer also names the `tracks` staging may play, the saved walks (`tests`) and the `retired` screen ids. A shell in
+  `look` comes without its `css`. With `shell`, `read` answers that alone: `{slug, guide}`, or `{slug, shell, picked}`.
 - **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
   confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).
   - The pick: `write_concepts` refuses a concept with `picked`, and refuses to rewrite the concepts once one is
@@ -469,26 +478,64 @@ the ops are `gt_games_<op>`.
   - Proposals are stored in `game.json` `proposals` without `kept`; the answer carries each option's findings as
     if it were kept. The owner keeps one or more on the page (S2).
 - **What the agent may not touch.** A screen may not carry `image`; a line may not carry `takes` or `active`; a
-  role may not carry `characterId`, `voiceId` or `sheetSha`; a location may not carry `plateSha`. A write
+  role may not carry `characterId`, `voiceId`, `voice` or `sheetSha`; a location may not carry `plateSha`. A write
   carries the held ones over by id. Changing the words, speaker or direction of a line that has takes, dropping
   such a line, dropping a cast role or a location with a plate, and removing the start screen or a screen with
   pictures or takes are refused by name.
-- **A write is read-merge-write.** `write` with only `screens` patches them under the game's lock
-  (`patchScreens`); with flags, roles, locations or start it reads the game, merges and writes it whole
-  (`writeGame`), so an owner's edit landing between the read and the write is lost. S1 has no owner edits but
-  the pick; S2's screen modal needs a compare-and-swap on `updatedAt`.
+- **A write is one `mutateGame`** (`lib/games/store.ts`): read, judged, merged and written under the game's lock, so
+  an owner's edit or a job's landing is never written over.
+- **A removed screen's id is never used again.** The store adds it to the game's `retired` in whatever write drops
+  the screen, because a player's save may still name it; a screen that reuses one is refused (`invalid`), in a
+  `write` and in a `propose_branches`. `retired` and `tracks` are not arguments: the store keeps the one, the owner
+  adds the other.
+- **`stage` sets staging alone, field by field** (`app/_server/mcp/tools/gamesStage.ts`). A field named is set, `null`
+  clears it, and all else stands; `write` replaces a screen's words and graph whole. An unknown screen, line or
+  location refuses the whole call. Answers `{slug, stage, moved, findings, keptForOwner?, view}`.
+- **The owner's staging stands.** A field the owner set or cleared in the room is marked in `<slug>/owned.json`
+  (`lib/games/owned.ts`, `@gt/domain/gameOwned`), and `lib/games/store.ts` puts it back in every write but the owner's own
+  act: `write`, `stage`, a kept branch, a landing. The write is not refused; `keptForOwner` names the fields left as
+  they were, and `read` lists them all as `owned`: `screen/<id>/<field>`, `line/<screen>/<line>/<field>`,
+  `location/<id>/<field>`. Handing a field back is the owner's, in the room.
+- **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
+  every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
+  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, findings, cleared,
+  updatedAt, view}`.
+  - `search` is `{complete, states, stuck, endings, unreached, neverOffered}`. `stuck` (a player can be left there
+    with no way on) and `endings` carry `{screenId, picks}`: the choice ids from the start, routes followed between
+    and after them. `neverOffered` names `<screen>/<choice>`. At most 50 witnesses and 200 ids are listed; a cut
+    list has its full count beside it (`stuckCount`).
+  - `complete: false` means the search stopped at `maxStates`, or the game has no start. What it found is true;
+    `unreached` and `neverOffered` are left out, and an empty `stuck` is not "safe".
+  - `findings` are the validator's, less each `may-strand` (every way out is conditional) that a complete search
+    found no stuck state for; `cleared` names those screens.
+  - `tests` is one row per saved walk: `{id, name, pass, screenId, faults}`, a fault being `pick-closed` (which pick,
+    its index), `screen` (the one expected) or `flags` (the comparisons that failed). A walk is written as
+    `{id, name, picks, expect: {screen?, flags?}}`, `picks` being choice ids. After the last pick, routes are followed
+    only until `expect.screen`. `write` replaces or adds walks by id and removes none: the owner keeps walks too.
 - **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
-  reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs v3, priced per
-  character.
+  reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs, priced per
+  character, each line on the engine its voice was cast on (v4 for a new cast, v3 for one made before slates).
+- **The agent proposes voices** (spark game-engine WP-V; `app/_server/mcp/tools/gamesCast.ts`, the one domain function
+  `@gt/domain/voiceSlate` `composeSlate`). `voice_search` reads the public Voice Library, which costs nothing, and records the
+  rows it answered; voices with a custom rate, live moderation or an end date are left out and counted. A slate may name
+  only voices a search answered in the last 24 hours.
+  - A slate is `{brief, lines, candidates}`. Lines are `{register, text}` from the role's own script, one register each, at
+    least one with no audio tag, the same for every candidate. A candidate is a library `{voiceId, why, axis}` or a designed
+    `{description, why, axis}`. Refused by name: all candidates one kind by `axis`, a voice twice, a line not in the script,
+    a description that names a person.
+  - `cast_read` answers the round with the owner's marks (`keep`, `no`, words). The next `cast_propose` leaves `lines` out: the
+    kept voices come along with their clips, which are not bought again, and only new candidates are sent.
+  - The agent spends nothing and picks nothing. Confirming the recording, marking and picking are the owner's and refuse an
+    agent (`lib/games/cast.ts`; `tests/next-server/voice-slate.test.ts`).
 - **The agent proposes looks** (`look_propose`, S3 WP-L2; `app/_server/mcp/tools/gamesLook.ts`, the pure act
-  `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s or three `ArtStyle`s, without `origin`, `round`, a
+  `@gt/domain/gameLookPropose`). Exactly three `HudStyle`s, `ArtStyle`s or `ShellStyle`s, without `origin`, `round`, a
   HUD's `parent` or `ornaments`, or an art style's `sampleSha`/`sampleScreenId` (those are refused by name). The
   door stamps `origin: "agent"` whatever the caller sent, stamps `round` (one past the highest round of that kind
   the look holds, so the first is 1; `@gt/domain/gameLook` `HudStyle.round`, `ArtStyle.round`), mints an id when
   absent (`hud-r2-1`), and reads each item through the look's door: a face outside `HUD_FONTS` is refused as
   `HUD style 2: fonts.display: ...`. The round is appended - re-asking replaces nothing. Past `LOOK_MAX` (24 HUD,
-  12 art) room is made oldest first, stand-ins then the agent's earlier rounds, never the owner's, the picked, a
+  12 art; 9 shells, `SHELL_MAX.held`) room is made oldest first, stand-ins then the agent's earlier rounds, never the owner's, the picked, a
   tuned HUD's parent or anything drawn; every item dropped is named in the answer, and with no room even so the
   round is refused. The write is the owner's acts' write, `mutateGame`: under the game's lock, a compare-and-swap
   when `expectUpdatedAt` is sent, a read-only game refused in the store's words. It starts from the look as the
@@ -498,6 +545,14 @@ the ops are `gt_games_<op>`.
   room's re-read on that turn finds the round, and the desk's ask reads `answered`. Answers `{slug, stage,
   findings, kind, round, ids, dropped: [{id, name, origin, round?}], updatedAt, turnId? | turnRefused?, view}`.
   Picking, arming and drawing a sample stay the owner's.
+- **A shell is a stylesheet** (spark game-engine WP-B1): `{name, idea, css}`, the game's menus as the model draws them
+  over the elements the player puts on every page (`@gt/domain/gameShell`, whose header is the design). Read
+  `shell: "guide"` first: the tree, its states and properties and what the door admits, generated from the code
+  (`@gt/domain/gameShell.guide`). The door (`@gt/domain/gameShell.css` `checkShellCss`) is a list of what may be said:
+  nothing that fetches, no class or attribute outside the tree, no letter or digit in a string that is drawn, no
+  custom property of the engine's set, none read that nobody sets. A refusal names the item and the line:
+  ``shell 2: css: line 14: `url()` is not allowed; ...``. The pick (`pickShellAction`, or none for the engine's plain
+  shell) is the owner's: it has no op and refuses an agent's token.
 - `view` is `/games/<slug>`, the game's Production Room (S2). `/games` lists every game the side holds - title,
   stage on the road (`GAME_STAGES`), screens and how many are pictured, the owning device of a read-only import -
   through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
@@ -509,4 +564,25 @@ the ops are `gt_games_<op>`.
   -> a dead end answered as a finding, media kept off the agent's writes, a read token refused, the asks
   verbatim and never confirmed), `tests/next-server/games-look-propose.test.ts` (look_propose: the round appended
   and paired with its say, exactly three, a face outside the set refused with its path, the origin stamped over
-  the caller's, a read-only game refused, the LOOK_MAX overflow rule).
+  the caller's, a read-only game refused, the LOOK_MAX overflow rule; three shells, their guide and their css by id).
+
+## The song trees (2026-11-23)
+
+The music Rubric's song trees (`/audio?s=rubric`) on the agent door: `gt_trees`, or `gt_trees_<op>` in the
+operation projection. The ops are the lib functions the screen's Server Actions call (`lib/sound/songTrees.ts`,
+`lib/sound/songTrees/group.ts`) with the token's actor, so an agent's placement is one audit event per act, like a
+person's. Nothing scores a track or spends. A key is `take:<id>` or `clip:<id>`; a song is `st-<12 hex>` or
+`derived:<root key>`. The CLI twin is `node pipeline/song-trees.mts` (`read`, `group [--write]`, `match`, `new`,
+`unmatch`; a write names its store with `SOUND_STORE_DIR` or `--real`).
+
+| Family | Op | Args | Writes |
+| --- | --- | --- | --- |
+| trees | `read` | `q?` (title words) | |
+| trees | `match` | `key`, `song`, `parent`, `how` (`version`, `master`, `cover`, `remake`) | yes |
+| trees | `new_tree` | `key`, `title?` | yes |
+| trees | `unmatch` | `key` | yes |
+| trees | `group_titles` | `apply?` (default false: the plan only) | yes |
+
+`match` moves a placed track with its whole branch; a song's root does not move, and nothing moves under its own
+branch. `group_titles` files only loose tracks: under the song rooted at the title, else under a namesake already
+placed, else the eldest starts a song and the rest go under it as versions. "Untitled" groups nothing.

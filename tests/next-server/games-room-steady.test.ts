@@ -14,7 +14,7 @@ const { roomKeys } = await import("../../app/(studio)/games/[slug]/_live/key.ts"
 const { hold } = await import("../../app/(studio)/games/[slug]/_room/steady.ts");
 const { roomModel } = await import("../../app/(studio)/games/[slug]/_room/model.ts");
 
-const LIVE: RoomLive = { side: "real", head: 7, presence: "listening", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true };
+const LIVE: RoomLive = { side: "real", head: 7, presence: "listening", waiting: false, jobs: [], casting: {}, rounds: {}, stale: [], dryOnly: true };
 
 /** One server read as the client receives it: read from the port, then serialised across the RSC boundary. */
 const read = async () => {

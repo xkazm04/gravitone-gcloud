@@ -1,0 +1,53 @@
+{
+ "schema": "conform-run/1",
+ "worker": "4a5802fc-1588-414e-b375-723e26b2ddd6",
+ "subject": "sound-effect-generation",
+ "evaluatedAt": "2026-11-24T22:25:47.650698+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "cover-sound-and-producers",
+   "subject": "sound-effect-generation",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "packages/producers/src/cover/define.ts:17 The context only renders sung music covers: SheetSage2 reads a song section into an ABC score, then YuE2 renders it with a style and lyrics. It never generates non-musical sound (hits, risers, whooshes, ambiences or loops). A case-insensitive search of lib/sound/cover, lib/producers, packages/producers/src/cover*, and lib/library/feeds found no foley, riser, whoosh, ambience, 'sound effect' or envelope. 'sfx' appears only in the voice and sound producers outside this context.",
+   "techniques": [
+    {
+     "technique": "envelope-first-briefing",
+     "verdict": "not-applicable",
+     "evidence": "packages/producers/src/cover/define.ts:70 The brief is a music style string plus lyrics for a song cover. Nothing here describes a sound by attack, body and tail."
+    },
+    {
+     "technique": "layered-element-assembly",
+     "verdict": "not-applicable",
+     "evidence": "packages/producers/src/cover/define.ts:16 Each cover take is a whole song conditioned on the source melody. No designed effect is built from layers."
+    }
+   ],
+   "absenceTerms": [
+    "foley",
+    "riser",
+    "whoosh",
+    "ambience"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-24T22:25:47.650698+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "sound-effect-generation"
+   ],
+   "techniques": [
+    "envelope-first-briefing",
+    "layered-element-assembly"
+   ],
+   "deviations": 0,
+   "context": "cover-sound-and-producers",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

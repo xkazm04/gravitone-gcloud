@@ -243,6 +243,47 @@ test("queue: stop() between the clear and the write — the write never lands", 
   expect(h.writes).toEqual([["polite", ""]]);
 });
 
+test("queue: resume() after stop() speaks again — a stop is not the end of the queue", () => {
+  // React Strict Mode (the App Router's default in development) runs the
+  // provider's effect as setup, cleanup, setup and keeps its refs, so the queue
+  // the cleanup stopped is the queue the second setup gets. Stopped for good, it
+  // left every dev server's live regions empty (Chromium, 2026-12-01).
+  const h = harness();
+  h.q.stop();
+  h.q.resume();
+  h.q.announce(msg("a", "one"));
+  h.utter();
+  expect(h.spoken()).toEqual(["polite:one"]);
+});
+
+test("queue: resume() speaks what stop() interrupted, and what was still queued", () => {
+  const h = harness();
+  h.q.announce(msg("a", "one"));
+  h.q.announce(msg("b", "two"));
+  // "one" is cleared for and not yet written when the stop lands.
+  h.q.stop();
+  h.tick();
+  expect(h.spoken()).toEqual([]);
+  h.q.resume();
+  h.utter();
+  h.utter();
+  expect(h.spoken()).toEqual(["polite:one", "polite:two"]);
+  // And resume on a running queue changes nothing.
+  h.q.resume();
+  h.tick();
+  expect(h.spoken()).toEqual(["polite:one", "polite:two"]);
+});
+
+test("provider: its effect RESUMES the queue before it arms the stop", () => {
+  const src = stripComments(readFileSync(resolve(__dirname, "../../lib/announcer.tsx"), "utf8"));
+  const effect = /useEffect\(\(\)\s*=>\s*\{([\s\S]*?)\},\s*\[\]\)/.exec(src)?.[1] ?? "";
+  expect(effect, "the provider's mount effect was not found").not.toBe("");
+  const resume = effect.indexOf(".resume()");
+  const stop = effect.indexOf(".stop()");
+  expect(resume, "the effect stops the queue on cleanup and never resumes it").toBeGreaterThan(-1);
+  expect(stop, "the effect no longer stops the queue on unmount").toBeGreaterThan(resume);
+});
+
 test("regions: they mount EMPTY, and live in the app SHELL", () => {
   // TWO STRUCTURAL CHECKS, and the reason they are structural is worth stating
   // rather than leaving for the next reader. This harness replaces React's own

@@ -5,16 +5,20 @@ import { parseAt, type Parsed } from "@gt/domain/door";
 import { AppError, type Result } from "@gt/domain/errors";
 import type { Estimate } from "@gt/domain/estimate";
 import type { Job } from "@gt/domain/job";
+import { voiceFactsSchema } from "@gt/domain/voiceCast";
 import type { ResourceLane } from "@gt/domain/lane";
 import type { Ending, MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
+
+import { slatePlan, slateWorkFields } from "./slate.ts";
 
 // A CASTING ROUND'S VOICES (spark concept-casting-stages S3) as the steps of ONE kernel job on cloud.elevenlabs.
 //
 //   round   `design:k`, one vendor call each (3 previews a call, so two for five), then `level:i` for each preview.
 //           The bought audio is stored by the design step that bought it; levelling is a separate, free step, so a
 //           level that fails or a crash after it never pays for the design again.
+//   slate   (spark game-engine WP-V) a model's slate of library and designed candidates: ./slate.ts.
 //   create  one step, `create`: the vendor voice from the operator's picked preview. A job of its own, launched only by
-//           the pick, since it spends a voice slot.
+//           the pick, since it spends a voice slot. A library voice exists already and is never created.
 //
 // The plan is the missing outputs, so a resumed job re-does nothing it holds.
 
@@ -68,14 +72,22 @@ const createSchema = z
     generatedVoiceId: id,
     name: id,
     brief: z.string().min(1).max(2000),
+    /** What the cast is written with; absent on a pick made before WP-V, whose cast speaks on eleven_v3. */
+    voice: voiceFactsSchema.optional(),
     pickedBy: id,
   })
   .strict()
   .refine(oneOwner, ONE_OWNER);
 
-export const voicesRequestSchema = z.discriminatedUnion("act", [roundSchema, createSchema]);
+const slateSchema = z
+  .object({ act: z.literal("slate"), productionId: id.optional(), owner: gameVoiceOwnerSchema.optional(), roleId: id, roundId: id, ...slateWorkFields, by: id })
+  .strict()
+  .refine(oneOwner, ONE_OWNER);
+
+export const voicesRequestSchema = z.discriminatedUnion("act", [roundSchema, slateSchema, createSchema]);
 export type VoicesRequest = Parsed<z.output<typeof voicesRequestSchema>>;
 export type VoicesRoundRequest = Extract<VoicesRequest, { readonly act: "round" }>;
+export type VoicesSlateRequest = Extract<VoicesRequest, { readonly act: "slate" }>;
 export type VoicesCreateRequest = Extract<VoicesRequest, { readonly act: "create" }>;
 
 export const parseVoicesRequest = (raw: unknown): Result<VoicesRequest> => parseAt("voices request", voicesRequestSchema, raw);
@@ -90,6 +102,7 @@ export const designCalls = (count: number): number => Math.ceil(count / PREVIEWS
 /** What is still missing, in order. Pure: the request and what the job has booked. */
 export function voicesPlan(req: VoicesRequest, outputs: Outputs): MissingStep[] {
   if (req.act === "create") return outputs.has(CREATE_STEP) ? [] : [{ name: CREATE_STEP, estimate: CREATE_ESTIMATE, credit: VOICE_CREDIT }];
+  if (req.act === "slate") return slatePlan(req, outputs, VOICE_CREDIT);
   const steps: MissingStep[] = [];
   for (let k = 1; k <= designCalls(req.count); k += 1) if (!outputs.has(designStep(k))) steps.push({ name: designStep(k), estimate: DESIGN_ESTIMATE, credit: VOICE_CREDIT });
   for (let i = 1; i <= req.count; i += 1) if (!outputs.has(levelStep(i))) steps.push({ name: levelStep(i), estimate: LEVEL_ESTIMATE });
@@ -133,6 +146,8 @@ export type VoicesPorts = {
   readonly request: (job: Job) => Result<VoicesRequest>;
   readonly design: (req: VoicesRoundRequest, k: number, ctx: StepContext) => Promise<StepOutcome>;
   readonly level: (req: VoicesRoundRequest, i: number, ctx: StepContext) => Promise<StepOutcome>;
+  /** A slate's candidate: a line read in it, its design, or its levelling. */
+  readonly slate: (req: VoicesSlateRequest, step: string, ctx: StepContext) => Promise<StepOutcome>;
   readonly create: (req: VoicesCreateRequest, ctx: StepContext) => Promise<StepOutcome>;
   readonly health: (job?: Job) => Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   /** A create job's ending, so the role it casts can be told. */
@@ -166,6 +181,7 @@ export function defineProductionVoices(lane: ResourceLane, ports: VoicesPorts): 
         if (step.name === CREATE_STEP) return ports.create(req.value, ctx);
         throw new AppError("internal", `a create job has no step ${step.name}`);
       }
+      if (req.value.act === "slate") return ports.slate(req.value, step.name, ctx);
       const [kind, at] = step.name.split(":");
       const n = Number(at);
       if (kind === "design" && Number.isInteger(n) && n >= 1) return ports.design(req.value, n, ctx);

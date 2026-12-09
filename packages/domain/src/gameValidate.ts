@@ -1,20 +1,23 @@
-import type { Assign, Game, Screen } from "./game.ts";
+import type { Assign, Expr, Game, Screen } from "./game.ts";
 import { flagFindings } from "./gameValidate.flags.ts";
 import { gameGraph, walk } from "./gameValidate.graph.ts";
+import { stagingFindings } from "./gameValidate.staging.ts";
 import { textFindings } from "./gameValidate.text.ts";
+import { wayFindings } from "./gameValidate.ways.ts";
 
 // THE GRAPH'S PLAYABILITY, STRUCTURALLY (registry branching-narrative-graph-validation). Cheap, total, run on every
 // save; it never entitles anyone to say the graph is playable - state findings (a guard no reachable state can
-// satisfy) are a second altitude this file does not claim. Pure: no I/O.
+// satisfy) are a second altitude this file does not claim: ./gameExplore.ts searches it, on request. Pure: no I/O.
 //
-// Edges are choices with guards IGNORED: an edge is a possible transition. Forward from `start` finds what a
+// Edges are choices and routes with guards IGNORED: an edge is a possible transition. Forward from `start` finds what a
 // player can reach; backward from every declared ending finds what can still finish. A game with no `start`
 // (an outline not yet entered) gets no reachability findings at all, and a `start` naming no screen is one
 // `missing-target`. An unreached ending screen is reported once, as `ending-unreachable` (not also `orphan`), and
 // a dead end is not also `leads-nowhere` - one defect, one finding; the screens that lead INTO it are.
 //
-// The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. Budgets and references:
-// ./gameValidate.text.ts. Order is deterministic: graph-wide findings first, then by screen order, then by
+// The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. The ways out of one screen:
+// ./gameValidate.ways.ts. Sound and poses: ./gameValidate.staging.ts. Budgets and references: ./gameValidate.text.ts.
+// Order is deterministic: graph-wide findings first, then by screen order, then by
 // FINDING_KINDS order, then in the order the screen holds the choice, line or flag. Linear in screens + choices,
 // plus one walk per flag a reachable guard reads (GAME_MAX.flags bounds it).
 
@@ -22,17 +25,24 @@ export const FINDING_KINDS = [
   "orphan", // not reachable forward from `start`
   "ending-unreachable", // a declared ending no path from `start` reaches
   "leads-nowhere", // reachable, but no ending is reachable from it
-  "dead-end", // a terminal (no choices) that is not a declared ending
-  "missing-target", // a choice to a screen id that does not exist
+  "dead-end", // a terminal (no choices, no routes) that is not a declared ending
+  "missing-target", // a choice or route to a screen id that does not exist
   "flag-undeclared", // a cond or assign names a flag not in `flags`
   "flag-read-before-write", // read on a path where it may still hold only its initial value and no write reaches it
   "flag-out-of-domain", // a value outside the flag's type or enum set
   "flag-singleton", // a flag name used exactly once across the graph: almost always a misspelling
-  "false-choice", // two choices on one screen with the same target and the same assignments
+  "false-choice", // two choices on one screen with the same target, assignments and condition
   "over-budget", // a text field past its GAME_MAX budget
   "unknown-role", // a line or roleIds entry naming no role (NARRATOR excepted)
   "unknown-location",
-  "look-dangling-pick", // the look's pickedHud or pickedArt names no HUD or art style it holds
+  "may-strand", // every way out is conditional, so all may be closed at once; the state search settles it
+  "ending-has-choices", // an ending holding choices or routes, which no player is ever given
+  "write-unread", // a flag written twice or more that no condition reads
+  "duplicate-id", // two lines, or two ways on, sharing one id on one screen
+  "timer-choice-gated", // a timer whose choice may be closed when the time runs out, or is not there
+  "unknown-track", // sound naming no track of the kind played there
+  "unknown-pose", // a line's pose its speaker, who has portraits, has none of
+  "look-dangling-pick", // the look's pickedHud, pickedArt or pickedShell names nothing it holds
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
@@ -54,10 +64,14 @@ const writes = (sets: readonly Assign[] | undefined): string =>
     .sort()
     .join("|");
 
+/** A condition by what it says, whatever order its keys were written in. */
+const condition = (x: Expr | undefined): unknown =>
+  x === undefined ? null : "flag" in x ? [x.flag, x.op, x.value] : "not" in x ? { not: condition(x.not) } : "all" in x ? { all: x.all.map(condition) } : { any: x.any.map(condition) };
+
 function falseChoices(s: Screen, emit: (f: Finding) => void): void {
   const seen = new Map<string, string>();
   for (const c of s.choices) {
-    const key = `${c.to}#${writes(c.sets)}`;
+    const key = `${c.to}#${writes(c.sets)}#${JSON.stringify(condition(c.when))}`;
     const first = seen.get(key);
     if (first === undefined) seen.set(key, c.id);
     else emit({ kind: "false-choice", screenId: s.id, at: c.id, message: `Choices \`${first}\` and \`${c.id}\` on ${s.id} both go to ${c.to} and change the same.` });
@@ -72,6 +86,8 @@ function lookFindings(g: Game, emit: (f: Finding) => void): void {
     emit({ kind: "look-dangling-pick", at: "pickedHud", message: `The picked HUD \`${l.pickedHud}\` is not among the game's HUD styles.` });
   if (l.pickedArt !== undefined && !(l.art ?? []).some((a) => a.id === l.pickedArt))
     emit({ kind: "look-dangling-pick", at: "pickedArt", message: `The picked art style \`${l.pickedArt}\` is not among the game's art styles.` });
+  if (l.pickedShell !== undefined && !(l.shell ?? []).some((s) => s.id === l.pickedShell))
+    emit({ kind: "look-dangling-pick", at: "pickedShell", message: `The picked shell \`${l.pickedShell}\` is not among the game's shells.` });
 }
 
 /** Every structural defect of the game's graph, its flags, its budgets and its references; [] when clean. */
@@ -97,22 +113,28 @@ export function validateGame(g: Game): readonly Finding[] {
 
   g.screens.forEach((s, i) => {
     const at = (f: Finding): void => emit(i, f);
+    const ways = s.choices.length + (s.next?.length ?? 0);
     if (graph.index.get(s.id) !== i) return;
     if (reach !== undefined && finishes !== undefined) {
       if (reach[i] !== 1 && s.ending !== undefined)
         at({ kind: "ending-unreachable", screenId: s.id, message: `The ending "${s.ending.name}" on ${s.id} is reached by no path from ${g.start ?? "the start"}.` });
       else if (reach[i] !== 1) at({ kind: "orphan", screenId: s.id, message: `${s.id} is reached by no path from ${g.start ?? "the start"}.` });
-      else if (endings.length > 0 && finishes[i] !== 1 && s.choices.length > 0) at({ kind: "leads-nowhere", screenId: s.id, message: `No ending can be reached from ${s.id}.` });
+      else if (endings.length > 0 && finishes[i] !== 1 && ways > 0) at({ kind: "leads-nowhere", screenId: s.id, message: `No ending can be reached from ${s.id}.` });
     }
-    if (s.choices.length === 0 && s.ending === undefined)
+    if (ways === 0 && s.ending === undefined)
       at({ kind: "dead-end", screenId: s.id, message: `${s.id} has no choices and is not an ending.` });
     for (const c of s.choices)
       if (!graph.index.has(c.to))
         at({ kind: "missing-target", screenId: s.id, at: c.id, message: `Choice \`${c.id}\` on ${s.id} goes to ${c.to}, which does not exist.` });
+    for (const r of s.next ?? [])
+      if (!graph.index.has(r.to))
+        at({ kind: "missing-target", screenId: s.id, at: r.id, message: `Route \`${r.id}\` on ${s.id} goes to ${r.to}, which does not exist.` });
     falseChoices(s, at);
+    wayFindings(s, at);
   });
   flagFindings(g, graph, reach, emit);
   textFindings(g, emit);
+  stagingFindings(g, emit);
   lookFindings(g, (f) => emit(-1, f));
 
   return out

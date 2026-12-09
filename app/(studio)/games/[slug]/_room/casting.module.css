@@ -1,0 +1,8 @@
+/* ./CastingSheet.tsx: what stands around a casting round - who, the voice now, the rounds, the receipt - over the board,
+   which takes the rest of the sheet. Tokens only. */
+.casting{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.top{flex:none;display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-3) var(--sp-5);padding:var(--sp-4) var(--sp-6)}
+.top > span{min-height:var(--h-field)}
+.figures{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.acts{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--sp-3);margin-left:auto}
+.brief{flex:none;margin:0;padding:0 var(--sp-6) var(--sp-4);font-size:var(--fs-ui);line-height:1.5;color:var(--reading)}

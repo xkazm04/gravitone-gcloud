@@ -15,6 +15,8 @@ export default defineConfig({
     include: ["packages/*/test/**/*.test.ts", "tests/next-gates/**/*.test.ts", "tests/next-server/**/*.test.ts"],
     exclude: ["**/node_modules/**", "tests/next-gates/fixtures/**"],
     environment: "node",
+    // One per-run temp root, removed at the end (tests/_tmpRoot.ts): no test leaves folders in the OS temp.
+    globalSetup: ["./tests/_tmpRoot.ts"],
     passWithNoTests: false,
     // The YouTube account registry (lib/publish/accounts.ts) defaults to foundry-out/youtube: once the
     // operator connects a channel there, readiness reads `live` on that machine and a test that expects

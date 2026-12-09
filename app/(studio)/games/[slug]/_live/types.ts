@@ -2,6 +2,8 @@
 // serialisable data. Absent = key omitted.
 import type { JobState } from "@gt/domain/job";
 
+import type { CastLine } from "../../../../../lib/games/castRead.ts";
+
 /** The agent at this game: its token used inside the window, a token gone quiet, or no token at all. */
 export type RoomPresence = "listening" | "idle" | "none";
 
@@ -45,7 +47,9 @@ export type RoomLive = {
   readonly answered?: { readonly turnId: string; readonly at: string };
   /** The game's art and lines jobs, newest first. */
   readonly jobs: readonly RoomJob[];
-  /** Each role's newest audition round, by role id. */
+  /** Each speaker's newest casting round in figures, by role id or `narrator`. */
+  readonly casting: Readonly<Record<string, CastLine>>;
+  /** Each role's newest round of five designed previews, the casting before the slate, by role id. */
   readonly rounds: Readonly<Record<string, RoomRound>>;
   /** Takes whose line was edited since they were billed, as `screenId/lineId/takeId`. */
   readonly stale: readonly string[];

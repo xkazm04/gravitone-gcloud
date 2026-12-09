@@ -110,9 +110,14 @@ import { reportStorageTrouble } from "@/lib/steps";
 // account could read. That provider retired (Phase 6 wave C unmounted it, L74
 // deleted it), so no browser holds anyone's jobs - the bell reads the server -
 // and the door and its count went with it. The stored key is still removed below.
-// Remembered UI choices (which fold was open, which tab was last): one record,
-// cleared wholesale like the job tray, and its in-memory copy with it.
-import { REMEMBERED_KEY, forgetRemembered } from "@/lib/useRemembered";
+
+/** v1's remembered UI choices (which fold was open, which tab was last): one record for the
+ *  profile, written by lib/useRemembered.ts until that hook lost its last caller to @gt/ui's
+ *  useStored (packages/ui/src/storage/) and was deleted on 2026-12-01. No longer written; still
+ *  evicted where a machine holds it, because a remembered key could name a project id. The
+ *  hook's in-memory copy (a tab whose storage write had failed) went with the hook, and the
+ *  `forgetRemembered()` call that cleared it went from `evictIdentity` with it. */
+const REMEMBERED_KEY = "gravitone.ui.v1";
 
 /**
  * WHY the identity changed.
@@ -180,7 +185,7 @@ export const FIXTURE_SEED_KEY = "gravitone.fixtures.seed";
 
 export function userScopedLocalKeys(uid: string): string[] {
   return [
-    `gravitone.seeded.${uid}`, // lib/useProjects.ts — "this account's shelf was seeded"
+    `gravitone.seeded.${uid}`, // the v1 /projects shelf's seed-once mark (lib/useProjects.ts) — no longer written since that shelf retired (Phase 4 wave D), still evicted where a machine holds it
     `gravitone.assets.seeded.${uid}`, // the v1 Library's shelf seed mark — no longer written since that shelf retired (Phase 5), still evicted where a machine holds it
     `gravitone.audio-seeded.v2.${uid}`, // the audio module's IndexedDB seed mark — no longer written since the sound store (2026-10-05), still evicted where a machine holds it
     `gravitone.audio-book.${uid}`, // the v1 Library audio vocabulary's stances and drafts — no longer written since that module retired (Phase 5), still evicted where a machine holds it
@@ -188,10 +193,12 @@ export function userScopedLocalKeys(uid: string): string[] {
     `gravitone.sound-migrated.v1.${uid}`, // the v1 Library's sound migration mark — no longer written since that module retired (Phase 5), still evicted where a machine holds it
     `gravitone.audio-annex.${uid}`, // the Library's old per-browser annex — no longer written since its facts became SoundTake fields (r4 closeout); read once and removed by the v1 Library's sound migration (retired Phase 5), still evicted where a machine holds it
     `gravitone.palette.recents.${uid}`, // the v1 shell palette's recent destinations, per account (palette retired Phase 6; a browser may still hold it)
-    JOBS_KEY, // lib/jobs.tsx — profile-wide, cleared wholesale (see above)
-    "gt.games.room.z", // app/(studio)/games/[slug]/_room/Room.tsx - the room's stage scale; profile-wide, cleared wholesale like REMEMBERED_KEY (a preference, never data)
-    REMEMBERED_KEY, // lib/useRemembered.ts — open folds, last tabs; profile-wide, cleared wholesale: a remembered key can name a project id
-    PIPELINE_ARM_KEY, // app/foundry/PipelineTab.tsx — evicted ON PURPOSE, and it is the
+    JOBS_KEY, // the v1 job tray's record, profile-wide — no longer written since JobsProvider retired (L74), still evicted where a machine holds it
+    "gt.games.target", // app/(studio)/games/[slug]/_player/devices/useTarget.ts - the device the room previews on; profile-wide, cleared wholesale (a preference, never data)
+    "gt.games.room.z", // app/(studio)/games/[slug]/_room/Room.tsx - the room's stage scale; profile-wide, cleared wholesale (a preference, never data)
+    REMEMBERED_KEY, // v1's open folds and last tabs, profile-wide — no longer written since lib/useRemembered.ts was deleted (2026-12-01), still evicted where a machine holds it
+    PIPELINE_ARM_KEY, // the v1 /foundry pipeline board's arm — no longer written since
+    // /foundry retired (Phase 6 wave C), and still evicted ON PURPOSE: it is the
     // one key here whose exemption would be a money bug rather than an
     // inconvenience. It records whether the pipeline board may spend the
     // operator's Claude seat ($47-92 a dispatch); it is profile-wide, like
@@ -200,8 +207,8 @@ export function userScopedLocalKeys(uid: string): string[] {
     // across a sign-out and the next account on that browser would inherit
     // it. Evicting it returns the arm to its safe default for whoever signs
     // in next, which is the whole reason the default is STUB.
-    FIXTURE_SEED_KEY, // lib/fixtures/seedBrowser.ts - which fixture bundle this
-    // browser already holds. Profile-wide, like the two above. Its VALUE is
+    FIXTURE_SEED_KEY, // v1's fixture seed (lib/fixtures/seedBrowser.ts, retired Phase 6
+    // wave C; no longer written) - which fixture bundle this browser already holds. Profile-wide, like the two above. Its VALUE is
     // `<uid>:<seedId>`, so a surviving stamp would not make the next account
     // read the first one's shelf - the comparison misses and the seed re-runs.
     // It is evicted for the smaller reason, which is still a reason: the value
@@ -302,10 +309,6 @@ export async function evictIdentity(
     report.failed = true;
     reportStorageTrouble(dry ? "read" : "write", uid, "sign-out", e);
   }
-
-  // A tab whose storage write failed holds its remembered choices in memory
-  // only; the key removal above cannot reach that copy, this does.
-  if (!dry) forgetRemembered();
 
   if (typeof indexedDB === "undefined") return report;
 

@@ -26,7 +26,7 @@ import { TabRail } from "@gt/ui/components/tabrail/TabRail.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { TrackEditor } from "@gt/ui/components/track-editor/TrackEditor.tsx";
 import { ContextMenu } from "@gt/ui/components/context-menu/ContextMenu.tsx";
-import { trackItems } from "@gt/ui/components/track-menu/menu.ts";
+import { trackItems, withSuno } from "@gt/ui/components/track-menu/menu.ts";
 import { TrackMenu } from "@gt/ui/components/track-menu/TrackMenu.tsx";
 import { TrackUndo } from "@gt/ui/components/track-menu/TrackUndo.tsx";
 import { showUndo } from "@gt/ui/components/track-menu/undo.ts";
@@ -168,12 +168,12 @@ export function ControlSections() {
           />
         </Spec>
         <Spec names={["TrackMenu"]} source="track-menu/TrackMenu.tsx · right press, ContextMenu, ⇧F10">
-          <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={trackItems({ onEdit: () => undefined, onDelete: () => undefined, onMaster: () => undefined })} onClose={() => undefined} />
+          <TrackMenu specimen label="Night Drive" at={{ x: 0, y: 0 }} items={withSuno(trackItems({ onEdit: () => undefined, onDelete: () => undefined, onMaster: () => undefined }), "https://suno.com/song/00000000-0000-4000-8000-000000000001")} onClose={() => undefined} />
         </Spec>
         <Spec names={["TrackEditor"]} source="track-editor/TrackEditor.tsx" wide>
           <TrackEditor
             specimen
-            facts={{ title: "Night Drive", style: "warm tape synths, gated reverb drums, 96 bpm", structure: "[Intro]\n[Verse]\n[Drop]", houseGenre: "synthwave", releaseGenre: "Electronic" }}
+            facts={{ title: "Night Drive", style: "warm tape synths, gated reverb drums, 96 bpm", structure: "[Intro]\nYeah, ease into it\n\n[Verse 1]\nCorner table, chipped cup, notebook going thin\nRain taps the awning while the kick comes in\n\n[Chorus]\nOld soul, new page\n\n[Drop]", houseGenre: "synthwave", releaseGenre: "Electronic", sunoUrl: "https://suno.com/s/AbCdEf12" }}
             houseGenres={["ambient", "synthwave", "Trip-Hop"]}
             releaseGenres={GENRES}
             onSave={async () => null}

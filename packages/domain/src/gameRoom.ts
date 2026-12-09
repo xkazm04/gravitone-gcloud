@@ -1,9 +1,9 @@
-import { ENDING_KINDS, NARRATOR, type EndingKind, type Game, type Line, type Take } from "./game.ts";
+import { ENDING_KINDS, isCast, isRecorded, NARRATOR, type EndingKind, type Game, type Line, type Take } from "./game.ts";
 
 // WHAT THE PRODUCTION ROOM READS OFF A GAME (spark games S2 WP4), pure and derived - none of it is stored, since every
 // figure is a reading of what the screens already hold.
 //
-//   beat     a screen's place in story chronology: the longest path to it from a root (a screen no choice leads to -
+//   beat     a screen's place in story chronology: the longest path to it from a root (a screen nothing leads to -
 //            the start, or an orphan's root). The longest, not the shortest, so a merge sits after the longer branch
 //            that reaches it and the ribbon never draws a screen before something that leads into it. A graph with a
 //            loop (a defect the validator names) is read as the DAG of its forward edges in topological order.
@@ -28,7 +28,7 @@ export type GameBeats = {
   readonly beat: ReadonlyMap<string, number>;
   /** Screens on the longest path: the deepest beat + 1; 0 for a game with no screens. */
   readonly longest: number;
-  /** The screens with a choice into each screen, each once, in screen order. */
+  /** The screens with a choice or a route into each screen, each once, in screen order. */
   readonly from: ReadonlyMap<string, readonly string[]>;
 };
 
@@ -39,7 +39,7 @@ export function gameBeats(g: Pick<Game, "screens">): GameBeats {
   const succ = new Map<string, string[]>(ids.map((id) => [id, []]));
   const from = new Map<string, string[]>(ids.map((id) => [id, []]));
   for (const s of g.screens) {
-    for (const c of s.choices) {
+    for (const c of [...s.choices, ...(s.next ?? [])]) {
       if (!known.has(c.to) || c.to === s.id) continue;
       const out = succ.get(s.id) ?? [];
       if (out.includes(c.to)) continue;
@@ -115,13 +115,14 @@ export function gameActs(g: Pick<Game, "screens">, beats: GameBeats): readonly G
     .map(([act, v]) => ({ act, screens: v.screens, firstBeat: v.first, lastBeat: v.last, lines: v.lines, first: v.firstId, endings: v.endings }));
 }
 
-/** The take a line plays: its `active` one, else the newest. */
+/** The take a line plays: its `active` one, else the newest recorded, else the newest (a DRY run's silence never plays
+ *  over a recording it was made after). */
 export function playedTake(l: Line): Take | undefined {
   if (l.active !== undefined) {
     const t = l.takes.find((x) => x.id === l.active);
     if (t !== undefined) return t;
   }
-  return l.takes[l.takes.length - 1];
+  return l.takes.findLast(isRecorded) ?? l.takes[l.takes.length - 1];
 }
 
 export type StaleTest = (line: Line, take: Take) => boolean;
@@ -135,17 +136,17 @@ export type GameDepartments = {
   readonly picked: number;
   readonly variants: number;
   readonly roles: number;
-  /** Roles with a cast voice. */
+  /** Roles with a cast voice; a DRY run's stand-in is none. */
   readonly cast: number;
   readonly lines: number;
-  /** Lines with at least one take. */
+  /** Lines with at least one recorded take, and the recorded takes: a DRY run's silence counts in neither. */
   readonly voiced: number;
   readonly takes: number;
   /** Lines whose played take no longer matches their words. */
   readonly stale: number;
-  /** Lines with no take yet, and the distinct speakers they wait on. */
+  /** Lines with no recorded take yet, and the distinct speakers they wait on. */
   readonly waiting: { readonly lines: number; readonly voices: number };
-  /** Speakers with lines and no cast voice (the narrator speaks in the catalog's narration voice). */
+  /** Speakers with lines and no cast voice (an uncast narrator speaks in the catalog's narration voice). */
   readonly uncast: number;
   readonly choices: number;
   readonly flags: number;
@@ -192,9 +193,10 @@ export function gameDepartments(g: Game, isStale: StaleTest): GameDepartments {
     for (const l of s.lines) {
       lines += 1;
       speakers.add(l.roleId);
-      takes += l.takes.length;
+      const recorded = l.takes.filter(isRecorded).length;
+      takes += recorded;
       const t = playedTake(l);
-      if (t === undefined) {
+      if (t === undefined || recorded === 0) {
         waitingLines += 1;
         waitingOn.add(l.roleId);
         continue;
@@ -203,7 +205,7 @@ export function gameDepartments(g: Game, isStale: StaleTest): GameDepartments {
       if (isStale(l, t)) stale += 1;
     }
   }
-  const castRoles = new Set(g.roles.filter((r) => r.voiceId !== undefined).map((r) => r.id));
+  const castRoles = new Set(g.roles.filter(isCast).map((r) => r.id));
   const uncast = [...speakers].filter((id) => id !== NARRATOR && !castRoles.has(id)).length;
   return {
     screens: g.screens.length,
@@ -246,7 +248,7 @@ export function gameSpeakers(g: Game): readonly GameSpeaker[] {
   const out: GameSpeaker[] = [];
   for (const role of g.roles) {
     const r = rows.get(role.id);
-    if (r !== undefined) out.push({ id: role.id, name: role.name, cast: role.voiceId !== undefined, ...r });
+    if (r !== undefined) out.push({ id: role.id, name: role.name, cast: isCast(role), ...r });
   }
   const n = rows.get(NARRATOR);
   if (n !== undefined) out.push({ id: NARRATOR, name: "Narrator", cast: true, ...n });

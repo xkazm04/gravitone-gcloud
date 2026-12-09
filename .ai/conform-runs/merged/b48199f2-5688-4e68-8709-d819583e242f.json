@@ -1,0 +1,59 @@
+{
+  "schema": "conform-run/1",
+  "worker": "b48199f2-5688-4e68-8709-d819583e242f",
+  "subject": "settings",
+  "evaluatedAt": "2026-11-26T22:19:06.495367+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [],
+  "declined": [
+    {
+      "subject": "settings",
+      "context": "project-step-store",
+      "reason": "withdrawn after review: reviewer (sonnet): The claim that lib/steps is not a store of what the operator decided is contradicted by GuidedModeStepData (lib/steps/stepDataResearch.ts:104-114; the live record `research-mode` at packages/domain/src/steps/research.ts:59), a persisted per-project guided/expert interface choice with a computed defa"
+    },
+    {
+      "subject": "settings",
+      "context": "mcp-agent-door",
+      "reason": "withdrawn after review: reviewer (sonnet): The projection claims check out, but the verdict misses that context file app/_server/mcp/tools/audio.ts:62 also reads GRAVITONE_SAMPLE_ROOTS on each request through lib/sound/audioPreview.ts:20, which silently drops nonexistent paths (and, if all are bad, makes the tool report that none are configu"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-11-26T22:19:06.495367+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "settings"
+      ],
+      "techniques": [
+        "key-registry",
+        "read-batching",
+        "typed-accessors"
+      ],
+      "deviations": 0,
+      "context": "project-step-store",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-11-26T22:19:06.495367+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "settings"
+      ],
+      "techniques": [
+        "cross-source-precedence-chain",
+        "inherited-default-override",
+        "key-registry",
+        "read-batching",
+        "save-experience",
+        "setting-kinds",
+        "typed-accessors"
+      ],
+      "deviations": 0,
+      "context": "mcp-agent-door",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

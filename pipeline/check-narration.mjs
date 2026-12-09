@@ -257,7 +257,7 @@ const strip = (s) => s.replace(BLOCK, " ").replace(LINE, " ");
 
 /** v1's two trees, and @gt/ui: the package every (studio) screen is built from.
  *  app/ already holds app/(studio). */
-const SCAN = ["app", "components", "packages/ui/src"];
+const SCAN = ["app", "components", "packages/ui/src", "packages/player/src"];
 
 const files = [];
 for (const dir of SCAN) {

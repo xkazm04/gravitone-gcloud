@@ -168,7 +168,7 @@ function boundaries(ctx: Ctx): Report {
   let skipped = 0;
   for (const s of ctx.srcs) {
     const layer = LAYER_ORDER.indexOf(s.pkg);
-    if (layer < 0 && s.pkg !== "ui") skipped++;
+    if (layer < 0 && s.pkg !== "ui" && s.pkg !== "player") skipped++;
     for (const imp of s.imports) {
       const bad = (message: string): void => { violations.push({ file: s.rel, line: imp.line, message }); };
       const spec = imp.spec;
@@ -183,9 +183,15 @@ function boundaries(ctx: Ctx): Report {
         }
         continue;
       }
+      // The player also ships alone, as a game's web build: no Next there, and no studio library.
+      if (s.pkg === "player" && top === "next") { bad(`@gt/player imports "${spec}"; it is built outside Next`); continue; }
       const dep = packageOf(ctx, spec);
       if (dep === undefined || dep === s.pkg) continue;
-      if (s.pkg === "ui") {
+      if (s.pkg === "player") {
+        if (dep !== "domain") bad(`@gt/player imports @gt/${dep}; it may see @gt/domain only`);
+      } else if (dep === "player") {
+        bad(`@gt/${s.pkg} imports @gt/player; only the app mounts it`);
+      } else if (s.pkg === "ui") {
         if (dep !== "domain") bad(`@gt/ui imports @gt/${dep}; it may see @gt/domain only`);
       } else if (dep === "ui") {
         bad(`@gt/${s.pkg} imports @gt/ui; no layer reaches up into the UI`);

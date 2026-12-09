@@ -49,6 +49,7 @@ export const SECTIONS = [
   { id: "reels", group: "production", title: "Reels", sub: "filmstrip · loupe · playhead · pinned notes" },
   { id: "audio", group: "audio", title: "Audio", sub: "preview · prompt · measured · terms · composer · variations · drafts · references" },
   { id: "ear", group: "audio", title: "Steer by ear", sub: "ear button" },
+  { id: "audition", group: "audio", title: "Casting", sub: "voices by lines" },
   { id: "studio", group: "audio", title: "Audio studio", sub: "dock · verdict row · transport row · fader" },
   { id: "suno", group: "audio", title: "Suno advisor", sub: "prompt card · lineage · verdict row · taste · take facts" },
   { id: "songlab", group: "audio", title: "Song lab", sub: "bracket · blind match · director's band · draw tabs · queue · field" },

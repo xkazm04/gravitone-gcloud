@@ -6,7 +6,7 @@
 // A TAKE'S ADDRESS is the blob route without a type (a take is mpeg from the vendor, wav from a dry run; the browser
 // reads which). The fixture side holds no bytes, so its takes have none; on the real side a take whose bytes are not
 // here fails to load and the player reads the line as text.
-import { NARRATOR, type Choice, type Ending, type Flag } from "@gt/domain/game";
+import { NARRATOR, type Assign, type Choice, type Ending, type Flag, type Route } from "@gt/domain/game";
 import { playedTake } from "@gt/domain/gameRoom";
 
 import { pictureUrl, type RoomView } from "../../_port/types.ts";
@@ -39,6 +39,8 @@ export type PlayScreen = {
   readonly lines: readonly PlayLine[];
   readonly choices: readonly Choice[];
   readonly ending?: Ending;
+  readonly sets?: readonly Assign[];
+  readonly next?: readonly Route[];
 };
 
 export type PlayView = {
@@ -93,6 +95,8 @@ export function playView(v: RoomView): PlayView {
       lines,
       choices: s.choices,
       ...(s.ending === undefined ? {} : { ending: s.ending }),
+      ...(s.sets === undefined ? {} : { sets: s.sets }),
+      ...(s.next === undefined ? {} : { next: s.next }),
     };
   });
   return {

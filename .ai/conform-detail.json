@@ -23734,20 +23734,31 @@
       "subject": "settings",
       "bundle": "software-engineering",
       "state": "unknown",
-      "evaluatedAt": "2026-11-12",
-      "evaluatedTs": "2026-11-12T22:26:06.668Z",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:19:06.495Z",
       "techniques": [
+        {
+          "technique": "key-registry",
+          "verdict": "not-applicable",
+          "evidence": "lib/steps/recordRegistry.ts:98 This is a closed registry of content-record keys with owners and versions. It looks like a key registry, but it governs work records, not setting keys."
+        },
         {
           "technique": "typed-accessors",
           "verdict": "not-applicable",
-          "evidence": "lib/steps/readStep.ts:14 The read is honest about absent versus failed, but the absent case returns no record. It does not substitute a declared setting default."
+          "evidence": "lib/steps/recordRegistry.ts:195 A typed read seam over stored records that tells never-written, failed and refused apart. It covers content, so the settings fail-direction rules do not apply."
+        },
+        {
+          "technique": "read-batching",
+          "verdict": "not-applicable",
+          "evidence": "lib/steps/readStep.ts:15 Reads go one step record at a time when a step opens, so there is no boot fan-out over a settings space."
         }
       ],
+      "registryProposal": "The lexical map matched this context to `settings` because of its key/version/default vocabulary (defineRecord, SCHEMA_VERSION, seededFor). It is really persisted-payload versioning for user work, which client-state or versioning-snapshots would govern better than settings.",
       "withdrawn": {
-        "worker": "734490ac-70f1-47e5-8ddf-93a398ac9013",
+        "worker": "b48199f2-5688-4e68-8709-d819583e242f",
         "state": "not-applicable",
-        "at": "2026-11-12T22:26:32.866815+00:00",
-        "reason": "reviewer (sonnet): The technique anchor is contradicted by the code: lib/steps/readStep.ts:31 returns `r.value ?? seededFor(projectId, phase)`, so an absent key does substitute a seeded default (seededDefault.ts), not 'no record'. The settings-default precondition was therefore not shown to be absent, and the index.ts"
+        "at": "2026-11-26T22:20:42.931564+00:00",
+        "reason": "reviewer (sonnet): The claim that lib/steps is not a store of what the operator decided is contradicted by GuidedModeStepData (lib/steps/stepDataResearch.ts:104-114; the live record `research-mode` at packages/domain/src/steps/research.ts:59), a persisted per-project guided/expert interface choice with a computed defa"
       }
     },
     "1f3a062b-ff35-4626-bdb1-d590720c665b/translation-pipeline-topology": {
@@ -27252,6 +27263,482 @@
           "technique": "model-output-as-untrusted",
           "verdict": "not-applicable",
           "evidence": "packages/ui/src/components/errorline/ErrorLine.tsx:15 The message is rendered as inert text. No model output becomes an operation or an identifier lookup here."
+        }
+      ]
+    },
+    "57aecc2d-d579-4f82-8772-3dc68bf0d2b5/read-serving-replicas": {
+      "context": "ui-keymap-layers-storage",
+      "subject": "read-serving-replicas",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-23",
+      "evaluatedTs": "2026-11-23T22:02:48.744Z",
+      "worker": "06180b53-82a7-4e1c-b922-01249e134f60",
+      "techniques": [
+        {
+          "technique": "forward-on-storage-error",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/storage/store.ts:40 The backing is browser localStorage (getItem/setItem/removeItem). There is no read-only replica shim and no authority to forward a refused write to."
+        },
+        {
+          "technique": "committed-write-invalidation-hook",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/freshness/core.ts:90 Freshness is a client tracking an edge's value, heartbeat or failure. It does not invalidate derivations on replicas from a committed-write stream."
+        }
+      ]
+    },
+    "00c6177f-43a3-4f35-8252-59c9ae8110e0/remote-capability-probing": {
+      "context": "ui-ledger-timeline",
+      "subject": "remote-capability-probing",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-23",
+      "evaluatedTs": "2026-11-23T22:14:38.212Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "f5692f49-f740-46a5-8b63-8b6d9f3669d9",
+        "state": "not-applicable",
+        "at": "2026-11-23T22:15:17.547473+00:00",
+        "reason": "reviewer (sonnet): The anchor Wave.tsx sits in components/wave/, which is not among the context's listed files (crumbs, header, eventrow, ledgerlink, jsonl). No file in those directories references Wave, so the anchor is incidental and does not show that the context lacks remote reads. I also could not find the TimeSt"
+      }
+    },
+    "4eabdc72-cf31-48f3-a218-98ebd0914ff1/serving-process-topology": {
+      "context": "runtime-support-and-local-mode",
+      "subject": "serving-process-topology",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:19:46.641Z",
+      "techniques": [
+        {
+          "technique": "hot-loop-isolation",
+          "verdict": "not-applicable",
+          "evidence": "lib/diskTx.ts:11 The only loop-like construct here serializes disk mutations that take milliseconds. It has no latency period that a product promise multiplies, so there is no hot loop to isolate."
+        },
+        {
+          "technique": "process-count-as-a-formula",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/load.ts:16 Sizing in this context is a target band for how busy the box is over a night, not a count of process kinds. The context defines no process kinds, so there is no count to publish as a formula."
+        },
+        {
+          "technique": "probe-the-runtime-not-the-config",
+          "verdict": "not-applicable",
+          "evidence": "lib/gitEnv.ts:32 This helper only cleans the environment that a git child inherits. The spawning happens in other contexts, and nothing here chooses between copying the parent and starting fresh."
+        },
+        {
+          "technique": "one-config-object-as-engine-state",
+          "verdict": "not-applicable",
+          "evidence": "lib/fixtures/mode.ts:23 Configuration is flat env switches read where they are used. There is no deep engine hierarchy threading options through constructors."
+        },
+        {
+          "technique": "cache-residency-sets-the-balancing-unit",
+          "verdict": "not-applicable",
+          "evidence": "lib/kernelProcess.ts:37 Each process opens one machine-local store. There are no interchangeable replicas and no routing decision for cache residency to govern."
+        }
+      ],
+      "withdrawn": {
+        "worker": "0d60e738-dc22-4193-b5b6-5d734caa8bff",
+        "state": "not-applicable",
+        "at": "2026-11-24T22:20:52.036752+00:00",
+        "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:35 is only the kernel() accessor and doesn't show that no serving topology exists. The context's own files point the other way: lib/diskTx.ts describes multiple processes (the Node server, the CLI and Python writers) sharing files, and packages/domain/src/load.ts ment"
+      }
+    },
+    "ddcec47d-b93a-4be2-894e-95eba76e329c/sound-effect-generation": {
+      "context": "cover-sound-and-producers",
+      "subject": "sound-effect-generation",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:25:47.650Z",
+      "worker": "4a5802fc-1588-414e-b375-723e26b2ddd6",
+      "techniques": [
+        {
+          "technique": "envelope-first-briefing",
+          "verdict": "not-applicable",
+          "evidence": "packages/producers/src/cover/define.ts:70 The brief is a music style string plus lyrics for a song cover. Nothing here describes a sound by attack, body and tail."
+        },
+        {
+          "technique": "layered-element-assembly",
+          "verdict": "not-applicable",
+          "evidence": "packages/producers/src/cover/define.ts:16 Each cover take is a whole song conditioned on the source melody. No designed effect is built from layers."
+        }
+      ]
+    },
+    "4801e7ab-d365-4c2d-8351-adcf188ba3c1/stream-moment-capture": {
+      "context": "music-clip-engine",
+      "subject": "stream-moment-capture",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:29:16.359Z",
+      "worker": "fcc6af0c-a03f-4042-8201-4a478a4d346f",
+      "techniques": [
+        {
+          "technique": "multi-signal-moment-scoring",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/intensity.ts:4 The weighted, normalised curve here is a per-frame song-energy curve that drives the cut rate. It does not rank stream moments from host, chat, audio and hook signals; music-video-production governs it."
+        },
+        {
+          "technique": "peak-minus-preroll-window",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/shotlist.ts:9 Cut times come from the section beat grid of an authored track, not from a scored signal peak that needs a backward pre-roll to recover its setup."
+        },
+        {
+          "technique": "host-emitted-moment-markers",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/lyricsParse.ts:3 The only structure markers are the songwriter's section tags in a lyrics sheet. There is no live host and no mark-moment action, and 'marker' does not appear in the context."
+        },
+        {
+          "technique": "evidence-gated-clip-publish",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/pack.ts:38 The only approval gate is the operator picking a treatment story for a whole music video. It is not a gate on excerpts cut from a stream and checked against that stream's transcript."
+        }
+      ]
+    },
+    "4eabdc72-cf31-48f3-a218-98ebd0914ff1/tenant-scoped-agent-runtime": {
+      "context": "runtime-support-and-local-mode",
+      "subject": "tenant-scoped-agent-runtime",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:35:54.232Z",
+      "worker": "c792a372-4d39-4a8f-a932-e0bf16624aa1",
+      "techniques": [
+        {
+          "technique": "task-local-tenant-scope",
+          "verdict": "not-applicable",
+          "evidence": "lib/kernelProcess.ts:37 There is one kernel handle per process, at a location taken from process env and cwd. No tenant is ever installed per unit of work, because only one configuration exists."
+        },
+        {
+          "technique": "fail-direction-follows-deployment-mode",
+          "verdict": "not-applicable",
+          "evidence": "lib/envFile.ts:48 Env files only add to the process env and never replace what the shell exported. That is the overlay half, and the technique says a single-configuration runtime needs only that half."
+        },
+        {
+          "technique": "tenant-keyed-cache-evicts-loaded-code",
+          "verdict": "not-applicable",
+          "evidence": "lib/fixtures/mode.ts:26 The data universe is a module constant fixed at load. The process never switches tenants and loads no per-tenant extensions, so nothing needs a tenant key or eviction."
+        },
+        {
+          "technique": "resolve-handles-at-call-time",
+          "verdict": "not-applicable",
+          "evidence": "lib/kernelProcess.ts:47 Handles come from the one store's location. No store object is shared across tenants, so binding a handle at construction cannot pin the wrong owner."
+        },
+        {
+          "technique": "stamp-ownership-before-the-router",
+          "verdict": "not-applicable",
+          "evidence": "lib/localMode.ts:1 Local mode is a single-user posture. No ingress lane is split between owners, so there is no ownership to stamp."
+        },
+        {
+          "technique": "written-inventory-of-what-stays-global",
+          "verdict": "not-applicable",
+          "evidence": "lib/fixtures/mode.ts:20 This line inventories what stays shared between the two data universes. The universes are separate process starts, not concurrent tenants, so the technique's isolation-claim trigger is not met."
+        }
+      ]
+    },
+    "14864630-7306-4708-b9a9-e557f4fa10de/terminal-multiplexing": {
+      "context": "server-seam",
+      "subject": "terminal-multiplexing",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:37:59.819Z",
+      "worker": "02c81c7c-207c-4dcf-b67e-fa3467c914ec",
+      "techniques": [
+        {
+          "technique": "bounded-replay-buffers",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/sse.ts:37 Resume works from a store cursor (Last-Event-ID or seq), not from a terminal tail ring, so there is no byte-bounded replay buffer to size."
+        },
+        {
+          "technique": "multi-client-fan-out",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/sse.ts:13 Each tab gets its own pull-driven stream over the ledger, so no terminal session is shared by several viewers."
+        }
+      ]
+    },
+    "4b7d0aa8-b99a-48cb-86b7-986a7c99f9d5/tracing": {
+      "context": "asset-library-store",
+      "subject": "tracing",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:48:39.325Z",
+      "worker": "d9f9f3a4-84dc-423f-ba6d-e0c0e93598af",
+      "techniques": [
+        {
+          "technique": "cross-boundary-propagation",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/core.ts:173 An item points to the job that made it only through a lineage facet. No trace or span identity crosses a boundary here."
+        },
+        {
+          "technique": "span-model",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/measures.ts:29 The only duration columns hold the length of a media clip, not the start or end of a span. No span schema is defined in this context."
+        },
+        {
+          "technique": "raw-record-viewers",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/library/detail.ts:55 The detail view sends a job to the Runs page through a link. It renders no run record or payload itself."
+        }
+      ]
+    },
+    "dbc8253a-d568-4111-9b0b-a85e938e539c/undo-history": {
+      "context": "ui-board-state",
+      "subject": "undo-history",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-24",
+      "evaluatedTs": "2026-11-24T22:59:29.342Z",
+      "worker": "abd1e269-77a2-4e2b-b9de-7ddebaf306e7",
+      "techniques": [
+        {
+          "technique": "undo-under-concurrent-peers",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/boardGate.ts:144 The undo carries no author or entry identity, so the server's packet-wide 'newest act' is undone. The conflict retry at boardGate.ts:110 re-reads and resends, which turns a peer's intervening write into the undo's target."
+        },
+        {
+          "technique": "undo-scope",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/gate.ts:335 The undoable slice is cleanly declared through port.stateOf (gate.ts:51: verdict, reasons and note; no view state). But canUndo is the server's packet-wide flag (serverUndoable), so this tab can undo another actor's change, which breaks prohibition 2."
+        },
+        {
+          "technique": "stack-policy",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/board/undo.ts:39 The bound and the oldest-first trim are present (UNDO_CAP 50, slice(-cap)), but supersede evicts from the middle. Decide A, decide B, re-decide A: after two undos the stack is empty, and A's first verdict can no longer be reached. That is eviction order other than oldest-first (prohibition 2), and under LIFO it is not needed. Clearing on select() is a legitimate document-switch clear."
+        },
+        {
+          "technique": "gesture-coalescing",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/board/gate.ts:292 One decide is one named entry, and a row-wide bulk decide is one entry holding a list of changes. The write window batches sending but never fuses acts in history mode (header gate.ts:21-29). Undo of an unsent act takes it back locally."
+        },
+        {
+          "technique": "undo-model-selection",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/board/gate.ts:290 Entries capture the prior raw value of exactly the keys touched: a change-proportional capture with no hand-written inverse to drift. The decision's arithmetic is not written next to the stack (procedure step 5), a minor gap."
+        },
+        {
+          "technique": "execution-emitted-inverse",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:54 The history must be readable outside the session (server log, survives reload), so the closure model is disqualified by its own rule. Data entries (UndoChange prev/next) are the correct representation."
+        },
+        {
+          "technique": "redo-semantics",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:93 The Gate exposes undo only and there is no redo anywhere in the context (grep 'redo': no hits), so no divergence contract arises."
+        },
+        {
+          "technique": "checkpoint-restore",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/board/gate.ts:44 There is no checkpoint or restore mechanism. A gate is open until a final commit, and no coarse restore points exist in these files."
+        }
+      ],
+      "registryProposal": "undo-under-concurrent-peers could name a specific failure: undo delegated to a shared server-side log as 'undo the newest act', combined with an optimistic-concurrency retry (on conflict, re-read and resend). The retry, meant as a safety guard, then makes the undo revert whichever peer won the race. The entry should name its own act id or author, and a conflict on undo should re-plan against that act rather than resend."
+    },
+    "8cd64732-19d4-4f28-9919-51939b0b58d0/usage-event-ingestion": {
+      "context": "kernel-store-and-events",
+      "subject": "usage-event-ingestion",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-25",
+      "evaluatedTs": "2026-11-25T22:02:10.258Z",
+      "techniques": [
+        {
+          "technique": "dedupe-key-survives-soft-delete",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/events.ts:78 No delete path exists (the technique's own 'when there is genuinely no delete path' exemption); a key can never be released. Uniqueness is store-enforced anyway via the partial UNIQUE index at events.ts:130, but the events are not billable usage."
+        },
+        {
+          "technique": "thin-ingest-deferred-validation",
+          "verdict": "not-applicable",
+          "evidence": "packages/kernel/src/ingest.ts:11 The caller is the repo's own scheduled sync over local v1 files, which is the technique's 'low-volume ingest with a trusted internal caller' exemption; appendOnce parses the whole input at the door, which is correct there."
+        }
+      ],
+      "withdrawn": {
+        "worker": "582959e0-c52a-436f-b485-bd176f8b3d6c",
+        "state": "not-applicable",
+        "at": "2026-11-25T22:04:01.859439+00:00",
+        "reason": "reviewer (sonnet): The evidence says the context's only ingest and caller is the repo's scheduled v1 sync (the basis for the trusted-internal-caller exemption), but `appendOnce` (packages/kernel/src/ingest.ts:92) is also called outside lib/ledger/v1/sync.ts:133, for example by the MCP agent-turn writer (app/_server/mc"
+      }
+    },
+    "6402b757-37fa-43bd-99f3-b8bc1fb303cd/versioning-snapshots": {
+      "context": "ui-studio-desk-and-suno",
+      "subject": "versioning-snapshots",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:01:42.398Z",
+      "worker": "ec7ab85a-ea25-480d-b621-dc8eac05e34a",
+      "techniques": [
+        {
+          "technique": "snapshot-scope",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/suno/SunoPromptCard.tsx:73 The text sent to Suno is version + live taste reference + per-copy chip state (+ a possible local slider override, line 109). The float is declared in the header comment, but nothing captures it with the verdict, so the rated state never existed as a version (a chimera at measurement time)."
+        },
+        {
+          "technique": "version-identity",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/suno/VerdictBar.tsx:91 Verdicts attach to the version's stable promptId, not a positional number. This context never mints ids or numbers; minting lives in the domain door."
+        },
+        {
+          "technique": "promotion-lifecycle",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/studio-desk/desk.ts:21 Prompt versions never run or serve anything here; a person pastes them by hand. The desk just shows the newest turn's prompt, so there is no active pointer to govern."
+        }
+      ],
+      "registryProposal": "snapshot-scope covers what a version must capture for restore, but not this case: a version is rendered into an external hand-off (a clipboard paste into a third-party tool) with live references merged in at hand-off time, and a measurement then comes back pinned to the version id. The technique could say the hand-off's resolved state (or the ids of the floating references) has to travel with the measurement."
+    },
+    "a0dd902a-5adc-4c0a-8b28-28239c18303e/watch-cache-and-resync": {
+      "context": "floor-calendar-slots",
+      "subject": "watch-cache-and-resync",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:04:22.092Z",
+      "worker": "f316bb7c-9db2-42a3-bfca-f74f85c544c5",
+      "techniques": [
+        {
+          "technique": "per-source-freshness-rows",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/schedule.ts:89 Only the display side lives here: age is worked out at render time from each account's `statsAt`, and a never-read account leaves the field out instead of showing zero age. The polled rows themselves are in lib/publish/stats.ts, outside this context."
+        },
+        {
+          "technique": "desync-is-a-state",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/CalendarColumn.tsx:21 The rail arrives as a prop already computed. The component holds no reader, cursor or reconnect path that could desync."
+        },
+        {
+          "technique": "atomic-swap-at-initial-sync",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/calendar.ts:167 Each call builds a fresh map from the array it is given. There is no live replica filled in place, so a half-filled replica cannot exist here."
+        },
+        {
+          "technique": "completeness-barrier-with-a-warm-queue",
+          "verdict": "not-applicable",
+          "evidence": "packages/ui/src/components/floor/slot.ts:2 The helpers are pure functions of their inputs. Nothing here starts work against a cache that may not have finished filling, and no readiness fact is owned here."
+        }
+      ]
+    },
+    "ad4279e3-e7c5-48d5-b166-db447059b183/settings": {
+      "context": "mcp-agent-door",
+      "subject": "settings",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-26",
+      "evaluatedTs": "2026-11-26T22:19:06.495Z",
+      "techniques": [
+        {
+          "technique": "key-registry",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:22 The key is spelled once as a constant that the reader uses, and it is also listed in .env.example:433 and docs/mcp.md:96. The source is a read-only env block, so a store-side allowlist does not apply."
+        },
+        {
+          "technique": "typed-accessors",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:24 One door parses and validates against PROJECTION_MODES and returns the default `family`, whose rationale is in the header comment. A malformed value is not swallowed silently: line 28 logs key, value and the substitution with console.error."
+        },
+        {
+          "technique": "read-batching",
+          "verdict": "conformant",
+          "evidence": "app/_server/mcp/projection.ts:32 The value is resolved once at module load and passed into mcpHandler (app/api/mcp/route.ts:33). Requests never re-read env."
+        },
+        {
+          "technique": "cross-source-precedence-chain",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:20 There is a single source with a compiled default, which the technique's 'one source' exclusion covers. No chain is resolved."
+        },
+        {
+          "technique": "save-experience",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:19 The door only reads the key once at load. It has no settings write path or settings surface to save from."
+        },
+        {
+          "technique": "inherited-default-override",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/projection.ts:25 The default is a code constant, not a live upstream source. Absent or empty means the constant."
+        },
+        {
+          "technique": "setting-kinds",
+          "verdict": "not-applicable",
+          "evidence": "app/_server/mcp/tools/launch.ts:66 The spend ceiling comes in as a per-call argument, not a stored setting key. Enforcement fails closed in liveRule (launch.ts:44 files any paid live ask as a spend request). That gate belongs to hitl-approval, not to a settings kind table."
+        }
+      ],
+      "registryProposal": "typed-accessors does not say plainly whether a malformed non-ceiling operational value may fall back to the default if it logs at error level (the case here), or must stop as cross-source-precedence-chain requires for a present-and-malformed source. One sentence settling the single-source case would remove the ambiguity.",
+      "withdrawn": {
+        "worker": "b48199f2-5688-4e68-8709-d819583e242f",
+        "state": "conformant",
+        "at": "2026-11-26T22:20:43.049729+00:00",
+        "reason": "reviewer (sonnet): The projection claims check out, but the verdict misses that context file app/_server/mcp/tools/audio.ts:62 also reads GRAVITONE_SAMPLE_ROOTS on each request through lib/sound/audioPreview.ts:20, which silently drops nonexistent paths (and, if all are bad, makes the tool report that none are configu"
+      }
+    },
+    "67420468-b503-4a5c-bf04-0e24a9bbc225/translation-quality-measurement": {
+      "context": "scout-engine-core",
+      "subject": "translation-quality-measurement",
+      "bundle": "localization",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-27",
+      "evaluatedTs": "2026-11-27T22:03:07.700Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "42ffcd2e-23bf-4215-84f4-425cc2f6db02",
+        "state": "not-applicable",
+        "at": "2026-11-27T22:03:45.302764+00:00",
+        "reason": "reviewer (sonnet): Both anchors are incidental. registry.ts:76 only lists the scout's governing visual-media subjects, and mesh-score.ts:8 is a doc comment saying the scorer moved out of mesh-critique.ts. Neither line shows that translated text is absent. The absence holds only because of the grep, and a broader searc"
+      }
+    },
+    "79439a23-e379-41e6-92c6-ea1bbd2516d7/translation-quality-measurement": {
+      "context": "foundry-mesh-gates",
+      "subject": "translation-quality-measurement",
+      "bundle": "localization",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-27",
+      "evaluatedTs": "2026-11-27T22:03:07.700Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "42ffcd2e-23bf-4215-84f4-425cc2f6db02",
+        "state": "not-applicable",
+        "at": "2026-11-27T22:03:45.302764+00:00",
+        "reason": "reviewer (sonnet): Both anchors are incidental. registry.ts:76 only lists the scout's governing visual-media subjects, and mesh-score.ts:8 is a doc comment saying the scorer moved out of mesh-critique.ts. Neither line shows that translated text is absent. The absence holds only because of the grep, and a broader searc"
+      }
+    },
+    "4eabdc72-cf31-48f3-a218-98ebd0914ff1/untrusted-extension-host": {
+      "context": "runtime-support-and-local-mode",
+      "subject": "untrusted-extension-host",
+      "bundle": "software-engineering",
+      "state": "unknown",
+      "evaluatedAt": "2026-11-27",
+      "evaluatedTs": "2026-11-27T22:07:55.666Z",
+      "techniques": [],
+      "withdrawn": {
+        "worker": "9ec7b663-e831-404e-96b4-86c38ff459be",
+        "state": "not-applicable",
+        "at": "2026-11-27T22:08:26.274601+00:00",
+        "reason": "reviewer (sonnet): The anchor lib/kernelProcess.ts:1 is only the file's header comment ('THE PROCESS'S KERNEL HANDLE, with no server-only mark'), so it does not show that no extension is hosted; the absence itself checks out (I searched all 12 context files for plugin, extension, addon, vm, new Function, eval(, import"
+      }
+    },
+    "1ed94544-2c9f-4916-a970-e6e066124510/self-describing-model-packages": {
+      "context": "domain-audio-cover-yue2",
+      "subject": "self-describing-model-packages",
+      "bundle": "software-engineering",
+      "state": "not-applicable",
+      "evaluatedAt": "2026-11-29",
+      "evaluatedTs": "2026-11-29T22:01:15.870Z",
+      "worker": "17601ad1-11a5-4eeb-bb33-24ebdbfdb8dd",
+      "techniques": [
+        {
+          "technique": "normative-layout-contract",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.ts:42 Names an upstream model by id. It defines no package layout of its own."
+        },
+        {
+          "technique": "symbolic-shape-constraints",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.jobs.schema.ts:31 Inputs are text and generation settings (style, lyrics, seeds, cot, cfg) for a job. There are no tensor input shapes to describe."
+        },
+        {
+          "technique": "declared-vs-derived-outputs",
+          "verdict": "not-applicable",
+          "evidence": "packages/domain/src/audio.yue2.ts:44 The post-chain works on rendered audio takes. It does not post-process a network output tensor declared in model metadata. Lineage is recorded per take, outside any model package."
         }
       ]
     }

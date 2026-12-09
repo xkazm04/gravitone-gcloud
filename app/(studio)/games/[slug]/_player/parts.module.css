@@ -1,4 +1,4 @@
-/* ./parts.tsx: a screen's lines, the ending banner; the owner's path and flags. Tokens only. An ending's hue rides on `--kind` from `data-kind`. A new line enters with the one curve. */
+/* ./parts.tsx: a screen's lines; the owner's path and flags. Tokens only. A new line enters with the one curve. */
 
 @keyframes enter{from{opacity:0;transform:translateY(var(--sp-3))}to{opacity:1;transform:none}}
 
@@ -13,15 +13,6 @@
 .playLine{grid-area:play;align-self:center;display:grid;place-items:center;width:var(--h-control);height:var(--h-control);border-radius:var(--r-pill);font-size:var(--fs-meta);color:var(--ink-bright);background:var(--cyan-a);box-shadow:inset 0 0 0 1px var(--cyan)}
 .playLine:hover{background:var(--cyan);color:var(--ink)}
 .noTake{grid-area:play;align-self:center;font:500 var(--fs-micro)/1 var(--mono);color:var(--text);white-space:nowrap}
-
-.ending{--kind:var(--reference-text);display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-6);border-radius:var(--r-pane);background:linear-gradient(to bottom,color-mix(in srgb,var(--kind) 22%,transparent),transparent),var(--glass-hi);box-shadow:inset 0 0 0 var(--stroke-mark) var(--kind);animation:enter var(--dur-slow) var(--ease) both}
-.ending[data-kind=bad]{--kind:var(--rose)}
-.ending[data-kind=good]{--kind:var(--emerald)}
-.endKind{display:flex;align-items:center;gap:var(--sp-3);font:600 var(--fs-micro)/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--kind)}
-.diamond{display:inline-block;width:var(--sp-3);height:var(--sp-3);border-radius:var(--stroke-mark);background:var(--kind);transform:rotate(45deg)}
-.endName{font:500 var(--fs-h2)/1.15 var(--sans);color:var(--ink-bright)}
-.restart{align-self:flex-start;font:600 var(--fs-micro)/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-bright);padding:var(--sp-3) var(--sp-5);border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--kind)}
-.restart:hover{background:color-mix(in srgb,var(--kind) 20%,transparent)}
 
 .flags{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-4);border-radius:var(--r-pane);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair)}
 .flagsHead{display:flex;align-items:center;gap:var(--sp-3);font:600 var(--fs-micro)/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--text)}
@@ -44,7 +35,7 @@
 .stepNo{position:absolute;left:var(--sp-1);top:var(--sp-1);font:600 var(--fs-micro)/1 var(--mono);color:var(--ink-bright);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-pill);background:var(--ink-veil)}
 .stepVia{font:500 var(--fs-micro)/1.25 var(--sans);color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
-@media (prefers-reduced-motion: reduce){.line,.ending{animation:none}.flag{transition:none}}
+@media (prefers-reduced-motion: reduce){.line{animation:none}.flag{transition:none}}
 
 .flagToggle{font:500 var(--fs-meta)/1 var(--mono);color:var(--text);padding:var(--sp-1) var(--sp-3);border-radius:var(--r-pill);box-shadow:inset 0 0 0 1px var(--hair-3)}
 .flagToggle[aria-pressed=true]{color:var(--ink-bright);background:var(--cyan-a);box-shadow:inset 0 0 0 1px var(--cyan)}

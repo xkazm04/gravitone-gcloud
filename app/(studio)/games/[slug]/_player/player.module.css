@@ -8,4 +8,3 @@
 .where b{font:600 var(--fs-micro)/1 var(--mono);color:var(--cyan)}
 .owner{margin-left:auto}
 .stand{display:grid;place-items:center;min-height:0;padding:var(--sp-5);border-radius:var(--r-pane);background:radial-gradient(ellipse at 50% 100%,var(--wash-hi),transparent 70%),var(--ink);container-type:size}
-.mute{color:var(--amber)}

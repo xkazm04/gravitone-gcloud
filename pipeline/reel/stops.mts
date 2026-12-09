@@ -36,10 +36,10 @@ const TAGS_MAX = 8;
 /** Words that say nothing about a reel as a tag. */
 const STOP_WORDS = new Set(["the", "and", "for", "from", "with", "who", "has", "have", "most", "every", "what", "which", "how", "many", "much", "was", "are", "won", "all", "its", "that", "this", "than", "into", "over", "one", "two", "per"]);
 
-/** The words a slot would carry, defaulted from the idea and the table's source line: a title a platform takes, a description that names the source and its licence, three to eight tags. */
+/** The words a slot would carry, defaulted from the idea and the table's source line: a title a platform takes, a description that names the source (no link: a new channel may not paste one, the owner 2026-11-23), three to eight tags. */
 export function defaultPublish(idea: ReelIdea, table: Pick<ReelTable, "unit" | "granularity" | "source">, cut: ReelCut): { title: string; description: string; tags: string[] } {
   const title = idea.title.trim().replace(/[<>]/g, "").slice(0, TITLE_MAX);
-  const description = [idea.hook.trim(), "", `Source: ${table.source.name} (${table.source.url})`, `Licence: ${table.source.licence}`, `Data as of ${table.source.fetchedAt}.`].join("\n").replace(/[<>]/g, "");
+  const description = [idea.hook.trim(), "", `Data: ${table.source.name}`].join("\n").replace(/[<>]/g, "");
   const words = `${idea.title} ${table.unit}`.toLowerCase().match(/[a-z0-9][a-z0-9-]{2,}/g) ?? [];
   const tags = [...new Set([...words.filter((w) => !STOP_WORDS.has(w)), "data visualization", cut === "short" ? "shorts" : "bar chart race", "statistics"])].slice(0, TAGS_MAX);
   return { title, description, tags };

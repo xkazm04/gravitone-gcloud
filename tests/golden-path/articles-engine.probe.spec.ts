@@ -20,7 +20,7 @@
 //     every writer turn and reviewer reads the experiment, the trial prompt
 //     sections and the two trial check items; a void, unclosed, dropped, taken,
 //     missing or mismatched trial creates nothing
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
@@ -28,6 +28,8 @@ import { test, expect } from "@playwright/test";
 
 import { agentArgs, assertIsolatedWorkspace, classifyOutcome, parseEnvelope, runAgent } from "@/lib/agent/cliSeam";
 import { approveRun, createRun, defaultDeps, driveRun, getRunDetail, rejectRun, resumeRun, walk } from "@/lib/articles/engine";
+import { loadPanel } from "@/lib/articles/critique";
+import { revise } from "@/lib/articles/critiqueWriter";
 import { ingestPatches } from "@/lib/articles/ingestDraft";
 import { EXPERIMENT_SOURCE_FILE, readExperimentSource } from "@/lib/articles/ingestSources";
 import { markdownToStoryHtml } from "@/lib/articles/mediumPackage";
@@ -37,7 +39,7 @@ import { ArticleError, readRun, runDir } from "@/lib/articles/store";
 import type { CreateRunInput, TrialExecRecord, TrialPrereg, TrialRecord, TrialResults, TrialSeal, TrialValidity, TrialVerdict } from "@/lib/articles/types";
 
 import { keepEnv } from "./_helpers";
-import { ARTICLE_ENV, articleSandbox, type ArticleSandbox } from "./_articles";
+import { ARTICLE_ENV, articleSandbox, killAtWrite, treeText, type ArticleSandbox } from "./_articles";
 
 keepEnv(ARTICLE_ENV);
 test.describe.configure({ timeout: 120_000 });
@@ -573,6 +575,54 @@ test("trial: the reviewers read the proposed amendment, and a revision that rewr
   const p1 = readFileSync(path.join(runDir(run.id), "patches", "p1.patch"), "utf8");
   expect(p1).toContain("the check tightens as runs are added");
   expect(p1).not.toContain("loosens");
+});
+
+test("trial: a revision killed before EVERY write, then resumed, is given the amendment the reviewers read", async () => {
+  trialEnv();
+  process.env.STUB_TRIAL_AMENDMENT = "1";
+  process.env.STUB_CRITIQUE_DECISIONS = "rewrite";
+  const { id } = await createRun({ topic: SUBJECT_TOPIC, trial: seedTrial({ verdict: "challenged" }) }, deps());
+  const dir = runDir(id);
+  await killAtWrite(dir, (c) => /critique-r1-revise-prompt|round-1\/reviewed/.test(c), () => driveRun(id, deps()));
+  const seed = path.join(box.dir, "seed");
+  cpSync(dir, seed, { recursive: true });
+  const draft = treeText(path.join(seed, "patches"));
+  expect(draft["p1.patch"]).toContain("loosens");
+
+  const panel = await loadPanel(process.cwd(), {});
+  const given: { post: Record<string, string>; amendments: Record<string, string> }[] = [];
+  // `silent`: the writer leaves the amendment as it was given (no out/patches.json)
+  const run = (silent: boolean) =>
+    revise(id, 1, panel, { round: 1, decision: "rewrite", rationale: "r" }, {
+      ...deps(),
+      runAgent: async (i) => {
+        given.push({ post: treeText(path.join(i.cwd, "inputs", "post")), amendments: treeText(path.join(i.cwd, "inputs", "amendments")) });
+        const r = await runAgent(i);
+        if (silent) rmSync(path.join(i.cwd, "out", "patches.json"), { force: true });
+        return r;
+      },
+    });
+  const want = { post: treeText(path.join(seed, "post")), amendments: { "p1.patch": draft["p1.patch"] } };
+  const whole = await killAtWrite(dir, () => false, () => run(false));
+  expect(given).toEqual([want]);
+
+  const K = whole.made.length;
+  const differ: string[] = [];
+  const stale: string[] = [];
+  for (let k = 1; k <= K; k++) {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+    cpSync(seed, dir, { recursive: true });
+    expect((await killAtWrite(dir, (_, n) => n === k, () => run(false))).killed, `k=${k} must actually kill`).toBe(true);
+    given.length = 0;
+    await run(true);
+    expect(given).toHaveLength(1);
+    if (JSON.stringify(given[0].amendments) !== JSON.stringify(want.amendments)) differ.push(`${k}: ${whole.made[k - 1]}`);
+    // "the draft's patches stand": the draft's, not the killed attempt's
+    const now = { files: treeText(path.join(dir, "patches")), list: readFileSync(path.join(dir, "patches.json"), "utf8") };
+    if (JSON.stringify(now) !== JSON.stringify({ files: draft, list: readFileSync(path.join(seed, "patches.json"), "utf8") })) stale.push(`${k}: ${whole.made[k - 1]}`);
+  }
+  console.log(`[critique] trial: stop points K=${K}, the resumed writer's amendment differs at ${differ.length}, the run keeps the killed attempt's patches at ${stale.length}`);
+  expect({ differ, stale }).toEqual({ differ: [], stale: [] });
 });
 
 test("trial: the fix turn of a trial run reads the experiment and carries the trial-writer section", async () => {

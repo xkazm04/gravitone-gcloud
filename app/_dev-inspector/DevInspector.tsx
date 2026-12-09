@@ -5,7 +5,7 @@
  *
  * The point: pointing an AI coding CLI at the exact file behind a pixel, without
  * hunting for it. Hover any part of the running app, right-click, and
- * `app/_phases/frames/FrameBoard.tsx:118` is on the clipboard.
+ * `app/(studio)/board/page.tsx:118` is on the clipboard.
  *
  * Usage:
  *   1. Launch with `npm run dev:inspect` (sets DEV_INSPECT=1, which registers

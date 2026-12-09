@@ -3,23 +3,23 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import { err, ok, type Result } from "@gt/domain/errors";
-import { gameStageOf, type Game, type GameConcept, type Screen } from "@gt/domain/game";
-import { parseConcept, parseProposal, parseScreen } from "@gt/domain/game.schema";
+import { GAME_MAX, gameStageOf, type Game, type GameConcept, type Screen } from "@gt/domain/game";
+import { parseConcept, parseGame, parseProposal, parseScreen } from "@gt/domain/game.schema";
+import { POSES } from "@gt/domain/gameStaging";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
-import { patchScreens, readGame, writeGame, type Saved } from "../../../../lib/games/store.ts";
+import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
-import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, guard, mergeScreens, screenIdArg, slugArg } from "./gamesShape.ts";
+import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, mergeTests, screenIdArg, slugArg } from "./gamesShape.ts";
 
 // THE `games` WRITES AND ASKS (spark games WP2; the reads and the relay are ./games.ts). Every write goes through
 // the store (lib/games/store.ts), which reads it through the game door and answers the validator's findings; the
 // agent is told what the graph lacks, never refused for it. What the agent may not touch - a picked concept, a
 // drawn picture, a recorded take, a cast voice - is held by ./gamesShape.ts.
 //
-// A write that is more than screens is read-merge-write (writeGame), not under one lock with the read: the owner's
-// edit landing between the two is lost. S1 has no owner edits but the pick; S2's screen modal needs a
-// compare-and-swap on updatedAt in the store (said in the WP2 report).
+// Every write is one mutateGame (spark game-engine E1-0): what the agent may touch is judged on the game as it is under
+// its lock, and written there, so an owner's pick or edit and a job's landing are never written over.
 //
 // THE ASKS PRICE AND STOP. ask_art and ask_lines answer lib/games/jobs.ts's receipt; confirmAsk is not imported
 // here, and no op launches one: the owner confirms in the app. An ask is priced on the door's own store (deps).
@@ -31,7 +31,7 @@ const SCREENS_MAX = 200;
 const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
 const mintProposalId = (nowMs: number): string => `bp-${nowMs.toString(36)}-${[...randomBytes(4)].map((b) => BASE36[b % 36] ?? "0").join("")}`;
 
-const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...extra, view: gameView(s.game.slug) });
+const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...extra, view: gameView(s.game.slug) });
 
 /** The outline and the screens wait on the owner's pick of a concept. */
 function picked(g: Game): Result<GameConcept> {
@@ -54,6 +54,7 @@ const scopeArt = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cast") }).strict(),
   z.object({ kind: z.literal("locations") }).strict(),
   z.object({ kind: z.literal("screens"), screenIds: z.array(screenIdArg).min(1).max(SCREENS_MAX).optional() }).strict(),
+  z.object({ kind: z.literal("portraits"), roleIds: z.array(z.string().min(1).max(64)).min(1).max(24).optional(), poses: z.array(z.enum(POSES)).min(1).max(POSES.length).optional() }).strict(),
 ]);
 const scopeLines = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("uncovered"), screenIds: z.array(screenIdArg).min(1).max(SCREENS_MAX).optional() }).strict(),
@@ -72,10 +73,6 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: WRITES,
     writes: true,
     run: async ({ slug, concepts }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const done = r.value.concepts.find((c) => c.picked === true);
-      if (done !== undefined) return err("refused", `${slug}: the owner picked ${done.id} (${done.title}); the concepts are settled`);
       const out: GameConcept[] = [];
       for (const raw of concepts) {
         const c = parseConcept(raw);
@@ -84,7 +81,10 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         if (out.some((x) => x.id === c.value.id)) return err("invalid", `concept id ${c.value.id} repeats; three concepts need three ids`);
         out.push(c.value);
       }
-      const w = await guard(() => writeGame({ ...r.value, concepts: out }));
+      const w = await mutateGame(slug, (g) => {
+        const done = g.concepts.find((c) => c.picked === true);
+        return done === undefined ? ok({ ...g, concepts: out }) : err("refused", `${slug}: the owner picked ${done.id} (${done.title}); the concepts are settled`);
+      });
       return w.ok ? ok(saved(w.value, { concepts: out.map((c) => c.id) })) : w;
     },
   }),
@@ -92,7 +92,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "write",
     title: "Write the graph",
-    description: "Write a game after the owner's pick: screens inserted or replaced by id, and/or the whole flags, roles or locations list, and start. Answers the validator's findings; fix them and write again.",
+    description: "Write a game after the owner's pick: screens or tests (saved walks) inserted or replaced by id, and/or the whole flags, roles or locations list, and start. Answers the validator's findings; fix them and write again.",
     input: z
       .object({
         slug: slugArg,
@@ -101,39 +101,36 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         roles: z.array(z.unknown()).max(24).optional(),
         locations: z.array(z.unknown()).max(64).optional(),
         screens: z.array(z.unknown()).min(1).max(SCREENS_MAX).optional(),
+        tests: z.array(z.unknown()).min(1).max(GAME_MAX.tests).optional(),
       })
       .strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, start, flags, roles, locations, screens }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      const p = picked(g);
-      if (!p.ok) return p;
-      const raws = screens === undefined ? undefined : agentScreens(g, screens);
-      if (raws !== undefined && !raws.ok) return raws;
-      const written = raws === undefined ? [] : raws.value.map((s) => String((s as { id?: unknown }).id));
-      if (start === undefined && flags === undefined && roles === undefined && locations === undefined) {
-        if (raws === undefined) return err("invalid", "games write: send screens, flags, roles, locations or start");
-        const w = await guard(() => patchScreens(slug, raws.value));
-        return w.ok ? ok(saved(w.value, { written })) : w;
-      }
-      const rs = roles === undefined ? ok(undefined) : agentRoles(g, roles);
-      if (!rs.ok) return rs;
-      const ls = locations === undefined ? ok(undefined) : agentLocations(g, locations);
-      if (!ls.ok) return ls;
-      const sc = screensOf(raws?.value ?? []);
-      if (!sc.ok) return sc;
-      const next = {
-        ...g,
-        ...(start === undefined ? {} : { start }),
-        ...(flags === undefined ? {} : { flags }),
-        ...(rs.value === undefined ? {} : { roles: rs.value }),
-        ...(ls.value === undefined ? {} : { locations: ls.value }),
-        screens: mergeScreens(g.screens, sc.value),
-      };
-      const w = await guard(() => writeGame(next));
+    run: async ({ slug, start, flags, roles, locations, screens, tests }) => {
+      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined && tests === undefined)
+        return err("invalid", "games write: send screens, flags, roles, locations, tests or start");
+      const written = (screens ?? []).map((x) => String((x as { id?: unknown } | null)?.id));
+      const w = await mutateGame(slug, (g) => {
+        const p = picked(g);
+        if (!p.ok) return p;
+        const raws = agentScreens(g, screens ?? []);
+        if (!raws.ok) return raws;
+        const rs = roles === undefined ? ok(undefined) : agentRoles(g, roles);
+        if (!rs.ok) return rs;
+        const ls = locations === undefined ? ok(undefined) : agentLocations(g, locations);
+        if (!ls.ok) return ls;
+        const sc = screensOf(raws.value);
+        if (!sc.ok) return sc;
+        return parseGame({
+          ...g,
+          ...(start === undefined ? {} : { start }),
+          ...(flags === undefined ? {} : { flags }),
+          ...(rs.value === undefined ? {} : { roles: rs.value }),
+          ...(ls.value === undefined ? {} : { locations: ls.value }),
+          ...(tests === undefined ? {} : { tests: mergeTests(g, tests) }),
+          screens: mergeScreens(g.screens, sc.value),
+        });
+      });
       return w.ok ? ok(saved(w.value, { written })) : w;
     },
   }),
@@ -146,18 +143,17 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: DESTROYS,
     writes: true,
     run: async ({ slug, ids }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      for (const id of ids) {
-        const s = g.screens.find((x) => x.id === id);
-        if (s === undefined) return err("not-found", `${slug} has no screen ${id}`);
-        if (g.start === id) return err("refused", `${id} is the start screen; write another start first`);
-        if ((s.image?.variants.length ?? 0) > 0) return err("refused", `${id} has drawn pictures; removing it is the owner's`);
-        if (s.lines.some((l) => l.takes.length > 0)) return err("refused", `${id} has recorded takes; removing it is the owner's`);
-      }
       const drop = new Set(ids);
-      const w = await guard(() => writeGame({ ...g, screens: g.screens.filter((s) => !drop.has(s.id)) }));
+      const w = await mutateGame(slug, (g) => {
+        for (const id of ids) {
+          const s = g.screens.find((x) => x.id === id);
+          if (s === undefined) return err("not-found", `${slug} has no screen ${id}`);
+          if (g.start === id) return err("refused", `${id} is the start screen; write another start first`);
+          if ((s.image?.variants.length ?? 0) > 0) return err("refused", `${id} has drawn pictures; removing it is the owner's`);
+          if (s.lines.some((l) => l.takes.length > 0)) return err("refused", `${id} has recorded takes; removing it is the owner's`);
+        }
+        return ok({ ...g, screens: g.screens.filter((s) => !drop.has(s.id)) });
+      });
       return w.ok ? ok(saved(w.value, { removed: ids })) : w;
     },
   }),
@@ -170,23 +166,26 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     annotations: WRITES,
     writes: true,
     run: async ({ slug, from, options }) => {
-      const r = await guard(() => readGame(slug));
-      if (!r.ok) return r;
-      const g = r.value;
-      const p = picked(g);
-      if (!p.ok) return p;
-      if (!g.screens.some((s) => s.id === from)) return err("not-found", `${slug} has no screen ${from} to branch from`);
-      const opts: (readonly unknown[])[] = [];
-      for (const o of options) {
-        const a = agentScreens(g, o);
-        if (!a.ok) return a;
-        opts.push(a.value);
-      }
-      const proposal = parseProposal({ id: mintProposalId(Date.now()), from, options: opts });
-      if (!proposal.ok) return proposal;
-      const bp = proposal.value;
-      const w = await guard(() => writeGame({ ...g, proposals: [...(g.proposals ?? []), bp] }));
+      const proposalId = mintProposalId(Date.now());
+      const w = await mutateGame(slug, (g) => {
+        const p = picked(g);
+        if (!p.ok) return p;
+        if (!g.screens.some((s) => s.id === from)) return err("not-found", `${slug} has no screen ${from} to branch from`);
+        const opts: (readonly unknown[])[] = [];
+        for (const o of options) {
+          const a = agentScreens(g, o);
+          if (!a.ok) return a;
+          opts.push(a.value);
+        }
+        const bp = parseProposal({ id: proposalId, from, options: opts });
+        // The door asks this of the game's screens, not of its proposals: said here, not when the owner keeps one.
+        const back = bp.ok ? bp.value.options.flat().find((s) => g.retired?.includes(s.id) === true) : undefined;
+        if (back !== undefined) return err("invalid", `${back.id} was removed from ${slug}, and a removed screen's id is not used again`);
+        return bp.ok ? ok({ ...g, proposals: [...(g.proposals ?? []), bp.value] }) : bp;
+      });
       if (!w.ok) return w;
+      const bp = w.value.game.proposals?.find((x) => x.id === proposalId);
+      if (bp === undefined) return err("internal", `${slug} was saved without the proposal ${proposalId}`);
       const asIfKept = bp.options.map((o) => ({ screens: o.map((s) => s.id), findings: validateGame({ ...w.value.game, screens: mergeScreens(w.value.game.screens, o) }) }));
       return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept }));
     },
@@ -195,7 +194,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "ask_art",
     title: "Price the pictures",
-    description: "Price pictures for a game: scope cast (role sheets), locations (plates) or screens (three variants each; screenIds or every unpicked one). Answers the receipt; the owner confirms it.",
+    description: "Price pictures: scope cast (sheets), locations (plates), screens (3 variants each; screenIds or every unpicked one) or portraits (missing poses; naming roleIds and poses redraws them). Answers the receipt; the owner confirms it.",
     input: z.object({ slug: slugArg, scope: scopeArt }).strict(),
     annotations: WRITES,
     writes: true,

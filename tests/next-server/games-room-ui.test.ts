@@ -9,6 +9,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { Game, Screen } from "@gt/domain/game";
 
 vi.mock("server-only", () => ({}));
+// The room reads its remembered device through the shell's store; here a real one over nothing stored.
+vi.mock("../../app/(studio)/_shell/Providers.tsx", async () => {
+  const [{ createStore }, { KEYS }, { readJson }] = await Promise.all([import("@gt/ui/storage/store"), import("../../app/(studio)/_shell/keys.ts"), import("../../app/(studio)/_shell/plain.ts")]);
+  const made = createStore(KEYS, () => null, readJson);
+  if (!made.ok) throw made.error;
+  return { useShell: () => ({ store: made.value, toast: () => undefined }) };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const { fixtureGames } = await import("../../app/(studio)/games/_port/fixture.ts");
@@ -19,10 +26,10 @@ const { backAction, hashToWrite, initialState, roomReducer, screenOfHash } = awa
 const { Room } = await import("../../app/(studio)/games/[slug]/_room/Room.tsx");
 
 /** The room's live read with nothing in flight, and acts that are never pressed on a server render (WP6a). */
-const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], rounds: {}, stale: [], dryOnly: true } as const;
+const LIVE = { side: "fixture", head: 0, presence: "none", waiting: false, jobs: [], casting: {}, rounds: {}, stale: [], dryOnly: true } as const;
 const KEYS = { view: "view", live: "live" };
 const never = (): Promise<never> => Promise.reject(new Error("an act pressed during a server render"));
-const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askArtSample: never, askOrnaments: never, askLine: never, askUncovered: never, confirm: never, voiceRound: never, pickVoice: never, pickHud: never, pickArt: never, saveTweak: never, dropHud: never };
+const ACTS = { editLine: never, setActiveTake: never, pickVariant: never, keepBranch: never, dropBranch: never, say: never, askArt: never, askArtSample: never, askOrnaments: never, askLine: never, askUncovered: never, confirm: never, casting: never, recordSlate: never, markVoice: never, pickSlate: never, pickVoice: never, pickHud: never, pickArt: never, pickShell: never, readShell: never, saveTweak: never, dropHud: never, stage: never, handBack: never, keptTakes: never, addTrack: never, dropTrack: never, keepWalk: never, dropWalk: never, check: never };
 
 const fixture = async () => {
   const v = await fixtureGames.room("the-tide-clock");

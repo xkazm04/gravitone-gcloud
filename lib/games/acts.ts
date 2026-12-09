@@ -1,5 +1,6 @@
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Game, Line, Role, Screen } from "@gt/domain/game";
+import { isCast, NARRATOR, type Game, type Line, type Role, type Screen } from "@gt/domain/game";
+import type { VoiceFacts } from "@gt/domain/voiceCast";
 
 import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
@@ -153,13 +154,24 @@ export function editLine(slug: string, screenId: string, lineId: string, edit: {
   );
 }
 
-/** A role's cast voice (and its kernel character, when the cast made one): the casting round's ended hook. */
-export function castRole(slug: string, roleId: string, cast: { readonly voiceId: string; readonly characterId?: string }, o: MutateOptions = {}): Promise<Result<Saved>> {
+export type VoiceCast = { readonly voiceId: string; readonly voice?: VoiceFacts; readonly characterId?: string; readonly dry?: boolean };
+
+/** A role's cast voice with what it is and the engine it was chosen on, or the narrator's: the pick of a library voice, and
+ *  the create job's ending for a designed one. A DRY round's stand-in is marked `voiceDry`, the real voice that replaces it
+ *  drops the mark, and a stand-in never takes a real voice's place. */
+export function castRole(slug: string, roleId: string, cast: VoiceCast, o: MutateOptions = {}): Promise<Result<Saved>> {
   return mutateGame(
     slug,
     (g) => {
-      if (!g.roles.some((r) => r.id === roleId)) return err("not-found", `${slug} has no role ${roleId}`);
-      return ok({ ...g, roles: g.roles.map((r): Role => (r.id === roleId ? { ...r, voiceId: cast.voiceId, ...(cast.characterId === undefined ? {} : { characterId: cast.characterId }) } : r)) });
+      const held = roleId === NARRATOR ? g.narrator : g.roles.find((r) => r.id === roleId);
+      if (held === undefined && roleId !== NARRATOR) return err("not-found", `${slug} has no role ${roleId}`);
+      if (cast.dry === true && held !== undefined && isCast(held)) return err("refused", `${slug}: ${roleId} is cast in ${held.voiceId ?? "a voice"}; a dry round's stand-in does not replace it`);
+      if (roleId === NARRATOR) {
+        if (cast.voice === undefined) return err("invalid", `${slug}: the narrator's cast names no voice facts`);
+        return ok({ ...g, narrator: { voiceId: cast.voiceId, voice: cast.voice, ...(cast.dry === true ? { voiceDry: true as const } : {}) } });
+      }
+      const voiced = ({ voiceDry: _d, voice: _v, ...r }: Role): Role => ({ ...r, voiceId: cast.voiceId, ...(cast.voice === undefined ? {} : { voice: cast.voice }), ...(cast.dry === true ? { voiceDry: true as const } : {}), ...(cast.characterId === undefined ? {} : { characterId: cast.characterId }) });
+      return ok({ ...g, roles: g.roles.map((r) => (r.id === roleId ? voiced(r) : r)) });
     },
     o,
   );

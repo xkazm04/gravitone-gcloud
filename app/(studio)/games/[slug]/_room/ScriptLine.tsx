@@ -15,12 +15,14 @@ import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Field, TextArea } from "@gt/ui/components/field/Field.tsx";
 import { NARRATOR, type Line } from "@gt/domain/game";
+import { playedTake } from "@gt/domain/gameRoom";
 
 import { takeUrl } from "./acts.ts";
 import { AskPress, AskReceipt, gameAskOf, useAsk } from "./Ask.tsx";
 import { lineJobOf } from "./jobs.ts";
 import { JobMark } from "./JobMark.tsx";
-import { Face } from "./Parts.tsx";
+import { Face, LineGate } from "./Parts.tsx";
+import { PoseOf } from "./StagingLine.tsx";
 import { useLive, useRoom } from "./RoomContext.tsx";
 import k from "./ask.module.css";
 import p from "./parts.module.css";
@@ -59,7 +61,7 @@ function Takes({ screenId, line, ear }: { readonly screenId: string; readonly li
   const { m, acts, refresh, locked } = useRoom();
   const live = useLive();
   const [error, setError] = useState<string | undefined>(undefined);
-  const playing = line.active ?? line.takes.at(-1)?.id;
+  const playing = playedTake(line)?.id;
   const choose = async (takeId: string): Promise<void> => {
     setError(undefined);
     const r = await acts.setActiveTake({ slug: m.view.game.slug, screenId, lineId: line.id, takeId });
@@ -105,6 +107,7 @@ export function ScriptLine({ screenId, line, ear }: { readonly screenId: string;
           {m.roleName(line.roleId)}
           {line.direction !== undefined && <span className={p.scriptDir}>({line.direction})</span>}
         </div>
+        {!narr && <PoseOf line={line} />}
         {editing ? (
           <Editor screenId={screenId} line={line} onDone={() => setEditing(false)} />
         ) : (
@@ -112,6 +115,7 @@ export function ScriptLine({ screenId, line, ear }: { readonly screenId: string;
             {line.text}
           </div>
         )}
+        <LineGate line={line} />
       </div>
       <div className={p.take}>
         <div className={p.wave} data-has={takes > 0 ? "" : undefined}>

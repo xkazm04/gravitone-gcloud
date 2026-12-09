@@ -5,11 +5,12 @@ import { AppError, type Result } from "@gt/domain/errors";
 import { estimateSchema } from "@gt/domain/estimate";
 import type { Job } from "@gt/domain/job";
 import type { ResourceLane } from "@gt/domain/lane";
+import { voiceSettingsSchema } from "@gt/domain/voiceCast";
 import type { MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
 
 // A GAME'S SPOKEN LINES (spark games WP3) as the steps of ONE kernel job on cloud.elevenlabs: `line:<screenId>:<lineId>`,
-// one take of one line in its role's cast voice (the narrator's: the catalog narration voice), eleven_v3 with the line's
-// direction as audio tags. The request carries each line's words AS PRICED: a line edited after the receipt is not
+// one take of one line in its role's or the narrator's cast voice (an uncast narrator's: the catalog narration voice), on
+// the engine and settings that voice was cast on (WP-V; eleven_v3 where the cast names none), the line's direction as tags. The request carries each line's words AS PRICED: a line edited after the receipt is not
 // spoken from the new words on the old price, its step says so and books nothing. Each unit is priced by its own
 // characters (the vendor bills characters); the plan is the missing outputs, so a resumed job speaks nothing twice.
 
@@ -27,6 +28,9 @@ const unitSchema = z
     lineId: id,
     roleId: id,
     voiceId: z.string().min(1).max(80),
+    /** The cast's own engine and settings; absent = eleven_v3 on the vendor's settings. */
+    model: z.string().min(1).max(64).optional(),
+    settings: voiceSettingsSchema.optional(),
     text: z.string().min(1).max(400),
     direction: z.string().min(1).max(120).optional(),
     /** Characters the vendor bills: the text as sent, tags included. */

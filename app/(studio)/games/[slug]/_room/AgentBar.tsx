@@ -14,6 +14,8 @@
 // the inbox for its next look) or nobody. A branch proposal the game holds is kept - one or more of its options, by
 // the owner's pick, the frame's body holding the option toggles and the confirm - or removed; a kept one stays, its
 // screens in the game. The row's free places carry directions in one press (./Direct.tsx, the inspector's spelling).
+// With the Look department's menus up, the composer's words go with the menus on the monitor named after them
+// (../_look/menus/source.ts): a say holds a screen and nothing else, and "darker" is said of what is looked at.
 // The app never calls a model.
 import { memo, useState } from "react";
 
@@ -27,6 +29,7 @@ import { ProposalFrame } from "@gt/ui/components/conversation/ProposalFrame.tsx"
 import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 
+import { sayRoom, sayWith, type OnMonitor } from "../_look/menus/source.ts";
 import type { RoomPresence } from "../_live/types.ts";
 import { Direct, Locked } from "./Direct.tsx";
 import { useLive, useRoom } from "./RoomContext.tsx";
@@ -35,6 +38,8 @@ import a from "./agent.module.css";
 
 const PRESENCE: Readonly<Record<RoomPresence, PresenceState>> = { listening: "listening", idle: "idle", none: "nobody" };
 const LISTENER = "/game-agent";
+/** What the door takes of one say (../_actions/inputs.ts sayInput). */
+const SAY_MAX = 2000;
 
 function Proposal({ p }: { readonly p: BranchProposal }) {
   const { m, acts, refresh, locked } = useRoom();
@@ -86,7 +91,7 @@ function Proposal({ p }: { readonly p: BranchProposal }) {
   );
 }
 
-export const AgentBar = memo(function AgentBar() {
+export const AgentBar = memo(function AgentBar({ on }: { readonly on?: OnMonitor | undefined }) {
   const { m, s, dispatch, acts, refresh, locked } = useRoom();
   const live = useLive();
   const [text, setText] = useState("");
@@ -103,7 +108,7 @@ export const AgentBar = memo(function AgentBar() {
     if (busy || t === "") return;
     setBusy(true);
     setError(undefined);
-    const r = await acts.say({ slug: v.game.slug, text: t, ...(focus === undefined ? {} : { focus }) });
+    const r = await acts.say({ slug: v.game.slug, text: sayWith(t, on), ...(focus === undefined ? {} : { focus }) });
     setBusy(false);
     if (!r.ok) return setError(r.error.error);
     setText("");
@@ -144,8 +149,8 @@ export const AgentBar = memo(function AgentBar() {
           onSend={() => void send()}
           sending={busy}
           disabled={locked !== undefined}
-          placeholder={locked === undefined ? `direction · ${s.sel}` : `read-only · ${locked}`}
-          maxLength={2000}
+          placeholder={locked === undefined ? (on?.short ?? `direction · ${s.sel}`) : `read-only · ${locked}`}
+          maxLength={sayRoom(SAY_MAX, on)}
           presence={PRESENCE[live.presence]}
           listener={LISTENER}
         />

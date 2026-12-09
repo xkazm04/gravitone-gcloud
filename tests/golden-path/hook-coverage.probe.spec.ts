@@ -41,12 +41,18 @@ export const EXEMPT: Record<string, string> = {
   // tests/next-server/reel-chat.test.ts.
   "app/(studio)/_chat/useChatThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
   "app/(studio)/audio/_songlab/useLabThread.ts": "opens an EventSource on the ledger stream and reads through Server Actions, which this DOM-less lane has none of",
+  "app/(studio)/audio/_insight/trees/useTrees.ts": "writes through four Server Actions and re-reads with router.refresh, which this DOM-less lane has none of; its pure halves (edits.ts, place.ts) are tested in tests/next-server/audio-song-trees-view.test.ts",
+  "app/(studio)/audio/_insight/trees/outline/useOutline.ts": "composes useTrees, useTransport and the track menu over the router; its row derivation is the pure outline/rows.ts",
+  "app/(studio)/audio/_insight/trees/outline/useOutlineKeys.ts": "binds the @gt/ui keymap (useKeys), which needs the shell provider and a DOM",
+  "app/(studio)/audio/_insight/trees/outline/useSettle.ts": "a FLIP motion over measured DOM rects and requestAnimationFrame; nothing to drive without layout",
+  "app/(studio)/audio/_insight/trees/outline/useDrop.ts": "native HTML drag and drop (DataTransfer over the outline rows); jsdom carries no drag session to drive it",
   "app/(studio)/reels/new/_chat/useReelThread.ts": "files the person's turns through the shared thread client's Server Actions and EventSource, which this DOM-less lane has none of",
   // spark games S3: the player and the Look department over the production room. The walk and the look's acts they run
   // are pure and tested in packages/domain/test/gamePlay.test.ts and gameLook.test.ts; the store side of the look is
   // tests/next-server/games-look.test.ts.
   "app/(studio)/games/[slug]/_look/useLook.ts": "files the owner's look acts through the room's Server Actions and draws their answer over a mounted room, which this DOM-less lane has none of",
-  "app/(studio)/games/[slug]/_player/usePlayer.ts": "plays takes through @gt/ui useEar, which owns an HTMLAudioElement this DOM-less lane cannot produce",
+  "app/(studio)/games/[slug]/_look/menus/useMenus.ts": "reads one stylesheet at a time through a Server Action over a mounted room, which this DOM-less lane has none of; which menus stand on the monitor is pure (menus/source.ts), tested in tests/next-server/games-menus.test.ts",
+  "app/(studio)/games/[slug]/_player/usePlayer.ts": "holds one @gt/player over IndexedDB and the picked stylesheet over a Server Action; the player itself is tested with no page in packages/player/test/player.test.ts",
   "app/(studio)/games/[slug]/_player/useRoomPlayer.ts": "writes the open player into the address with window.history.replaceState, which this DOM-less lane has none of",
   "app/(studio)/games/[slug]/_player/devices/useTarget.ts": "two remembered choices over browser storage, with no rule of its own to drive",
   "app/(studio)/audio/_audio/useCardDrag.ts": NEEDS_DOM,

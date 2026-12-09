@@ -1,0 +1,227 @@
+import { GAME_MAX, type Game, type GameTest } from "./game.ts";
+import { holds, leavesOf, type Cond, type FlagState, type FlagValue } from "./gameExpr.ts";
+import { choose, follow, hereOf, offered, routeOf, startWalk, stepsFrom, takenKey, takenOn, type PlayGame, type PlayScreen, type Step, type Taken, type Walk } from "./gamePlay.ts";
+import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
+
+// EVERY POSITION A PLAYER CAN BE IN (spark game-engine WP-A): a breadth-first search over (screen, flags, spent `once`
+// choices), so it knows what ./gameValidate.ts cannot - whether a gate ever opens, and whether a player is ever left
+// with no way on. What a step does is ./gamePlay.ts's to say (stepsFrom); this file only decides which positions are
+// the same one, and that an ending is where a walk stops. A timer adds nothing: it takes a choice that is open anyway.
+//
+// WHICH POSITIONS ARE THE SAME. Two arrivals on a screen that differ only in what no condition there or later can read
+// have the same future, so only the first is followed. What can still be read is worked out backward over the graph
+// with guards ignored, which keeps too much rather than too little. It is the difference between 512 thousand states
+// and no end for The Lantern Quarter. Only the conditions of choices and routes are kept for: a line's `when` decides
+// what is said, never where the walk goes, so a flag that only lines read is dropped. The same goes for a spent `once`
+// choice whose screen cannot be come back to.
+//
+// AN UNFINISHED SEARCH KNOWS WHAT IT FOUND AND NOTHING ELSE. A counter on a loop has no bound, so the search stops at
+// `maxStates` and says `complete: false`. Its `stuck` and `endings` are then still true, each with the picks that lead
+// there, but `unreached` and `neverOffered` are empty because they are UNKNOWN, and an empty `stuck` is not "safe".
+
+/** How to get to a screen: the choice ids from the start. The routes between them, and after them, are followed. */
+export type Witness = { readonly screenId: string; readonly picks: readonly string[] };
+
+export type Exploration = {
+  /** Every position was followed. False also for a game with no start screen to search from. */
+  readonly complete: boolean;
+  readonly states: number;
+  /** One per screen where a player can be left with no way on, by the fewest steps. */
+  readonly stuck: readonly Witness[];
+  /** Screens no play-through reaches; empty, meaning unknown, while `complete` is false. */
+  readonly unreached: readonly string[];
+  /** `<screen>/<choice>` on a reached screen that is never open; empty, meaning unknown, while `complete` is false. */
+  readonly neverOffered: readonly string[];
+  /** One per ending reached, by the fewest steps. */
+  readonly endings: readonly Witness[];
+};
+
+export type ExploreOptions = { readonly maxStates: number };
+
+const NONE: Taken = new Set();
+/** Positions followed between two yields: about a millisecond. */
+const CHUNK = 500;
+
+/** Per screen, what a condition there or later can still read: flag names, and `once` choices by takenKey. */
+type Live = { readonly flags: readonly (readonly string[])[]; readonly once: readonly ReadonlySet<string>[]; readonly onceKeys: ReadonlySet<string> };
+
+function liveOf(g: PlayGame, graph: ReturnType<typeof gameGraph>): Live {
+  const flagsAt = new Map<string, number[]>();
+  const onceAt = new Map<string, number[]>();
+  const add = (m: Map<string, number[]>, k: string, i: number): void => {
+    const held = m.get(k);
+    if (held === undefined) m.set(k, [i]);
+    else held.push(i);
+  };
+  g.screens.forEach((s, i) => {
+    if (s.ending !== undefined) return;
+    for (const w of [...s.choices, ...(s.next ?? [])]) for (const x of leavesOf(w.when)) add(flagsAt, x.flag, i);
+    for (const c of s.choices) if (c.once === true) add(onceAt, takenKey(s.id, c.id), i);
+  });
+  const flags = g.screens.map((): string[] => []);
+  const once = g.screens.map(() => new Set<string>());
+  for (const [name, at] of flagsAt) reachedBy(g.screens.length, at, graph.pred).forEach((hit, i) => { if (hit === 1) flags[i]?.push(name); });
+  for (const [key, at] of onceAt) reachedBy(g.screens.length, at, graph.pred).forEach((hit, i) => { if (hit === 1) once[i]?.add(key); });
+  return { flags, once, onceKeys: new Set(onceAt.keys()) };
+}
+
+// A string is quoted, so `true` and "true" are two values and no value runs into the next.
+const spell = (v: FlagValue | undefined): string => (typeof v === "string" ? JSON.stringify(v) : String(v));
+
+/** One position as a key: the screen, the flags that still matter, the spent choices that still matter. */
+function keyOf(i: number, names: readonly string[], flags: FlagState, taken: Taken): string {
+  let k = String(i);
+  for (const n of names) k += `,${Object.hasOwn(flags, n) ? spell(flags[n]) : ""}`;
+  return taken.size === 0 ? k : `${k}|${[...taken].sort().join("|")}`;
+}
+
+/** The spent choices still worth remembering on a screen; the same set when that is all of them. */
+function kept(taken: Taken, live: ReadonlySet<string> | undefined): Taken {
+  if (taken.size === 0 || live === undefined || live.size === 0) return NONE;
+  const next = [...taken].filter((k) => live.has(k));
+  return next.length === taken.size ? taken : new Set(next);
+}
+
+/**
+ * The search in pieces: it yields the states found so far every CHUNK positions, so a server can let other work run
+ * (app/_server/mcp/tools/gamesCheck.ts), and returns the answer.
+ */
+export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Exploration> {
+  const graph = gameGraph(g);
+  const first = startWalk(g)?.[0];
+  if (first === undefined || o.maxStates < 1) return { complete: false, states: 0, stuck: [], unreached: [], neverOffered: [], endings: [] };
+  const live = liveOf(g, graph);
+  const at = (id: string): number => graph.index.get(id) ?? -1;
+  const find = (id: string): PlayScreen | undefined => g.screens[at(id)];
+
+  // One entry per state. What is needed to go on from it is dropped once it has been followed; how it was reached stays.
+  const open: ({ readonly step: Step; readonly taken: Taken } | undefined)[] = [{ step: first, taken: NONE }];
+  const parent: number[] = [-1];
+  const pick: (string | undefined)[] = [undefined];
+  const seen = new Set([keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, NONE)]);
+  const picksTo = (n: number): readonly string[] => {
+    const out: string[] = [];
+    for (let k = n; k > 0; k = parent[k] ?? 0) {
+      const p = pick[k];
+      if (p !== undefined) out.push(p);
+    }
+    return out.reverse();
+  };
+
+  const reached = new Uint8Array(g.screens.length);
+  const stuck = new Map<string, Witness>();
+  const endings = new Map<string, Witness>();
+  const unopened = g.screens.map((s) => new Set(s.ending === undefined ? s.choices.map((c) => c.id) : []));
+  let complete = true;
+
+  search: for (let n = 0; n < open.length; n += 1) {
+    if (n > 0 && n % CHUNK === 0) yield open.length;
+    const here = open[n];
+    open[n] = undefined;
+    const i = here === undefined ? -1 : at(here.step.screen);
+    const s = g.screens[i];
+    if (here === undefined || s === undefined) continue;
+    reached[i] = 1;
+    if (s.ending !== undefined) {
+      if (!endings.has(s.id)) endings.set(s.id, { screenId: s.id, picks: picksTo(n) });
+      continue;
+    }
+    const closed = unopened[i];
+    if (closed !== undefined && closed.size > 0) for (const c of offered(s, here.step.flags, here.taken)) closed.delete(c.id);
+    const steps = stepsFrom(find, here.step, here.taken);
+    if (steps.length === 0 && !stuck.has(s.id)) stuck.set(s.id, { screenId: s.id, picks: picksTo(n) });
+    for (const step of steps) {
+      const j = at(step.screen);
+      const took = step.via !== undefined && "choice" in step.via ? step.via.choice : undefined;
+      const spent = took === undefined ? undefined : takenKey(s.id, took);
+      const taken = kept(spent !== undefined && live.onceKeys.has(spent) ? new Set([...here.taken, spent]) : here.taken, live.once[j]);
+      const key = keyOf(j, live.flags[j] ?? [], step.flags, taken);
+      if (seen.has(key)) continue;
+      if (open.length >= o.maxStates) {
+        complete = false;
+        break search;
+      }
+      seen.add(key);
+      open.push({ step, taken });
+      parent.push(n);
+      pick.push(took);
+    }
+  }
+
+  return {
+    complete,
+    states: open.length,
+    stuck: [...stuck.values()],
+    unreached: complete ? g.screens.filter((_, i) => reached[i] !== 1).map((s) => s.id) : [],
+    neverOffered: complete ? g.screens.flatMap((s, i) => (reached[i] === 1 ? [...(unopened[i] ?? [])].map((c) => takenKey(s.id, c)) : [])) : [],
+    endings: [...endings.values()],
+  };
+}
+
+/** The whole search at once. */
+export function exploreGame(g: PlayGame, o: ExploreOptions): Exploration {
+  const it = exploring(g, o);
+  let r = it.next();
+  while (r.done !== true) r = it.next();
+  return r.value;
+}
+
+/* ── the saved walks ─────────────────────────────────────────────────────── */
+
+/** Why a saved walk does not hold: a pick not open where it was due, another screen at the end, or other flags. */
+export type WalkFault =
+  | { readonly kind: "pick-closed"; readonly pick: string; readonly index: number }
+  | { readonly kind: "screen"; readonly expected: string }
+  | { readonly kind: "flags"; readonly failed: readonly Cond[] };
+
+/** A saved walk played: where it ended, and what did not hold. `screenId` is absent for a game with no start. */
+export type WalkResult = { readonly id: string; readonly name: string; readonly pass: boolean; readonly screenId?: string; readonly faults: readonly WalkFault[] };
+
+/** Routes are followed until `done` or until none is left; a loop of routes is given up after GAME_MAX.screens. */
+function along(g: PlayGame, w: Walk, done: (screen: PlayScreen, here: Step) => boolean): Walk {
+  let at = w;
+  for (let k = 0; k < GAME_MAX.screens; k += 1) {
+    const here = hereOf(at);
+    const s = g.screens.find((x) => x.id === here?.screen);
+    if (here === undefined || s === undefined || done(s, here) || routeOf(s, here.flags, takenOn(at)) === undefined) return at;
+    const next = follow(g, at);
+    if (next === at) return at;
+    at = next;
+  }
+  return at;
+}
+
+/** Picks played from the start: the walk, and the pick that was not open where it was due. */
+export type Picked = { readonly walk: Walk; readonly closed?: { readonly pick: string; readonly index: number } };
+
+/**
+ * Picks played by the player's rules; undefined for a game with no start. Between two picks the routes are followed, which is
+ * never a guess: a route is the way on only where no choice is open. After the last one, `to` says how far: "end" follows
+ * them while there are any, which is where a Witness stands (a stuck screen and an ending have no route on); a screen id
+ * follows them until that screen; undefined stays where the last pick led.
+ */
+export function playPicks(g: PlayGame, picks: readonly string[], to?: string): Picked | undefined {
+  let w = startWalk(g);
+  if (w === undefined) return undefined;
+  for (const [index, pick] of picks.entries()) {
+    const from = along(g, w, () => false);
+    const over = g.screens.find((s) => s.id === hereOf(from)?.screen)?.ending !== undefined;
+    const next = over ? from : choose(g, from, pick);
+    if (next === from) return { walk: from, closed: { pick, index } };
+    w = next;
+  }
+  return { walk: to === undefined ? w : along(g, w, (s) => s.id === to) };
+}
+
+/** Plays a saved walk: its picks, then the routes while an expected screen has yet to be reached. */
+export function playTest(g: Pick<Game, "flags" | "screens" | "start">, t: GameTest): WalkResult {
+  const said = { id: t.id, name: t.name };
+  const want = t.expect.screen;
+  const played = playPicks(g, t.picks, want);
+  if (played === undefined) return { ...said, pass: false, faults: [t.picks[0] === undefined ? { kind: "screen", expected: want ?? "" } : { kind: "pick-closed", pick: t.picks[0], index: 0 }] };
+  const end = hereOf(played.walk);
+  if (played.closed !== undefined) return { ...said, pass: false, ...(end === undefined ? {} : { screenId: end.screen }), faults: [{ kind: "pick-closed", ...played.closed }] };
+  const failed = (t.expect.flags ?? []).filter((c) => !holds(c, end?.flags ?? {}));
+  const faults: readonly WalkFault[] = [...(want === undefined || end?.screen === want ? [] : [{ kind: "screen", expected: want } as const]), ...(failed.length === 0 ? [] : [{ kind: "flags", failed } as const])];
+  return { ...said, pass: faults.length === 0, ...(end === undefined ? {} : { screenId: end.screen }), faults };
+}

@@ -17,6 +17,7 @@ import { parseSource, type TokenSource } from "@gt/ui/tokenSource";
 import { ContextColumn } from "../_shell/ContextColumn.tsx";
 import { kitRooms } from "../_shell/navModel.ts";
 import { AudioSection } from "./AudioKit.tsx";
+import { AuditionSection } from "./AuditionKit.tsx";
 import { BoardSection } from "./BoardKit.tsx";
 import { boardKitData } from "./boardKitData.ts";
 import { ContractSection } from "./Contract.tsx";
@@ -98,6 +99,7 @@ const BODIES: Readonly<Record<KitGroupId, () => ReactNode>> = {
     <>
       <AudioSection />
       <EarSection />
+      <AuditionSection />
       <StudioSection />
       <SunoSection />
       <SongLabSection />

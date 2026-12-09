@@ -197,7 +197,7 @@ describe("a casting round", () => {
     must(markHeard(store, id, stored.id, "voice-2", "2026-11-09T10:00:00.000Z", OP));
     expect(pickCast(store, { ...pick, actor: AGENT, by: "a" }).ok).toBe(false);
     const made = must(pickCast(store, pick));
-    must(await driveVoices(store, location, made.createJobId));
+    must(await driveVoices(store, location, made.createJobId ?? ""));
     const cast = must(store.read((r) => readProduction(r, id)))?.roles[0]?.cast;
     expect(cast?.dry).toBe(true);
     expect(cast?.voiceId).toMatch(/^dry-voice/);
@@ -251,7 +251,7 @@ describe("a casting round", () => {
     const heard = "2026-11-09T10:00:00.000Z";
     must(markHeard(store, id, r1.id, "voice-1", heard, OP));
     const newCandidate = view.characters.find((c) => c.origin === "new" && c.state === "ready");
-    must(await driveVoices(store, location, must(pickCast(store, { id, roundId: r1.id, character: newCandidate?.id ?? "", voice: "voice-1", saveToLibrary: true, by: "op", actor: OP, dryOnly: false })).createJobId, voiceEngines()));
+    must(await driveVoices(store, location, must(pickCast(store, { id, roundId: r1.id, character: newCandidate?.id ?? "", voice: "voice-1", saveToLibrary: true, by: "op", actor: OP, dryOnly: false })).createJobId ?? "", voiceEngines()));
 
     // role two's round picks a reused candidate, by slot, once any match exists: here a new design.
     const secondJob = confirmed((i) => requestRound(store, id, roles[1]?.id ?? "", i) as never, "live");
@@ -261,7 +261,7 @@ describe("a casting round", () => {
     must(await driveVoices(store, location, r2.voiceJobId));
     must(markHeard(store, id, r2.id, "voice-3", heard, OP));
     const created = { created: 0 };
-    must(await driveVoices(store, location, must(pickCast(store, { id, roundId: r2.id, character: "c-1", voice: "voice-3", saveToLibrary: false, by: "op", actor: OP, dryOnly: false })).createJobId, voiceEngines(created)));
+    must(await driveVoices(store, location, must(pickCast(store, { id, roundId: r2.id, character: "c-1", voice: "voice-3", saveToLibrary: false, by: "op", actor: OP, dryOnly: false })).createJobId ?? "", voiceEngines(created)));
     expect(created.created).toBe(1);
 
     const cast = must(store.read((r) => readProduction(r, id)))?.roles ?? [];

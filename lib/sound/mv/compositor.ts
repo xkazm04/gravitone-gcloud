@@ -323,6 +323,12 @@ export interface RenderInput {
   scene?: SceneFx;
   /** The envelope's mid band, read by the scene's instrument glow. */
   midBand?: number[];
+  /** The scene's cut-out pieces and the hits that step them (`buildCutoutPieces`, `cutoutHits`), built once
+   *  per poster and per envelope. Read only when `scene.cutouts` is set. */
+  cutouts?: CutoutRig;
+  /** The scene's pulse: its hits and the pieces its waves pass behind, built once. Read only when
+   *  `scene.pulse` is set. */
+  pulse?: PulseRig;
 }
 
 export type FocalKind = "halo" | "ring" | "light" | "orb";
@@ -580,6 +586,18 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
     dx = (w - dw) / 2;
   }
   ctx.drawImage(input.poster, dx, dy, dw, dh);
+  // THE PICTURE'S OWN PIECES, stepped on the hits: part of the picture, so under the dim and every light.
+  if (input.scene?.cutouts && input.cutouts) {
+    const arc = input.scene.arc;
+    const k = arc
+      ? arcFactor(arc, { seed, frameIndex, fps: input.fps, dx, dy, dw, dh, low: boundedLow, mid: input.midBand ?? [], high: highBand })
+      : 1;
+    drawCutouts(ctx, input.scene.cutouts, input.cutouts, { seed, frameIndex, fps: input.fps, dx, dy, dw, dh, pw: input.posterWidth, k });
+  }
+  // INK ON THE PICTURE'S PAPER, a wave per hit: printed, so under the dim and every light as well.
+  if (input.scene?.pulse && input.pulse) {
+    drawPulse(ctx, input.scene.pulse, input.pulse, { seed, frameIndex, fps: input.fps, dx, dy, dw, dh, pw: input.posterWidth });
+  }
   const dim = Math.min(0.8, Math.max(0, input.scene?.dim ?? 0));
   if (dim > 0) {
     ctx.fillStyle = `rgba(0,0,0,${dim})`;
@@ -644,6 +662,157 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
 
   // THE FOCAL ELEMENT, last and on top: the one thing the treatment placed.
   if (input.focal) drawFocal(ctx, input.focal, frameIndex, input.fps);
+}
+
+
+/* ───────────────────────────── the pulse: ink waves from one point ───────── */
+
+// THE ELEMENT THAT LEAVES THE PICTURE ALONE (owner, 2026-11-26, on the stepped cut-outs: "the movement does not
+// look very good ... make the images stable, creating a pulse visualization from center of the screen where we
+// would control the movement and add new element compliment the artstyle"). Every hit sends one wave out from a
+// point at a constant speed; where a wave passes, the dots of a halftone screen swell and shrink again.
+//
+// PRINTED ON THE PAPER. The dots multiply into the picture, so the paper's grain shows through the ink, and the
+// picture's pasted pieces (`over`, cut once from the poster) are drawn back on top: a wave runs BEHIND them.
+// Two inks at two screen angles, as a two-plate print has: kicks and quiet onsets in the first, snares in the
+// second.
+//
+// CONTROLLED. A wave's radius is speed x age and nothing else, and a dot never leaves its place on the screen.
+// The only seeded values are a dot's fixed size and whether the copier dropped it - constants of the lattice
+// point, not of the frame.
+
+export interface PulseInk { rgb: [number, number, number]; angleDeg: number }
+
+export interface PulseFx {
+  /** Where the waves start, in the picture's 0..1 coordinates. */
+  x: number;
+  y: number;
+  /** What the waves pass behind: each an outline as x0,y0,x1,y1,... traced ON the piece's edge. */
+  over?: number[][];
+  /** The two inks (toner black at 45 degrees and tomato red at 15 when absent). */
+  inks?: [PulseInk, PulseInk];
+  /** The screen's pitch, authored for a 1080-high frame (20). */
+  spacingPx?: number;
+  /** How fast a wave travels, in picture heights a second (0.62: centre to corner in about 1.7 s). */
+  speed?: number;
+  /** The wave's shape along its travel, for a 1080-high frame: a short rise ahead of the crest (40) and a long
+   *  fall behind it (150). */
+  frontPx?: number;
+  tailPx?: number;
+  /** How long a wave lives; it fades as it ages (1.7 s). */
+  lifeS?: number;
+  /** A full dot's radius against the pitch (0.5: neighbours touch at the crest of a full hit). */
+  dot?: number;
+  /** Scales every wave (1). */
+  gain?: number;
+  /** The hit thresholds, as `CutoutFx` has them. */
+  kick?: number;
+  snap?: number;
+  gapS?: number;
+  soft?: number;
+  quietS?: number;
+}
+
+export interface PulseRig { hits: CutoutHits; over: CutoutPiece[] }
+export interface PulseWave { ageS: number; power: number; ink: 0 | 1 }
+
+const PULSE_INKS: [PulseInk, PulseInk] = [{ rgb: [30, 27, 24], angleDeg: 45 }, { rgb: [196, 46, 34], angleDeg: 15 }];
+
+/** The hits a pulse answers: `cutoutHits` with one soft slot, so a passage with no drum still sends a (quieter)
+ *  wave on its quiet onsets. ONCE PER ENVELOPE. */
+export function pulseHits(onsetFrames: number[], flux: number[], low: number[], fps: number, fx: PulseFx): CutoutHits {
+  return cutoutHits(onsetFrames, flux, low, fps, { kick: fx.kick, snap: fx.snap, gapS: fx.gapS, soft: fx.soft, quietS: fx.quietS, pieces: [{ soft: true }] });
+}
+
+/** The waves alive at `frame`, newest first: a kick or a quiet onset in the first ink, a snare in the second. */
+export function pulseWaves(hits: CutoutHits, frame: number, fps: number, lifeS = 1.7): PulseWave[] {
+  let lo = 0;
+  let hi = hits.frames.length - 1;
+  let n = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (hits.frames[m] <= frame) { n = m; lo = m + 1; } else hi = m - 1;
+  }
+  const waves: PulseWave[] = [];
+  for (; n >= 0; n--) {
+    const ageS = (frame - hits.frames[n]) / fps;
+    if (ageS >= lifeS) break;
+    const quiet = hits.only[n] !== -1;
+    waves.push({ ageS, power: hits.power[n] * (quiet ? 0.6 : 1), ink: !quiet && hits.sign[n] < 0 ? 1 : 0 });
+  }
+  return waves;
+}
+
+/** How much of one ink stands at a distance `d` (in picture heights) from the centre, 0..1: each wave of that
+ *  ink is a crest at speed x age with a short rise ahead and a long fall behind, fading as it ages. */
+export function pulseInkAt(waves: PulseWave[], ink: 0 | 1, d: number, fx: PulseFx): number {
+  const speed = fx.speed ?? 0.62;
+  const front = (fx.frontPx ?? 40) / 1080;
+  const tail = (fx.tailPx ?? 150) / 1080;
+  const life = fx.lifeS ?? 1.7;
+  let a = 0;
+  for (const w of waves) {
+    if (w.ink !== ink) continue;
+    const off = d - speed * w.ageS; // ahead of the crest when positive
+    const u = off >= 0 ? off / front : -off / tail;
+    if (u >= 1) continue;
+    const age = w.ageS / life;
+    a += w.power * 0.5 * (1 + Math.cos(Math.PI * u)) * (1 - age * age);
+  }
+  return Math.min(1, a * (fx.gain ?? 1));
+}
+
+function drawPulse(
+  ctx: CanvasRenderingContext2D, fx: PulseFx, rig: PulseRig,
+  o: { seed: number; frameIndex: number; fps: number; dx: number; dy: number; dw: number; dh: number; pw: number },
+): void {
+  const waves = pulseWaves(rig.hits, o.frameIndex, o.fps, fx.lifeS);
+  // At rest nothing is drawn: the picture is the picture.
+  if (!waves.length) return;
+  const u = o.dh / 1080;
+  const pitch = Math.max(4, (fx.spacingPx ?? 20) * u);
+  const full = (fx.dot ?? 0.5) * pitch;
+  const cx = o.dx + fx.x * o.dw;
+  const cy = o.dy + fx.y * o.dh;
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  // far enough to reach the corner the centre is farthest from
+  const reach = Math.ceil(Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) / pitch) + 1;
+  const inks = fx.inks ?? PULSE_INKS;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  for (const ink of [0, 1] as const) {
+    if (!waves.some((v) => v.ink === ink)) continue;
+    const rad = (inks[ink].angleDeg * Math.PI) / 180;
+    const ux = Math.cos(rad) * pitch;
+    const uy = Math.sin(rad) * pitch;
+    ctx.fillStyle = `rgb(${inks[ink].rgb[0]},${inks[ink].rgb[1]},${inks[ink].rgb[2]})`;
+    ctx.beginPath();
+    for (let i = -reach; i <= reach; i++) {
+      for (let j = -reach; j <= reach; j++) {
+        const x = cx + i * ux - j * uy;
+        const y = cy + i * uy + j * ux;
+        if (x < -pitch || y < -pitch || x > w + pitch || y > h + pitch) continue;
+        const a = pulseInkAt(waves, ink, (Math.hypot(i, j) * pitch) / o.dh, fx);
+        if (a <= 0.004) continue;
+        // the lattice point's own constants: its size, and whether the copier dropped it
+        const rng = mulberry32(hashSeed(o.seed ^ (ink ? 0x2ed : 0xb1c), (i + 4096) * 8192 + (j + 4096)));
+        if (rng() < 0.035) continue;
+        // area, not radius, follows the ink: a tone reads as linear
+        const r = full * Math.sqrt(a) * (0.88 + 0.24 * rng());
+        if (r < 0.6) continue;
+        ctx.moveTo(x + r, y);
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+      }
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+  // the pasted pieces back on top, where the picture has them: the waves run behind
+  const s = o.dw / o.pw;
+  for (const piece of rig.over) {
+    ctx.drawImage(piece.canvas, o.dx + piece.x * s, o.dy + piece.y * s, piece.canvas.width * s, piece.canvas.height * s);
+  }
 }
 
 
@@ -716,6 +885,179 @@ export interface SceneFx {
     count: number; hue: number; hueTo?: number; l?: number;
     lifeS: [number, number]; sizePx: number; sway?: number;
   }[];
+  /** Pieces of the picture itself, stepped on the track's hits (see `CutoutFx`). Drawn by `renderFrame` with
+   *  the picture, not by `drawScene` with the light. */
+  cutouts?: CutoutFx;
+  /** Waves of halftone ink from one point, a wave per hit, the picture itself left still (see `PulseFx`). */
+  pulse?: PulseFx;
+}
+
+/* ───────────────────────────── cut-outs: the picture's pieces, stepped ───── */
+
+// THE ONE ELEMENT HERE THAT IS NOT LIGHT (owner, 2026-11-26: light and sparks are overused across the albums).
+// A collage cover's pasted pieces are lifted off the still and stepped to a new pose on the track's own hits,
+// then HELD until the next one: stop-motion, never an ease.
+//
+// ONE PICTURE, NO PLATE. A piece is cut along an outline traced a margin of paper OUTSIDE it, so the moved
+// piece carries its own paper and still covers the copy of itself that stays in the still underneath. That
+// holds while the swing is smaller than the margin; a look whose swing outgrows it shows a second edge.
+//
+// THE HITS ARE THE DRUMMER'S, NOT A GRID'S. The envelope's tempo is three candidates (lib/audioEnvelope.ts) and
+// carries no phase, so a beat grid would be a guess; the onsets are measured. A swung off-beat therefore lands
+// late because it was played late.
+//
+// SEEK-STABLE like everything in this file: the hits are picked once from the envelope, and a frame's pose is a
+// function of (seed, piece, the last hit at or before the frame).
+
+export interface CutoutFx {
+  /** `poly`: the outline as x0,y0,x1,y1,... in the picture's 0..1 coordinates, traced with a margin of paper
+   *  outside the piece. `dx`,`dy`: one full step, against the picture's height. `rot`: degrees, about the
+   *  outline's centre. A kick steps a piece this way, a snare the other. `soft`: the piece also answers the
+   *  quiet onsets where no drum plays (an instrument in the picture). */
+  pieces: { poly: number[]; dx: number; dy: number; rot: number; soft?: boolean }[];
+  /** Scales every step (1 when absent). The scene's `arc` scales it again across the track. */
+  swing?: number;
+  /** The low band at an onset that makes it a kick (0.6), and the flux that makes any other onset a snare (0.6). */
+  kick?: number;
+  snap?: number;
+  /** Hits closer than this to the last one are not steps (0.22 s): a roll is one move, not six. */
+  gapS?: number;
+  /** The flux that makes an onset a quiet step for ONE `soft` piece (0.1), where no drum hit lies within
+   *  `quietS` either side (0.9 s). Without it an intro with no kit is a still picture. */
+  soft?: number;
+  quietS?: number;
+  /** Left alone this long, the pieces walk back to where the picture has them (2.5 s). */
+  restS?: number;
+  /** The softness of a piece's cut edge, authored for a 1080-high frame (4). */
+  featherPx?: number;
+}
+
+export interface CutoutPiece { canvas: HTMLCanvasElement; x: number; y: number }
+/** `only`: the one piece a quiet step moves, or -1 for a drum hit, which moves them all. */
+export interface CutoutHits { frames: number[]; sign: number[]; power: number[]; only: number[] }
+export interface CutoutRig { pieces: CutoutPiece[]; hits: CutoutHits }
+
+/** Each piece as its own canvas in the poster's pixels, alpha feathered at the cut. ONCE PER POSTER. */
+export function buildCutoutPieces(poster: CanvasImageSource, pw: number, ph: number, fx: CutoutFx): CutoutPiece[] {
+  const feather = Math.max(0, fx.featherPx ?? 4) * (ph / 1080);
+  const pad = Math.ceil(feather * 3);
+  return fx.pieces.map((p) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i + 1 < p.poly.length; i += 2) {
+      x0 = Math.min(x0, p.poly[i] * pw); x1 = Math.max(x1, p.poly[i] * pw);
+      y0 = Math.min(y0, p.poly[i + 1] * ph); y1 = Math.max(y1, p.poly[i + 1] * ph);
+    }
+    const x = Math.floor(x0) - pad;
+    const y = Math.floor(y0) - pad;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.ceil(x1) + pad - x);
+    canvas.height = Math.max(1, Math.ceil(y1) + pad - y);
+    const c = canvas.getContext("2d")!;
+    if (feather > 0) c.filter = `blur(${feather}px)`;
+    c.beginPath();
+    for (let i = 0; i + 1 < p.poly.length; i += 2) c.lineTo(p.poly[i] * pw - x, p.poly[i + 1] * ph - y);
+    c.closePath();
+    c.fill();
+    c.filter = "none";
+    c.globalCompositeOperation = "source-in";
+    c.drawImage(poster, -x, -y, pw, ph);
+    return { canvas, x, y };
+  });
+}
+
+/** The onsets that step the pieces: a kick (+1) where the low band answers, a snare (-1) where only the flux
+ *  does - and, in a passage with no drum near, a quiet onset that moves one `soft` piece, each in its turn.
+ *  ONCE PER ENVELOPE. `low` is the raw band: this moves paper, it flashes nothing. */
+export function cutoutHits(
+  onsetFrames: number[], flux: number[], low: number[], fps: number,
+  fx: Pick<CutoutFx, "kick" | "snap" | "gapS" | "soft" | "quietS"> & { pieces: { soft?: boolean }[] },
+): CutoutHits {
+  const kick = fx.kick ?? 0.6;
+  const snap = fx.snap ?? 0.6;
+  const soft = fx.soft ?? 0.1;
+  const gap = Math.max(1, Math.round((fx.gapS ?? 0.22) * fps));
+  const quiet = Math.max(gap, Math.round((fx.quietS ?? 0.9) * fps));
+  const power = (v: number, th: number) => 0.6 + 0.4 * Math.min(1, Math.max(0, (v - th) / Math.max(1e-6, 1 - th)));
+  const hits: { f: number; sign: number; power: number; only: number }[] = [];
+  const faint: number[] = [];
+  for (const f of onsetFrames) {
+    // the low band peaks a frame or two after the attack the flux saw
+    const l = Math.max(low[f] ?? 0, low[f + 1] ?? 0, low[f + 2] ?? 0);
+    const x = flux[f] ?? 0;
+    if (l < kick && x < snap) {
+      if (x >= soft) faint.push(f);
+      continue;
+    }
+    const last = hits[hits.length - 1];
+    if (last && f - last.f < gap) continue;
+    hits.push({ f, sign: l >= kick ? 1 : -1, power: l >= kick ? power(l, kick) : power(x, snap), only: -1 });
+  }
+  const drums = hits.map((h) => h.f);
+  const softPieces = fx.pieces.map((p, i) => (p.soft ? i : -1)).filter((i) => i >= 0);
+  if (softPieces.length) {
+    let d = 0;
+    let turn = 0;
+    let lastSoft = -Infinity;
+    for (const f of faint) {
+      while (d < drums.length && drums[d] < f) d++;
+      if (f - (drums[d - 1] ?? -Infinity) < quiet || (drums[d] ?? Infinity) - f < quiet || f - lastSoft < quiet) continue;
+      // each soft piece in its turn, and each the other way on its own next turn
+      hits.push({ f, sign: Math.floor(turn / softPieces.length) % 2 ? -1 : 1, power: 0.9 * power(flux[f] ?? 0, soft), only: softPieces[turn % softPieces.length] });
+      turn++;
+      lastSoft = f;
+    }
+    hits.sort((a, b) => a.f - b.f);
+  }
+  return { frames: hits.map((h) => h.f), sign: hits.map((h) => h.sign), power: hits.map((h) => h.power), only: hits.map((h) => h.only) };
+}
+
+/** Where a piece stands at `frame`: the hit that put it there (-1 before its first) and how far from rest, about
+ *  -1.3..1.3. A hit lands hard for one drawing (two frames), settles, and is held; every other drum hit is a
+ *  smaller move, so two kicks in a row still read as two steps. A quiet step for another piece leaves this one
+ *  where the hit before left it. `piece` -1 reads the drum hits alone. */
+export function cutoutPose(hits: CutoutHits, frame: number, fps: number, restS = 2.5, piece = -1): { n: number; amount: number } {
+  let lo = 0;
+  let hi = hits.frames.length - 1;
+  let n = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (hits.frames[m] <= frame) { n = m; lo = m + 1; } else hi = m - 1;
+  }
+  while (n >= 0 && hits.only[n] !== -1 && hits.only[n] !== piece) n--;
+  if (n < 0) return { n, amount: 0 };
+  const since = frame - hits.frames[n];
+  const land = since < 2 ? 1.3 : 1;
+  // on twos: the walk back to rest moves once every second frame, over one second
+  const idle = (Math.floor(Math.max(0, since - restS * fps) / 2) * 2) / fps;
+  const size = hits.only[n] === -1 ? (n % 2 ? 1 : 0.6) : 1;
+  return { n, amount: hits.sign[n] * hits.power[n] * size * land * Math.max(0, 1 - idle) };
+}
+
+function drawCutouts(
+  ctx: CanvasRenderingContext2D, fx: CutoutFx, rig: CutoutRig,
+  o: { seed: number; frameIndex: number; fps: number; dx: number; dy: number; dw: number; dh: number; pw: number; k: number },
+): void {
+  const s = o.dw / o.pw;
+  for (let i = 0; i < rig.pieces.length; i++) {
+    const piece = rig.pieces[i];
+    const spec = fx.pieces[i];
+    if (!spec) continue;
+    const { n, amount } = cutoutPose(rig.hits, o.frameIndex, o.fps, fx.restS, i);
+    const a = amount * (fx.swing ?? 1) * o.k;
+    // At rest nothing is drawn: the picture already has the piece where it belongs.
+    if (n < 0 || Math.abs(a) < 1e-4) continue;
+    // each piece takes the same hit a little differently, and differently from the hit before
+    const rng = mulberry32(hashSeed(o.seed ^ 0xc07, i * 8191 + n));
+    const own = () => 0.8 + 0.4 * rng();
+    const w = piece.canvas.width * s;
+    const h = piece.canvas.height * s;
+    ctx.save();
+    ctx.imageSmoothingQuality = "high";
+    ctx.translate(o.dx + piece.x * s + w / 2 + a * own() * spec.dx * o.dh, o.dy + piece.y * s + h / 2 + a * own() * spec.dy * o.dh);
+    ctx.rotate((a * own() * spec.rot * Math.PI) / 180);
+    ctx.drawImage(piece.canvas, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
 }
 
 interface SceneCtx {

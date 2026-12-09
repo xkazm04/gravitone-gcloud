@@ -23,15 +23,17 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Game } from "@gt/domain/game";
-import type { HudStyle } from "@gt/domain/gameLook";
+import type { HudStyle, ShellStyle } from "@gt/domain/gameLook";
+import { parseKnowhowGame } from "@gt/domain/knowhow.game.schema";
 
-import { dropHudAction, pickArtAction, pickHudAction, saveTweakAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
+import { dropHudAction, pickArtAction, pickHudAction, pickShellAction, readShellAction, saveTweakAction } from "../../app/(studio)/games/[slug]/_actions/acts.ts";
 import { fixtureGames, fixtureMutate } from "../../app/(studio)/games/_port/fixture.ts";
 import { FIXTURE_LOOKS } from "../../app/(studio)/games/_port/fixtureLook.ts";
 import { shownLook } from "../../app/(studio)/games/_port/look.ts";
 import { realGames } from "../../app/(studio)/games/_port/real.ts";
-import { dropHud, lookActsOn, pickArt, pickHud, saveTweak } from "../../lib/games/look.ts";
+import { dropHud, lookActsOn, pickArt, pickHud, pickShell, saveTweak } from "../../lib/games/look.ts";
 import { readGame } from "../../lib/games/store.ts";
+import { knowhowGameOf, readOnlyGameOf } from "../../lib/knowhow/games.ts";
 
 const AT = "2026-11-22T10:00:00.000Z";
 const SHOWN = { shown: (g: Game) => shownLook(g).look };
@@ -140,6 +142,56 @@ describe("the look's Server Actions", () => {
     expect(refusal(dropped)).toBe("accepted");
     expect(refusal(await pickHudAction({ slug: "lantern-foreign", id: PLACARD.id }))).toBe("refused: lantern-foreign is read-only here: the device dev-7f3a owns it");
     expect(refusal(await saveTweakAction({ slug: "lantern-quarter", parentId: PLACARD.id, hud: { ...PLACARD, colors: { ...PLACARD.colors, accent: "teal" } } }))).toMatch(/^invalid: action games keep HUD tweak: hud\.colors\.accent: /);
+  });
+});
+
+describe("a game's shells", () => {
+  const css = (n: number): string => `.item{opacity:.${n}}`;
+  const shells: readonly ShellStyle[] = [1, 2].map((n) => ({ id: `shell-${n}`, name: `Shell ${n}`, origin: "agent", idea: `Idea ${n}.`, css: css(n), round: 1 }));
+
+  it("the room lists them without a stylesheet, anywhere in it; one read answers one", async () => {
+    seed(game("menus", { look: { hud: [PLACARD], shell: shells, pickedShell: "shell-2" } }));
+    const v = await realGames.room("menus");
+    expect(v?.shells).toEqual({ held: shells.map(({ css: _css, ...s }) => s), picked: "shell-2" });
+    expect(JSON.stringify(v)).not.toContain("opacity");
+    expect(v?.findings).toEqual([]);
+    expect(await realGames.shell("menus", "shell-1")).toEqual(shells[0]);
+    expect(await realGames.shell("menus", "shell-9")).toBeUndefined();
+    expect(await realGames.shell("nobody-here", "shell-1")).toBeUndefined();
+    expect(await readShellAction({ slug: "menus", id: "shell-2" })).toEqual({ ok: true, value: shells[1] });
+    expect(refusal(await readShellAction({ slug: "menus", id: "shell-9" }))).toBe("not-found: menus has no shell shell-9");
+  });
+
+  it("the owner picks one or none, against the stamp read; an agent's token, a dangling id and a read-only game are refused", async () => {
+    seed(game("menus", { look: { hud: [PLACARD], shell: shells } }));
+    const p = await pickShellAction({ slug: "menus", id: "shell-1", expectUpdatedAt: AT });
+    expect(refusal(p)).toBe("accepted");
+    expect((await readGame("menus")).look).toEqual({ hud: [PLACARD], shell: shells, pickedShell: "shell-1" });
+    expect(refusal(await pickShellAction({ slug: "menus", id: "shell-2", expectUpdatedAt: AT }))).toMatch(/^conflict: menus changed at /);
+    expect(refusal(await pickShellAction({ slug: "menus", id: "shell-9" }))).toBe("not-found: menus has no shell shell-9");
+    const owner = who.current;
+    who.current = { kind: "cli-token", name: "game-agent", scope: "act" };
+    const agent = await pickShellAction({ slug: "menus", id: "shell-2" });
+    who.current = owner;
+    expect(refusal(agent)).toBe("refused: a game's shell is picked by its owner, never by an agent");
+    expect((await readGame("menus")).look?.pickedShell).toBe("shell-1");
+    expect(refusal(await pickShellAction({ slug: "menus", id: null }))).toBe("accepted");
+    expect((await readGame("menus")).look).toEqual({ hud: [PLACARD], shell: shells });
+    expect(await pickShell("lantern-foreign", null, SHOWN)).toMatchObject({ ok: false, error: { code: "refused" } });
+  });
+
+  it("cross to another device whole, through both doors", () => {
+    const g = game("menus-away", { look: { shell: shells, pickedShell: "shell-2" } });
+    const k = parseKnowhowGame(knowhowGameOf(g, "dev:studio-pc", "studio-pc"));
+    if (!k.ok) throw k.error;
+    expect(readOnlyGameOf(k.value).look).toEqual(g.look);
+  });
+
+  it("a stand-in look holds none, and a first HUD pick keeps the ones the game holds", async () => {
+    expect(shownLook(game("lantern-quarter")).look.shell).toBeUndefined();
+    seed(game("the-tide-clock", { look: { shell: shells, pickedShell: "shell-1" } }));
+    const r = await pickHud("the-tide-clock", "hud-logbook", SHOWN);
+    expect(r.ok && r.value.game.look).toMatchObject({ pickedHud: "hud-logbook", shell: shells, pickedShell: "shell-1" });
   });
 });
 

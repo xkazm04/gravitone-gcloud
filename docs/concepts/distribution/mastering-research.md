@@ -99,3 +99,25 @@ reference (darker, quieter by 2 LU) and its own limiter moves the level; (5) rem
 codec band as damage) and costs 19 minutes. The old chain is the only one with both a large null AND a large
 wobble. Whether any of (2)-(5) is better than (1) is an ear question; the numbers only say which are safe to
 listen to.
+
+## deep-1 becomes the default (2026-11-24)
+
+The owner wanted a "deeper / Dolby" sound. Seven variants of `Names Held Fast.wav` (-14.67 LUFS, -2.80 dBTP, 294.8 s)
+were made level-matched at -14.0 LUFS and A/B'd in a sample-locked browser player with a difference (variant minus
+control) mode. Every new variant is linear-phase or zero-phase with one static gain: no compressor, no limiter.
+
+| variant | low 20-150 | 150-500 | air 8-20k | width | wobble |
+| --- | --- | --- | --- | --- | --- |
+| tone-1 (then default) | +0.8 | +0.6 | +0.4 | -0.2 | 0.28 |
+| D1 low shelf +2.5 @90, bell -1.5 @300, shelf +1.5 @10k | +1.4 | -1.0 | +1.0 | -0.3 | 0.47 |
+| D2 D1 + side lows cut <120 Hz, side +3 dB >2.5 kHz | +1.0 | -1.3 | +1.5 | -0.8 | 0.52 |
+| D3 D2 + bass harmonics (40-110 Hz tanh, 4x oversampled) | +1.1 | -1.3 | +1.5 | -0.8 | 0.52 |
+| D4 "dolby": D3 pushed (+3.5 / -2 / +2, side +4.5, harmonics 0.4) | +1.5 | -1.8 | +2.0 | -0.6 | 0.71 |
+| D5 side +6 dB from 1.5 kHz | +0.8 | -1.8 | +1.9 | +1.0 | 0.64 |
+
+Two findings: a mono low end removes more side energy than a side-highs lift adds back, so "wide" chains that mono the
+bass measure NARROWER unless the side lift is large (D5); and the bass-harmonics stage barely moves a band meter (D2
+vs D3). The owner picked D4 on top of tone-1's house-genre correction: recipe `deep-1`, `pipeline/audio/master_deep.py`.
+On the same song deep-1 measures low +2.3, 150-500 -1.1, air +2.4, width -1.3, wobble 0.79, -2.43 dBTP, 26 s on the
+render box. tone-1 stays a valid recipe; masters made with it keep their name.
+The owner then heard deep-1 itself against D4 and the control in the same player and kept it as the winner (2026-11-24).

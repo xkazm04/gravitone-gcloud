@@ -9,6 +9,9 @@
 // its own beside the proposal. A read-only game takes no pick, keep or drop. Whose the proposals are is a fact on the desk: the
 // fixture's stand-ins are tagged `fixture`, never the agent's. The desk lays itself out by the room it is given
 // (./look.module.css `desk`): a bank beside the monitor when short, a full desk when wide and tall.
+//
+// The channels are two banks (spark game-engine WP-B3): the HUDs, and the menus around the story (./menus). The bank that is up
+// has the strips, the monitor and the rack; the art styles feed both.
 import { useState } from "react";
 
 import { DeviceSwitch } from "@gt/ui/components/device/DeviceSwitch.tsx";
@@ -22,14 +25,17 @@ import { AskThree } from "./AskThree.tsx";
 import { ChannelEditor } from "./ChannelEditor.tsx";
 import { ChannelStrip } from "./ChannelStrip.tsx";
 import { CompareSheet } from "./CompareSheet.tsx";
+import { hudInForce } from "./hud.ts";
 import { InputBay } from "./InputBay.tsx";
+import { BankHead } from "./menus/BankHead.tsx";
+import { LazyMenuBank, LazyMenuCompare, LazyMenuMonitor, LazyMenuPages } from "./menus/lazy.tsx";
 import { Monitor } from "./Monitor.tsx";
 import { moved, styleOf } from "./params.ts";
 import type { LookProps } from "./types.ts";
 import d from "./look.module.css";
 
 export function Look(props: LookProps) {
-  const { game, screens, roles, sel, look, acts, target, drawn, ground, sampled } = props;
+  const { game, screens, roles, sel, look, acts, target, drawn, ground, sampled, menus, source } = props;
   const [comparing, setComparing] = useState(false);
   const of = (h: (typeof look.hud)[number]) => styleOf(look.tweaks, h);
   const monitorId = look.preview?.hudId ?? look.pickedHud ?? look.hud[0]?.id;
@@ -46,6 +52,10 @@ export function Look(props: LookProps) {
   const patched = look.art.find((a) => a.id === look.pickedArt);
   const tweakCount = (h: (typeof look.hud)[number]): number => moved(h, of(h)).size;
   const off = game.locked !== undefined;
+  const onMenus = menus.bank === "menus";
+  // The HUD the player draws the game in: the menus take its colours and faces.
+  const worn = hudInForce(look.hud, look.pickedHud);
+  const compare = (): void => setComparing(true);
   return (
     <>
       <div className={d.desk}>
@@ -61,12 +71,11 @@ export function Look(props: LookProps) {
             <ErrorLine message={look.error} live />
           </div>
         )}
-        <section className={d.channels} aria-label="HUD styles">
-          <header className={d.row}>
-            <CapsHeading text="channels" tally={{ value: look.hud.length }} />
-            <AskThree what="hud" label="three HUD styles" look={look} locked={off} onAsk={acts.ask} />
-          </header>
-          {look.hud.length === 0 ? (
+        <section className={d.channels} aria-label={onMenus ? "Menus" : "HUD styles"}>
+          <BankHead menus={menus} look={look} locked={off} onAsk={acts.ask} />
+          {onMenus ? (
+            <LazyMenuBank menus={menus} source={source} hud={worn} disabled={off} onPick={acts.pickMenu} />
+          ) : look.hud.length === 0 ? (
             <Empty label="no HUD styles proposed" />
           ) : (
             <ol className={d.strips}>
@@ -77,17 +86,23 @@ export function Look(props: LookProps) {
           )}
         </section>
         <div className={d.monitor}>
-          <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} {...(look.hud.length > 1 ? { onCompare: () => setComparing(true) } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} sampled={sampled} ground={ground} />
+          {onMenus ? (
+            <LazyMenuMonitor title={game.title} menus={menus} source={source} hud={worn} device={target.device} safe={target.safe} onCompare={menus.all.length > 2 ? compare : undefined} />
+          ) : (
+            <Monitor game={game} screens={screens} roles={roles} sel={sel} acts={acts} n={n + 1} hud={onAirStyle} tweaked={onAir !== undefined && tweakCount(onAir) > 0} device={target.device} safe={target.safe} fixture={onAir !== undefined && look.standIn.hud.includes(onAir.id)} {...(look.hud.length > 1 ? { onCompare: compare } : {})} undrawnArt={patched !== undefined && patched.sample === undefined ? patched.name : undefined} sampled={sampled} ground={ground} />
+          )}
         </div>
       </div>
       <aside className={d.rack} aria-label="Channel">
         <div className={d.target}>
           <DeviceSwitch device={target.device} onDevice={target.setDevice} safe={target.safe} onSafe={target.setSafe} />
-          <Readout device={target.device} {...readoutOf(target.device, onAirStyle)} />
+          <Readout device={target.device} {...(onMenus ? {} : readoutOf(target.device, onAirStyle))} />
         </div>
-        {onAir !== undefined && onAirStyle !== undefined && <ChannelEditor n={n + 1} hud={onAir} style={onAirStyle} onTweak={(next) => acts.tweak(onAir.id, next)} onKeep={off ? undefined : () => acts.keep(onAir.id)} onDrop={off ? undefined : () => acts.drop(onAir.id)} />}
+        {onMenus && <LazyMenuPages menus={menus} source={source} hud={worn} device={target.device} />}
+        {!onMenus && onAir !== undefined && onAirStyle !== undefined && <ChannelEditor n={n + 1} hud={onAir} style={onAirStyle} onTweak={(next) => acts.tweak(onAir.id, next)} onKeep={off ? undefined : () => acts.keep(onAir.id)} onDrop={off ? undefined : () => acts.drop(onAir.id)} />}
       </aside>
-      {comparing && (
+      {comparing && onMenus && <LazyMenuCompare menus={menus} source={source} hud={worn} device={target.device} disabled={off} onPick={acts.pickMenu} onClose={() => setComparing(false)} />}
+      {comparing && !onMenus && (
         <CompareSheet
           channels={look.hud.map((h) => ({ hud: h, style: of(h), tweaked: tweakCount(h) > 0 }))}
           armed={look.pickedHud}

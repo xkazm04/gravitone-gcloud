@@ -12,6 +12,7 @@ import { REEL_CHAT_LAUNCH_OPS, REEL_CHAT_READ_OPS } from "./tools/reelChat.ts";
 import { RELEASE_OPS } from "./tools/release.ts";
 import { SONGLAB_OPS } from "./tools/songlab.ts";
 import { SPEND_OPS } from "./tools/spend.ts";
+import { TREES_OPS } from "./tools/songTrees.ts";
 import { STEER_OPS } from "./tools/steer.ts";
 
 // THE ONE TOOL REGISTRY of the agent door (spark athena-control-mcp; registry mcp-tools:
@@ -40,6 +41,7 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...CANVAS_READ_OPS,
   ...CANVAS_LAUNCH_OPS,
   ...GAMES_OPS,
+  ...TREES_OPS,
 ];
 
 /** A description is a tool's whole introduction to a model; past this it is a paragraph. */

@@ -6,12 +6,13 @@
 
 import { z } from "zod";
 
+import type { Actor } from "@gt/domain/event";
 import { RECEIPT_MODES } from "@gt/domain/produce";
 import { VENTURE_ID_RE } from "@gt/domain/genre";
 import { MUSIC_ROUTES, PRODUCTION_SOURCE_KINDS, SOUND_ROUTES, TAKE_KINDS, VOICE_ROUTES, productionIdSchema, productionStageSchema, type ProductionId, type ProductionSource } from "@gt/domain/production";
 
 import { action } from "../../../../_server/action.ts";
-import { actorOf } from "../../../../../lib/principal.ts";
+import { actorOf, type Principal } from "../../../../../lib/principal.ts";
 import type { AudioDecisionInput, CastLaunchInput, CutLaunchInput, ProductionsPort, RoleEditInput, TakeRequestInput, VentureWordsInput } from "./contract.ts";
 import { serverProductions } from "./port.ts";
 
@@ -37,21 +38,25 @@ const provenAction = action("production proven", provenInput, (i, who) => server
 const dropAction = action("production drop", idInput, (i, who) => serverProductions().drop(i.id as ProductionId, actorOf(who)));
 const moveAction = action("production move", moveInput, (i, who) => serverProductions().move(i.id as ProductionId, i.to, actorOf(who)));
 const viewAction = action("production view", z.object({}).strict(), () => serverProductions().view());
-const castKinds = ["roles", "audition", "round", "retry", "lessons"] as const;
+/** Who casts: a token is the agent it was minted for, so the record's owner-only acts (a confirm, a mark, a pick) refuse it. */
+const casterOf = (who: Principal): Actor => (who.kind === "cli-token" ? { kind: "agent", id: who.name } : actorOf(who));
+const castKinds = ["roles", "audition", "slate", "slate-voices", "round", "retry", "lessons"] as const;
 const castLaunchInput = z.object({ kind: z.enum(castKinds), id: productionIdSchema, roleId: z.string().min(1).max(80).optional(), roundId: z.string().min(1).max(120).optional(), mode: z.enum(RECEIPT_MODES), token: z.string().min(1).optional() });
-const castLaunchAction = action("cast launch", castLaunchInput, (i, who) => serverProductions().castLaunch(i as unknown as CastLaunchInput, actorOf(who)));
+const castLaunchAction = action("cast launch", castLaunchInput, (i, who) => serverProductions().castLaunch(i as unknown as CastLaunchInput, casterOf(who)));
 const roleEdit = z.object({ id: z.string().min(1).max(60).optional(), name: z.string().min(1).max(60), brief: z.string().min(1).max(2000), auditionScript: z.string().min(1).max(1000).optional() });
 const saveRolesInput = z.object({ id: productionIdSchema, roles: z.array(roleEdit).min(1).max(8) });
 const saveRolesAction = action("cast roles", saveRolesInput, (i, who) => serverProductions().saveRoles(i.id as ProductionId, i.roles as readonly RoleEditInput[], actorOf(who)));
 const heardInput = z.object({ id: productionIdSchema, roundId: z.string().min(1).max(120), voiceId: z.string().min(1).max(40), at: z.string().min(1).max(40) });
-const heardAction = action("cast heard", heardInput, (i, who) => serverProductions().heard(i.id as ProductionId, i.roundId, i.voiceId, i.at, actorOf(who)));
+const heardAction = action("cast heard", heardInput, (i, who) => serverProductions().heard(i.id as ProductionId, i.roundId, i.voiceId, i.at, casterOf(who)));
+const markInput = z.object({ id: productionIdSchema, roleId: z.string().min(1).max(80), slateId: z.string().min(1).max(20), voiceId: z.string().min(1).max(40), verdict: z.enum(["keep", "no"]).optional(), words: z.string().trim().min(1).max(500).optional() });
+const markAction = action("cast mark", markInput, ({ id, verdict, words, ...i }, who) => serverProductions().markVoice({ ...i, id: id as ProductionId, ...(verdict === undefined ? {} : { verdict }), ...(words === undefined ? {} : { words }) }, casterOf(who)));
 const pickInput = z.object({ id: productionIdSchema, roundId: z.string().min(1).max(120), character: z.string().min(1).max(40), voice: z.string().min(1).max(40), saveToLibrary: z.boolean() });
-const pickAction = action("cast pick", pickInput, (i, who) => serverProductions().pick(i.id as ProductionId, i.roundId, i.character, i.voice, i.saveToLibrary, actorOf(who)));
+const pickAction = action("cast pick", pickInput, (i, who) => serverProductions().pick(i.id as ProductionId, i.roundId, i.character, i.voice, i.saveToLibrary, casterOf(who)));
 const recastInput = z.object({ id: productionIdSchema, roleId: z.string().min(1).max(80) });
-const recastAction = action("cast recast", recastInput, (i, who) => serverProductions().recast(i.id as ProductionId, i.roleId, actorOf(who)));
+const recastAction = action("cast recast", recastInput, (i, who) => serverProductions().recast(i.id as ProductionId, i.roleId, casterOf(who)));
 const roundInput = z.object({ id: productionIdSchema, roundId: z.string().min(1).max(120) });
-const retryVoicesAction = action("cast retry voices", roundInput, (i, who) => serverProductions().retryVoices(i.id as ProductionId, i.roundId, actorOf(who)));
-const retryCreateAction = action("cast retry voice", roundInput, (i, who) => serverProductions().retryCreate(i.id as ProductionId, i.roundId, actorOf(who)));
+const retryVoicesAction = action("cast retry voices", roundInput, (i, who) => serverProductions().retryVoices(i.id as ProductionId, i.roundId, casterOf(who)));
+const retryCreateAction = action("cast retry voice", roundInput, (i, who) => serverProductions().retryCreate(i.id as ProductionId, i.roundId, casterOf(who)));
 
 const audioInput = z.object({ id: productionIdSchema, voice: z.enum(VOICE_ROUTES), music: z.enum(MUSIC_ROUTES), sound: z.enum(SOUND_ROUTES), musicRef: z.string().min(1).max(400).optional(), note: z.string().min(1).max(2000).optional() });
 const decideAudioAction = action("production audio", audioInput, (i, who) => serverProductions().decideAudio(i as unknown as AudioDecisionInput, actorOf(who)));
@@ -102,6 +107,10 @@ export async function saveRolesAction_(input: In<"saveRoles">): Out<"saveRoles">
 
 export async function heardAction_(input: In<"heard">): Out<"heard"> {
   return heardAction(input);
+}
+
+export async function markVoiceAction_(input: In<"markVoice">): Out<"markVoice"> {
+  return markAction(input);
 }
 
 export async function pickCastAction(input: In<"pick">): Out<"pick"> {

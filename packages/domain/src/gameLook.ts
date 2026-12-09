@@ -113,6 +113,8 @@ export type HudStyle = {
   readonly colors: HudColors;
   readonly panel: HudPanel;
   readonly choices: HudChoices;
+  /** Where the speaker's portrait sits; absent = left, square. */
+  readonly portrait?: { readonly side: "left" | "right"; readonly shape: "square" | "round" };
   /** Absent until drawn. */
   readonly ornaments?: HudOrnaments;
   /** The agent's proposal round it came in (1, 2, ...), per kind, stamped by the door's act (WP-L2); absent on a
@@ -135,10 +137,27 @@ export type ArtStyle = {
   readonly round?: number;
 };
 
+/** The menus around the story as the model drew them for this game: `css` over the engine's own pages (./gameShell.ts). */
+export type ShellStyle = {
+  readonly id: string;
+  readonly name: string;
+  readonly origin: LookOrigin;
+  /** The idea in one line. */
+  readonly idea: string;
+  readonly css: string;
+  /** As HudStyle.round. */
+  readonly round?: number;
+};
+
 export type GameLook = {
+  /** The screen whose picture the title page wears; absent = the start screen's. */
+  readonly title?: { readonly screenId: string };
   readonly hud?: readonly HudStyle[];
   readonly art?: readonly ArtStyle[];
-  /** A HudStyle id / an ArtStyle id. */
+  /** The menus around the story, proposed in threes as the HUD is. */
+  readonly shell?: readonly ShellStyle[];
+  /** A HudStyle id / an ArtStyle id / a ShellStyle id. Absent pickedShell = the engine's plain shell. */
   readonly pickedHud?: string;
   readonly pickedArt?: string;
+  readonly pickedShell?: string;
 };

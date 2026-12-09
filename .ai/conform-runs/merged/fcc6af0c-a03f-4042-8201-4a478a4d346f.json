@@ -1,0 +1,66 @@
+{
+ "schema": "conform-run/1",
+ "worker": "fcc6af0c-a03f-4042-8201-4a478a4d346f",
+ "subject": "stream-moment-capture",
+ "evaluatedAt": "2026-11-24T22:29:16.359696+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "music-clip-engine",
+   "subject": "stream-moment-capture",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "lib/music-clip/analyze.ts:1 The engine's input is a finished song (mp3 + lyrics sheet + style prompt), not a recorded or live stream; a case-insensitive search of lib/music-clip for livestream, live stream, live show, chatter, chatRate, preroll, pre-roll, highlight, moment, marker, raid, twitch and broadcast found nothing, and the only 'transcript' hit is a beats.ts comment saying 'not for transcription', so there is no host, crowd signal, stream moment or clip-from-stream publish step for this subject to govern.",
+   "techniques": [
+    {
+     "technique": "multi-signal-moment-scoring",
+     "verdict": "not-applicable",
+     "evidence": "lib/music-clip/intensity.ts:4 The weighted, normalised curve here is a per-frame song-energy curve that drives the cut rate. It does not rank stream moments from host, chat, audio and hook signals; music-video-production governs it."
+    },
+    {
+     "technique": "peak-minus-preroll-window",
+     "verdict": "not-applicable",
+     "evidence": "lib/music-clip/shotlist.ts:9 Cut times come from the section beat grid of an authored track, not from a scored signal peak that needs a backward pre-roll to recover its setup."
+    },
+    {
+     "technique": "host-emitted-moment-markers",
+     "verdict": "not-applicable",
+     "evidence": "lib/music-clip/lyricsParse.ts:3 The only structure markers are the songwriter's section tags in a lyrics sheet. There is no live host and no mark-moment action, and 'marker' does not appear in the context."
+    },
+    {
+     "technique": "evidence-gated-clip-publish",
+     "verdict": "not-applicable",
+     "evidence": "lib/music-clip/pack.ts:38 The only approval gate is the operator picking a treatment story for a whole music video. It is not a gate on excerpts cut from a stream and checked against that stream's transcript."
+    }
+   ],
+   "absenceTerms": [
+    "livestream",
+    "chatter",
+    "preroll",
+    "highlight",
+    "marker"
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-11-24T22:29:16.359696+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "stream-moment-capture"
+   ],
+   "techniques": [
+    "evidence-gated-clip-publish",
+    "host-emitted-moment-markers",
+    "multi-signal-moment-scoring",
+    "peak-minus-preroll-window"
+   ],
+   "deviations": 0,
+   "context": "music-clip-engine",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
