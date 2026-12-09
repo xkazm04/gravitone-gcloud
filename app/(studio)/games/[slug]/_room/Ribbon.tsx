@@ -4,6 +4,7 @@
 // "high level full timeline is small but readable to see where am I in the story"). Act labels over a canvas of
 // picture slivers by beat, the place marker on a second canvas, a tip on hover, the endings listed beside it. A
 // press or a drag scrubs the stage; a click on a sliver takes that screen in hand.
+import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { pictureUrl } from "../../_port/types.ts";
@@ -16,6 +17,8 @@ import { roman } from "./words.ts";
 import r from "./ribbon.module.css";
 
 const REVEAL_MS = 1400;
+// The heat strip under the voice track (tiger S3) loads after the room, with the reach it draws.
+const ReachStrip = dynamic(() => import("./ReachStrip.tsx").then((x) => x.ReachStrip), { ssr: false });
 
 export const Ribbon = memo(function Ribbon({ view, hereAct, onAct }: { readonly view: ViewStore; readonly hereAct: number; readonly onAct: (act: number) => void }) {
   const { m, s, select, stage, picture } = useRoom();
@@ -203,6 +206,7 @@ export const Ribbon = memo(function Ribbon({ view, hereAct, onAct }: { readonly 
           </div>
         )}
       </div>
+      <ReachStrip />
       <div className={r.ends} data-role="ribbon-ends">
         <div className={r.endsHead}>
           <span>Endings</span>

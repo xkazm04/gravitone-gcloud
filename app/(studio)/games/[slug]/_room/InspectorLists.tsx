@@ -20,6 +20,8 @@ import i from "./inspector.module.css";
 
 // A flag's bounds, how it is shown and whose trust it is load with a flag that has one (spark game-mechanics WP-5).
 const FlagRules = dynamic(() => import("./RulesParts.tsx").then((x) => x.FlagRules), { ssr: false });
+// The lines most random plays hear, and a receipt per listening stop (tiger S3), load with the Voices lens.
+const ReachLines = dynamic(() => import("./ReachLines.tsx").then((x) => x.ReachLines), { ssr: false });
 
 export function Acts({ id }: { readonly id: string }) {
   const { m, dispatch } = useRoom();
@@ -53,6 +55,7 @@ export function VoicesLens({ id }: { readonly id: string }) {
       <div className={i.deptActs}>
         <RecordUncovered />
       </div>
+      <ReachLines />
       <div>
         {m.voices.map((v) => (
           <Fragment key={v.id}>
