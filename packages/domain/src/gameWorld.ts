@@ -15,11 +15,9 @@ export const LIVE_SCREEN_RE = /^l-[0-9]{1,4}$/;
 export const RUN_ID_RE = /^r-[0-9a-z]{6,24}$/;
 export const WORLD_MAX = { tone: 200, limit: 120, limits: 8, beat: 8, withinScenes: 6, runScreens: 60, paintsPerRun: 12 } as const;
 
-/** The world every live scene is written in. */
-export type GameWorld = { readonly tone: string; readonly limits: readonly string[] };
-
-/** An authored screen the director routes to: its beat (1..8, in order) and how many live scenes may come before it. */
-export type Landmark = { readonly beat: number; readonly withinScenes: number };
+// Declared in ./game.ts, so the game does not import this file.
+export type { GameWorld, Landmark } from "./game.ts";
+import type { Landmark } from "./game.ts";
 
 /** A live scene: an ordinary screen with an `l-` id, its shot card for the bank, and the beat it leads to. */
 export type LiveScreen = Screen & { readonly shot?: ShotCard };
@@ -48,30 +46,36 @@ export function landmarksOf(screens: readonly Pick<Screen, "id" | "landmark">[])
 
 /** The next beat after the highest one the walk reached; undefined past the last. */
 export function nextLandmark(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): LandmarkAt | undefined {
-  void screens;
-  void walk;
-  return undefined; // WP-A
+  const marks = landmarksOf(screens);
+  const beatOf = new Map(marks.map((m) => [m.screenId, m.beat]));
+  let reached = -Infinity;
+  for (const st of walk) reached = Math.max(reached, beatOf.get(st.screen) ?? -Infinity);
+  return marks.find((m) => m.beat > reached);
+}
+
+/** The index of the walk's last step on a landmark screen; -1 when none is. */
+function lastLandmarkAt(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): number {
+  const marked = new Set(screens.flatMap((s) => (s.landmark === undefined ? [] : [s.id])));
+  for (let i = walk.length - 1; i >= 0; i--) if (marked.has(walk[i]?.screen ?? "")) return i;
+  return -1;
 }
 
 /** Live scenes walked since the last landmark (or the start). */
 export function scenesSince(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): number {
-  void screens;
-  void walk;
-  return 0; // WP-A
+  let n = 0;
+  for (const st of walk.slice(lastLandmarkAt(screens, walk) + 1)) if (LIVE_SCREEN_RE.test(st.screen)) n += 1;
+  return n;
 }
 
 /** The director's word: the next scene must be the next landmark (the beat's live scenes ran out). */
 export function mustLand(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): boolean {
-  void screens;
-  void walk;
-  return false; // WP-A
+  const next = nextLandmark(screens, walk);
+  return next !== undefined && scenesSince(screens, walk) >= next.withinScenes;
 }
 
 /** The beat a "back to" retry returns to: the last landmark on the walk, else the start. */
 export function retryFrom(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): string | undefined {
-  void screens;
-  void walk;
-  return undefined; // WP-A
+  return walk[lastLandmarkAt(screens, walk)]?.screen ?? walk[0]?.screen;
 }
 
 /** The game's screens with a run's live screens beside them, for the player and the reconcile. */

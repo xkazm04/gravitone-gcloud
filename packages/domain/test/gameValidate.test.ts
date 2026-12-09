@@ -5,6 +5,7 @@ import { parseGame } from "../src/game.schema.ts";
 import type { Game } from "../src/game.ts";
 import { DEFAULT_BANDS } from "../src/gameMechanics.ts";
 import { CLEAN, bend, choice, generated, plus, screen } from "./fixtures/game.clean.ts";
+import { DATE, VALUES, bendDate, heartFlag } from "./fixtures/game.date.ts";
 
 // THE GAME VALIDATOR (spark games WP1, registry branching-narrative-graph-validation): one bent fixture per
 // FindingKind, each yielding exactly its kind, and a clean DAG with a merge that yields nothing.
@@ -72,6 +73,11 @@ const DEFECTS: Readonly<Record<FindingKind, Game>> = {
   "check-fail-dangling": checkOn({ target: 7, fail: { to: "s-99" } }),
   "live-unknown-role": liveOn("bob"),
   "live-no-choices": liveOn("ada", { choices: [], next: [{ id: "r3", to: "s-4" }] }),
+  "heart-flag-missing": { ...DATE, mechanics: { ...DATE.mechanics, heart: { values: [...VALUES, { id: "curiosity", name: "Curiosity", max: 6 }] } } },
+  "heart-flag-bad": { ...DATE, flags: [heartFlag("interest", { max: 5 }), heartFlag("comfort")] },
+  "heart-flag-shown": { ...DATE, flags: [heartFlag("interest", { show: { label: "Interest", as: "lamps" } }), heartFlag("comfort")] },
+  "ask-bad": bendDate("s-4", (s) => ({ ...s, choices: [choice("yes", "s-5"), choice("maybe", "s-6")] })),
+  "world-bad": (({ world: _w, ...g }) => g)(DATE),
   "mechanic-off": liveOn("ada", {}, false),
 };
 

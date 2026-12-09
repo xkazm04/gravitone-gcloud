@@ -1,6 +1,7 @@
 import type { Assign, Expr, Game, Screen } from "./game.ts";
 import { flagFindings } from "./gameValidate.flags.ts";
 import { gameGraph, walk } from "./gameValidate.graph.ts";
+import { heartFindings } from "./gameValidate.heart.ts";
 import { mechanicFindings } from "./gameValidate.mechanics.ts";
 import { stagingFindings } from "./gameValidate.staging.ts";
 import { textFindings } from "./gameValidate.text.ts";
@@ -18,7 +19,7 @@ import { wayFindings } from "./gameValidate.ways.ts";
 //
 // The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. The ways out of one screen:
 // ./gameValidate.ways.ts. Sound and poses: ./gameValidate.staging.ts. Budgets and references: ./gameValidate.text.ts.
-// The mechanics (bounds, trust, checks, live): ./gameValidate.mechanics.ts.
+// The mechanics (bounds, trust, checks, live): ./gameValidate.mechanics.ts. The heart and the live world: ./gameValidate.heart.ts.
 // Order is deterministic: graph-wide findings first, then by screen order, then by
 // FINDING_KINDS order, then in the order the screen holds the choice, line or flag. Linear in screens + choices,
 // plus one walk per flag a reachable guard reads (GAME_MAX.flags bounds it).
@@ -53,7 +54,13 @@ export const FINDING_KINDS = [
   "check-fail-dangling", // a check's fail.to names no screen
   "live-unknown-role", // a live screen's roleId names no role
   "live-no-choices", // a live screen with no choice to land on
-  "mechanic-off", // a check, a live screen or a shown flag while its mechanic is off: a warning, the game still plays
+  // The heart and the live world (spark dating-sim; the rules: ./gameValidate.heart.ts).
+  "heart-flag-missing", // a courted role lacks the flag one of the game's heart values is kept in
+  "heart-flag-bad", // a heart flag naming an unknown value, a role with no heart card, the wrong name or the wrong bounds
+  "heart-flag-shown", // a heart flag with `show`: her feelings are felt, never read as a number
+  "ask-bad", // an ask on a role with no heart card, or without exactly the choices `yes` and `no`
+  "world-bad", // the live world with no world, no landmark, a beat twice, or no ask it can reach
+  "mechanic-off", // a check, a live screen, a shown flag, a heart card, an ask or a landmark while its mechanic is off: a warning
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
@@ -151,6 +158,7 @@ export function validateGame(g: Game): readonly Finding[] {
   stagingFindings(g, emit);
   lookFindings(g, (f) => emit(-1, f));
   mechanicFindings(g, emit);
+  heartFindings(g, graph.index, reach, emit);
 
   return out
     .sort((a, b) => a.screen - b.screen || (KIND_RANK.get(a.f.kind) ?? 0) - (KIND_RANK.get(b.f.kind) ?? 0) || a.seq - b.seq)

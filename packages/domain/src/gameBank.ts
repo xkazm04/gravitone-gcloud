@@ -51,9 +51,54 @@ export function hardKey(s: ShotCard): string {
   return [s.locationId, [...s.roleIds].sort().join("+"), s.framing, s.time ?? "-"].join("|");
 }
 
-/** Entries with `shot`'s hard key, best word match first, each with its score (0..1). At most BANK_MAX.candidates. */
+// THE WORD RANK. Crude on purpose, as packages/kernel/src/characters/match.ts is (copied, not imported: the domain sits
+// under the kernel): words of three letters and more, a few stop words out, a plural, a verb ending and a final e folded.
+// The action's overlap (shared stems over all stems) carries most of the score; an equal pose and an equal weather each
+// add a little. The seat turn confirms the best few - the rank only decides which few it is shown.
+
+const STOP: ReadonlySet<string> = new Set("the and with for who that this her his she him their they from into over under very has have had was were are not but out one two of in on at to is it as by".split(" "));
+const ACTION_WEIGHT = 0.8;
+const POSE_BONUS = 0.1;
+const WEATHER_BONUS = 0.1;
+
+function stem(w: string): string {
+  if (w.length <= 3) return w;
+  const bare = w.length > 4 ? w.replace(/(ing|ed)$/, "") : w;
+  const single = bare.replace(/s$/, "");
+  return single.length > 3 ? single.replace(/e$/, "") : single;
+}
+
+/** An action's word stems. */
+export function actionStems(action: string): ReadonlySet<string> {
+  const words = action
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !STOP.has(w));
+  return new Set(words.map(stem));
+}
+
+const same = <T>(a: T | undefined, b: T | undefined): boolean => a !== undefined && a === b;
+
+/** How well a filed shot fits a new one with the same hard key, 0..1. */
+export function shotScore(shot: ShotCard, filed: ShotCard): number {
+  const a = actionStems(shot.action);
+  const b = actionStems(filed.action);
+  const union = new Set([...a, ...b]).size;
+  const shared = [...a].filter((w) => b.has(w)).length;
+  const words = union === 0 ? 0 : shared / union;
+  return ACTION_WEIGHT * words + (same(shot.pose, filed.pose) ? POSE_BONUS : 0) + (same(shot.weather, filed.weather) ? WEATHER_BONUS : 0);
+}
+
+/** Entries with `shot`'s hard key, best word match first, each with its score (0..1). At most BANK_MAX.candidates. Ties go
+ *  to the entry used most, then the lower id, so a lookup is repeatable. */
 export function rankShots(shot: ShotCard, entries: readonly BankEntry[]): readonly { readonly entry: BankEntry; readonly score: number }[] {
-  void shot;
-  void entries;
-  return []; // WP-C
+  const key = hardKey(shot);
+  const n = (id: string): number => Number(id.slice(2));
+  return entries
+    .filter((e) => hardKey(e.shot) === key)
+    .map((entry) => ({ entry, score: shotScore(shot, entry.shot) }))
+    .sort((x, y) => y.score - x.score || y.entry.uses - x.entry.uses || n(x.entry.id) - n(y.entry.id))
+    .slice(0, BANK_MAX.candidates);
 }

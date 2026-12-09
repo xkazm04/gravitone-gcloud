@@ -6,12 +6,12 @@ import { GAME_MAX, type Flag, type Game } from "./game.ts";
 //   bad-bounds           bounds on a flag that is not an int, min above max, an initial or a `set` outside the bounds,
 //                        a `lamps`/`count` show on a flag that is not an int, or a trust flag (`about`) that is not an int;
 //   about-unknown-role   a trust flag's `about` names no role;
-//   about-needs-bounds   a trust int without both min and max: its meter has no ends;
+//   about-needs-bounds   a trust (or heart) int without both min and max: its meter has no ends;
 //   check-bad-stat       a check's stat is no declared int flag;
 //   check-fail-dangling  a check's fail goes to a screen the game lacks (with checks on, choose refuses that outcome);
 //   live-unknown-role    a live screen's role is no role of the game;
 //   live-no-choices      a live screen with no choice to land on: the model names an outcome among the screen's choices;
-//   mechanic-off         a check, a live screen, a shown flag or a trust flag while its mechanic is off. The game still
+//   mechanic-off         a check, a live screen, a shown flag, a trust flag or a heart flag while its mechanic is off. The game still
 //                        plays (a check succeeds, a live screen shows its choices, a meter is not drawn), so this one is a
 //                        warning: WARNING_KINDS in ./gameValidate.ts.
 //
@@ -44,7 +44,8 @@ export const inBounds = (f: Pick<Flag, "min" | "max">, v: number): boolean => (f
 function boundsFault(f: Flag): string | undefined {
   const bounded = f.min !== undefined || f.max !== undefined;
   if (f.type !== "int" && bounded) return `The ${f.type} \`${f.name}\` has bounds; only an int can.`;
-  if (f.type !== "int" && f.about !== undefined) return `The trust flag \`${f.name}\` is a ${f.type}; trust is an int.`;
+  if (f.type !== "int" && f.about !== undefined)
+    return f.heart === undefined ? `The trust flag \`${f.name}\` is a ${f.type}; trust is an int.` : `The heart flag \`${f.name}\` is a ${f.type}; a heart value is an int.`;
   if (f.type !== "int" && f.show !== undefined && NEEDS_INT.has(f.show.as)) return `The ${f.type} \`${f.name}\` shows as ${f.show.as}; only an int can.`;
   if (f.min !== undefined && f.max !== undefined && f.min > f.max) return `\`${f.name}\` has min ${f.min} above max ${f.max}.`;
   if (typeof f.initial === "number" && !inBounds(f, f.initial)) return `\`${f.name}\` starts at ${f.initial}, outside ${f.min ?? "…"}..${f.max ?? "…"}.`;
@@ -59,12 +60,16 @@ function flagFindings(g: Game, roles: ReadonlySet<string>, emit: Emit): void {
   const m = g.mechanics;
   for (const f of g.flags) {
     const at = f.name;
+    const what = f.heart === undefined ? "trust" : "heart";
     const fault = boundsFault(f);
     if (fault !== undefined) emit(-1, { kind: "bad-bounds", at, message: fault });
-    if (f.about !== undefined && !roles.has(f.about)) emit(-1, { kind: "about-unknown-role", at, message: `The trust flag \`${f.name}\` is about \`${f.about}\`, and the game has no such role.` });
+    if (f.about !== undefined && !roles.has(f.about)) emit(-1, { kind: "about-unknown-role", at, message: `The ${what} flag \`${f.name}\` is about \`${f.about}\`, and the game has no such role.` });
     if (f.about !== undefined && f.type === "int" && (f.min === undefined || f.max === undefined))
-      emit(-1, { kind: "about-needs-bounds", at, message: `The trust flag \`${f.name}\` needs both a min and a max.` });
-    if (f.about !== undefined && m?.trust === undefined)
+      emit(-1, { kind: "about-needs-bounds", at, message: `The ${what} flag \`${f.name}\` needs both a min and a max.` });
+    // A heart flag (spark dating-sim) is no trust meter: it is hidden, and ./gameValidate.heart.ts holds it while heart is on.
+    if (f.heart !== undefined) {
+      if (m?.heart === undefined) emit(-1, { kind: "mechanic-off", at, message: `\`${f.name}\` is a heart value of \`${f.about ?? "no role"}\`, and the heart mechanic is off.` });
+    } else if (f.about !== undefined && m?.trust === undefined)
       emit(-1, { kind: "mechanic-off", at, message: `\`${f.name}\` is trust toward \`${f.about}\`, and the trust mechanic is off.` });
     else if (f.show !== undefined && m?.counters === undefined && (f.about === undefined || m?.trust === undefined))
       emit(-1, { kind: "mechanic-off", at, message: `\`${f.name}\` shows as "${f.show.label}", and the counters mechanic is off.` });

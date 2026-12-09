@@ -1,4 +1,5 @@
-import type { Assign, Expr, Flag, LiveFact } from "./game.ts";
+import type { Assign, Flag, ScreenAsk } from "./game.ts";
+import type { HeartValue } from "./gameMechanics.ts";
 import { holds, type FlagState } from "./gameExpr.ts";
 
 // HER OWN REASONS (spark dating-sim WP-0, 2026-12-09). The `heart` mechanic: a role the player is courting keeps a few
@@ -31,26 +32,10 @@ export const HEART_MAX = {
   suggestion: 120,
 } as const;
 
-/** One hidden value the courted role keeps. */
-export type HeartValue = { readonly id: string; readonly name: string; readonly max: number };
+// Declared beside the mechanics registry (./gameMechanics.ts) and the game (./game.ts), so neither imports this file.
+export { DEFAULT_HEART_VALUES, type HeartValue } from "./gameMechanics.ts";
 
-export const DEFAULT_HEART_VALUES: readonly HeartValue[] = [
-  { id: "interest", name: "Interest", max: 6 },
-  { id: "comfort", name: "Comfort", max: 6 },
-  { id: "curiosity", name: "Curiosity", max: 6 },
-];
-
-/** Who she is to the story's heart: what she wants, what she values and dislikes in the player, what she hides (each a
- *  live fact: a secret reaches the model only once its `revealWhen` holds, as on a live screen). */
-export type RoleHeart = {
-  readonly wants: string;
-  readonly values: readonly string[];
-  readonly dislikes: readonly string[];
-  readonly secrets: readonly LiveFact[];
-};
-
-/** The ask beat: the engine takes the screen's choice `yes` when `yes` holds over the flags, else `no`. */
-export type ScreenAsk = { readonly roleId: string; readonly yes: Expr };
+export type { RoleHeart, ScreenAsk } from "./game.ts";
 export const ASK_CHOICES = { yes: "yes", no: "no" } as const;
 
 /** One proposed move of a hidden value, from a live answer. */
@@ -74,10 +59,20 @@ export function heartFlagsOf(flags: readonly Flag[], roleId: string): readonly F
  * +-`step`, zero sums dropped; the first `why` of a value is kept. Order follows `values`.
  */
 export function capMoves(moves: readonly HeartMove[], values: readonly HeartValue[], step: number = HEART_MAX.moveStep): readonly HeartMove[] {
-  void moves;
-  void values;
-  void step;
-  return []; // WP-A
+  const sums = new Map<string, { delta: number; why: string }>();
+  const known = new Set(values.map((v) => v.id));
+  for (const m of moves) {
+    const delta = Math.round(m.delta);
+    if (!known.has(m.value) || !Number.isFinite(delta)) continue;
+    const held = sums.get(m.value);
+    if (held === undefined) sums.set(m.value, { delta, why: m.why });
+    else held.delta += delta;
+  }
+  return values.flatMap((v) => {
+    const held = sums.get(v.id);
+    const delta = held === undefined ? 0 : Math.max(-step, Math.min(step, held.delta));
+    return held === undefined || delta === 0 ? [] : [{ value: v.id, delta, why: held.why }];
+  });
 }
 
 /** Admitted moves as the assignments the leaving step applies (an `add` per value on its heart flag). */
@@ -87,10 +82,15 @@ export function movesToSets(moves: readonly HeartMove[], roleId: string): readon
 
 /** How warm she is, 0..1: the mean of her heart flags as a share of their max. 0 with none. */
 export function warmthOf(flags: readonly Flag[], roleId: string, state: FlagState): number {
-  void flags;
-  void roleId;
-  void state;
-  return 0; // WP-A
+  const mine = heartFlagsOf(flags, roleId);
+  if (mine.length === 0) return 0;
+  let sum = 0;
+  for (const f of mine) {
+    const v = state[f.name];
+    const max = f.max !== undefined && f.max > 0 ? f.max : 1;
+    sum += typeof v === "number" ? Math.max(0, Math.min(1, v / max)) : 0;
+  }
+  return sum / mine.length;
 }
 
 export const FEELINGS = ["cold", "guarded", "curious", "warming", "won over"] as const;

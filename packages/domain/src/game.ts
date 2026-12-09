@@ -62,8 +62,25 @@ export const FLAG_SHOW_AS = ["lamps", "count", "word"] as const;
 export type FlagShowAs = (typeof FLAG_SHOW_AS)[number];
 
 export type { Cond, Expr, FlagValue } from "./gameExpr.ts";
-import type { RoleHeart, ScreenAsk } from "./gameHeart.ts";
-import type { GameWorld, Landmark } from "./gameWorld.ts";
+// The heart and live-world shapes the game holds (spark dating-sim); their logic is ./gameHeart.ts and ./gameWorld.ts.
+/** Who she is to the story's heart: what she wants, what she values and dislikes in the player, what she hides (each a
+ *  live fact: a secret reaches the model only once its `revealWhen` holds, as on a live screen). */
+export type RoleHeart = {
+  readonly wants: string;
+  readonly values: readonly string[];
+  readonly dislikes: readonly string[];
+  readonly secrets: readonly LiveFact[];
+};
+
+/** The ask beat: the engine takes the screen's choice `yes` when `yes` holds over the flags, else `no`. */
+export type ScreenAsk = { readonly roleId: string; readonly yes: Expr };
+
+/** The world every live scene is written in. */
+export type GameWorld = { readonly tone: string; readonly limits: readonly string[] };
+
+/** An authored screen the director routes to: its beat (1..8, in order) and how many live scenes may come before it. */
+export type Landmark = { readonly beat: number; readonly withinScenes: number };
+
 
 export type Flag = {
   readonly name: string;

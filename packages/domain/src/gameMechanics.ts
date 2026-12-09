@@ -9,7 +9,15 @@
 //
 // No zod here: the player imports this file for chanceOf/rollOf/oddsWord. The door is ./gameMechanics.schema.ts.
 
-import { DEFAULT_HEART_VALUES, type HeartValue } from "./gameHeart.ts";
+
+/** One hidden value the courted role keeps (mechanics `heart`, ./gameHeart.ts). */
+export type HeartValue = { readonly id: string; readonly name: string; readonly max: number };
+
+export const DEFAULT_HEART_VALUES: readonly HeartValue[] = [
+  { id: "interest", name: "Interest", max: 6 },
+  { id: "comfort", name: "Comfort", max: 6 },
+  { id: "curiosity", name: "Curiosity", max: 6 },
+];
 
 export const MECHANIC_IDS = ["counters", "trust", "checks", "flowchart", "live", "heart", "world"] as const;
 export type MechanicId = (typeof MECHANIC_IDS)[number];

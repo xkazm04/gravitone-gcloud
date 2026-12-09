@@ -2,6 +2,7 @@ import { GAME_MAX, type Game, type GameTest } from "./game.ts";
 import { holds, leavesOf, type Cond, type FlagState, type FlagValue } from "./gameExpr.ts";
 import { choose, follow, hereOf, offered, routeOf, rulesOf, startWalk, stepsFrom, takenKey, takenOn, type PlayGame, type PlayScreen, type Step, type Taken, type Walk } from "./gamePlay.ts";
 import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
+import { LIVE_SCREEN_RE } from "./gameWorld.ts";
 
 // EVERY POSITION A PLAYER CAN BE IN (spark game-engine WP-A): a breadth-first search over (screen, flags, spent `once`
 // choices), so it knows what ./gameValidate.ts cannot - whether a gate ever opens, and whether a player is ever left
@@ -19,6 +20,10 @@ import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
 // are followed and a fail that strands is a stuck screen like any other. A witness through a fail names the pick's index
 // in `fails`, so it replays the way it was found. Bounds clamp every write (./gamePlay.ts), so a counter on a loop with
 // both bounds ends: the search is finite by construction.
+//
+// THE ASK AND THE LIVE WORLD (spark dating-sim WP-A). An ask screen's `yes` and `no` are ordinary choices to the search,
+// so both are followed: the heart values that decide between them move only by a live talk, which no search can play. A
+// live run's `l-` screens are one player's, not the game's: the search drops them (authoredOf).
 //
 // AN UNFINISHED SEARCH KNOWS WHAT IT FOUND AND NOTHING ELSE. A counter on a loop has no bound, so the search stops at
 // `maxStates` and says `complete: false`. Its `stuck` and `endings` are then still true, each with the picks that lead
@@ -88,11 +93,18 @@ function kept(taken: Taken, live: ReadonlySet<string> | undefined): Taken {
   return next.length === taken.size ? taken : new Set(next);
 }
 
+/** The game without a live run's `l-` screens (./gameWorld.ts withRun): the search answers for what the designer wrote,
+ *  and a run is one player's. The same object when there are none, so a game's rules stay cached. */
+function authoredOf(g: PlayGame): PlayGame {
+  return g.screens.some((s) => LIVE_SCREEN_RE.test(s.id)) ? { ...g, screens: g.screens.filter((s) => !LIVE_SCREEN_RE.test(s.id)) } : g;
+}
+
 /**
  * The search in pieces: it yields the states found so far every CHUNK positions, so a server can let other work run
  * (app/_server/mcp/tools/gamesCheck.ts), and returns the answer.
  */
-export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Exploration> {
+export function* exploring(given: PlayGame, o: ExploreOptions): Generator<number, Exploration> {
+  const g = authoredOf(given);
   const graph = gameGraph(g);
   const first = startWalk(g)?.[0];
   if (first === undefined || o.maxStates < 1) return { complete: false, states: 0, stuck: [], unreached: [], neverOffered: [], endings: [] };
