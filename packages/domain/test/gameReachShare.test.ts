@@ -97,6 +97,17 @@ describe("plays end", () => {
     expect(ending(x, "s-2")).toBe(1);
     expect(x.cut).toBe(0);
   });
+  it("a taken once choice stays shut: a hub whose only choice is once lets its route out on the second visit", () => {
+    // s-1's one choice loops back to s-1 once; spent, no choice is open and the route to s-2 is the way on. A once choice
+    // that stayed open would loop until the play is cut.
+    const g: Game = {
+      ...NO_MECHANICS,
+      screens: [screen("s-1", [choice("again", "s-1", { once: true })], { next: [{ id: "r-out", to: "s-2" }] }), screen("s-2", [], { ending: { kind: "good", name: "Done" } })],
+    };
+    const x = reachOf(g, { runs: 50, seed: 9 });
+    expect(ending(x, "s-2")).toBe(1);
+    expect(x.cut).toBe(0);
+  });
   it("a screen with no way on leaves the play stuck; a loop no die leaves is cut at PLAY_STEPS", () => {
     const stuck: Game = { ...NO_MECHANICS, screens: [screen("s-1", [choice("x", "s-2")]), screen("s-2", [])] };
     expect(reachOf(stuck, { runs: 50, seed: 1 }).stuck).toBe(1);

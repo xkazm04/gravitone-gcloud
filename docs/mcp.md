@@ -452,6 +452,8 @@ the ops are `gt_games_<op>`.
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000), `endingPicks?` (each ending with the picks that reach it) | |
 | games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
+| games | `joins` | `slug`, `from?`, `limit?` (1..25, default 10), `screenIds?`: screens differently worded choices enter whose lines never vary, with the notes standing on each way | |
+| games | `note` | `slug`, `screenId`, `way` (`s-21/lie`; `:fail` for a check's fail), `verdict` (`fits`, `misses`), `quote` (the game's own words), `reason` (<= 140) | yes |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject

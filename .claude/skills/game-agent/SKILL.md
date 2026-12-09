@@ -155,6 +155,15 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   `endingPicks: true` gives the picks): `write {tests: [{id, name, picks, expect:
   {screen}}]}`.
 
+### joins - read a branch's joins before you call it done
+
+A join is a screen that differently worded choices lead into and whose lines never vary: one reply to players who said
+different things. `gt_games {op: "joins", slug, screenIds?}` gives each with its first lines and, per way in, the screen,
+the label and its last line (paged: `from`, `limit`, `next`). Read the joins of every screen your branch touches, and for
+each way write one `note`: `{screenId, way, verdict: "fits" | "misses", quote, reason}`. `quote` is the line that does or
+does not answer, verbatim from the target or the way; `reason` is up to 140 characters. A `misses` is the owner's to settle
+(as written, a word to you, or a split); a note drops by itself when the target's or the way's words change.
+
 ### mechanics - propose, the owner switches
 
 A mechanic is a per-game plugin: counters, trust, checks, flowchart, live (`@gt/domain/gameMechanics` `MECHANICS`, presets
