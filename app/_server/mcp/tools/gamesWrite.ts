@@ -9,6 +9,7 @@ import { POSES } from "@gt/domain/gameStaging";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
+import { keptPromises } from "../../../../lib/games/promises.ts";
 import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
 import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, mergeTests, screenIdArg, slugArg } from "./gamesShape.ts";
@@ -34,7 +35,12 @@ const mintProposalId = (nowMs: number): string => `bp-${nowMs.toString(36)}-${[.
 /** Every write here is the agent's op, kept on its history row (lib/games/history.ts). */
 const AGENT = (act: string) => ({ by: { kind: "agent", act } }) as const;
 
-const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...extra, view: gameView(s.game.slug) });
+/** Every write answers what the owner holds the story to (tiger L1: the kept promises, lib/games/promises.ts), so a fix that
+ *  would break one is seen before the next check proves it. */
+const saved = (s: Saved, extra: Obj = {}): Obj => {
+  const promises = keptPromises(s.game);
+  return { slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...(promises.length === 0 ? {} : { promises }), ...extra, view: gameView(s.game.slug) };
+};
 
 /** The outline and the screens wait on the owner's pick of a concept. */
 function picked(g: Game): Result<GameConcept> {

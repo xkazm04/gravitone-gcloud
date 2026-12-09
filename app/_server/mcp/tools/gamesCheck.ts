@@ -3,16 +3,18 @@ import { setImmediate as breathe } from "node:timers/promises";
 import { z } from "zod";
 
 import { ok } from "@gt/domain/errors";
-import type { Game } from "@gt/domain/game";
-import { playTest, type WalkResult } from "@gt/domain/gameExplore";
+import { PROMISE_MAX, type Game } from "@gt/domain/game";
+import type { PromiseProof } from "@gt/domain/gamePromiseSearch";
 import { readingKey, type Readings } from "@gt/domain/gameReadings";
+import { playTest, type WalkResult } from "@gt/domain/gameWalk";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { CHECK_STATES, CHECK_STATES_MAX, searchGame, settled } from "../../../../lib/games/check.ts";
 import { leverCounts } from "../../../../lib/games/mechanics.ts";
+import { proposePromise } from "../../../../lib/games/promises.ts";
 import { settledOf } from "../../../../lib/games/settled.ts";
 import { readGame } from "../../../../lib/games/store.ts";
-import { defineOp, READS, type McpToolSpec, type Obj } from "../op.ts";
+import { defineOp, READS, WRITES, type McpToolSpec, type Obj } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, slugArg } from "./gamesShape.ts";
 
 // `gt_games check` (spark game-engine WP-A): the state search (@gt/domain/gameExplore) and the saved walks, on request.
@@ -29,6 +31,11 @@ import { gameView, GAMES_OPS_FAMILY, guard, slugArg } from "./gamesShape.ts";
 // choices that decide which endings stay reachable (left out while the search is unfinished: unknown). Re-done and echo are
 // also warnings among `findings`, but for the ones the owner settled as written (`settled`, lib/games/settled.ts). Only the
 // owner settles: a reading is fixed in the story or kept by the owner, never waved through by the agent.
+//
+// `promises` (tiger L1, @gt/domain/gamePromiseSearch): each promise the game holds, proved over every state - holds, broken
+// (with the picks that break it, failed rolls included), never-exercised (no position met it), unknown (the search stopped
+// early). A KEPT one broken is also a finding. `propose_promise` drafts one for the owner; the door takes it only if its
+// `from` walk breaks it on the game as written (lib/games/promises.ts), and only the owner keeps it.
 
 const WITNESSES_MAX = 50;
 const IDS_MAX = 200;
@@ -55,6 +62,13 @@ function readingsOf(r: Readings, marks: readonly string[]): Obj {
     ...(r.decides === undefined ? {} : { ...some("decides", r.decides, IDS_MAX), weighed: r.weighed }),
   };
 }
+
+/** Each promise's proof as the agent reads it: its words, whether the owner kept it, and the walk that breaks it. */
+const promisesOf = (g: Game, ps: readonly PromiseProof[]): readonly Obj[] =>
+  ps.map((p) => {
+    const held = g.promises?.find((x) => x.id === p.id);
+    return { id: p.id, says: held?.says ?? "", ...(held?.kept === true ? { kept: true } : {}), state: p.state, met: p.met, ...(p.otherwise === undefined ? {} : { otherwise: p.otherwise }), ...(p.walk === undefined ? {} : { picks: p.walk.picks, at: p.walk.screenId, ...(p.walk.fails === undefined ? {} : { fails: p.walk.fails }) }), ...(p.gap === undefined ? {} : { gap: p.gap }) };
+  });
 
 export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
   defineOp({
@@ -86,11 +100,27 @@ export const GAMES_CHECK_OPS: readonly McpToolSpec[] = [
         tests: await played(g),
         counts: leverCounts(g),
         readings: readingsOf(x.readings, marks.value),
+        ...(x.promises.length === 0 ? {} : { promises: promisesOf(g, x.promises) }),
         findings,
         cleared,
         updatedAt: g.updatedAt,
         view: gameView(slug),
       });
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "propose_promise",
+    title: "Propose a promise",
+    description: "Draft what the story promises (holds: never | once | reaches | matters) for the owner to keep; refused unless the from walk (picks, fails) breaks it on the game as written. check proves it on every state.",
+    input: z.object({ slug: slugArg, says: z.string().min(1).max(PROMISE_MAX.says), holds: z.record(z.string(), z.unknown()), from: z.object({ picks: z.array(z.string()), fails: z.array(z.number().int()).optional() }).strict(), id: z.string().optional() }).strict(),
+    annotations: WRITES,
+    writes: true,
+    run: async ({ slug, says, holds, from, id }) => {
+      const r = await guard(() => proposePromise(slug, { says, holds: holds as never, from: from.fails === undefined ? { picks: from.picks } : { picks: from.picks, fails: from.fails }, ...(id === undefined ? {} : { id }) }, { by: { kind: "agent", act: "propose_promise" } }));
+      if (!r.ok) return r;
+      if (!r.value.ok) return r.value;
+      return ok({ slug, id: r.value.value.id, kept: false, findings: r.value.value.findings, updatedAt: r.value.value.game.updatedAt, view: gameView(slug) });
     },
   }),
 ];

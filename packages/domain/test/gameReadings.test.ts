@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Game, Screen } from "../src/game.ts";
 import { playPicks } from "../src/gameExplore.ts";
 import { hereOf } from "../src/gamePlay.ts";
-import { readingFindings, readingKey, searchGameReadings } from "../src/gameReadings.ts";
+import { readingFindings, readingKey } from "../src/gameReadings.ts";
+import { searchGameReadings } from "../src/gameSearch.ts";
 import { CLEAN, choice, screen } from "./fixtures/game.clean.ts";
 
 // WHAT THE SEARCH READS OF A CHOICE (tiger C3): a planted re-do, a planted echo, and a choice that closes an ending each
@@ -41,6 +42,10 @@ describe("re-done", () => {
       game([screen("s-1", [choice("yes", "s-2", { sets: [{ flag: "side", op: "set", value: true }] }), no, choice("go", "s-3", { when: { flag: "side", op: "eq", value: true } })]), screen("s-2", [], { next: [{ id: "back", to: "s-1" }] }), end("s-3")]);
     expect(searchGameReadings(yesNo(choice("no", "s-2", { sets: [{ flag: "side", op: "set", value: false }] })), MAX).readings.redone).toEqual([]);
     expect(searchGameReadings(yesNo(choice("no", "s-2")), MAX).readings.redone.map((x) => x.choiceId)).toEqual(["yes"]);
+  });
+  it("a screen with one choice open is no repeat the player chooses: the only way on", () => {
+    const g = game([screen("s-1", [choice("steam", "s-2", { sets: [{ flag: "opened", op: "set", value: true }] })]), screen("s-2", [], { next: [{ id: "back", to: "s-1", when: { flag: "n", op: "eq", value: 0 } }, { id: "out", to: "s-3" }] }), end("s-3")]);
+    expect(searchGameReadings(g, MAX).readings.redone).toEqual([]);
   });
   it("an add is never re-done, held at its bound or not", () => {
     const g = game([screen("s-1", [choice("more", "s-1", { sets: [{ flag: "n", op: "add", value: 1 }] }), choice("out", "s-2", { when: { flag: "n", op: "eq", value: 2 } })]), end("s-2")]);

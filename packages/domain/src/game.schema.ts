@@ -10,6 +10,7 @@ import {
   GAME_MAX,
   GAME_SLUG_RE,
   PIN_NOTE_MAX,
+  PROMISE_MAX,
   type BranchProposal,
   type Game,
   type GameConcept,
@@ -195,6 +196,25 @@ const walkTest = z.strictObject({
   note: words(PIN_NOTE_MAX).optional(),
 });
 
+// tiger L1: a promise in one of its four closed forms, with the walk that breaks it (./gamePromise.ts proves it).
+const promiseRule = z.discriminatedUnion("kind", [
+  z
+    .strictObject({ kind: z.literal("never"), screen: screenId, choice: id.optional(), line: id.optional(), when: exprSchema.optional(), otherwise: z.literal("open").optional() })
+    .refine((r) => r.choice === undefined || r.line === undefined, { message: "a promise names a choice or a line, not both" })
+    .refine((r) => r.otherwise === undefined || (r.choice !== undefined && r.when !== undefined), { message: "otherwise: open needs a choice and a when" }),
+  z.strictObject({ kind: z.literal("once"), screen: screenId, choice: id.optional(), line: id.optional() }).refine((r) => r.choice === undefined || r.line === undefined, { message: "a promise names a choice or a line, not both" }),
+  z.strictObject({ kind: z.literal("reaches"), screen: screenId, when: exprSchema }),
+  z.strictObject({ kind: z.literal("matters"), screen: screenId, choices: z.tuple([id, id]).refine(([a, b]) => a !== b, { message: "two different choices" }).optional() }),
+]);
+const gamePromise = z.strictObject({
+  id,
+  says: words(PROMISE_MAX.says),
+  holds: promiseRule,
+  from: z.strictObject({ picks: z.array(id).max(WALK_PICKS), fails: walkFails.optional() }),
+  kept: z.literal(true).optional(),
+});
+export const promiseSchema = gamePromise;
+
 export const gameSchema = z.strictObject({
   slug: z.string().regex(GAME_SLUG_RE),
   title: words(GAME_MAX.title),
@@ -237,6 +257,12 @@ export const gameSchema = z.strictObject({
     .optional(),
   retired: z.array(screenId).max(10_000).optional(),
   tests: z.array(walkTest).max(GAME_MAX.tests).optional(),
+  // tiger L1
+  promises: z
+    .array(gamePromise)
+    .max(PROMISE_MAX.promises)
+    .refine((ps) => new Set(ps.map((p) => p.id)).size === ps.length, { message: "two promises share one id" })
+    .optional(),
   mechanics: gameMechanicsSchema.optional(),
   readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
   createdAt: at,

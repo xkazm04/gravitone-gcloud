@@ -276,8 +276,28 @@ one screen arriving at one search position wherever both are open; a flag only l
 it), **decides** (the endings reachable after a choice differ from a sibling's; only from a complete search). Re-done and
 echo are warnings (`SEARCH_KINDS`), settled as written by the owner in `<slug>/settled.json` (`lib/games/settled.ts`,
 no game key). Measured 2026-12-09 on this machine, median of 7: The Lantern Quarter 369 -> 420 ms (145,397 states), the
-pre-fix backup 1365 -> 1508 ms (512,277). Shipped copy: re-done s-309/finish, s-366/grab, s-384/on; echo s-171
-chapel|plan; decides 52 of 322.
+pre-fix backup 1365 -> 1508 ms (512,277). Re-done counts only where two or more choices are open (a lone way on is no
+repeat the player chooses). Shipped copy: re-done s-309/finish, s-366/grab; echo s-171 chapel|plan; decides 52 of 322.
+
+#### Promises proved over every state (tiger L1, 2026-12-09)
+
+`Game.promises` (`game.ts` `// tiger L1`): `{id, says <= 160, holds, from: {picks, fails?}, kept?: true}`, `holds` in four
+closed forms - **never** `{screen, choice? | line?, when?, otherwise?: "open"}` (at the screen while `when` holds the
+choice is not offered, the line not said, or with neither the screen not reached; `otherwise: "open"` adds the other
+side: the choice IS offered wherever `when` does not hold), **once** `{screen, choice? | line?}` (taken, said or reached
+at most once on a walk), **reaches** `{screen, when}`, **matters** `{screen, choices?: [a, b]}` (never the same remembered
+state, as an echo). The door's rule (`gamePromise.ts` `breaksAt`): the `from` walk, played on the game as written,
+breaks it - a mis-aimed or vacuous draft never reaches the owner. `gamePromiseSearch.ts` proves each on the one search
+(`gameSearch.ts` composes it with the readings): a promise's flags count as read at its screen and before it
+(`ExploreOptions.reads`), and a `once` leaves a mark kept only while its screen can recur (`ExploreOptions.marks`).
+Answers `holds` / `broken` (first breach, a walk with its failed rolls) / `never-exercised` (no position met the
+premise) / `unknown` (stopped early), each with `met` (and `otherwise` for a two-sided never). A kept promise broken is
+the finding `promise-broken`. Candidates: re-done readings (not settled) and choice pins (`expect.closed`) become
+never-promises, kept on one press. Owner acts `_actions/promises.ts` (keep by id or draft, drop); agent op
+`propose_promise`. Measured 2026-12-09 on the owner's copies: the letter promise never{s-49, steam, letter_opened eq
+true} is broken on the pre-fix copy (met 14, a 14-pick walk to s-49) and holds on the shipped one (met 12); the
+mis-aimed draft (eq false) is refused. Ten promises of all four forms on The Lantern Quarter: 414-459 ms, 145,397 states
+(no state added); on the pre-fix copy ten promises cost the same as none, measured under load from other work.
 
 ### Mechanics (stage 2)
 

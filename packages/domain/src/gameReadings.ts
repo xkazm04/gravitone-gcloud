@@ -1,6 +1,6 @@
 import type { Assign, Choice, Expr } from "./game.ts";
 import { leavesOf, type FlagValue } from "./gameExpr.ts";
-import { exploring, type Exploration, type ExploreOptions, type ExploreWatch, type Witness } from "./gameExplore.ts";
+import type { Exploration, ExploreWatch, Witness } from "./gameExplore.ts";
 import { clampTo, rulesOf, type Bounds, type PlayGame, type PlayScreen, type Step } from "./gamePlay.ts";
 import { choiceKey, type Finding } from "./gameValidate.ts";
 import { gameGraph, walk as reachedBy, type GameGraph } from "./gameValidate.graph.ts";
@@ -12,7 +12,8 @@ import { gameGraph, walk as reachedBy, type GameGraph } from "./gameValidate.gra
 // steamed open a second time). Only a choice that sets and never adds is read: an add changes a number unless it is held
 // at a bound, and a meter at its end is no fault. An either/or is left out - two choices on one screen setting one flag to
 // two values - since taking the side already taken is the player's answer, not a repeat. A checked choice is left out:
-// its fail writes something else. The witness is the first such position, by the fewest picks, and it plays.
+// its fail writes something else. Only a position with two or more choices open counts: the only way on is no repeat the
+// player chose. The witness is the first such position, by the fewest picks, and it plays.
 //
 // ECHO. Two open choices on one screen that leave the player in the same remembered position wherever both are open.
 // The search already names a position by what any later condition can read (the screen, those flags, the `once` choices
@@ -27,7 +28,7 @@ import { gameGraph, walk as reachedBy, type GameGraph } from "./gameValidate.gra
 // out: unknown, never "decides nothing". These are readings, never findings; re-done and echo become warnings
 // (./gameValidate.ts SEARCH_KINDS) in lib/games/check.ts, which drops the ones the owner settled as written.
 
-type ReadScreen = PlayScreen & { readonly lines?: readonly { readonly when?: Expr }[] };
+type ReadScreen = PlayScreen & { readonly lines?: readonly { readonly id?: string; readonly when?: Expr }[] };
 /** What the readings read of a game: a play cut with its lines' conditions. A whole Game fits. */
 export type ReadGame = PlayGame & { readonly screens: readonly ReadScreen[] };
 
@@ -43,13 +44,12 @@ export type Readings = {
   /** How many choices are ever open beside another: the ones `decides` weighs. Absent with it. */
   readonly weighed?: number;
 };
-export type Searched = Exploration & { readonly readings: Readings };
 
 /** The key the owner's settled list holds a reading by. */
 export const readingKey = (r: Redone | Echo): string => ("sibling" in r ? `echo:${r.screenId}/${r.choiceId}|${r.sibling}` : `re-done:${r.screenId}/${r.choiceId}`);
 
 /** Per screen, the flags a condition there or later reads, by which conditions are counted. Endings are left by nothing. */
-function readsLater(g: ReadGame, graph: GameGraph, of: (s: ReadScreen) => readonly (Expr | undefined)[]): readonly ReadonlySet<string>[] {
+export function readsLater(g: ReadGame, graph: GameGraph, of: (s: ReadScreen) => readonly (Expr | undefined)[]): readonly ReadonlySet<string>[] {
   const at = new Map<string, number[]>();
   g.screens.forEach((s, i) => {
     for (const x of of(s)) for (const c of leavesOf(x)) at.set(c.flag, [...(at.get(c.flag) ?? []), i]);
@@ -59,7 +59,15 @@ function readsLater(g: ReadGame, graph: GameGraph, of: (s: ReadScreen) => readon
   return out;
 }
 
-const writesTo = (c: Choice, flag: string): string => JSON.stringify((c.sets ?? []).filter((a) => a.flag === flag));
+/** Per screen, the flags only lines read there or later: no part of the search's position, so two choices writing one of them
+ *  differently never leave the same remembered state, however its values fall. */
+export function lineOnlyReads(g: ReadGame, graph: GameGraph): readonly (readonly string[])[] {
+  const ways = readsLater(g, graph, (s) => (s.ending === undefined ? [...s.choices, ...(s.next ?? [])].map((w) => w.when) : []));
+  const lines = readsLater(g, graph, (s) => (s.lines ?? []).map((l) => l.when));
+  return lines.map((fs, i) => [...fs].filter((f) => !(ways[i]?.has(f) ?? false)));
+}
+
+export const writesTo = (c: Pick<Choice, "sets">, flag: string): string => JSON.stringify((c.sets ?? []).filter((a) => a.flag === flag));
 /** What a choice's sets leave each flag at, a number held in its bounds; the last write to a flag wins. */
 const wanted = (sets: readonly Assign[], bounds: Bounds): readonly { readonly flag: string; readonly value: FlagValue }[] =>
   [...new Map(sets.map((a) => [a.flag, typeof a.value === "number" ? clampTo(a.value, bounds.get(a.flag)) : a.value])).entries()].map(([flag, value]) => ({ flag, value }));
@@ -91,13 +99,12 @@ class Ints {
   }
 }
 
-/** The watcher and what it reads once the search is done. */
-function watcher(g: ReadGame) {
+/** The readings' watcher of a search (./gameSearch.ts runs it), and what it reads once the search is done. */
+export function readingsWatcher(g: ReadGame) {
   const graph = gameGraph(g);
   const rules = rulesOf(g);
   const checked = (c: Choice): boolean => rules.checks && c.check !== undefined;
-  const wayReads = readsLater(g, graph, (s) => (s.ending === undefined ? [...s.choices, ...(s.next ?? [])].map((w) => w.when) : []));
-  const lineReads = readsLater(g, graph, (s) => (s.lines ?? []).map((l) => l.when));
+  const lineOnly = lineOnlyReads(g, graph);
   const slotOf = g.screens.map((s) => {
     const m = new Map<string, number>();
     s.choices.forEach((c, k) => { if (!m.has(c.id)) m.set(c.id, k); });
@@ -114,8 +121,7 @@ function watcher(g: ReadGame) {
       s.choices.forEach((d, b) => {
         if (b <= a || slotOf[i]?.get(d.id) !== b || checked(d) || d.to !== c.to || choiceKey(c) === choiceKey(d)) return;
         const to = graph.index.get(c.to) ?? -1;
-        const unpinned = [...(lineReads[to] ?? [])].filter((f) => !(wayReads[to]?.has(f) ?? false));
-        if (unpinned.every((f) => writesTo(c, f) === writesTo(d, f))) out.push({ a, b, both: 0, differ: false, first: -1 });
+        if ((lineOnly[to] ?? []).every((f) => writesTo(c, f) === writesTo(d, f))) out.push({ a, b, both: 0, differ: false, first: -1 });
       });
     });
     return out;
@@ -145,6 +151,7 @@ function watcher(g: ReadGame) {
       firstEdge.put(n, edgeTo.size);
       const bit = endBit.get(i);
       if (bit !== undefined) ends.set(n, bit);
+      let choices = 0;
       for (let k = 0; k < steps.length; k += 1) {
         const via = steps[k]?.via;
         const slot = via !== undefined && "choice" in via ? (slotOf[i]?.get(via.choice) ?? -1) : -1;
@@ -154,10 +161,11 @@ function watcher(g: ReadGame) {
         if (slot >= 0 && stamp[slot] !== n) {
           stamp[slot] = n;
           toSlot[slot] = t;
+          choices += 1;
         }
       }
       for (const r of redos[i] ?? []) {
-        if (stamp[r.slot] !== n) continue;
+        if (stamp[r.slot] !== n || choices < 2) continue;
         r.open += 1;
         let same = true;
         for (const x of r.want) if (here.flags[x.flag] !== x.value) same = false;
@@ -246,21 +254,6 @@ function watcher(g: ReadGame) {
     return { redone, echoes, ...weigh(x.states, mask, words) };
   }
   return { watch, read };
-}
-
-/** The search with its readings, in pieces: it yields as ./gameExplore.ts exploring does, and once per backward pass. */
-export function* searching(g: ReadGame, o: Omit<ExploreOptions, "watch">): Generator<number, Searched> {
-  const w = watcher(g);
-  const x = yield* exploring(g, { maxStates: o.maxStates, watch: w.watch });
-  return { ...x, readings: yield* w.read(x) };
-}
-
-/** The search with its readings at once. */
-export function searchGameReadings(g: ReadGame, o: Omit<ExploreOptions, "watch">): Searched {
-  const it = searching(g, o);
-  let r = it.next();
-  while (r.done !== true) r = it.next();
-  return r.value;
 }
 
 const spell = (a: Assign): string => `${a.flag} = ${typeof a.value === "string" ? JSON.stringify(a.value) : String(a.value)}`;

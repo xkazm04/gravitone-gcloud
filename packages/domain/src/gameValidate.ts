@@ -57,11 +57,13 @@ export const FINDING_KINDS = [
   // tiger C3: what the state search reads of choices (./gameReadings.ts), never from validateGame: lib/games/check.ts adds them.
   "re-done", // a choice open where everything it sets already holds (the letter steamed open twice)
   "echo", // two choices on one screen that leave the same remembered state wherever both are open
+  // tiger L1: a promise the owner kept that the search broke, or that names a screen, choice or line the game no longer holds.
+  "promise-broken",
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 /** Kinds only the state search finds (tiger C3, ./gameReadings.ts): validateGame never yields them. */
-export const SEARCH_KINDS = ["re-done", "echo"] as const satisfies readonly FindingKind[];
+export const SEARCH_KINDS = ["re-done", "echo", "promise-broken"] as const satisfies readonly FindingKind[];
 export type SearchKind = (typeof SEARCH_KINDS)[number];
 
 /** Kinds that leave the game playing as written, only plainer: a warning, where every other kind is a defect. */

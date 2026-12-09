@@ -5,7 +5,7 @@
 // lib/games/staging.ts call. None spends. The writes are the owner's alone: an act-scope token is refused, since what
 // one sets here is what no agent may move afterwards (lib/games/owned.ts). A read-only game refuses in the store's words.
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Searched } from "@gt/domain/gameReadings";
+import type { Searched } from "@gt/domain/gameSearch";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { searchGame, settled } from "../../../../../lib/games/check.ts";

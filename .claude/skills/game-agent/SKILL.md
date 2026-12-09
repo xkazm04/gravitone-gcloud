@@ -172,6 +172,13 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   why the flavour is the point; `decides` - the choices that change which endings stay reachable (absent: unknown).
   Re-done and echo are also warnings in `findings`. One with `settled: true` the owner kept as written: leave it.
   Settling is the owner's, never yours.
+- **Promises** (tiger L1) are what the story holds to, proved on every state. When the owner pins a fault, replay the
+  pin's walk first, then draft ONE promise in the owner's words: `propose_promise {slug, says, holds, from: {picks,
+  fails?}}`, `holds` one of `never {screen, choice|line, when, otherwise?: "open"}`, `once {screen, choice|line}`,
+  `reaches {screen, when}`, `matters {screen, choices}`. `from` is the pin's walk; the door refuses a draft that walk
+  does not break, so a refusal means your wording missed what the owner saw - re-aim it. Then fix the story and show
+  `check`'s `promises` saying `holds`. Keeping is the owner's. Every write answers the kept `promises`; a kept one
+  `broken` after your write (a `promise-broken` finding) is a promise you broke: fix the story, never the promise.
 
 ### joins - read a branch's joins before you call it done
 

@@ -23,7 +23,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Choice, Game, Line, Screen } from "@gt/domain/game";
-import type { Searched } from "@gt/domain/gameReadings";
+import type { Searched } from "@gt/domain/gameSearch";
 import { reachStop, type ReachShare } from "@gt/domain/gameReachShare";
 import { closeProcessKernel, processKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
@@ -87,7 +87,7 @@ describe("the plays on the server", () => {
   it("wait behind a running search, join a run in progress, and are kept until the game is written again", async () => {
     const g = game("queue");
     let endSearch: () => void = () => undefined;
-    const search = searchGame(g, 10, () => new Promise<Searched>((ok_) => (endSearch = () => ok_({ complete: true, states: 1, endings: [], stuck: [], unreached: [], neverOffered: [], readings: { redone: [], echoes: [] } }))));
+    const search = searchGame(g, 10, () => new Promise<Searched>((ok_) => (endSearch = () => ok_({ complete: true, states: 1, endings: [], stuck: [], unreached: [], neverOffered: [], readings: { redone: [], echoes: [] }, promises: [] }))));
     let calls = 0;
     const run = async (): Promise<ReachShare> => {
       calls += 1;

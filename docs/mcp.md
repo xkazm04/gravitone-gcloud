@@ -508,6 +508,13 @@ the ops are `gt_games_<op>`.
     (`<screen>/<choice>` that changes which endings stay reachable) with `weighed` (choices ever open beside another).
     Lists cut like `stuck`. Re-done and echo are also `findings` of the warning kinds `re-done` and `echo`, but for
     the ones the owner settled as written (`<slug>/settled.json`, `lib/games/settled.ts`), which carry `settled: true`.
+  - `promises` (tiger L1, `@gt/domain/gamePromiseSearch`; present when the game holds any): `{id, says, kept?, state,
+    met, otherwise?, picks?, at?, fails?, gap?}`, `state` one of `holds`, `broken` (with the walk that breaks it),
+    `never-exercised`, `unknown`. A kept promise broken is also a `promise-broken` finding.
+- **`propose_promise`** `{slug, says, holds, from: {picks, fails?}, id?}` drafts what the story promises for the owner
+  (`lib/games/promises.ts`), written without `kept`. Refused unless the `from` walk breaks it on the game as written,
+  and when it names a screen, choice or line the game lacks. Keeping and dropping are the owner's
+  (`_actions/promises.ts`). Every agent write answers the kept promises as `promises: [{id, says}]`.
   - `counts` are the engine's levers the game pulls (spark game-mechanics; `lib/games/mechanics.ts`, the room's Checks
     department counts the same): `{locked, timed, once, checks, live, conditionalLines}` - choices shown locked with a
     `closedNote`, screens with a `timer`, `once` choices, choices with a `check`, `live` screens, lines with a `when`.
