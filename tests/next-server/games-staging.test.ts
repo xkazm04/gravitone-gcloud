@@ -236,7 +236,9 @@ describe("walks and the search", () => {
     const turn = (): Promise<void> => new Promise((r) => setImmediate(r));
     const a = searchGame(g, 10, run);
     const b = searchGame(g, 10, run);
-    const c = searchGame({ ...g, updatedAt: "2026-12-08T11:00:00.000Z" }, 10, run);
+    const c = searchGame({ ...g, title: `${g.title} II` }, 10, run);
+    // Joined by content (tiger S1): a new stamp on the same game is the same search.
+    expect(searchGame({ ...g, updatedAt: "2026-12-08T11:00:00.000Z" }, 10, run)).toBe(a);
     const failed = expect(a).rejects.toThrow("out of memory");
     expect(b).toBe(a);
     await turn();

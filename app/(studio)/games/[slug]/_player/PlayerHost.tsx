@@ -21,7 +21,8 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
-import { originOf, type Origin, type WalkTo } from "./origin.ts";
+import type { WalkTo } from "./origin.ts";
+import { openingOf, switchedTo, type Opening } from "./sandbox.ts";
 import type { PinActs } from "./PinBar.tsx";
 import { PlayConsole } from "./Player.tsx";
 import h from "./host.module.css";
@@ -42,14 +43,15 @@ export type PlayerHostProps = {
   readonly onExit: (screenId: string) => void;
   /** tiger C1: the pin from play and the hatch's keep with failed rolls (../_actions/pin.ts). */
   readonly pin?: PinActs | undefined;
+  /** tiger S1: an as-if game (an audition, a revision's flip): always a test, never the real save store (./sandbox.ts). */
+  readonly asIf?: boolean | undefined;
 };
 
-export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, pin }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, pin, asIf = false }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
-  const test = (): Origin | undefined => originOf(view.game, from, walk);
-  const [mode, setMode] = useState<{ readonly whole: boolean; readonly origin: Origin | undefined }>(() => (from === view.game.start && walk === undefined ? { whole: true, origin: undefined } : { whole: false, origin: test() }));
+  const [mode, setMode] = useState<Opening>(() => openingOf(view.game, from, walk, asIf));
   const onAt = useCallback(
     (p: Play | undefined): void => {
       at.current = hereOf(p?.walk ?? [])?.screen ?? from;
@@ -89,7 +91,8 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
             live={live}
             onKept={onKept}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
-            onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}
+            onWhole={(whole) => setMode(switchedTo(view.game, from, walk, whole, asIf))}
+            asIf={asIf}
             onAt={onAt}
             pin={pin}
             broke={mode.whole ? undefined : broke}

@@ -19,12 +19,15 @@ import { LevelSheet } from "@gt/ui/components/sheet/LevelSheet.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import { REVISIONS } from "@gt/ui/keymap/revisionsBindings";
+import { applyCut, type Cut } from "@gt/domain/gameCut";
 import type { DiffKind } from "@gt/domain/gameDiff";
 import { REV_KINDS, type RevKind } from "@gt/domain/gameRevision";
 
 import type { RevisionRow } from "../../../../../lib/games/revisions.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
+import type { RevisionCutInput } from "../_actions/audition.ts";
 import type { RevertAnswer, RevertInput, RevisionDiffAnswer, RevisionDiffInput, RevisionsInput } from "../_actions/revisions.ts";
+import { AsIfPlay } from "./AsIfPlay.tsx";
 import { SectionLabel } from "./Parts.tsx";
 import { useRoom } from "./RoomContext.tsx";
 import v from "./revisions.module.css";
@@ -35,6 +38,8 @@ export type RevisionsActs = {
   readonly read: Act<RevisionsInput, readonly RevisionRow[]>;
   readonly diff: Act<RevisionDiffInput, RevisionDiffAnswer>;
   readonly revert: Act<RevertInput, RevertAnswer>;
+  /** tiger S1: the row as a cut to play and flip (../_actions/audition.ts); without it no Play is drawn. */
+  readonly cut?: Act<RevisionCutInput, Cut>;
 };
 
 const KIND_TONE: Readonly<Record<RevKind, Tone>> = { owner: "emerald", agent: "violet", job: "cyan", import: "amber" };
@@ -56,6 +61,7 @@ export function Revisions({ acts, onClose }: { readonly acts: RevisionsActs; rea
   const [done, setDone] = useState<RevertAnswer & { readonly n: number }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [cut, setCut] = useState<Cut>();
 
   // Read again whenever the game's stamp moves: a revert, or any other write landing while the sheet is open.
   useEffect(() => {
@@ -102,6 +108,15 @@ export function Revisions({ acts, onClose }: { readonly acts: RevisionsActs; rea
     setHand(0);
     refresh();
   };
+
+  const playCut = async (r: RevisionRow): Promise<void> => {
+    if (acts.cut === undefined) return;
+    setError(undefined);
+    const c = await acts.cut({ slug: g.slug, n: r.n }).catch(failed);
+    if (c.ok) setCut(c.value);
+    else setError(c.error.error);
+  };
+  const played = useMemo(() => (cut === undefined ? undefined : { before: applyCut(g, cut, "before"), after: applyCut(g, cut, "after"), from: cut.screens.find((s) => s.after !== undefined)?.id ?? cut.screens[0]?.id ?? g.start ?? "" }), [g, cut]);
 
   useKeys(REVISIONS, {
     row: ({ index }) => setHand((h) => Math.max(0, Math.min((rows?.length ?? 1) - 1, h + (index === 0 ? -1 : 1)))),
@@ -177,6 +192,7 @@ export function Revisions({ acts, onClose }: { readonly acts: RevisionsActs; rea
                     </div>
                   )}
                   <div className={v.acts}>
+                    {acts.cut !== undefined && <Button label="Play" tone="cyan" size="sm" onPress={() => void playCut(r)} />}
                     <Button label="Revert" tone="rose" size="sm" shortcut={{ mode: REVISIONS, verb: "revert" }} disabled={locked !== undefined} pending={busy} onPress={() => void revert(r)} />
                   </div>
                 </div>
@@ -185,6 +201,7 @@ export function Revisions({ acts, onClose }: { readonly acts: RevisionsActs; rea
           ))}
         </ol>
         {rows !== undefined && rows.length === 0 && <SectionLabel variant="panel" text="No revisions" />}
+        {played !== undefined && cut !== undefined && <AsIfPlay before={played.before} after={played.after} from={played.from} name={`#${cut.n}`} onClose={() => setCut(undefined)} />}
         <footer className={v.keys}>
           <Keycaps mode={REVISIONS} label="Revisions keys" />
         </footer>

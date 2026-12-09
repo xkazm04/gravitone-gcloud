@@ -139,9 +139,12 @@ async function commit(was: Game, next: Game, updatedAt: string, own: OwnedChange
   const marks = [...held.marks, ...(own.mark ?? [])];
   if (marks.length !== before.length || marks.some((k) => !before.includes(k))) await writeOwned(dir, marks);
   const saved = await save(g);
+  const added = marks.filter((k) => !before.includes(k));
+  const dropped = before.filter((k) => !marks.includes(k));
+  const marked = { ...(added.length === 0 ? {} : { added }), ...(dropped.length === 0 ? {} : { dropped }) };
   // The game is written; a history that will not take the row is said on the server log, and a revert refuses until
   // the file reads again (./history.ts).
-  await appendRevision(dir, was, g, { before: validateGame(was).length, after: saved.findings.length }, by).catch((e: unknown) => {
+  await appendRevision(dir, was, g, { before: validateGame(was).length, after: saved.findings.length }, by, marked).catch((e: unknown) => {
     console.warn(`[games] ${was.slug}: the write landed, its history row did not - ${e instanceof Error ? e.message : String(e)}`);
   });
   return held.back.length === 0 ? saved : { ...saved, back: held.back };
@@ -213,7 +216,8 @@ export async function patchScreens(slug: string, screens: readonly unknown[], o:
 export type MutateOptions = {
   /** The `updatedAt` the caller read; a game that has moved on since is a conflict, and nothing is written. */
   readonly expectUpdatedAt?: string;
-  readonly own?: OwnedChange;
+  /** The marks this write makes and lifts; a function is asked after `fn`, for a change that reads the game first (a revert). */
+  readonly own?: OwnedChange | (() => OwnedChange);
   /** Who writes, kept on the write's history row: the owner's act, the agent's op, a job's landing, an import. */
   readonly by?: RevBy;
 };
@@ -251,7 +255,7 @@ export async function mutateGame(slug: string, fn: (g: Game) => Result<Game> | P
       const next = await fn(g);
       if (!next.ok) return next;
       if (next.value.slug !== g.slug || next.value.createdAt !== g.createdAt) return err("refused", `${slug}: an act changes neither the slug nor createdAt`);
-      return ok(await commit(g, next.value, stampAfter(g.updatedAt), o.own, o.by));
+      return ok(await commit(g, next.value, stampAfter(g.updatedAt), typeof o.own === "function" ? o.own() : o.own, o.by));
     });
   } catch (e) {
     return asResult(e);

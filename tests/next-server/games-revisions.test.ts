@@ -36,7 +36,8 @@ import type { McpDeps } from "../../app/_server/mcp/op.ts";
 import type { Agent } from "../../app/_server/mcp/principal.ts";
 import { answerRpc } from "../../app/_server/mcp/rpc.ts";
 import { readRevisions, REVS_MAX } from "../../lib/games/history.ts";
-import { gameDir, importGame, mutateGame, readGame } from "../../lib/games/store.ts";
+import { stage } from "../../lib/games/staging.ts";
+import { gameDir, importGame, mutateGame, ownedOf, readGame } from "../../lib/games/store.ts";
 
 const AT = "2026-12-09T10:00:00.000Z";
 const go = (id: string, to: string, extra: Partial<Choice> = {}): Choice => ({ id, label: `Go ${id}`, to, ...extra });
@@ -138,6 +139,23 @@ describe("the owner reverts a revision", () => {
     must(await mutateGame("ferry", (g) => ({ ok: true, value: { ...g, screens: g.screens.map((s) => (s.id === "s-1" ? { ...s, choices: [go("a", "s-3")] } : s.id === "s-4" ? { ...s, title: "Four" } : s)) } })));
     expect(wire(await revertRevisionAction({ slug: "ferry", n: 1 }))).toBe("conflict: #1: every screen and key it changed was changed again later - s-1 (#2), s-4 (#2)");
     expect(wire(await revertRevisionAction({ slug: "ferry", n: 9 }))).toMatch(/^not-found/);
+  });
+});
+
+describe("the owner's marks follow a revert", () => {
+  it("a staging act reverted takes its mark with it, and the revert of the revert gives both back", async () => {
+    must(await stage("ferry", { on: "screen", id: "s-2", field: "mood" }, "night", { by: { kind: "owner", act: "stage" } }));
+    expect(await ownedOf(await readGame("ferry"))).toEqual(["screen/s-2/mood"]);
+    expect((await rows()).at(-1)?.own).toEqual({ added: ["screen/s-2/mood"] });
+    must(await revertRevisionAction({ slug: "ferry", n: 1 }));
+    let g = await readGame("ferry");
+    expect(g.screens[1]?.staging).toBeUndefined();
+    expect(await ownedOf(g)).toEqual([]);
+    must(await revertRevisionAction({ slug: "ferry", n: 2 }));
+    g = await readGame("ferry");
+    expect(g.screens[1]?.staging).toEqual({ mood: "night" });
+    expect(await ownedOf(g)).toEqual(["screen/s-2/mood"]);
+    expect(must(await revisionsAction({ slug: "ferry" })).map((x) => x.words)).toEqual(["s-2 staging + marked screen/s-2/mood", "s-2 staging + unmarked screen/s-2/mood", "s-2 staging + marked screen/s-2/mood"]);
   });
 });
 

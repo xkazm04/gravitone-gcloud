@@ -4,6 +4,7 @@ import type { Actor } from "@gt/domain/event";
 import { ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
 import type { GameSay, SayWalk } from "@gt/domain/game.schema";
+import { revByActor } from "@gt/domain/gameRevision";
 import { playPicks } from "@gt/domain/gameExplore";
 import { hereOf } from "@gt/domain/gamePlay";
 import { pinExpect } from "@gt/domain/gameWalk";
@@ -41,6 +42,6 @@ export async function pinFromPlay(store: Store, game: Game, i: PinInput, actor: 
   const say = appendGameSay(store, { slug: i.slug, text: i.text, focus: i.focus, ...(walk === undefined ? {} : { walk }) }, actor);
   if (!say.ok) return say;
   if (walk === undefined || o.keep === false) return ok({ say: say.value });
-  const kept = await keepWalk(i.slug, { name: pinName(i.focus, walk), picks: walk.picks, screenId: i.focus, note: i.text, expect: pinExpect(game, i.focus, walk), ...(walk.fails === undefined ? {} : { fails: walk.fails }) });
+  const kept = await keepWalk(i.slug, { name: pinName(i.focus, walk), picks: walk.picks, screenId: i.focus, note: i.text, expect: pinExpect(game, i.focus, walk), ...(walk.fails === undefined ? {} : { fails: walk.fails }) }, { by: revByActor(actor, "pin") });
   return ok({ say: say.value, ...(kept.ok ? { kept: kept.value.id } : { keepRefused: kept.error.message }) });
 }
