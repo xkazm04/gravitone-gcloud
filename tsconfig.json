@@ -61,7 +61,15 @@
     ".next-l53/types/**/*.ts",
     ".next-l53/dev/types/**/*.ts",
     ".next-l56/types/**/*.ts",
-    ".next-l56/dev/types/**/*.ts"
+    ".next-l56/dev/types/**/*.ts",
+    ".next-ks3/types/**/*.ts",
+    ".next-ks3/dev/types/**/*.ts",
+    ".next-wp5/types/**/*.ts",
+    ".next-wp5/dev/types/**/*.ts",
+    ".next-wp9/types/**/*.ts",
+    ".next-wp9/dev/types/**/*.ts",
+    ".next-cx2/types/**/*.ts",
+    ".next-cx2/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
