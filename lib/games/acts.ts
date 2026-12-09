@@ -1,5 +1,6 @@
 import { err, ok, type Result } from "@gt/domain/errors";
 import { isCast, NARRATOR, type Game, type Line, type Role, type Screen } from "@gt/domain/game";
+import { penKey } from "@gt/domain/gamePen";
 import type { VoiceFacts } from "@gt/domain/voiceCast";
 
 import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
@@ -135,8 +136,11 @@ export function setActiveTake(slug: string, screenId: string, lineId: string, ta
   );
 }
 
-/** A line's new words or direction (`direction: ""` clears it). Its takes stay; one that no longer matches reads stale. */
+/** A line's new words or direction (`direction: ""` clears it). Its takes stay; one that no longer matches reads stale. Each
+ *  field edited is the owner's from now on (@gt/domain/gamePen): an agent rewrite of the screen, even from a read made before
+ *  the edit, leaves it as the owner wrote it and hears `keptForOwner`, until it is handed back (./ways.ts handBackPen). */
 export function editLine(slug: string, screenId: string, lineId: string, edit: { readonly text?: string; readonly direction?: string }, o: MutateOptions = {}): Promise<Result<Saved>> {
+  const mark = (["text", "direction"] as const).filter((f) => edit[f] !== undefined).map((field) => penKey({ on: "line", screenId, id: lineId, field }));
   return mutateGame(
     slug,
     (g) => {
@@ -150,7 +154,7 @@ export function editLine(slug: string, screenId: string, lineId: string, edit: {
       const next: Line = { ...bare, ...(edit.text === undefined ? {} : { text: edit.text.trim() }), ...(direction === undefined ? {} : { direction }) };
       return ok(withScreen(g, withLine(s.value, next)));
     },
-    o,
+    { ...o, own: { ...o.own, mark: [...(o.own?.mark ?? []), ...mark] } },
   );
 }
 

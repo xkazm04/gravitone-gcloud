@@ -1,0 +1,40 @@
+/* The ways desk (./WaysDesk.tsx, ./WayEditor.tsx, ./WhenPicker.tsx, ./WaysCheck.tsx): the screen's ways and lines on the left,
+   the one in hand and its as-if check on the right. Tokens only. */
+.desk{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:var(--sp-6);padding:var(--sp-4) var(--sp-6) 0}
+.rows{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--sp-1);overflow:auto;padding-right:var(--sp-3);padding-bottom:var(--sp-5)}
+.side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:var(--sp-4);overflow:auto;padding-right:var(--sp-3);padding-bottom:var(--sp-5)}
+.tools{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+.keys{flex:none;padding:var(--sp-3) var(--sp-6)}
+
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--sp-3);width:100%;padding:var(--sp-2) var(--sp-3);border:0;border-left:var(--stroke-mark) solid transparent;border-radius:var(--r-xs);background:var(--wash);text-align:left;color:var(--text);cursor:pointer}
+.row:has(.no){grid-template-columns:var(--w-timecode) minmax(0,1fr) auto}
+.row:hover{background:color-mix(in srgb,var(--cyan) 4%,var(--wash))}
+.row[data-on]{border-left-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 9%,transparent)}
+.row:focus-visible{outline:var(--stroke-mark) solid var(--cyan);outline-offset:1px}
+.no{font:500 var(--fs-micro)/var(--h-row) var(--mono);color:var(--text)}
+.rowBody{min-width:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.label{font-size:var(--fs-ui);line-height:1.4;color:var(--reading);overflow-wrap:anywhere}
+.label b{font-weight:500;color:var(--ink-bright)}
+.conds{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.to{font:400 var(--fs-micro)/1.4 var(--mono);color:var(--text)}
+.to b{font-weight:500;color:var(--ink-bright)}
+.add{font:400 var(--fs-micro)/var(--h-row) var(--mono);color:var(--cyan)}
+
+.editor{display:flex;flex-direction:column;gap:var(--sp-3)}
+.field{display:grid;grid-template-columns:calc(var(--w-timecode) * 1.9) minmax(0,1fr);align-items:start;gap:var(--sp-3)}
+.fieldName{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-1);font:400 var(--fs-micro)/var(--h-row) var(--mono);color:var(--text)}
+.fieldBody{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.fieldBody > input[type=text],.fieldBody > input:not([type]){flex:1 1 28ch;min-width:0}
+.pick{display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2)}
+.pickRow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.lineHeld{margin:0;font-size:var(--fs-ui);line-height:1.5;color:var(--reading)}
+.lineHeld b{font-weight:500;color:var(--ink-bright);margin-right:var(--sp-2)}
+.dir{font:400 var(--fs-micro)/1 var(--mono);color:var(--text);margin-right:var(--sp-2)}
+
+.check{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-xs);border-top:var(--stroke-mark) solid var(--hair-2);background:var(--wash)}
+.deltas{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.newlyList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.newly{font:400 var(--fs-micro)/1.5 var(--mono);color:var(--reading)}
+.newlyName{color:var(--rose);margin-right:var(--sp-2)}
+.finding{font-size:var(--fs-ui);line-height:1.45;color:var(--amber)}
