@@ -20,15 +20,16 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Origin } from "./origin.ts";
 import { KeepWalk } from "./KeepWalk.tsx";
+import type { PinActs } from "./PinBar.tsx";
 import { FlagPanel, Lines, PathStrip } from "./parts.tsx";
 import { playView } from "./playView.ts";
 import s from "./service.module.css";
 
-export type ServicePanelProps = { readonly view: RoomView; readonly from: string; readonly origin: Origin; readonly player: Player; readonly play: Play; readonly elsewhere: string; readonly keepWalk: RoomActs["keepWalk"]; readonly onKept: () => void };
+export type ServicePanelProps = { readonly view: RoomView; readonly from: string; readonly origin: Origin; readonly player: Player; readonly play: Play; readonly elsewhere: string; readonly keepWalk: RoomActs["keepWalk"]; readonly keepAt?: PinActs["keepAt"] | undefined; readonly onKept: () => void };
 
 const NONE: ReadonlySet<string> = new Set();
 
-export function ServicePanel({ view, from, origin, player, play, elsewhere, keepWalk, onKept }: ServicePanelProps) {
+export function ServicePanel({ view, from, origin, player, play, elsewhere, keepWalk, keepAt, onKept }: ServicePanelProps) {
   const screens = useMemo(() => new Map(playView(view).screens.map((x) => [x.id, x])), [view]);
   const ear = useEar();
   const [heard, setHeard] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function ServicePanel({ view, from, origin, player, play, elsewhere, keep
       <section className={s.bay} aria-label="Path walked">
         <CapsHeading text="path" tally={{ value: play.walk.length, label: "steps" }} />
         <PathStrip label="Path walked" walk={play.walk} screens={screens} elsewhere={elsewhere} onJump={(at) => player.place(arrive(play.walk.slice(0, at + 1)))} />
-        {view.readOnly === undefined && <KeepWalk key={here.screen} slug={view.game.slug} play={play} title={sc.title} keepWalk={keepWalk} onKept={onKept} />}
+        {view.readOnly === undefined && <KeepWalk key={here.screen} slug={view.game.slug} play={play} title={sc.title} keepWalk={keepWalk} keepAt={keepAt} onKept={onKept} />}
         {origin.reached ? (
           <span className={s.origin}>
             {origin.walked === true ? "flags from the walk" : `flags from the shortest path to ${from}`} · {steps} {steps === 1 ? "step" : "steps"}

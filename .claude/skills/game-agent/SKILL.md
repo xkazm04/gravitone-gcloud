@@ -55,6 +55,17 @@ the door `game.schema.ts`, the validator `gameValidate.ts` (`FINDING_KINDS`).
 
 The owner's `focus` on a say is the screen they had open: start there.
 
+### pins - a say from play carries its walk (tiger C1)
+
+A say the owner pinned while playing carries `walk: {picks, fails?, choiceId?, lineId?}`: the choices from the start to
+`focus`, the indexes of the checks among them that failed, and the choice or line they pressed there (neither: the screen).
+**Replay it before anything else**: the fault is in the flags that walk holds at `focus`, not in the screen alone (a choice
+wrong only after a letter was opened earlier). The same walk is kept in `tests` as a pin with the owner's words as its
+`note`: a pressed choice that was open there is expected closed (`expect.closed`), one shown shut is expected open
+(`expect.open`), a pressed line is expected unsaid (`expect.unsaid`). It **fails until you fix the story**; then `check`
+answers it passing. Fix the story, never the pin. In your turn name the screens you changed: the owner presses "play
+there", which plays the same walk on the new game, and a pick your write closed shows as `pick N, <id>, is not open`.
+
 ## The stages (`gameStageOf`; the first gap names the stage)
 
 ### concepts - write three, never pick

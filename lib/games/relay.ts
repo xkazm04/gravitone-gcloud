@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import type { Actor } from "@gt/domain/event";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { GAMES_SAY_EVENT, GAMES_SESSION_KIND, GAMES_TURN_EVENT, gamesSayKey, gamesTurnKey } from "@gt/domain/game";
-import { GAME_SLUG_RE, parseGameSay, parseGameTurn, type GameSay, type GameTurn } from "@gt/domain/game.schema";
+import { GAME_SLUG_RE, parseGameSay, parseGameTurn, type GameSay, type GameTurn, type SayWalk } from "@gt/domain/game.schema";
 import { queryEvents } from "@gt/kernel/events-query";
 import { appendOnce } from "@gt/kernel/ingest";
 import type { Store } from "@gt/kernel/store";
@@ -70,7 +70,14 @@ const isRecord = (v: unknown): v is Readonly<Record<string, unknown>> => typeof 
 
 /* ── the owner's say ─────────────────────────────────────────────────────── */
 
-export type SayInput = { readonly slug: string; readonly text: string; readonly focus?: string; readonly turnId?: string };
+export type SayInput = {
+  readonly slug: string;
+  readonly text: string;
+  readonly focus?: string;
+  /** The walk the owner played to `focus` (tiger C1): the agent replays it before anything else. */
+  readonly walk?: SayWalk;
+  readonly turnId?: string;
+};
 
 /** The owner's words on one game, filed once under their turn id: a retry with the same id and words appends
  *  nothing; other words under a used id are a conflict. The id is minted when the caller sends none. */
@@ -88,6 +95,7 @@ export function appendGameSay(store: Store, input: SayInput, actor: Actor, now?:
     turnId: input.turnId ?? gameTurnId("u", at.getTime()),
     text: input.text,
     ...(input.focus === undefined ? {} : { focus: input.focus }),
+    ...(input.walk === undefined ? {} : { walk: input.walk }),
     at: heldAt ?? at.toISOString(),
   });
   if (!say.ok) return say;

@@ -1,0 +1,4 @@
+/* ./PinBar.tsx: the pin's line under the hardware, across the bench, its chips in the bar's control row. */
+.pin{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.tray{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);width:100%}
+.close{margin-left:auto}

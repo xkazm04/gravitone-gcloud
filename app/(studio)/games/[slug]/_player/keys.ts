@@ -14,4 +14,5 @@ export const PLAY_KEYS: Keymap = compile([
   row(["H"], "hide"),
   row(["Q"], "quick save"),
   row(["D"], "owner"),
+  row(["P"], "pin"),
 ]);

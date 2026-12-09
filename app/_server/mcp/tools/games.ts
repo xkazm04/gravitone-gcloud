@@ -45,7 +45,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "inbox",
     title: "Games inbox (long-poll)",
-    description: "Wait up to waitS (0..25) s for the owner's words on one game (slug) or any, newer than after (none given: the unanswered ones). Answers says {slug, turnId, text, focus?} and next (pass it back as after).",
+    description: "Wait up to waitS (0..25) s for the owner's words on one game (slug) or any, newer than after (none given: the unanswered ones). Answers says {slug, turnId, text, focus?, walk?} (walk: replay it first) and next (pass it back as after).",
     input: z.object({ slug: slugArg.optional(), after: z.string().regex(/^\d{1,15}$/).optional(), waitS: z.number().int().min(0).max(25).optional() }).strict(),
     annotations: READS,
     writes: false,

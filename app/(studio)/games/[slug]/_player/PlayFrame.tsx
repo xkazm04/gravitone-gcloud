@@ -99,6 +99,7 @@ export function PlayFrame({
                     <button
                       type="button"
                       className={`${h.choice} ${f.choice}`}
+                      data-choice={c.id}
                       data-locked={c.locked === true ? "" : undefined}
                       disabled={c.locked === true}
                       onClick={() => v.choose(c.id)}

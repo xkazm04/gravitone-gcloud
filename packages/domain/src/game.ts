@@ -250,13 +250,26 @@ export type Location = {
   readonly weather?: Weather;
 };
 
+/** tiger C1: the most a pin's note holds, which is also the most its say holds. */
+export const PIN_NOTE_MAX = 160;
+
 /** A saved walk: the picks from the start, and what must hold where they end. */
 export type GameTest = {
   readonly id: string;
   readonly name: string;
   /** Choice ids in order; a route between two of them is taken by itself. */
   readonly picks: readonly string[];
-  readonly expect: { readonly screen?: string; readonly flags?: readonly Cond[] };
+  readonly expect: {
+    readonly screen?: string;
+    readonly flags?: readonly Cond[];
+    // tiger C1: a pin's expectations, judged where the walk ends: choices not offered there, choices offered, lines not spoken.
+    readonly closed?: readonly string[];
+    readonly open?: readonly string[];
+    readonly unsaid?: readonly string[];
+  };
+  // tiger C1: indexes into `picks` of checked choices that failed (a Witness's `fails`), and a pin's note in the owner's words.
+  readonly fails?: readonly number[];
+  readonly note?: string;
 };
 
 /** Three alternative continuations the agent proposed from one screen; the owner keeps one or more. */

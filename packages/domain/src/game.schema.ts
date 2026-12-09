@@ -9,6 +9,7 @@ import {
   FLAG_TYPES,
   GAME_MAX,
   GAME_SLUG_RE,
+  PIN_NOTE_MAX,
   type BranchProposal,
   type Game,
   type GameConcept,
@@ -174,11 +175,24 @@ const track = z.strictObject({
   gainDb: z.number().finite().min(-40).max(12).optional(),
   takeId: z.string().min(1).max(128).optional(),
 });
+// tiger C1: a walk's failed rolls (indexes into its picks), shared by a kept walk and a say's walk.
+const WALK_PICKS = 500;
+const walkFails = z.array(z.number().int().min(0).max(WALK_PICKS - 1)).min(1).max(WALK_PICKS);
 const walkTest = z.strictObject({
   id,
   name: words(GAME_MAX.title),
-  picks: z.array(id).max(500),
-  expect: z.strictObject({ screen: screenId.optional(), flags: z.array(cond).max(16).optional() }),
+  picks: z.array(id).max(WALK_PICKS),
+  expect: z.strictObject({
+    screen: screenId.optional(),
+    flags: z.array(cond).max(16).optional(),
+    // tiger C1
+    closed: z.array(id).min(1).max(GAME_MAX.choicesPerScreen).optional(),
+    open: z.array(id).min(1).max(GAME_MAX.choicesPerScreen).optional(),
+    unsaid: z.array(id).min(1).max(GAME_MAX.linesPerScreen).optional(),
+  }),
+  // tiger C1
+  fails: walkFails.optional(),
+  note: words(PIN_NOTE_MAX).optional(),
 });
 
 export const gameSchema = z.strictObject({
@@ -257,9 +271,16 @@ export const gameSaySchema = z.strictObject({
   text: words(2000),
   /** The screen the owner had open, if any. */
   focus: screenId.optional(),
+  // tiger C1: the walk the owner played to `focus` (picks from the start, failed rolls), and the choice or line pressed there.
+  // Named `walk`: `at` is the say's time.
+  walk: z
+    .strictObject({ picks: z.array(id).max(WALK_PICKS), fails: walkFails.optional(), lineId: id.optional(), choiceId: id.optional() })
+    .optional(),
   at,
 });
 export type GameSay = z.infer<typeof gameSaySchema>;
+/** tiger C1: a say's walk. */
+export type SayWalk = NonNullable<GameSay["walk"]>;
 
 export const gameTurnSchema = z.strictObject({
   slug: z.string().regex(GAME_SLUG_RE),
