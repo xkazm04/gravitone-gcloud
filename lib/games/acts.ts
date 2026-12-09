@@ -4,7 +4,7 @@ import { mergeKept } from "@gt/domain/gameAsIf";
 import { penKey } from "@gt/domain/gamePen";
 import type { VoiceFacts } from "@gt/domain/voiceCast";
 
-import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
+import { handedOwn, mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
 // THE OWNER'S ACTS ON A GAME (spark games S2 WP4): what the Production Room's buttons do. Each is one `mutateGame` - the
 // read and the write under the game's lock, through the door, answered with the validator's findings - and each refuses
@@ -123,7 +123,7 @@ export function editLine(slug: string, screenId: string, lineId: string, edit: {
       const next: Line = { ...bare, ...(edit.text === undefined ? {} : { text: edit.text.trim() }), ...(direction === undefined ? {} : { direction }) };
       return ok(withScreen(g, withLine(s.value, next)));
     },
-    { ...o, own: { ...o.own, mark: [...(o.own?.mark ?? []), ...mark] } },
+    { ...o, own: () => { const was = handedOwn(o.own); return { ...was, mark: [...(was.mark ?? []), ...mark] }; } },
   );
 }
 

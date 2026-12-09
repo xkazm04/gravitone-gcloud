@@ -123,6 +123,8 @@ function retiring(was: Game, next: Game): Game {
 
 /** The marks a write makes and lifts: the owner's staging acts alone (./staging.ts). */
 export type OwnedChange = { readonly mark?: readonly string[]; readonly lift?: readonly string[] };
+/** The marks a caller handed in, asked now when they were given as a function (a write that adds its own marks after `fn`). */
+export const handedOwn = (own: MutateOptions["own"]): OwnedChange => (typeof own === "function" ? own() : (own ?? {}));
 
 /**
  * EVERY WRITE OF A GAME THAT EXISTS ENDS HERE, under its lock: removed ids retired, the owner's staging held, the door, the

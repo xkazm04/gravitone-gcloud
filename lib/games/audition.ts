@@ -4,7 +4,7 @@ import { asIf, combinations } from "@gt/domain/gameAsIf";
 import { exploreDelta, failingWalks, type SearchDelta } from "@gt/domain/gameDelta";
 import { firstChanges, type FirstChange } from "@gt/domain/gameFirst";
 import { reachTo } from "@gt/domain/gameReach";
-import type { Searched } from "@gt/domain/gameReadings";
+import type { Searched } from "@gt/domain/gameSearch";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { searchGame } from "./check.ts";

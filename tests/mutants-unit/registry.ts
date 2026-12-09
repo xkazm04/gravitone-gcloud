@@ -1092,8 +1092,8 @@ export const MUTANTS: UnitMutant[] = [
     id: "edit-line-unmarked",
     test: "tests/next-server/games-pen.test.ts",
     file: "lib/games/acts.ts",
-    find: "...(o.own?.mark ?? []), ...mark]",
-    replace: "...(o.own?.mark ?? [])]",
+    find: "...(was.mark ?? []), ...mark]",
+    replace: "...(was.mark ?? [])]",
     why: "The owner's line edit would carry no mark, so an agent rewrite from an older read would replace it again.",
   },
   {
@@ -1143,6 +1143,14 @@ export const MUTANTS: UnitMutant[] = [
     find: "const why = breaksAt(g, p);",
     replace: "const why: string | undefined = undefined;",
     why: "A mis-aimed promise the owner's walk never breaks would reach the owner as if it captured the fault.",
+  },
+  {
+    id: "as-if-merge-conflict-silent",
+    test: "packages/domain/test/gameAsIf.test.ts",
+    file: "packages/domain/src/gameAsIf.ts",
+    find: "else if (JSON.stringify(same) !== JSON.stringify(c)) return err(\"conflict\",",
+    replace: "else if (false) return err(\"conflict\",",
+    why: "Two kept options redefining one choice would merge silently, and the preview and Keep would show one of them as if it were both.",
   },
   {
     id: "game-art-draws-ignore-picked-style",

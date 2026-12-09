@@ -260,7 +260,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             {s.desk && <StagingDesk />}
             {s.rules && <RulesDesk />}
             {s.ways && <WaysDesk acts={roomActs.ways} onClose={() => dispatch({ type: "ways", open: false })} />}
-            {s.revs && <Revisions acts={{ read: roomActs.revisions, diff: roomActs.revisionDiff, revert: roomActs.revertRevision }} onClose={() => dispatch({ type: "revs", open: false })} />}
+            {s.revs && <Revisions acts={{ read: roomActs.revisions, diff: roomActs.revisionDiff, revert: roomActs.revertRevision, ...(roomActs.revisionCut === undefined ? {} : { cut: roomActs.revisionCut }) }} onClose={() => dispatch({ type: "revs", open: false })} />}
             {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} pin={roomActs.pin} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>

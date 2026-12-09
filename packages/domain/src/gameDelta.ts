@@ -1,5 +1,6 @@
 import type { Game } from "./game.ts";
-import { playTest, type Exploration, type Witness } from "./gameExplore.ts";
+import type { Exploration, Witness } from "./gameExplore.ts";
+import { playTest } from "./gameWalk.ts";
 
 // WHAT A CHANGE DOES TO THE SEARCH (tiger games-making S1, after P19), pure: two explorations of one game - as it is, and as if
 // a change were kept - compared. Endings gained and lost, screens where a player is newly left with no way on (with the walk

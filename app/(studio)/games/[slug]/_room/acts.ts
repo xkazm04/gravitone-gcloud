@@ -13,6 +13,7 @@ import type { LiveAnswer } from "../../../../../lib/games/live.ts";
 import type { LiveInput } from "../_actions/live.ts";
 import type { DropPromiseInput, KeepPromiseInput } from "../_actions/promises.ts";
 import type { SettleInput } from "../_actions/readings.ts";
+import type { AuditionActs } from "./Audition.tsx";
 import type { RevisionsActs } from "./Revisions.tsx";
 import type { WaysActs } from "./waysActs.ts";
 import type { PinActs } from "../_player/PinBar.tsx";
@@ -33,6 +34,10 @@ export type RoomActs = {
   readonly revisions: RevisionsActs["read"];
   readonly revisionDiff: RevisionsActs["diff"];
   readonly revertRevision: RevisionsActs["revert"];
+  /** Audition a proposal, keep what was auditioned, and play a revision as a cut (tiger S1). */
+  readonly audition?: AuditionActs["audition"];
+  readonly keepAuditioned?: AuditionActs["keepAuditioned"];
+  readonly revisionCut?: RevisionsActs["cut"];
   /** The owner's pen on a way (../_actions/ways.ts, tiger C4). */
   readonly ways: WaysActs;
   readonly editLine: Act<EditInput, ActDone>;

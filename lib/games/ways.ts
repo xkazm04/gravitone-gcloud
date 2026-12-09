@@ -6,7 +6,7 @@ import { validateGame, type Finding } from "@gt/domain/gameValidate";
 import { applyWayEdit, type WayEdit } from "@gt/domain/gameWays";
 
 import { searchGame } from "./check.ts";
-import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
+import { handedOwn, mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
 // THE OWNER'S PEN ON A WAY, WRITTEN (tiger C4): @gt/domain/gameWays's edits, each one `mutateGame` like ./staging.ts's stage,
 // with the fields it sets marked as the owner's (@gt/domain/gamePen) so every later commit restores them. A pen mark handed
@@ -23,7 +23,8 @@ export async function editWay(slug: string, e: WayEdit, o: MutateOptions = {}): 
   let made: string | undefined;
   // The marks are the edit's own, known once it is played on the game under the lock: the store reads `own` when it commits,
   // after this function has filled it.
-  const own = { mark: [...(o.own?.mark ?? [])], lift: [...(o.own?.lift ?? [])] };
+  const was = handedOwn(o.own);
+  const own = { mark: [...(was.mark ?? [])], lift: [...(was.lift ?? [])] };
   const r = await mutateGame(
     slug,
     (g) => {
