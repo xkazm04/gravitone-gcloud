@@ -1,3 +1,6 @@
-// The date scene (spark dating-sim S1, prototype): the owner picked B, chat beside the picture (2026-12-09).
-export { Chat } from "./date/Chat.tsx";
-export { useDateScene, JUMPS, ANSWER_MS, PAINT_MS, type Jump } from "./date/useDateScene.ts";
+// The date scene (spark dating-sim WP-D): a heart game's live screen and its ending card, drawn by ../components/GamePlayer.tsx
+// when mechanics `heart` is on; the pure parts for whoever plays or tests one.
+export { DateScene, type DateSceneProps } from "./date/DateScene.tsx";
+export { askChoice, beatsOf, endingKind, leavingSets, reactionOf, retryPlay, warmthWith, type Reaction } from "./date/heart.ts";
+export { askShown, leaving, type Said } from "./date/said.ts";
+export { answered, openTalk, type DateRow, type DateTalk } from "./date/talk.ts";

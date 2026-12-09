@@ -4,7 +4,7 @@ import { startPlay, type Play } from "@gt/domain/gameRun";
 import { mergeProfiles, type GameSave, type Prefs } from "@gt/domain/gameSave";
 import type { ShellPage } from "@gt/domain/gameShell";
 
-import { screenOf, standing, type PlayerGame } from "./game.ts";
+import { screenOf, standing, type PlayerGame, type PlayerScreen } from "./game.ts";
 import { FILE_ITEM } from "./shell/pages.ts";
 import { withPref } from "./shell/prefs.ts";
 import { reducedMotion, type How } from "./stage/cues.ts";
@@ -13,7 +13,7 @@ import { backTo, sceneAlone, seenAt } from "./state/moves.ts";
 import { fileText, kindOf, newestOf, nextSlot, readFile, saveOf, withSave } from "./state/slots.ts";
 import type { Sound } from "./state/state.ts";
 import type { SaveStore } from "./state/store.ts";
-import { Story, type StoryOptions } from "./story.ts";
+import { Story, type Landing, type StoryOptions } from "./story.ts";
 import { ASKS, changeWords, MENU, whenWord, type MenuId, type Question } from "./words.ts";
 
 // THE PLAYER (spark game-engine WP-B2): the story being told (./story.ts) and everything around it - which page is open over
@@ -24,7 +24,14 @@ import { ASKS, changeWords, MENU, whenWord, type MenuId, type Question } from ".
 // A store that refuses is told in its own words and the story goes on (./state/keeper.ts). Autosaves are written over as
 // the story goes on, so what is in no save of the player's own is asked about before a new game or a load leaves it.
 
-export type PlayerOptions = StoryOptions & { readonly store: SaveStore };
+/** (spark dating-sim) A live run's scenes, as the player plays them beside the written screens. */
+export type PlayerRun = { readonly id: string; readonly screens: readonly PlayerScreen[] };
+
+/** `runs`: a live run read back, for a save that stands on its scenes (absent = a save's live scenes are cut, as gone). */
+export type PlayerOptions = StoryOptions & { readonly store: SaveStore; readonly runs?: (runId: string) => Promise<PlayerRun | undefined> };
+
+/** The game with a run's scenes beside its written screens; a scene whose id the game already holds is left out. */
+const withRunScreens = (g: PlayerGame, run: PlayerRun | undefined): PlayerGame => (run === undefined ? g : { ...g, screens: [...g.screens, ...run.screens.filter((x) => !g.screens.some((s) => s.id === x.id))] });
 
 export class Player extends Story {
   private readonly store: SaveStore;
@@ -39,10 +46,16 @@ export class Player extends Story {
   private onYes: (() => void) | undefined;
   /** The item last in hand on each open page, so back returns to it. */
   private readonly hands = new Map<ShellPage, string>();
+  /** The game as it is written, and the live run played beside it (its scenes are in `s.game`). */
+  private base: PlayerGame;
+  private run: PlayerRun | undefined;
+  private readonly runs: PlayerOptions["runs"];
 
   constructor(o: PlayerOptions) {
     super(o);
     this.store = o.store;
+    this.base = o.game;
+    this.runs = o.runs;
     this.keeper = new Keeper(
       o.store,
       (kept) => this.set({ saves: withSave(this.s.saves, kept) }),
@@ -85,8 +98,10 @@ export class Player extends Story {
   }
 
   /** The story was edited while it is played: the play is read against it as a save would be. */
-  setGame(game: PlayerGame): void {
-    if (game === this.s.game) return;
+  setGame(written: PlayerGame): void {
+    if (written === this.base) return;
+    this.base = written;
+    const game = withRunScreens(written, this.run);
     const p = this.s.play;
     const save = p === undefined || game.updatedAt === this.s.game.updatedAt ? undefined : saveOf(this.s.game, p, "auto-1", this.stamp(), 0);
     this.set({ game });
@@ -94,6 +109,18 @@ export class Player extends Story {
     const next = reconcile(save, game);
     if (next.changes.length === 0) this.set({ play: next.play });
     else this.go(next.play, "load", { arrive: true, keep: false });
+  }
+  /** (spark dating-sim) The live run played now: its scenes join the game, the walk stays, saves name it. */
+  setRun(run: PlayerRun | undefined): void {
+    this.run = run;
+    this.set({ game: withRunScreens(this.base, run) });
+  }
+  get runId(): string | undefined {
+    return this.run?.id;
+  }
+  /** Where a way on lands (the live world's write-ahead); undefined = where the engine takes it. */
+  setLanding(landing: Landing | undefined): void {
+    this.landing = landing;
   }
   private stamp(): string {
     return new Date(this.now()).toISOString();
@@ -108,7 +135,7 @@ export class Player extends Story {
     const chose = arrived && (how === "play" || how === "skip") && via !== undefined && "choice" in via;
     const held = this.keeper.waiting.reduce(withSave, this.s.saves);
     if (this.slot === undefined || chose) this.slot = nextSlot(held, "auto", this.s.unread);
-    const save = this.slot === undefined ? undefined : saveOf(this.s.game, p, this.slot, this.stamp(), this.playMs);
+    const save = this.slot === undefined ? undefined : saveOf(this.s.game, p, this.slot, this.stamp(), this.playMs, this.run?.id);
     if (save !== undefined) this.keeper.save(save);
   }
   private see(p: Play): void {
@@ -130,7 +157,7 @@ export class Player extends Story {
   /** The story into a slot of the player's own, said when it is kept. */
   private async write(slot: string): Promise<void> {
     const p = this.s.play;
-    const save = p === undefined || this.s.replay ? undefined : saveOf(this.s.game, p, slot, this.stamp(), this.playMs);
+    const save = p === undefined || this.s.replay ? undefined : saveOf(this.s.game, p, slot, this.stamp(), this.playMs, this.run?.id);
     if (save === undefined) return;
     const r = await this.store.putSaves([save]);
     if (!r.ok) return this.set({ trouble: r.error.message });
@@ -148,7 +175,22 @@ export class Player extends Story {
     else if (this.s.unread.includes(slot)) this.question(ASKS.unreadable(slot), go);
     else go();
   }
+  /** A save on a live run's scenes is read against the game with that run beside it, read back first. */
   private bring(save: GameSave): void {
+    if (save.run === this.run?.id) return this.bringNow(save);
+    if (save.run === undefined || this.runs === undefined) {
+      this.setRun(undefined);
+      return this.bringNow(save);
+    }
+    void this.runs(save.run).then(
+      (run) => {
+        this.setRun(run);
+        this.bringNow(save);
+      },
+      () => this.bringNow(save),
+    );
+  }
+  private bringNow(save: GameSave): void {
     const { play, changes } = reconcile(save, this.s.game);
     // Going on with the newest autosave goes on in it; an older one is left as it was.
     this.slot = kindOf(save.slot) === "auto" && newestOf(this.s.saves)?.slot === save.slot ? save.slot : undefined;
@@ -275,6 +317,7 @@ export class Player extends Story {
   }
   /** From the start of the story; also what an ending offers. */
   newGame(): void {
+    this.setRun(undefined);
     const p = startPlay(this.s.game);
     if (p === undefined) return;
     this.slot = undefined;
@@ -292,6 +335,13 @@ export class Player extends Story {
       this.hands.clear();
       this.enter(p);
     });
+  }
+  /** (spark dating-sim) "Back to <beat>" after a refusal: a fresh walk up to that beat (../date/heart.ts `retryPlay`), in an
+   *  autosave of its own, played as an arrival so her talk there opens again. */
+  retry(p: Play): void {
+    this.slot = undefined;
+    this.hands.clear();
+    this.enter(p);
   }
   /** The owner's hand in a test: any position, as it is given. */
   place(p: Play): void {

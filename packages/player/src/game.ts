@@ -6,11 +6,11 @@ import { linesAt, type Play } from "@gt/domain/gameRun";
 // WHAT THE PLAYER READS OF A GAME (spark game-engine WP-B2): a whole Game fits, and so does the cut a web build ships (E2) -
 // no prompts, concepts, proposals or unpicked pictures are named here, so none has to be sent.
 
-export type PlayerScreen = Pick<Screen, "id" | "title" | "locationId" | "lines" | "choices" | "ending" | "image" | "sets" | "next" | "timer" | "staging" | "live">;
+export type PlayerScreen = Pick<Screen, "id" | "title" | "locationId" | "lines" | "choices" | "ending" | "image" | "sets" | "next" | "timer" | "staging" | "live" | "landmark" | "ask">;
 export type PlayerGame = Pick<Game, "slug" | "title" | "updatedAt" | "flags" | "start" | "tracks" | "mechanics"> & {
   readonly screens: readonly PlayerScreen[];
   readonly roles: readonly Pick<Role, "id" | "name" | "portraits">[];
-  readonly locations: readonly Pick<Location, "id" | "name" | "music" | "weather">[];
+  readonly locations: readonly Pick<Location, "id" | "name" | "music" | "weather" | "plateSha">[];
   readonly look?: Pick<GameLook, "title">;
 };
 

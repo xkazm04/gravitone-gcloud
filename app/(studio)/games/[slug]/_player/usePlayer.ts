@@ -12,16 +12,17 @@ import { useEffect, useState } from "react";
 
 import { warmWith } from "@gt/player/components/GamePlayer.tsx";
 import type { MediaResolver } from "@gt/player/media";
-import { Player } from "@gt/player/player";
+import { Player, type PlayerOptions } from "@gt/player/player";
 import { browserStore, testStore } from "@gt/player/state/store";
 
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Origin } from "./origin.ts";
 
-type Addresses = { readonly pictures: ReadonlyMap<string, string>; readonly real: boolean };
+type Addresses = { readonly pictures: ReadonlyMap<string, string | undefined>; readonly real: boolean };
+/** Every drawn variant by its sha; one whose bytes are not here is held with no address, so it stays absent. */
 const addressesOf = (v: RoomView): Addresses => ({
-  pictures: new Map(v.screens.flatMap((s) => s.variants.flatMap((x) => (x.picture.url === undefined ? [] : [[x.picture.sha, x.picture.url] as const])))),
+  pictures: new Map(v.screens.flatMap((s) => s.variants.map((x) => [x.picture.sha, x.picture.url] as const))),
   real: v.side === "real",
 });
 
@@ -36,26 +37,30 @@ function addressBook(first: RoomView): { readonly media: MediaResolver; readonly
       at = addressesOf(v);
     },
     media: (sha, kind, width) => {
+      const blob = at.real && /^[0-9a-f]{64}$/.test(sha);
       if (kind === "picture") {
-        const url = at.pictures.get(sha);
+        // A screen's variant by the room's address; any other picture (a place's plate, a live scene's painted moment) by
+        // the blob route, as an image.
+        const url = at.pictures.has(sha) ? at.pictures.get(sha) : blob ? `/api/blob/${sha}?type=image/png` : undefined;
         const w = width === undefined ? undefined : WIDTHS.find((x) => x >= width);
         return url === undefined || w === undefined ? url : `${url}&w=${w}`;
       }
-      if (!at.real || !/^[0-9a-f]{64}$/.test(sha)) return undefined;
+      if (!blob) return undefined;
       return kind === "portrait" || kind === "ornament" ? `/api/blob/${sha}?type=image/png` : `/api/blob/${sha}`;
     },
   };
 }
-function opened(view: RoomView, origin: Origin | undefined) {
+function opened(view: RoomView, origin: Origin | undefined, runs: PlayerOptions["runs"]) {
   const book = addressBook(view);
-  const player = new Player({ game: view.game, store: origin === undefined ? browserStore() : testStore(browserStore()), warm: warmWith(book.media), ...(origin === undefined ? {} : { from: origin.play }) });
+  const player = new Player({ game: view.game, store: origin === undefined ? browserStore() : testStore(browserStore()), warm: warmWith(book.media), ...(origin === undefined ? {} : { from: origin.play }), ...(runs === undefined ? {} : { runs }) });
   return { ...book, player };
 }
 
 export type Sheet = { readonly css?: string; readonly failed?: string };
 
-export function usePlayer(view: RoomView, origin: Origin | undefined, readShell: RoomActs["readShell"]): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
-  const [{ player, media, follow }] = useState(() => opened(view, origin));
+/** `runs`: a live run read back, for a save that stands on its scenes (spark dating-sim). */
+export function usePlayer(view: RoomView, origin: Origin | undefined, readShell: RoomActs["readShell"], runs?: PlayerOptions["runs"]): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
+  const [{ player, media, follow }] = useState(() => opened(view, origin, runs));
   useEffect(() => follow(view), [follow, view]);
   useEffect(() => player.setGame(view.game), [player, view.game]);
 

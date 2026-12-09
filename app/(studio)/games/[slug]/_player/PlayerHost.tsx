@@ -22,6 +22,7 @@ import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
 import { originOf, type Origin, type WalkTo } from "./origin.ts";
 import { PlayConsole } from "./Player.tsx";
+import type { WorldActs } from "./worldSeams.ts";
 import h from "./host.module.css";
 
 export type PlayerHostProps = {
@@ -38,9 +39,11 @@ export type PlayerHostProps = {
   /** The picked menus' stylesheet, read when the player opens. */
   readonly readShell: RoomActs["readShell"];
   readonly onExit: (screenId: string) => void;
+  /** (spark dating-sim) The live world's acts (./worldSeams.ts); absent = a world game plays its written screens. */
+  readonly worldActs?: WorldActs | undefined;
 };
 
-export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, worldActs }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
@@ -77,6 +80,7 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
             readShell={readShell}
             keepWalk={keepWalk}
             live={live}
+            worldActs={worldActs}
             onKept={onKept}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
             onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}

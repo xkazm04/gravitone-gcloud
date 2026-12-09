@@ -1,3 +1,4 @@
+import type { Assign } from "@gt/domain/game";
 import { hereOf, type Step } from "@gt/domain/gamePlay";
 import { playedTake } from "@gt/domain/gameRoom";
 import { advance, back, choose, forward, type Play } from "@gt/domain/gameRun";
@@ -31,6 +32,10 @@ export type StoryOptions = {
   readonly warm?: (blobSha: string) => void;
 };
 
+/** (spark dating-sim) Where a way on lands, given where the engine took it (`from` itself when it named a screen the game
+ *  lacks): the live world's write-ahead (./world/divert.ts). `choiceId` and `moves` are absent for a route. */
+export type Landing = (from: Play, next: Play, choiceId?: string, moves?: readonly Assign[]) => Play;
+
 export abstract class Story {
   protected s: PlayerState;
   private readonly subs = new Set<() => void>();
@@ -47,6 +52,7 @@ export abstract class Story {
   private readOver = false;
   private restSince = 0;
   private played = { ms: 0, since: 0, on: false };
+  protected landing: Landing | undefined;
 
   constructor(o: StoryOptions) {
     this.now = o.now ?? (() => Date.now());
@@ -221,7 +227,8 @@ export abstract class Story {
   private onward(p: Play): void {
     const here = standing(this.s.game, p);
     if (this.s.replay && here !== undefined && p.line >= here.lines.length - 1) return this.endReplay();
-    const next = advance(this.s.game, p);
+    const went = advance(this.s.game, p);
+    const next = this.landing?.(p, went) ?? went;
     if (next !== p) this.go(next, "play");
   }
   /** One press: the words come back, skip stops, the line completes, the story moves on. */
@@ -238,14 +245,16 @@ export abstract class Story {
   get ripe(): boolean {
     return this.now() - this.restSince >= PACE.choice;
   }
-  choose(id: string): void {
-    if (this.ripe) this.take(id);
+  /** `moves`: a heart talk's admitted moves (../date/heart.ts `leavingSets`), riding the step that leaves the screen. */
+  choose(id: string, moves?: readonly Assign[]): void {
+    if (this.ripe) this.take(id, moves);
   }
-  private take(id: string): void {
+  private take(id: string, moves?: readonly Assign[]): void {
     const p = this.s.play;
     if (p === undefined || this.page !== "play" || this.s.replay || standing(this.s.game, p)?.line !== undefined) return;
     // A checked choice rolls here, once; the roll is kept on the walk, so a reload, back and forward never roll again.
-    const next = choose(this.s.game, p, id, rollFor(this.s.game, p, id));
+    const chosen = choose(this.s.game, p, id, rollFor(this.s.game, p, id), moves);
+    const next = this.landing?.(p, chosen, id, moves) ?? chosen;
     if (next !== p) this.go(next, "play");
   }
   /** The open choice at this number, from 1. */

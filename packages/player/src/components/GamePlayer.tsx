@@ -4,6 +4,7 @@ import type { HudStyle } from "@gt/domain/gameLook";
 import { portraitFor } from "@gt/domain/gamePortrait";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 
+import { askShown, leaving, type Said } from "../date/said.ts";
 import { speakerOf, standing } from "../game.ts";
 import { withOdds } from "../hud/checks.ts";
 import { countersOf, mechanicsOf, trustOf } from "../hud/counters.ts";
@@ -22,6 +23,8 @@ import { shellSheets } from "../shells/guard.css.ts";
 import { pictureOf } from "../stage/preload.ts";
 import { choicesAt, strandedAt } from "../state/moves.ts";
 import { HUD_MENU, type HudMenuId } from "../words.ts";
+import { stillOf, type Painted } from "../world/paint.ts";
+import type { PaintSeam, WorldSeam } from "../world/seam.ts";
 import { Engine } from "./Engine.tsx";
 import type { PlayFrame } from "./frame.ts";
 import { Reveal } from "./Reveal.tsx";
@@ -48,6 +51,9 @@ export type GamePlayerProps<H extends HudStyle = HudStyle> = {
   readonly frame: PlayFrame<H>;
   /** A live moment's model turn; the studio hands it, a web build never does, and then the plain choices play. */
   readonly live?: LiveSeam | undefined;
+  /** (spark dating-sim) The live world's write-ahead and late paint (../world/seam.ts); the studio hands them, as `live`. */
+  readonly world?: WorldSeam | undefined;
+  readonly paint?: PaintSeam | undefined;
 };
 
 /** The flowchart page (../shell/flow) loads when it is first opened; its steering comes with it, for the pad. */
@@ -59,6 +65,8 @@ const FlowPage = lazy(() =>
   }),
 );
 const LiveBox = lazy(() => import("../live/LiveBox.tsx").then((m) => ({ default: m.LiveBox })));
+const DateLayer = lazy(() => import("../date/DateLayer.tsx").then((m) => ({ default: m.DateLayer })));
+const World = lazy(() => import("../world/World.tsx").then((m) => ({ default: m.World })));
 const isHudItem = (id: string): id is HudMenuId => Object.hasOwn(HUD_MENU, id);
 const BACK_CAPS: Readonly<Record<Device, string>> = { tv: "B", desktop: "Esc", phone: "" };
 
@@ -76,7 +84,7 @@ function download(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, media, sheet, frame, live }: GamePlayerProps<H>) {
+export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, media, sheet, frame, live, world, paint }: GamePlayerProps<H>) {
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   useLife(player, media);
   const root = useRef<HTMLDivElement>(null);
@@ -93,6 +101,9 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
   const [opened, setOpened] = useState<{ readonly id: HudMenuId; readonly on: string } | undefined>(undefined);
   const { at: arrival, liveDone } = useArrival(s);
   const livePad = useRef<((c: Command) => boolean) | null>(null);
+  /** A heart game's talk, held against its step until a way on leaves it (../date/said.ts), and a live scene's picture. */
+  const [held, setHeld] = useState<Said | undefined>(undefined);
+  const [painted, setPainted] = useState<Painted | undefined>(undefined);
   const { game, play, prefs, saves, unread, profile } = s;
   const page = s.stack.at(-1) ?? "title";
   const form = formOf(device);
@@ -120,14 +131,17 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
   /* ── the story's frame ─────────────────────────────────────────────────── */
 
   const here = standing(game, play);
-  const choices = useMemo(() => (s.replay ? [] : withOdds(choicesAt(game, play, profile))), [game, play, profile, s.replay]);
+  const choices = useMemo(() => (s.replay ? [] : askShown(game, standing(game, play), withOdds(choicesAt(game, play, profile)))), [game, play, profile, s.replay]);
+  const choose = (id: string): void => player.choose(...leaving(game, here, held, id));
   const speaker = here?.line === undefined ? undefined : speakerOf(game, here.line.roleId);
   // A live moment stands where its choices would, until it hands over (an outcome, turns out, or the player's own Done).
   const talk = here === undefined || here.line !== undefined || s.replay || !arrival.live || choices.length === 0 ? undefined : liveFor(game, here.screen, live);
   const talker = talk === undefined ? undefined : game.roles.find((r) => r.id === talk.roleId);
   const talking = talk !== undefined && talker !== undefined && live !== undefined;
   const ended = here !== undefined && here.line === undefined && !s.replay ? here.screen.ending : undefined;
-  const sha = here === undefined ? undefined : pictureOf(here.screen);
+  const sha = here === undefined ? undefined : (pictureOf(here.screen) ?? stillOf(here.screen, game.locations, painted));
+  // A heart game's talk is the date scene, and its endings are her card, from the moment one is reached (its lines in her log).
+  const heart = mech?.heart !== undefined && here !== undefined && !s.replay && (talking || here.screen.ending !== undefined);
   const picture = sha === undefined ? undefined : media(sha, "picture");
   const face = here?.line === undefined ? undefined : portraitFor(game.roles.find((r) => r.id === here.line?.roleId), here.line.pose);
   const portrait = face === undefined ? undefined : media(face.blobSha, "portrait");
@@ -226,7 +240,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
 
   const run = (c: Command): boolean => {
     if (!s.ready) return false;
-    if (!over && page === "play" && talking && livePad.current?.(c) === true) return true;
+    if (!over && page === "play" && livePad.current?.(c) === true) return true;
     if (!over) return addedOpen ? onAdded(c) : page === "play" ? onStory(c) : onShell(c);
     const all = [...(layer.current?.querySelectorAll<HTMLElement>(".ask button") ?? [])];
     if (c === "back" || c === "pause") return player.close();
@@ -305,7 +319,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
             ...(ended === undefined ? {} : { ending: ended }),
             stranded: !s.replay && strandedAt(game, play),
             bare: s.bare,
-            choose: (id) => player.choose(id),
+            choose,
             again: () => (player.ripe ? player.newGame() : undefined),
             toTitle: () => (player.ripe ? player.toTitle() : undefined),
           })}
@@ -339,12 +353,26 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
         onClose={() => setAdded(undefined)}
         layer={hudLayer}
       />
-      {talking && here !== undefined && (
+      {heart && s.play !== undefined ? (
         <Suspense fallback={null}>
-          <LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} />
+          <div style={{ ...LAYER, display: telling ? undefined : "none" }}>
+            <DateLayer key={arrival.arrived} game={game} here={here} play={s.play} talk={talking ? { roleId: talk.roleId, turnsMax: talk.turnsMax, live } : undefined} said={held} onSaid={setHeld} painted={painted} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} choose={choose} onDone={liveDone} onPause={() => player.close()} again={() => player.newGame()} retry={(p) => player.retry(p)} />
+          </div>
+        </Suspense>
+      ) : (
+        talking &&
+        here !== undefined && (
+          <Suspense fallback={null}>
+            <LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} />
+          </Suspense>
+        )
+      )}
+      {mech?.world !== undefined && (world !== undefined || paint !== undefined) && (
+        <Suspense fallback={null}>
+          <World player={player} s={s} seam={world} paint={paint} onPaint={setPainted} />
         </Suspense>
       )}
-      <Engine player={player} s={s} device={device} skin={skin} tools={form === "portrait" || hud === undefined || hud.panel.position === "bottom" ? "right" : hud.panel.position === "side" ? "left" : "foot"} near={near !== 0} say={said} layer={layer} file={file} />
+      <Engine player={player} s={s} device={device} skin={skin} tools={heart ? "left" : form === "portrait" || hud === undefined || hud.panel.position === "bottom" ? "right" : hud.panel.position === "side" ? "left" : "foot"} near={near !== 0} say={said} layer={layer} file={file} />
     </div>
   );
 }

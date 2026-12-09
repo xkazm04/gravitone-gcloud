@@ -13,7 +13,8 @@ export type SlotKind = keyof typeof SAVE_SLOTS;
 export const slotIds = (kind: SlotKind): readonly string[] => Array.from({ length: SAVE_SLOTS[kind] }, (_, i) => (kind === "hand" ? String(i + 1) : `${kind}-${i + 1}`));
 export const kindOf = (slot: string): SlotKind => (slot.startsWith("auto-") ? "auto" : slot.startsWith("quick-") ? "quick" : "hand");
 
-export function saveOf(g: PlayerGame, p: Play, slot: string, at: string, playMs: number): GameSave | undefined {
+/** `run`: the live run whose scenes the walk may stand on (spark dating-sim); absent on a written game. */
+export function saveOf(g: PlayerGame, p: Play, slot: string, at: string, playMs: number, run?: string): GameSave | undefined {
   const here = standing(g, p);
   if (here === undefined) return undefined;
   return {
@@ -25,6 +26,7 @@ export function saveOf(g: PlayerGame, p: Play, slot: string, at: string, playMs:
     playMs: Math.round(playMs),
     screenId: here.screen.id,
     play: { walk: p.walk, ...(here.line === undefined ? {} : { lineId: here.line.id }), future: p.future, ...(p.rolls === undefined ? {} : { rolls: p.rolls }) },
+    ...(run === undefined ? {} : { run }),
   };
 }
 

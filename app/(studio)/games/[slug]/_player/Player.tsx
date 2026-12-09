@@ -35,6 +35,7 @@ import type { Origin } from "./origin.ts";
 import { PlayFrame } from "./PlayFrame.tsx";
 import { ServicePanel } from "./ServicePanel.tsx";
 import { usePlayer } from "./usePlayer.ts";
+import { worldSeams, type WorldActs } from "./worldSeams.ts";
 import c from "./player.module.css";
 
 export type PlayConsoleProps = {
@@ -51,10 +52,13 @@ export type PlayConsoleProps = {
   readonly elsewhere: string;
   readonly onWhole: (whole: boolean) => void;
   readonly onAt: (play: Play | undefined) => void;
+  /** (spark dating-sim) The live world's acts: the scene written ahead, a live scene's late picture, a run read back. */
+  readonly worldActs?: WorldActs | undefined;
 };
 
-export function PlayConsole({ view, from, origin, target, readShell, keepWalk, live, onKept, elsewhere, onWhole, onAt }: PlayConsoleProps) {
-  const { player, media, sheet } = usePlayer(view, origin, readShell);
+export function PlayConsole({ view, from, origin, target, readShell, keepWalk, live, onKept, elsewhere, onWhole, onAt, worldActs }: PlayConsoleProps) {
+  const [seams] = useState(() => worldSeams(view.game.slug, worldActs ?? {}));
+  const { player, media, sheet } = usePlayer(view, origin, readShell, seams.runs);
   const s = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const [owner, setOwner] = useState(false);
   const { device, safe } = target;
@@ -72,7 +76,8 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, l
       const here = p === undefined ? undefined : hereOf(p.walk);
       if (p === undefined || here === undefined) return null;
       const open = choicesAt(game, p).filter((c) => c.locked !== true).map((c) => c.id);
-      const r = await live({ slug: game.slug, screenId: i.screenId, flags: here.flags, open, history: [...i.history], text: i.text }).catch(() => /* drop: a failed live turn is no answer; the screen's choices appear */ null);
+      const runId = player.runId;
+      const r = await live({ slug: game.slug, screenId: i.screenId, ...(runId === undefined ? {} : { runId }), flags: here.flags, open, history: [...i.history], text: i.text }).catch(() => /* drop: a failed live turn is no answer; the screen's choices appear */ null);
       return r !== null && r.ok ? r.value : null;
     },
     [player, game, live],
@@ -98,7 +103,7 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, l
         </div>
         <div className={c.stand}>
           <DeviceShell device={device} title={game.title}>
-            {sheet !== undefined && <GamePlayer player={player} device={device} hud={hud} faces={hudFamily} media={media} sheet={sheet.css} live={ask} frame={(v) => <PlayFrame v={v} absent={elsewhere} />} />}
+            {sheet !== undefined && <GamePlayer player={player} device={device} hud={hud} faces={hudFamily} media={media} sheet={sheet.css} live={ask} world={seams.world} paint={seams.paint} frame={(v) => <PlayFrame v={v} absent={elsewhere} />} />}
             {safe && <Limits device={device} />}
           </DeviceShell>
         </div>
