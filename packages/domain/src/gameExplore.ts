@@ -23,6 +23,10 @@ import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
 // AN UNFINISHED SEARCH KNOWS WHAT IT FOUND AND NOTHING ELSE. A counter on a loop has no bound, so the search stops at
 // `maxStates` and says `complete: false`. Its `stuck` and `endings` are then still true, each with the picks that lead
 // there, but `unreached` and `neverOffered` are empty because they are UNKNOWN, and an empty `stuck` is not "safe".
+//
+// ONE SEARCH, WATCHED (tiger C3): a watcher (ExploreWatch) is told each position once it is followed, with the position each
+// step from it arrives at, so ./gameReadings.ts reads re-done choices, echoes and what decides an ending from this same
+// pass instead of a second one.
 
 /** How to get to a screen: the choice ids from the start. The routes between them, and after them, are followed. `fails`
  *  holds the indices of picks whose check failed (checks on); absent when none did. */
@@ -42,7 +46,15 @@ export type Exploration = {
   readonly endings: readonly Witness[];
 };
 
-export type ExploreOptions = { readonly maxStates: number };
+/** What the search tells one watching it (./gameReadings.ts): each position once followed - its index, its screen's index,
+ *  where it stands, the steps from it (none from an ending or a stuck screen) and the position each step arrives at, a
+ *  new one or one seen before (-1 past `maxStates`). `start` hands over how to name the walk to a position. */
+export type ExploreWatch = {
+  readonly start: (witness: (screenId: string, n: number) => Witness) => void;
+  readonly at: (n: number, i: number, here: Step, steps: readonly Step[], to: readonly number[]) => void;
+};
+
+export type ExploreOptions = { readonly maxStates: number; readonly watch?: ExploreWatch };
 
 const NONE: Taken = new Set();
 /** Positions followed between two yields: about a millisecond. */
@@ -106,7 +118,8 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
   const parent: number[] = [-1];
   const pick: (string | undefined)[] = [undefined];
   const failed = new Set<number>();
-  const seen = new Set([keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, NONE)]);
+  const seen = new Map([[keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, NONE), 0]]);
+  const watch = o.watch;
   const witness = (screenId: string, n: number): Witness => {
     const out: string[] = [];
     const lost: boolean[] = [];
@@ -120,6 +133,7 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
     return fails.length === 0 ? { screenId, picks: out.reverse() } : { screenId, picks: out.reverse(), fails };
   };
 
+  watch?.start(witness);
   const reached = new Uint8Array(g.screens.length);
   const stuck = new Map<string, Witness>();
   const endings = new Map<string, Witness>();
@@ -136,29 +150,37 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
     reached[i] = 1;
     if (s.ending !== undefined) {
       if (!endings.has(s.id)) endings.set(s.id, witness(s.id, n));
+      watch?.at(n, i, here.step, [], []);
       continue;
     }
     const closed = unopened[i];
     if (closed !== undefined && closed.size > 0) for (const c of offered(s, here.step.flags, here.taken)) closed.delete(c.id);
     const steps = stepsFrom(find, here.step, here.taken, rules);
     if (steps.length === 0 && !stuck.has(s.id)) stuck.set(s.id, witness(s.id, n));
+    const to: number[] = [];
     for (const step of steps) {
       const j = at(step.screen);
       const took = step.via !== undefined && "choice" in step.via ? step.via.choice : undefined;
       const spent = took === undefined ? undefined : takenKey(s.id, took);
       const taken = kept(spent !== undefined && live.onceKeys.has(spent) ? new Set([...here.taken, spent]) : here.taken, live.once[j]);
       const key = keyOf(j, live.flags[j] ?? [], step.flags, taken);
-      if (seen.has(key)) continue;
+      const was = seen.get(key);
+      if (was !== undefined) {
+        to.push(was);
+        continue;
+      }
       if (open.length >= o.maxStates) {
         complete = false;
         break search;
       }
-      seen.add(key);
+      seen.set(key, open.length);
+      to.push(open.length);
       if (step.via !== undefined && "roll" in step.via && step.via.roll?.ok === false) failed.add(open.length);
       open.push({ step, taken });
       parent.push(n);
       pick.push(took);
     }
+    watch?.at(n, i, here.step, steps, to);
   }
 
   return {

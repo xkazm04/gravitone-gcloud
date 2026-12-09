@@ -268,6 +268,17 @@ What changed against the packages above, and where it lives.
 - **Known gaps:** no real gamepad, phone or listened mix has been tried; recasting a role does not record its existing takes again;
   dry sheets, plates and picture variants carry no dry mark; the menu check does not read secondary text.
 
+#### The search's readings (tiger C3, 2026-12-09)
+
+`@gt/domain/gameReadings` watches the same search (`ExploreWatch` in `gameExplore.ts`), so a game is searched once:
+**re-done** (a choice open where all it sets holds; either/or pairs and adds left out), **echo** (two unchecked choices on
+one screen arriving at one search position wherever both are open; a flag only lines read, written differently, breaks
+it), **decides** (the endings reachable after a choice differ from a sibling's; only from a complete search). Re-done and
+echo are warnings (`SEARCH_KINDS`), settled as written by the owner in `<slug>/settled.json` (`lib/games/settled.ts`,
+no game key). Measured 2026-12-09 on this machine, median of 7: The Lantern Quarter 369 -> 420 ms (145,397 states), the
+pre-fix backup 1365 -> 1508 ms (512,277). Shipped copy: re-done s-309/finish, s-366/grab, s-384/on; echo s-171
+chapel|plan; decides 52 of 322.
+
 ### Mechanics (stage 2)
 
 Spark game-mechanics, 2026-12-09: ideas 1, 2, 3, 4, 5, 8 and 10 of `C:/t/engine-material/ideas/ten-ideas.md`.

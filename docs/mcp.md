@@ -498,8 +498,14 @@ the ops are `gt_games_<op>`.
   `location/<id>/<field>`. Handing a field back is the owner's, in the room.
 - **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
   every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
-  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, counts, findings, cleared,
-  updatedAt, view}`.
+  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, counts, readings, findings,
+  cleared, updatedAt, view}`.
+  - `readings` (tiger C3, `@gt/domain/gameReadings`): `redone` (`{screenId, choiceId, positions, open, picks}`: open where
+    all it sets holds, at `positions` of the `open` positions it is offered), `echoes` (`{screenId, choiceId, sibling,
+    positions, picks}`: the same remembered state wherever both are open), and while the search is complete `decides`
+    (`<screen>/<choice>` that changes which endings stay reachable) with `weighed` (choices ever open beside another).
+    Lists cut like `stuck`. Re-done and echo are also `findings` of the warning kinds `re-done` and `echo`, but for
+    the ones the owner settled as written (`<slug>/settled.json`, `lib/games/settled.ts`), which carry `settled: true`.
   - `counts` are the engine's levers the game pulls (spark game-mechanics; `lib/games/mechanics.ts`, the room's Checks
     department counts the same): `{locked, timed, once, checks, live, conditionalLines}` - choices shown locked with a
     `closedNote`, screens with a `timer`, `once` choices, choices with a `check`, `live` screens, lines with a `when`.
