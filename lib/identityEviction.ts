@@ -194,6 +194,7 @@ export function userScopedLocalKeys(uid: string): string[] {
     `gravitone.audio-annex.${uid}`, // the Library's old per-browser annex — no longer written since its facts became SoundTake fields (r4 closeout); read once and removed by the v1 Library's sound migration (retired Phase 5), still evicted where a machine holds it
     `gravitone.palette.recents.${uid}`, // the v1 shell palette's recent destinations, per account (palette retired Phase 6; a browser may still hold it)
     JOBS_KEY, // the v1 job tray's record, profile-wide — no longer written since JobsProvider retired (L74), still evicted where a machine holds it
+    "gt.games.target", // app/(studio)/games/[slug]/_player/devices/useTarget.ts - the device the room previews on; profile-wide, cleared wholesale (a preference, never data)
     "gt.games.room.z", // app/(studio)/games/[slug]/_room/Room.tsx - the room's stage scale; profile-wide, cleared wholesale (a preference, never data)
     REMEMBERED_KEY, // v1's open folds and last tabs, profile-wide — no longer written since lib/useRemembered.ts was deleted (2026-12-01), still evicted where a machine holds it
     PIPELINE_ARM_KEY, // the v1 /foundry pipeline board's arm — no longer written since

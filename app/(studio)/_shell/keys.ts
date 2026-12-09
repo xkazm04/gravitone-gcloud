@@ -28,10 +28,4 @@ export const LAST_IDENTITY = defineKey({
 // 2026-10-24, when the badge left the header (./HeaderBar.tsx). A browser that wrote it keeps
 // the stale integer; nothing reads it.
 
-/**
- * The target the games room previews on: a device id, then " limits" when its limits are drawn. A plain string here:
- * the device table would ship on every studio route, so games/[slug]/_player/devices/useTarget.ts narrows what it reads.
- */
-export const GAMES_TARGET = defineKey({ key: "gravitone.next.games.target", scope: "identity", schema: nonEmptyString, why: "the device last previewed on" });
-
-export const KEYS: readonly KeyDef[] = [LAST_IDENTITY, GAMES_TARGET];
+export const KEYS: readonly KeyDef[] = [LAST_IDENTITY];

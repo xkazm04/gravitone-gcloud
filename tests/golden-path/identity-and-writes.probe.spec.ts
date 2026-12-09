@@ -176,6 +176,8 @@ test("keys: EVERY module that writes localStorage is on one of the owner's two l
     // the key for the same reason.
     // The game room's stage scale (2026-11-23, spark games WP5): evicted with the account, a preference.
     "app/(studio)/games/[slug]/_room/Room.tsx": { evicted: "gt.games.room.z" },
+    // The device the room previews on: the same kind of preference, beside it.
+    "app/(studio)/games/[slug]/_player/devices/useTarget.ts": { evicted: "gt.games.target" },
     // The pipeline board's LIVE/STUB arm (app/foundry/pipeline/arm.ts) retired with v1's /foundry
     // in Phase 6 wave C; the eviction keeps naming PIPELINE_ARM_KEY so a browser that still holds
     // an arm left on LIVE loses it with the account.
