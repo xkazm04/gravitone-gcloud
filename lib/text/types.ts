@@ -258,6 +258,11 @@ export interface SourceReceipt {
  *                        moment (spark dating-sim): the moment's shot card and up
  *                        to three filed ones in; `{ match: <entry id> | null }`
  *                        out. Prompt: pipeline/GAME-BANK-PROMPT.md. The seat alone.
+ *   · `game-trial`      pipeline/game-trial.mts — a trial player's next line in
+ *                        a dating game's run (spark dating-sim): a persona (kind,
+ *                        clumsy, pushy), her last answer and the suggestions in;
+ *                        `{ say }` out. Prompt: pipeline/GAME-TRIAL-PROMPT.md. The
+ *                        seat alone; an agent's rehearsal, never the player.
  */
 export type TurnClass =
   | "edit-plan"
@@ -282,6 +287,7 @@ export type TurnClass =
   | "game-live"
   | "game-world"
   | "game-bank-match"
+  | "game-trial"
   | "probe";
 
 /**

@@ -193,6 +193,7 @@ const MODEL_FOR_TURN: Record<TextRequest["turn"], () => string> = {
   "game-live": flash,
   "game-world": flash,
   "game-bank-match": flash,
+  "game-trial": flash,
   probe: flash,
 };
 

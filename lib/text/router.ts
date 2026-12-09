@@ -125,6 +125,7 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // The live world's writer and the picture bank's judge (spark dating-sim): the seat alone, as game-live.
     "game-world": ["claude-cli"],
     "game-bank-match": ["claude-cli"],
+    "game-trial": ["claude-cli"],
     probe: ["claude-cli"],
   },
   cloud: {
@@ -154,6 +155,7 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     "game-live": [],
     "game-world": [],
     "game-bank-match": [],
+    "game-trial": [],
     probe: ["google"],
   },
 };
@@ -270,6 +272,7 @@ const DEFAULT_TIMEOUT_MS: Record<TurnClass, number> = {
   "game-live": 30_000,
   "game-world": 60_000,
   "game-bank-match": 30_000,
+  "game-trial": 60_000,
   probe: 30_000,
 };
 
