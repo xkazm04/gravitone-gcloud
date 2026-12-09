@@ -10,6 +10,7 @@ import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.t
 import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, screensRead, shellRead, slugArg } from "./gamesShape.ts";
 import { GAMES_CAST_OPS } from "./gamesCast.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
+import { GAMES_JOINS_OPS } from "./gamesJoins.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_STAGE_OPS } from "./gamesStage.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
@@ -172,4 +173,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS, ...GAMES_JOINS_OPS];
