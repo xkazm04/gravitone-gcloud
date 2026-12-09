@@ -1,8 +1,4 @@
 .page { display: grid; gap: var(--sp-3); padding: var(--sp-4); }
-.tabs { display: flex; gap: var(--sp-2); }
-.tab { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); text-align: left; color: var(--muted); background: var(--ink-2); border: 1px solid var(--hair); border-radius: var(--r-control); cursor: pointer; }
-.tab b { color: var(--text); font-weight: 600; }
-.tab[data-on] { border-color: var(--cyan); }
 .jumps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font: var(--fs-meta) / 1 var(--mono); }
 .jump { padding: var(--sp-1) var(--sp-2); color: var(--muted); background: none; border: 1px solid var(--hair); border-radius: var(--r-xs); cursor: pointer; }
 .jump[data-on] { color: var(--text); border-color: var(--cyan); }
