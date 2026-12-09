@@ -109,7 +109,7 @@ const harness = {
   /** The item in hand after a key; a preference the key moved is put back. */
   async afterKey(): Promise<number> {
     await frames(2);
-    for (const row of prefRows(prefs)) player?.setPref(row.id, row.at);
+    for (const row of prefRows(prefs, player?.snapshot().game)) player?.setPref(row.id, row.at);
     await frames(1);
     return presses().findIndex((p) => itemOf(p).dataset["in"] !== undefined);
   },

@@ -91,6 +91,7 @@ export const SHELL_VARS = {
     "--page-text": "reads on --page",
     "--accent": "marks, rules, the focus",
     "--plate": "a button's ground",
+    "--box": "the player's text box opacity, 0 to 1; absent = the sheet's own",
     "--plate-text": "reads on --plate",
   },
   item: { "--i": "its index", "--off": "its index less --at", "--level": "a preference's value, 0 to 1" },

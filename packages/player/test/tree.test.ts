@@ -116,7 +116,8 @@ describe("the drawn pages", () => {
         }
       }
       const vars = (x: El | undefined): readonly string[] => [...(x?.at["style"] ?? "").matchAll(/(--[a-z-]+):/g)].map((m) => m[1] ?? "").sort();
-      expect(vars(el)).toEqual(Object.keys(SHELL_VARS.shell).sort());
+      // `--box` is the player's choice, drawn only once made (the default prefs here make none).
+      expect(vars(el)).toEqual(Object.keys(SHELL_VARS.shell).filter((k) => k !== "--box").sort());
       expect(vars(classed(el, "item")[0])).toEqual(Object.keys(SHELL_VARS.item).filter((k) => k !== "--level" || p === "prefs").sort());
       expect(classed(el, "item").filter((x) => "data-in" in x.at)).toHaveLength(1);
     }

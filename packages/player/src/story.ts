@@ -9,7 +9,7 @@ import { cuesFor, lineCues, reducedMotion, type How, type ScreenCues } from "./s
 import { preloadFrom } from "./stage/preload.ts";
 import { atRest, choicesAt, skipBeat } from "./state/moves.ts";
 import type { PlayerState, Sound, Where } from "./state/state.ts";
-import { readingMs, Waits } from "./state/waits.ts";
+import { readingMs, Waits, waitsForVoice } from "./state/waits.ts";
 
 // THE STORY BEING TOLD (spark game-engine WP-B2): one position, and what moves it - a press, a choice, back and forward, skip,
 // auto-play, a timed choice running out - with its sound and its cues. ./player.ts puts the pages and the saves around it.
@@ -177,7 +177,7 @@ export abstract class Story {
       for (const sha of ahead.voices) void this.sound?.warm(sha, "voice");
     }
     if (lc.sfx !== undefined) this.sound?.sfx(lc.sfx);
-    if (take !== undefined && take.dry !== true && this.sound !== undefined) this.speak(take.blobSha);
+    if (take !== undefined && take.dry !== true && this.sound !== undefined) this.speak(take.blobSha, line?.roleId);
     else this.sound?.quiet();
     if (line !== undefined) {
       if (!full) this.waits.after("reveal", (line.text.length / cps) * 1000, () => this.reveal());
@@ -194,9 +194,9 @@ export abstract class Story {
     const v = this.s.prefs.volumes;
     return this.sound !== undefined && this.sound.state() !== "locked" && this.sound.state() !== "closed" && v.main * v.voice > 0;
   }
-  private speak(sha: string): void {
+  private speak(sha: string, roleId: string | undefined): void {
     const at = this.s.moved;
-    void this.sound?.voice(sha).then((end) => {
+    void this.sound?.voice(sha, roleId).then((end) => {
       if (this.s.moved !== at || end === "stopped") return;
       this.waits.after("tail", PACE.tail, () => {
         this.voiceOver = true;
@@ -212,7 +212,7 @@ export abstract class Story {
   /** Auto-play goes on once the line is whole, read, and spoken. */
   protected follow(): void {
     const p = this.s.play;
-    if (!this.s.prefs.auto || p === undefined || !this.s.full || !this.readOver || !(this.voiceOver || !this.hears()) || this.page !== "play") return;
+    if (!this.s.prefs.auto || p === undefined || !this.s.full || !this.readOver || !(this.voiceOver || !this.hears() || !waitsForVoice(this.s.prefs)) || this.page !== "play") return;
     if (!atRest(this.s.game, p)) this.onward(p);
   }
 

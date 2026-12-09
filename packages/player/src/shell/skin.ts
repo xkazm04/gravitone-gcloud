@@ -1,6 +1,8 @@
 import type { HudFontId, HudStyle } from "@gt/domain/gameLook";
 import type { Prefs } from "@gt/domain/gameSave";
 
+import { dressHud, dressSkin } from "./prefs.ts";
+
 // A HUD STYLE AS THE SHELL'S COLOURS AND FACES (spark game-engine WP-B2), pure: the custom properties gameShell.ts SHELL_VARS
 // promises on `.shell`. A HudStyle colours a subtitle panel and a choice; a shell also writes over bare pictures and on full
 // pages, so pairs that read on each other are taken from the same six colours and nothing is added to them.
@@ -54,9 +56,9 @@ function coloursOf(h: HudStyle | undefined, contrast: Prefs["contrast"]): Colour
 }
 
 /** Every custom property of SHELL_VARS.shell but the two that count items. */
-export function skinOf(h: HudStyle | undefined, faces: Faces, form: Form, prefs: Pick<Prefs, "contrast" | "textSize">): Readonly<Record<string, string>> {
+export function skinOf(h: HudStyle | undefined, faces: Faces, form: Form, prefs: Pick<Prefs, "contrast" | "textSize" | "plainFont" | "box">): Readonly<Record<string, string>> {
   const c = coloursOf(h, prefs.contrast);
-  return {
+  return dressSkin({
     "--u": `calc(${prefs.textSize} * ${form === "portrait" ? "1cqw" : "1cqh"})`,
     "--display": h === undefined ? "Georgia, serif" : faces(h.fonts.display),
     "--body": h === undefined ? "system-ui, sans-serif" : faces(h.fonts.text),
@@ -67,11 +69,14 @@ export function skinOf(h: HudStyle | undefined, faces: Faces, form: Form, prefs:
     "--accent": c.accent,
     "--plate": c.plate,
     "--plate-text": c.plateText,
-  };
+  }, prefs);
 }
 
 /** The HUD as the preferences draw it: its type at the player's size, its panel opaque at high contrast. */
-export function readableHud<H extends HudStyle>(h: H | undefined, p: Pick<Prefs, "textSize" | "contrast">): H | undefined {
+export function readableHud<H extends HudStyle>(h: H | undefined, p: Pick<Prefs, "textSize" | "contrast" | "plainFont" | "box">): H | undefined {
+  return dressHud(readable0(h, p), p);
+}
+function readable0<H extends HudStyle>(h: H | undefined, p: Pick<Prefs, "textSize" | "contrast">): H | undefined {
   if (h === undefined) return undefined;
   const k = p.textSize;
   const scaled = { ...h, scale: { subtitle: h.scale.subtitle * k, speaker: h.scale.speaker * k, choice: h.scale.choice * k } };
