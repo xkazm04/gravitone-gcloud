@@ -1,5 +1,5 @@
 import type { Line } from "./game.ts";
-import { choose as chooseOn, follow, hereOf, offered, routeOf, spoken, startWalk, takenOn, wayOf, type PlayGame, type PlayScreen, type Step, type Walk } from "./gamePlay.ts";
+import { choose as chooseOn, follow, hereOf, offered, routeOf, spoken, startWalk, takenOn, wayOf, type PlayGame, type PlayScreen, type Roll, type Step, type Walk } from "./gamePlay.ts";
 
 // WHERE A PLAYER STANDS (spark game-engine E1-1), pure, over ./gamePlay.ts: the walk, how many of the screen's spoken
 // lines are behind them, and the ids they came back over, so forward retraces what back undid.
@@ -7,12 +7,23 @@ import { choose as chooseOn, follow, hereOf, offered, routeOf, spoken, startWalk
 // `line` counts the SPOKEN lines (those whose `when` holds on arrival): `line` = their number means every line is read
 // and the choices are up. A screen with a way on but no open choice never shows that empty state: the press on its last
 // line takes the route. Every act answers the same object when it changes nothing, so a caller can tell.
+//
+// A ROLL IS NEVER MADE TWICE (spark game-mechanics WP-1). Back over a checked choice keeps its roll in `rolls`, under the
+// index the step stood at, and forward replays it, so stepping back and on cannot turn a fail into a success. `rolls` goes
+// with the future it belongs to: dropped when the future is. A save keeps the walk's rolls (on its steps), not these.
 
 type RunLine = Pick<Line, "id" | "roleId" | "text" | "when">;
 export type RunScreen = PlayScreen & { readonly lines: readonly RunLine[] };
 export type RunGame = Omit<PlayGame, "screens"> & { readonly screens: readonly RunScreen[] };
 
-export type Play = { readonly walk: Walk; readonly line: number; /** Choice and route ids, the nearest first. */ readonly future: readonly string[] };
+export type Play = {
+  readonly walk: Walk;
+  readonly line: number;
+  /** Choice and route ids, the nearest first. */
+  readonly future: readonly string[];
+  /** The rolls of checked choices back undid, by the walk index their step stood at; absent when there are none. */
+  readonly rolls?: Readonly<Record<number, Roll>>;
+};
 
 const screenAt = (g: RunGame, st: Step | undefined): RunScreen | undefined => (st === undefined ? undefined : g.screens.find((s) => s.id === st.screen));
 
@@ -32,10 +43,24 @@ export function startPlay(g: RunGame): Play | undefined {
 /** The walk grew by one step: the future stays when the step is the one it names, and is dropped when it is another. */
 function onward(p: Play, walk: Walk): Play {
   if (walk === p.walk) return p;
-  return { walk, line: 0, future: p.future[0] === wayOf(hereOf(walk)) ? p.future.slice(1) : [] };
+  if (p.future[0] !== wayOf(hereOf(walk))) return { walk, line: 0, future: [] };
+  return { walk, line: 0, future: p.future.slice(1), ...(p.rolls === undefined ? {} : { rolls: p.rolls }) };
 }
 
-export const choose = (g: RunGame, p: Play, choiceId: string): Play => onward(p, chooseOn(g, p.walk, choiceId));
+/** A choice taken; a checked one (checks on) goes where `roll` says and keeps it, and without one succeeds. */
+export const choose = (g: RunGame, p: Play, choiceId: string, roll?: Roll): Play => onward(p, chooseOn(g, p.walk, choiceId, roll));
+
+/** The roll forward would replay for `choiceId`: the one back undid, when that choice is the next way of the future. */
+export const rollAhead = (p: Play, choiceId: string): Roll | undefined => (p.future[0] === choiceId ? p.rolls?.[p.walk.length] : undefined);
+
+/** `rolls` with the step at `at` keeping `roll`, or keeping none. */
+function keep(rolls: Play["rolls"], at: number, roll: Roll | undefined): Play["rolls"] {
+  if (roll === undefined && rolls?.[at] === undefined) return rolls;
+  const next: Record<number, Roll> = { ...rolls };
+  if (roll === undefined) delete next[at];
+  else next[at] = roll;
+  return Object.keys(next).length === 0 ? undefined : next;
+}
 
 /** One press: the next line, else the choices, else the route. */
 export function advance(g: RunGame, p: Play): Play {
@@ -57,7 +82,8 @@ export function back(g: RunGame, p: Play): Play {
   const here = hereOf(walk);
   const s = screenAt(g, here);
   const n = here === undefined || s === undefined ? 0 : linesAt(s, here).length;
-  return { walk, line: "choice" in left.via ? n : Math.max(0, n - 1), future: [way, ...p.future] };
+  const rolls = keep(p.rolls, walk.length, "choice" in left.via ? left.via.roll : undefined);
+  return { walk, line: "choice" in left.via ? n : Math.max(0, n - 1), future: [way, ...p.future], ...(rolls === undefined ? {} : { rolls }) };
 }
 
 /** One step along what back undid: the rest of the lines here first, then the way taken before. */
@@ -68,12 +94,13 @@ export function forward(g: RunGame, p: Play): Play {
   if (way === undefined || here === undefined || s === undefined) return p;
   const open = offered(s, here.flags, takenOn(p.walk)).some((c) => c.id === way);
   if (p.line < linesAt(s, here).length - (open ? 0 : 1)) return { ...p, line: p.line + 1 };
-  return open ? choose(g, p, way) : advance(g, p);
+  return open ? choose(g, p, way, rollAhead(p, way)) : advance(g, p);
 }
 
 export type HistoryEntry =
   | { readonly kind: "line"; readonly step: number; readonly line: number; readonly screen: string; readonly lineId: string; readonly roleId: string; readonly text: string }
-  | { readonly kind: "choice"; readonly step: number; readonly screen: string; readonly label: string };
+  /** `roll` is a checked choice's outcome, as the walk keeps it. */
+  | { readonly kind: "choice"; readonly step: number; readonly screen: string; readonly label: string; readonly roll?: Roll };
 
 /** Everything read and chosen up to here, oldest first. `step` and `line` are where a jump back to it lands. */
 export function historyOf(g: RunGame, p: Play): readonly HistoryEntry[] {
@@ -85,7 +112,7 @@ export function historyOf(g: RunGame, p: Play): readonly HistoryEntry[] {
     const read = step === p.walk.length - 1 ? lines.slice(0, p.line + 1) : lines;
     const out: HistoryEntry[] = read.map((l, line) => ({ kind: "line", step, line, screen: s.id, lineId: l.id, roleId: l.roleId, text: l.text }));
     const left = p.walk[step + 1]?.via;
-    if (left !== undefined && "choice" in left) out.push({ kind: "choice", step, screen: s.id, label: left.label });
+    if (left !== undefined && "choice" in left) out.push({ kind: "choice", step, screen: s.id, label: left.label, ...(left.roll === undefined ? {} : { roll: left.roll }) });
     return out;
   });
 }

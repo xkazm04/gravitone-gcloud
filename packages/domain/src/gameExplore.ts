@@ -1,6 +1,6 @@
 import { GAME_MAX, type Game, type GameTest } from "./game.ts";
 import { holds, leavesOf, type Cond, type FlagState, type FlagValue } from "./gameExpr.ts";
-import { choose, follow, hereOf, offered, routeOf, startWalk, stepsFrom, takenKey, takenOn, type PlayGame, type PlayScreen, type Step, type Taken, type Walk } from "./gamePlay.ts";
+import { choose, follow, hereOf, offered, routeOf, rulesOf, startWalk, stepsFrom, takenKey, takenOn, type PlayGame, type PlayScreen, type Step, type Taken, type Walk } from "./gamePlay.ts";
 import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
 
 // EVERY POSITION A PLAYER CAN BE IN (spark game-engine WP-A): a breadth-first search over (screen, flags, spent `once`
@@ -15,12 +15,18 @@ import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
 // what is said, never where the walk goes, so a flag that only lines read is dropped. The same goes for a spent `once`
 // choice whose screen cannot be come back to.
 //
+// A CHECK IS TWO STEPS (spark game-mechanics WP-1): with mechanics `checks` on, stepsFrom yields success and fail, so both
+// are followed and a fail that strands is a stuck screen like any other. A witness through a fail names the pick's index
+// in `fails`, so it replays the way it was found. Bounds clamp every write (./gamePlay.ts), so a counter on a loop with
+// both bounds ends: the search is finite by construction.
+//
 // AN UNFINISHED SEARCH KNOWS WHAT IT FOUND AND NOTHING ELSE. A counter on a loop has no bound, so the search stops at
 // `maxStates` and says `complete: false`. Its `stuck` and `endings` are then still true, each with the picks that lead
 // there, but `unreached` and `neverOffered` are empty because they are UNKNOWN, and an empty `stuck` is not "safe".
 
-/** How to get to a screen: the choice ids from the start. The routes between them, and after them, are followed. */
-export type Witness = { readonly screenId: string; readonly picks: readonly string[] };
+/** How to get to a screen: the choice ids from the start. The routes between them, and after them, are followed. `fails`
+ *  holds the indices of picks whose check failed (checks on); absent when none did. */
+export type Witness = { readonly screenId: string; readonly picks: readonly string[]; readonly fails?: readonly number[] };
 
 export type Exploration = {
   /** Every position was followed. False also for a game with no start screen to search from. */
@@ -93,19 +99,25 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
   const live = liveOf(g, graph);
   const at = (id: string): number => graph.index.get(id) ?? -1;
   const find = (id: string): PlayScreen | undefined => g.screens[at(id)];
+  const rules = rulesOf(g);
 
   // One entry per state. What is needed to go on from it is dropped once it has been followed; how it was reached stays.
   const open: ({ readonly step: Step; readonly taken: Taken } | undefined)[] = [{ step: first, taken: NONE }];
   const parent: number[] = [-1];
   const pick: (string | undefined)[] = [undefined];
+  const failed = new Set<number>();
   const seen = new Set([keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, NONE)]);
-  const picksTo = (n: number): readonly string[] => {
+  const witness = (screenId: string, n: number): Witness => {
     const out: string[] = [];
+    const lost: boolean[] = [];
     for (let k = n; k > 0; k = parent[k] ?? 0) {
       const p = pick[k];
-      if (p !== undefined) out.push(p);
+      if (p === undefined) continue;
+      out.push(p);
+      lost.push(failed.has(k));
     }
-    return out.reverse();
+    const fails = lost.reverse().flatMap((x, i) => (x ? [i] : []));
+    return fails.length === 0 ? { screenId, picks: out.reverse() } : { screenId, picks: out.reverse(), fails };
   };
 
   const reached = new Uint8Array(g.screens.length);
@@ -123,13 +135,13 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
     if (here === undefined || s === undefined) continue;
     reached[i] = 1;
     if (s.ending !== undefined) {
-      if (!endings.has(s.id)) endings.set(s.id, { screenId: s.id, picks: picksTo(n) });
+      if (!endings.has(s.id)) endings.set(s.id, witness(s.id, n));
       continue;
     }
     const closed = unopened[i];
     if (closed !== undefined && closed.size > 0) for (const c of offered(s, here.step.flags, here.taken)) closed.delete(c.id);
-    const steps = stepsFrom(find, here.step, here.taken);
-    if (steps.length === 0 && !stuck.has(s.id)) stuck.set(s.id, { screenId: s.id, picks: picksTo(n) });
+    const steps = stepsFrom(find, here.step, here.taken, rules);
+    if (steps.length === 0 && !stuck.has(s.id)) stuck.set(s.id, witness(s.id, n));
     for (const step of steps) {
       const j = at(step.screen);
       const took = step.via !== undefined && "choice" in step.via ? step.via.choice : undefined;
@@ -142,6 +154,7 @@ export function* exploring(g: PlayGame, o: ExploreOptions): Generator<number, Ex
         break search;
       }
       seen.add(key);
+      if (step.via !== undefined && "roll" in step.via && step.via.roll?.ok === false) failed.add(open.length);
       open.push({ step, taken });
       parent.push(n);
       pick.push(took);
@@ -198,15 +211,16 @@ export type Picked = { readonly walk: Walk; readonly closed?: { readonly pick: s
  * Picks played by the player's rules; undefined for a game with no start. Between two picks the routes are followed, which is
  * never a guess: a route is the way on only where no choice is open. After the last one, `to` says how far: "end" follows
  * them while there are any, which is where a Witness stands (a stuck screen and an ending have no route on); a screen id
- * follows them until that screen; undefined stays where the last pick led.
+ * follows them until that screen; undefined stays where the last pick led. A pick whose index is in `fails` (a Witness's)
+ * takes its check's fail.
  */
-export function playPicks(g: PlayGame, picks: readonly string[], to?: string): Picked | undefined {
+export function playPicks(g: PlayGame, picks: readonly string[], to?: string, fails: readonly number[] = []): Picked | undefined {
   let w = startWalk(g);
   if (w === undefined) return undefined;
   for (const [index, pick] of picks.entries()) {
     const from = along(g, w, () => false);
     const over = g.screens.find((s) => s.id === hereOf(from)?.screen)?.ending !== undefined;
-    const next = over ? from : choose(g, from, pick);
+    const next = over ? from : choose(g, from, pick, fails.includes(index) ? { ok: false } : undefined);
     if (next === from) return { walk: from, closed: { pick, index } };
     w = next;
   }

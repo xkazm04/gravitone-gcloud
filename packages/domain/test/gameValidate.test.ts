@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { FINDING_KINDS, validateGame, type FindingKind } from "../src/gameValidate.ts";
+import { FINDING_KINDS, WARNING_KINDS, validateGame, type FindingKind } from "../src/gameValidate.ts";
 import { parseGame } from "../src/game.schema.ts";
 import type { Game } from "../src/game.ts";
+import { DEFAULT_BANDS } from "../src/gameMechanics.ts";
 import { CLEAN, bend, choice, generated, plus, screen } from "./fixtures/game.clean.ts";
 
 // THE GAME VALIDATOR (spark games WP1, registry branching-narrative-graph-validation): one bent fixture per
@@ -10,13 +11,20 @@ import { CLEAN, bend, choice, generated, plus, screen } from "./fixtures/game.cl
 
 const kinds = (g: Game): FindingKind[] => [...new Set(validateGame(g).map((f) => f.kind))];
 
-// The mechanics' kinds are named by the contract (WP-0) before their rules exist (WP-1): each leaves this list with its
-// bent fixture below.
-const PENDING = ["bad-bounds", "about-unknown-role", "about-needs-bounds", "check-bad-stat", "check-fail-dangling", "live-unknown-role", "live-no-choices", "mechanic-off"] as const;
-type Ruled = Exclude<FindingKind, (typeof PENDING)[number]>;
-const RULED = FINDING_KINDS.filter((k): k is Ruled => !(PENDING as readonly string[]).includes(k));
+// The mechanics' kinds (spark game-mechanics): CLEAN with one mechanic on, bent.
+const CHECKS = { checks: { dice: "2d6", odds: "words", bands: DEFAULT_BANDS } } as const;
+const withFlag = (coins: Game["flags"][number], g: Game = CLEAN): Game => ({ ...g, flags: g.flags.map((f) => (f.name === "coins" ? coins : f)) });
+const checkOn = (check: NonNullable<Game["screens"][number]["choices"][number]["check"]>): Game =>
+  bend("s-2", (s) => ({ ...s, choices: s.choices.map((c) => (c.id === "c3" ? { ...c, check } : c)) }), { ...CLEAN, mechanics: CHECKS });
+const liveOn = (roleId: string, extra: Partial<Game["screens"][number]> = {}, on = true): Game =>
+  bend("s-3", (s) => ({ ...s, live: { roleId, goal: "Learn where the key is.", turnsMax: 3, facts: [{ text: "The key is under the stair." }] }, ...extra }), {
+    ...CLEAN,
+    ...(on ? { mechanics: { live: { turnsMax: 4 } } } : {}),
+  });
+const TRUST = { ...CLEAN, mechanics: { trust: { notices: true } } };
 
-const DEFECTS: Readonly<Record<Ruled, Game>> = {
+const RULED = FINDING_KINDS;
+const DEFECTS: Readonly<Record<FindingKind, Game>> = {
   orphan: plus(screen("s-8", [choice("c80", "s-5")])),
   "ending-unreachable": plus(screen("s-9", [], { ending: { kind: "good", name: "Never" } })),
   "leads-nowhere": bend("s-4", (s) => ({ ...s, choices: [...s.choices, choice("c10", "s-10")] }), plus(screen("s-10", [choice("c100", "s-10")]))),
@@ -57,7 +65,60 @@ const DEFECTS: Readonly<Record<Ruled, Game>> = {
     roles: [{ id: "ada", name: "Ada", card: "A tall woman in a grey coat.", portraits: [{ pose: "neutral", blobSha: "a".repeat(64), at: CLEAN.createdAt }] }],
   }),
   "look-dangling-pick": { ...CLEAN, look: { art: [{ id: "art-a", name: "Ink", origin: "agent", look: "Pen and ink." }], pickedArt: "art-b" } },
+  "bad-bounds": withFlag({ name: "coins", type: "int", initial: 0, min: 3, max: 1 }),
+  "about-unknown-role": withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5, about: "bob" }, TRUST),
+  "about-needs-bounds": withFlag({ name: "coins", type: "int", initial: 0, about: "ada" }, TRUST),
+  "check-bad-stat": checkOn({ stat: "trust", target: 7, fail: { to: "s-5" } }),
+  "check-fail-dangling": checkOn({ target: 7, fail: { to: "s-99" } }),
+  "live-unknown-role": liveOn("bob"),
+  "live-no-choices": liveOn("ada", { choices: [], next: [{ id: "r3", to: "s-4" }] }),
+  "mechanic-off": liveOn("ada", {}, false),
 };
+
+describe("the mechanics' rules beyond one bent fixture", () => {
+  const all = (g: Game): FindingKind[] => validateGame(g).map((f) => f.kind);
+  it("bounds: on a bool, an initial outside, a set outside, lamps on an enum, trust on a bool", () => {
+    expect(all({ ...CLEAN, flags: [{ name: "trust", type: "bool", initial: false, max: 1 }, CLEAN.flags[1] ?? CLEAN.flags[0]!] })).toEqual(["bad-bounds"]);
+    expect(all(withFlag({ name: "coins", type: "int", initial: 9, min: 0, max: 5 }))).toEqual(["bad-bounds"]);
+    expect(all(bend("s-3", (s) => ({ ...s, choices: [{ ...s.choices[0]!, sets: [{ flag: "coins", op: "set", value: 7 }] }] }), withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5 })))).toEqual(["bad-bounds"]);
+    const tag = (f: Partial<Game["flags"][number]>): Game => ({ ...CLEAN, mechanics: { counters: { notices: true }, trust: { notices: true } }, flags: [{ ...(CLEAN.flags[0] ?? { name: "trust", type: "bool", initial: false }), ...f }, ...CLEAN.flags.slice(1)] });
+    expect(all(tag({ show: { label: "Trusted", as: "lamps" } }))).toEqual(["bad-bounds"]);
+    expect(all(tag({ show: { label: "Trusted", as: "word" } }))).toEqual([]);
+    expect(all(tag({ about: "ada" }))).toEqual(["bad-bounds"]);
+  });
+  it("mechanic-off: a check, a shown flag, a trust flag, each while its mechanic is off; a warning", () => {
+    const { mechanics: _m, ...off } = checkOn({ target: 7, fail: { to: "s-5" } });
+    expect(all(off)).toEqual(["mechanic-off"]);
+    expect(all(withFlag({ name: "coins", type: "int", initial: 0, show: { label: "Coins", as: "count" } }))).toEqual(["mechanic-off"]);
+    expect(all(withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5, about: "ada", show: { label: "Ada", as: "lamps" } }))).toEqual(["mechanic-off"]);
+    expect(all(withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5, about: "ada", show: { label: "Ada", as: "lamps" } }, TRUST))).toEqual([]);
+    expect([...WARNING_KINDS]).toEqual(["mechanic-off"]);
+  });
+  it("an undeclared stat is a bad stat; a stat read keeps its flag off write-unread", () => {
+    expect(all(checkOn({ stat: "luck", target: 7, fail: { to: "s-5" } }))).toEqual(["check-bad-stat"]);
+    const scored = bend("s-3", (s) => ({ ...s, sets: [{ flag: "mood", op: "set", value: 1 }], choices: [choice("c5", "s-4", { sets: [{ flag: "mood", op: "add", value: 1 }] })] }), {
+      ...checkOn({ stat: "mood", target: 7, fail: { to: "s-5" } }),
+      flags: [...CLEAN.flags, { name: "mood", type: "int", initial: 0 }],
+    });
+    expect(all(scored)).toEqual([]);
+  });
+  it("a check's fail is an edge while checks are on: a screen reached only by it is no orphan", () => {
+    const on = checkOn({ target: 7, fail: { to: "s-8" } });
+    const g: Game = { ...on, screens: [...on.screens, screen("s-8", [choice("c80", "s-5")])] };
+    expect(all(g)).toEqual([]);
+    const { mechanics: _m, ...off } = g;
+    expect(all(off)).toEqual(["mechanic-off", "orphan"]);
+  });
+  it("a live fact's condition is a read", () => {
+    const g = liveOn("ada");
+    const told = bend("s-3", (s) => ({ ...s, live: { roleId: "ada", goal: "Learn.", turnsMax: 3, facts: [{ text: "A secret.", secret: true, revealWhen: { flag: "mood", op: "gt", value: 0 } }] } }), {
+      ...g,
+      flags: [...CLEAN.flags, { name: "mood", type: "int", initial: 0 }],
+      screens: g.screens.map((s) => (s.id === "s-1" ? { ...s, sets: [{ flag: "mood", op: "set", value: 1 }] } : s)),
+    });
+    expect(all(told)).toEqual([]);
+  });
+});
 
 describe("validateGame on the clean game", () => {
   it("finds nothing in a DAG with a merge, two flags and three endings", () => {

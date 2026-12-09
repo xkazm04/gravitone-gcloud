@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Expr } from "../src/gameExpr.ts";
-import { setWords, whenWords, type WordsGame } from "../src/gameWords.ts";
+import { aboutWords, boundsWords, checkWords, liveWords, setWords, showWords, whenWords, type WordsGame } from "../src/gameWords.ts";
 
 // CONDITIONS IN PLAIN WORDS (spark game-engine WP-E), on The Lantern Quarter's own flags and the shapes it has none of.
 
@@ -55,5 +55,27 @@ describe("setWords", () => {
     expect(setWords(G, { flag: "cell_size", op: "add", value: -2 })).toBe("the cell size −2");
     expect(setWords(G, { flag: "cell_size", op: "set", value: 3 })).toBe("the cell size is 3");
     expect(setWords(G, { flag: "nope", op: "add", value: 1 })).toBe("nope +1");
+  });
+});
+
+describe("the mechanics in words", () => {
+  it("bounds, both sides or one, and none", () => {
+    expect([boundsWords({ min: 0, max: 5 }), boundsWords({ min: 1 }), boundsWords({ max: 6 }), boundsWords({})]).toEqual(["0 to 5", "at least 1", "at most 6", undefined]);
+  });
+  it("a shown flag with its notices, and trust toward a role", () => {
+    expect(showWords({ show: { label: "Suspicion", as: "lamps", up: "Hale's suspicion rises" } })).toBe("Suspicion, as lamps; up: “Hale's suspicion rises”");
+    expect(showWords({ show: { label: "Cell", as: "count", down: "One fewer" } })).toBe("Cell, as count; down: “One fewer”");
+    expect(showWords({})).toBeUndefined();
+    expect([aboutWords(G, { about: "latch" }), aboutWords(G, { about: "nobody" }), aboutWords(G, {})]).toEqual(["trust toward Latch", "trust toward nobody", undefined]);
+  });
+  it("a check: the dice, the stat, the target, and where a fail goes", () => {
+    const fail = { to: "s-23", sets: [{ flag: "hale_suspicion", op: "add", value: 1 }] } as const;
+    expect(checkWords({ ...G, flags: [...G.flags, int("nerve")] }, { stat: "nerve", target: 8, fail: { to: "s-23" } })).toBe("roll 2d6 + nerve against 8; on a fail: s-23");
+    expect(checkWords({ ...G, mechanics: { checks: { dice: "d20", odds: "exact", bands: [] } } }, { stat: "hale_suspicion", target: 12, fail })).toBe("roll d20 + Hale's suspicion against 12; on a fail: s-23, Hale's suspicion +1");
+    expect(checkWords(G, { target: 7, fail: { to: "s-2" } })).toBe("roll 2d6 against 7; on a fail: s-2");
+  });
+  it("a live screen: who, how long, what they know", () => {
+    expect(liveWords(G, { roleId: "hale", goal: "Make him slip.", turnsMax: 4, facts: [{ text: "He keeps a key." }, { text: "He let the lock be.", secret: true }] })).toBe("questioning Inspector Hale, up to 4 turns; 2 facts, 1 secret");
+    expect(liveWords(G, { roleId: "ghost", goal: "Ask.", turnsMax: 1, facts: [{ text: "Cold." }] })).toBe("questioning ghost, up to 1 turn; 1 fact");
   });
 });

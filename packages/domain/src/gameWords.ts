@@ -1,5 +1,6 @@
-import type { Assign, Flag } from "./game.ts";
+import type { Assign, Check, Flag, ScreenLive } from "./game.ts";
 import type { Cond, Expr, FlagValue } from "./gameExpr.ts";
+import { MECHANICS, type GameMechanics } from "./gameMechanics.ts";
 
 // A CONDITION AND A WRITE IN PLAIN WORDS (spark game-engine WP-E), for the owner, who reads them and leaves changing them to the
 // agent: `letter_opened = true` is "only if the letter is opened", `hale_suspicion > 2` "only if Hale's suspicion is above 2".
@@ -9,8 +10,8 @@ import type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 // no state in it ("has_key") is said as it stands, "has key: yes". A flag the game does not declare keeps its raw name:
 // its condition never holds, and dressing it up would hide the slip.
 
-/** What the words need of a game. */
-export type WordsGame = { readonly flags: readonly Flag[]; readonly roles: readonly { readonly id: string; readonly name: string }[] };
+/** What the words need of a game; `mechanics` only for a check's dice. */
+export type WordsGame = { readonly flags: readonly Flag[]; readonly roles: readonly { readonly id: string; readonly name: string }[]; readonly mechanics?: GameMechanics | undefined };
 
 const STATES = new Set(["alive", "asleep", "awake", "away", "broken", "broke", "burnt", "closed", "cut", "dead", "done", "drunk", "free", "frozen", "full", "gone", "hidden", "hurt", "known", "lit", "lost", "met", "missing", "open", "paid", "safe", "set", "shut", "sick", "sold", "spent", "stolen", "taken", "torn", "true", "wet", "won", "written", "wrong", "present", "absent", "empty", "ready", "found", "told", "seen", "held", "left", "sent", "caught", "given", "chosen", "sworn", "bound"]);
 /** -ed words that are things. */
@@ -75,4 +76,47 @@ export function setWords(g: WordsGame, a: Assign): string {
   if (f === undefined) return add === undefined ? `${a.flag} = ${String(a.value)}` : `${a.flag} ${add}`;
   if (add !== undefined) return `${thing(g, wordsOf(a.flag))} ${add}`;
   return leaf(g, { flag: a.flag, op: "eq", value: a.value }, false);
+}
+
+/* ── the mechanics (spark game-mechanics WP-1) ─────────────────────────────── */
+
+/** A flag by name as a score is said: "nerve", "Hale's suspicion". */
+function named(g: WordsGame, name: string): string {
+  const ws = wordsOf(name);
+  return roleWord(g, ws[0] ?? "") === undefined ? ws.join(" ") : thing(g, ws);
+}
+
+/** "0 to 5", "at least 0", "at most 5"; undefined for a flag with no bounds. */
+export function boundsWords(f: Pick<Flag, "min" | "max">): string | undefined {
+  if (f.min !== undefined && f.max !== undefined) return `${f.min} to ${f.max}`;
+  if (f.min !== undefined) return `at least ${f.min}`;
+  return f.max === undefined ? undefined : `at most ${f.max}`;
+}
+
+/** A shown flag: "Suspicion, as lamps; up: “Hale's suspicion rises”"; undefined for one not shown. */
+export function showWords(f: Pick<Flag, "show">): string | undefined {
+  const sh = f.show;
+  if (sh === undefined) return undefined;
+  const notes = [...(sh.up === undefined ? [] : [`up: “${sh.up}”`]), ...(sh.down === undefined ? [] : [`down: “${sh.down}”`])];
+  return [`${sh.label}, as ${sh.as}`, ...notes].join("; ");
+}
+
+/** A trust flag: "trust toward Latch"; undefined for one about no one. */
+export const aboutWords = (g: WordsGame, f: Pick<Flag, "about">): string | undefined =>
+  f.about === undefined ? undefined : `trust toward ${g.roles.find((r) => r.id === f.about)?.name ?? f.about}`;
+
+/** "roll 2d6 + nerve against 8; on a fail: s-23, Hale's suspicion +1". The dice are the game's, else the default. */
+export function checkWords(g: WordsGame, c: Check): string {
+  const dice = g.mechanics?.checks?.dice ?? MECHANICS.checks.defaults.dice;
+  const roll = c.stat === undefined ? `roll ${dice}` : `roll ${dice} + ${named(g, c.stat)}`;
+  const fail = [c.fail.to, ...(c.fail.sets ?? []).map((a) => setWords(g, a))].join(", ");
+  return `${roll} against ${c.target}; on a fail: ${fail}`;
+}
+
+/** "questioning Latch, up to 4 turns; 3 facts, 1 secret". */
+export function liveWords(g: WordsGame, l: ScreenLive): string {
+  const who = g.roles.find((r) => r.id === l.roleId)?.name ?? l.roleId;
+  const secrets = l.facts.filter((f) => f.secret === true).length;
+  const facts = `${l.facts.length} ${l.facts.length === 1 ? "fact" : "facts"}${secrets === 0 ? "" : `, ${secrets} secret`}`;
+  return `questioning ${who}, up to ${l.turnsMax} ${l.turnsMax === 1 ? "turn" : "turns"}; ${facts}`;
 }

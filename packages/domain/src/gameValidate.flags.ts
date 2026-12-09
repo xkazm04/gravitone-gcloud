@@ -14,9 +14,11 @@ import { walk, type GameGraph } from "./gameValidate.graph.ts";
 //   flag-read-before-write a condition on screen X reads F and NO path from `start` to X carries a write of F, so
 //                          the condition can only ever see F's initial value.
 //
-// READS are the conditions of choices, lines and routes. WRITES are the `sets` of choices, routes and screens: a
-// choice's or a route's reach the screen it leads to, a screen's own are applied on arrival, so they reach its own
-// lines, choices and routes. A saved walk's `expect` is no read: it asks about a flag, and the story never does.
+// READS are the conditions of choices, lines and routes, and a live fact's `revealWhen`. WRITES are the `sets` of
+// choices, routes and screens, and with mechanics `checks` on a check's fail: a choice's or a route's reach the screen it
+// leads to (a fail's, its fail.to), a screen's own are applied on arrival, so they reach its own lines, choices and
+// routes. A check's `stat` is read by the dice, not by a condition: it keeps a flag off write-unread and flag-singleton,
+// and a stat no path writes is a fixed score, not a read before a write. A saved walk's `expect` is no read: it asks about a flag, and the story never does.
 //
 // THE ALTITUDE OF read-before-write is structural, and it is the weaker half of definite assignment on purpose.
 // The registry's rule is "some path reaching the read does not write it"; here every flag has a DECLARED initial
@@ -65,12 +67,14 @@ function declarationFindings(g: Game, emit: Emit): void {
 
 /** Everything on a screen that reads or writes flags, in its order; `to` is the screen its writes reach. */
 type Site = { readonly where: string; readonly when?: Expr; readonly sets?: readonly Assign[]; readonly to: string };
-function sitesOf(s: Screen): readonly Site[] {
+function sitesOf(s: Screen, checks: boolean): readonly Site[] {
   return [
     { where: "on arrival", to: s.id, ...(s.sets === undefined ? {} : { sets: s.sets }) },
     ...s.lines.map((l): Site => ({ where: `on line \`${l.id}\``, to: s.id, ...(l.when === undefined ? {} : { when: l.when }) })),
     ...s.choices.map((c): Site => ({ ...c, where: `on choice \`${c.id}\`` })),
+    ...(checks ? s.choices.flatMap((c): Site[] => (c.check === undefined ? [] : [{ ...c.check.fail, where: `on the fail of choice \`${c.id}\`` }])) : []),
     ...(s.next ?? []).map((r): Site => ({ ...r, where: `on route \`${r.id}\`` })),
+    ...(s.live?.facts ?? []).flatMap((f, n): Site[] => (f.revealWhen === undefined ? [] : [{ where: `on live fact ${n + 1}`, to: s.id, when: f.revealWhen }])),
   ];
 }
 
@@ -103,8 +107,9 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
   };
   /** Per flag, the screens a write of it on a reachable screen arrives at. */
   const landings = new Map<string, number[]>();
+  const statRead = new Set(g.screens.flatMap((s) => s.choices.flatMap((c) => (c.check?.stat === undefined ? [] : [c.check.stat]))));
   g.screens.forEach((s, i) => {
-    for (const site of sitesOf(s)) {
+    for (const site of sitesOf(s, g.mechanics?.checks !== undefined)) {
       for (const x of leavesOf(site.when)) {
         occurrenceFindings(g, flags, i, site.where, x, true, emit);
         use(x.flag, { screen: i, read: true });
@@ -125,11 +130,11 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
   for (const [name, list] of uses) {
     const only = list.length === 1 ? list[0] : undefined;
     const s = only === undefined ? undefined : g.screens[only.screen];
-    if (only === undefined || s === undefined) continue;
+    if (only === undefined || s === undefined || statRead.has(name)) continue;
     emit(only.screen, { kind: "flag-singleton", screenId: s.id, at: name, message: `\`${name}\` appears only once in the game, on ${s.id}.` });
   }
   for (const [name, list] of uses) {
-    if (list.length < 2 || !flags.has(name) || list.some((u) => u.read)) continue;
+    if (list.length < 2 || !flags.has(name) || statRead.has(name) || list.some((u) => u.read)) continue;
     const on = [...new Set(list.map((u) => g.screens[u.screen]?.id ?? ""))];
     emit(-1, { kind: "write-unread", at: name, message: `\`${name}\` is written on ${on.slice(0, 3).join(", ")}${on.length > 3 ? ` and ${on.length - 3} more` : ""}, and no condition reads it.` });
   }

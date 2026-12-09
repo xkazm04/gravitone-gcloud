@@ -1,6 +1,7 @@
 import type { Assign, Expr, Game, Screen } from "./game.ts";
 import { flagFindings } from "./gameValidate.flags.ts";
 import { gameGraph, walk } from "./gameValidate.graph.ts";
+import { mechanicFindings } from "./gameValidate.mechanics.ts";
 import { stagingFindings } from "./gameValidate.staging.ts";
 import { textFindings } from "./gameValidate.text.ts";
 import { wayFindings } from "./gameValidate.ways.ts";
@@ -17,6 +18,7 @@ import { wayFindings } from "./gameValidate.ways.ts";
 //
 // The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. The ways out of one screen:
 // ./gameValidate.ways.ts. Sound and poses: ./gameValidate.staging.ts. Budgets and references: ./gameValidate.text.ts.
+// The mechanics (bounds, trust, checks, live): ./gameValidate.mechanics.ts.
 // Order is deterministic: graph-wide findings first, then by screen order, then by
 // FINDING_KINDS order, then in the order the screen holds the choice, line or flag. Linear in screens + choices,
 // plus one walk per flag a reachable guard reads (GAME_MAX.flags bounds it).
@@ -54,6 +56,9 @@ export const FINDING_KINDS = [
   "mechanic-off", // a check, a live screen or a shown flag while its mechanic is off: a warning, the game still plays
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
+
+/** Kinds that leave the game playing as written, only plainer: a warning, where every other kind is a defect. */
+export const WARNING_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>(["mechanic-off"]);
 
 export type Finding = {
   readonly kind: FindingKind;
@@ -145,6 +150,7 @@ export function validateGame(g: Game): readonly Finding[] {
   textFindings(g, emit);
   stagingFindings(g, emit);
   lookFindings(g, (f) => emit(-1, f));
+  mechanicFindings(g, emit);
 
   return out
     .sort((a, b) => a.screen - b.screen || (KIND_RANK.get(a.f.kind) ?? 0) - (KIND_RANK.get(b.f.kind) ?? 0) || a.seq - b.seq)
