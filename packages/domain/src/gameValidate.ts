@@ -43,6 +43,15 @@ export const FINDING_KINDS = [
   "unknown-track", // sound naming no track of the kind played there
   "unknown-pose", // a line's pose its speaker, who has portraits, has none of
   "look-dangling-pick", // the look's pickedHud, pickedArt or pickedShell names nothing it holds
+  // The mechanics (spark game-mechanics; the rules: ./gameValidate.mechanics.ts).
+  "bad-bounds", // min > max, bounds or show on a flag that is not an int, or an initial outside its bounds
+  "about-unknown-role", // a trust flag's `about` names no role
+  "about-needs-bounds", // a trust flag without both min and max
+  "check-bad-stat", // a check's stat is not an int flag
+  "check-fail-dangling", // a check's fail.to names no screen
+  "live-unknown-role", // a live screen's roleId names no role
+  "live-no-choices", // a live screen with no choice to land on
+  "mechanic-off", // a check, a live screen or a shown flag while its mechanic is off: a warning, the game still plays
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 

@@ -43,7 +43,20 @@ export type Prefs = {
   readonly textSize: number;
   readonly contrast: "normal" | "high";
   readonly noTimeLimit: boolean;
+  // Added with the game mechanics (still v1): absent = the default in PREFS_DEFAULTS, or the shell's for `box`.
+  /** Auto waits for a playing voice take. */
+  readonly waitVoice?: boolean;
+  /** 0..10 per role id. */
+  readonly roleVolumes?: Readonly<Record<string, number>>;
+  /** Text box opacity 0..10. */
+  readonly box?: number;
+  readonly plainFont?: boolean;
+  /** Counter and trust notices. */
+  readonly notices?: boolean;
 };
+
+/** What an absent optional pref reads as. `box` has none here: absent = the shell's own opacity. */
+export const PREFS_DEFAULTS = { waitVoice: true, roleVolume: 10, plainFont: false, notices: true } as const;
 
 export const DEFAULT_PREFS: Prefs = {
   v: 1,

@@ -1,4 +1,4 @@
-import { array, boolean, enum as zEnum, gte, int, literal, looseObject, lte, maxLength, minLength, number, optional, record, regex, strictObject, string, union, type ZodMiniType } from "zod/mini";
+import { array, boolean, enum as zEnum, gte, int, literal, looseObject, lte, maxLength, minLength, number, optional, record, refine, regex, strictObject, string, union, type ZodMiniType } from "zod/mini";
 
 import { parseAt, parseJsonAt } from "./door.ts";
 import { err, type Result } from "./errors.ts";
@@ -26,7 +26,7 @@ const unit = within(0, 1);
 const step = strictObject({
   screen: screenId,
   flags: record(id, value),
-  via: optional(union([strictObject({ choice: id, label: text(1, 200) }), strictObject({ route: id })])),
+  via: optional(union([strictObject({ choice: id, label: text(1, 200), roll: optional(strictObject({ value: optional(int()), ok: boolean() })) }), strictObject({ route: id })])),
 });
 
 export const gameSaveSchema = strictObject({
@@ -52,6 +52,11 @@ export const prefsSchema = strictObject({
   textSize: within(0.8, 2),
   contrast: zEnum(["normal", "high"]),
   noTimeLimit: boolean(),
+  waitVoice: optional(boolean()),
+  roleVolumes: optional(record(id, within(0, 10)).check(refine((r) => Object.keys(r).length <= 24, "at most 24 role volumes"))),
+  box: optional(within(0, 10)),
+  plainFont: optional(boolean()),
+  notices: optional(boolean()),
 });
 
 function versioned<T>(what: string, schema: ZodMiniType<T>, input: unknown): ReturnType<typeof parseAt<typeof schema>> | Result<never> {
@@ -60,10 +65,11 @@ function versioned<T>(what: string, schema: ZodMiniType<T>, input: unknown): Ret
   return parseAt(what, schema, input);
 }
 
-// `Parsed` reads a record's values as optional; the door has dropped every undefined, so the flags are whole.
+// `Parsed` reads a record's values as optional; the door has dropped every undefined, so the flags (and a pref's
+// roleVolumes) are whole.
 export const parseGameSave = (input: unknown): Result<GameSave> => versioned("game save", gameSaveSchema, input) as Result<GameSave>;
 export const parseProfile = (input: unknown): Result<Profile> => versioned("game profile", profileSchema, input);
-export const parsePrefs = (input: unknown): Result<Prefs> => versioned("game preferences", prefsSchema, input);
+export const parsePrefs = (input: unknown): Result<Prefs> => versioned("game preferences", prefsSchema, input) as Result<Prefs>;
 
 /** The file a player carries saves in, as any object: its parts go through the doors above, which say by version why a
  *  newer one is refused. */

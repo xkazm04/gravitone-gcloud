@@ -849,6 +849,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A negated \"either\" is read to the owner as \"or\" where the game asks for both, so the words say another condition.",
   },
   {
+    id: "game-odds-band-edge-falls-through",
+    test: "packages/domain/test/gameMechanics.test.ts",
+    file: "packages/domain/src/gameMechanics.ts",
+    find: "if (chance <= b.upTo) return b.word;",
+    replace: "if (chance < b.upTo) return b.word;",
+    why: "A chance on a band's edge is named by the next band up, so a risky move reads as likely.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

@@ -23,6 +23,7 @@ export const SCREEN_FIELDS: Fields<Screen> = {
   sets: "agent",
   next: "agent",
   timer: "agent",
+  live: "agent",
   staging: "shared",
   image: "studio",
 };

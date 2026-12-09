@@ -1,5 +1,6 @@
 import type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 import type { GameLook } from "./gameLook.ts";
+import type { GameMechanics } from "./gameMechanics.ts";
 import type { LineBeat, Pose, Staging, Track, Weather } from "./gameStaging.ts";
 import type { Drift } from "./productionGraph.ts";
 import type { VoiceFacts, VoiceSettings } from "./voiceCast.ts";
@@ -47,7 +48,18 @@ export const GAME_MAX = {
   variants: 3,
   screens: 2000,
   flags: 64,
+  showLabel: 40,
+  notice: 60,
+  liveGoal: 240,
+  liveFact: 240,
+  liveFacts: 12,
+  liveTurns: 8,
+  bandWord: 24,
 } as const;
+
+/** How a shown flag is drawn (mechanics `counters`, or `trust` for an `about` flag). */
+export const FLAG_SHOW_AS = ["lamps", "count", "word"] as const;
+export type FlagShowAs = (typeof FLAG_SHOW_AS)[number];
 
 export type { Cond, Expr, FlagValue } from "./gameExpr.ts";
 
@@ -57,7 +69,32 @@ export type Flag = {
   /** The value set of an `enum` flag; absent for bool and int. */
   readonly values?: readonly string[];
   readonly initial: FlagValue;
+  /** Bounds of an `int` flag: min <= initial <= max, and `add` clamps into them. */
+  readonly min?: number;
+  readonly max?: number;
+  /** Drawn for the player when mechanics `counters` is on (or `trust`, for an `about` flag). `up`/`down`: the notice
+   *  when it rises or falls. */
+  readonly show?: FlagShow;
+  /** A role id: a trust flag (int, with min and max), drawn under that role's face when mechanics `trust` is on. */
+  readonly about?: string;
 };
+
+export type FlagShow = { readonly label: string; readonly as: FlagShowAs; readonly up?: string; readonly down?: string };
+
+/** A dice check on a choice (mechanics `checks`). Success is the choice's own `to`/`sets`; with checks off the choice is
+ *  plain and always succeeds. `stat` is an int flag added to the roll. */
+export type Check = {
+  readonly stat?: string;
+  readonly target: number;
+  readonly fail: { readonly to: string; readonly sets?: readonly Assign[] };
+};
+
+/** One thing a live role knows. A `secret` reaches the model only while its `revealWhen` holds. */
+export type LiveFact = { readonly text: string; readonly secret?: true; readonly revealWhen?: Expr };
+
+/** A live moment (mechanics `live`): the player questions `roleId` in their own words; the outcomes are the screen's own
+ *  choices. With live off, the choices simply show. */
+export type ScreenLive = { readonly roleId: string; readonly goal: string; readonly turnsMax: number; readonly facts: readonly LiveFact[] };
 
 export type Assign = { readonly flag: string; readonly op: AssignOp; readonly value: FlagValue };
 
@@ -74,6 +111,7 @@ export type Choice = {
   /** Gone once taken on this walk (read off the walk, so back undoes it). */
   readonly once?: true;
   readonly sets?: readonly Assign[];
+  readonly check?: Check;
 };
 
 /** A way on that no one picks: the first whose condition holds is taken, on a press, when no choice is open. */
@@ -162,6 +200,7 @@ export type Screen = {
   /** Takes `choiceId` when the time runs out; counts from the choices appearing. */
   readonly timer?: { readonly seconds: number; readonly choiceId: string };
   readonly staging?: Staging;
+  readonly live?: ScreenLive;
 };
 
 export type ConceptRole = { readonly name: string; readonly card: string };
@@ -247,6 +286,8 @@ export type Game = {
   /** Deleted screen ids, kept by the store: a save may still name one, so the door refuses its reuse. */
   readonly retired?: readonly string[];
   readonly tests?: readonly GameTest[];
+  /** The mechanics switched on, each with its params (./gameMechanics.ts); absent = none. */
+  readonly mechanics?: GameMechanics;
   /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
   readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };
   readonly createdAt: string;

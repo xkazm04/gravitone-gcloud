@@ -25,8 +25,9 @@ export type Step = {
   readonly screen: string;
   /** The flag state on arrival at the screen. */
   readonly flags: FlagState;
-  /** What led here; absent on the start screen. */
-  readonly via?: { readonly choice: string; readonly label: string } | { readonly route: string };
+  /** What led here; absent on the start screen. `roll` is a checked choice's outcome: the player keeps the value it
+   *  rolled, the search only `ok`. A step without one (a save from before checks) replays as success. */
+  readonly via?: { readonly choice: string; readonly label: string; readonly roll?: { readonly value?: number; readonly ok: boolean } } | { readonly route: string };
 };
 
 export type Walk = readonly Step[];

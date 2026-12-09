@@ -10,7 +10,13 @@ import { CLEAN, bend, choice, generated, plus, screen } from "./fixtures/game.cl
 
 const kinds = (g: Game): FindingKind[] => [...new Set(validateGame(g).map((f) => f.kind))];
 
-const DEFECTS: Readonly<Record<FindingKind, Game>> = {
+// The mechanics' kinds are named by the contract (WP-0) before their rules exist (WP-1): each leaves this list with its
+// bent fixture below.
+const PENDING = ["bad-bounds", "about-unknown-role", "about-needs-bounds", "check-bad-stat", "check-fail-dangling", "live-unknown-role", "live-no-choices", "mechanic-off"] as const;
+type Ruled = Exclude<FindingKind, (typeof PENDING)[number]>;
+const RULED = FINDING_KINDS.filter((k): k is Ruled => !(PENDING as readonly string[]).includes(k));
+
+const DEFECTS: Readonly<Record<Ruled, Game>> = {
   orphan: plus(screen("s-8", [choice("c80", "s-5")])),
   "ending-unreachable": plus(screen("s-9", [], { ending: { kind: "good", name: "Never" } })),
   "leads-nowhere": bend("s-4", (s) => ({ ...s, choices: [...s.choices, choice("c10", "s-10")] }), plus(screen("s-10", [choice("c100", "s-10")]))),
@@ -64,9 +70,9 @@ describe("validateGame on the clean game", () => {
 
 describe("one defect per finding kind", () => {
   it("covers every FindingKind", () => {
-    expect(Object.keys(DEFECTS).sort()).toEqual([...FINDING_KINDS].sort());
+    expect(Object.keys(DEFECTS).sort()).toEqual([...RULED].sort());
   });
-  it.each(FINDING_KINDS.map((k) => [k]))("%s: the bent game yields exactly that kind", (k) => {
+  it.each(RULED.map((k) => [k]))("%s: the bent game yields exactly that kind", (k) => {
     expect(kinds(DEFECTS[k])).toEqual([k]);
   });
 });

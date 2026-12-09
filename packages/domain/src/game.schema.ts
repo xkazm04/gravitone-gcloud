@@ -5,6 +5,7 @@ import { err, type Result } from "./errors.ts";
 import {
   ASSIGN_OPS,
   ENDING_KINDS,
+  FLAG_SHOW_AS,
   FLAG_TYPES,
   GAME_MAX,
   GAME_SLUG_RE,
@@ -15,6 +16,7 @@ import {
 } from "./game.ts";
 import { COND_OPS, depthOf, EXPR_MAX, leavesOf, type Expr } from "./gameExpr.ts";
 import { gameLookSchema } from "./gameLook.schema.ts";
+import { gameMechanicsSchema } from "./gameMechanics.schema.ts";
 import { voiceFactsSchema, voiceSettingsSchema } from "./voiceCast.ts";
 import { ENTERS, LINE_BEATS, MOODS, MOTIONS, NO_MUSIC, POSES, STAGING_MAX, TRACK_KINDS, WEATHERS } from "./gameStaging.ts";
 
@@ -33,11 +35,19 @@ const value = z.union([z.boolean(), z.number().finite(), z.string().max(64)]);
 export { GAME_SLUG_RE };
 export const TURN_ID_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
 
+// Bounds, show and about are shapes here; whether they fit the flag (an int, min <= initial <= max, a role that exists)
+// needs the whole game and is a finding (./gameValidate.ts), never a refusal.
 const flag = z.strictObject({
   name: id,
   type: z.enum(FLAG_TYPES),
   values: z.array(id).min(2).max(32).optional(),
   initial: value,
+  min: z.number().int().optional(),
+  max: z.number().int().optional(),
+  show: z
+    .strictObject({ label: words(GAME_MAX.showLabel), as: z.enum(FLAG_SHOW_AS), up: words(GAME_MAX.notice).optional(), down: words(GAME_MAX.notice).optional() })
+    .optional(),
+  about: id.optional(),
 });
 const cond = z.strictObject({ flag: id, op: z.enum(COND_OPS), value });
 const node: z.ZodType<Expr> = z.lazy(() =>
@@ -54,6 +64,19 @@ export const exprSchema = node
   .refine((x) => leavesOf(x).length <= EXPR_MAX.leaves, { message: `a condition holds at most ${EXPR_MAX.leaves} comparisons` });
 const assign = z.strictObject({ flag: id, op: z.enum(ASSIGN_OPS), value });
 const sets = z.array(assign).max(8);
+const check = z.strictObject({
+  stat: id.optional(),
+  target: z.number().int().min(1).max(200),
+  fail: z.strictObject({ to: screenId, sets: sets.optional() }),
+});
+const live = z.strictObject({
+  roleId: id,
+  goal: words(GAME_MAX.liveGoal),
+  turnsMax: z.number().int().min(1).max(GAME_MAX.liveTurns),
+  facts: z
+    .array(z.strictObject({ text: words(GAME_MAX.liveFact), secret: z.literal(true).optional(), revealWhen: exprSchema.optional() }))
+    .max(GAME_MAX.liveFacts),
+});
 const choice = z.strictObject({
   id,
   label: words(GAME_MAX.choice),
@@ -63,6 +86,7 @@ const choice = z.strictObject({
   closedNote: words(GAME_MAX.closedNote).optional(),
   once: z.literal(true).optional(),
   sets: sets.optional(),
+  check: check.optional(),
 });
 const route = z.strictObject({ id, to: screenId, when: exprSchema.optional(), sets: sets.optional() });
 const staging = z.strictObject({
@@ -119,6 +143,7 @@ export const screenSchema = z.strictObject({
   next: z.array(route).min(1).max(GAME_MAX.routes).optional(),
   timer: z.strictObject({ seconds: z.number().int().min(STAGING_MAX.timerMin).max(STAGING_MAX.timerMax), choiceId: id }).optional(),
   staging: staging.optional(),
+  live: live.optional(),
 });
 
 export const conceptSchema = z.strictObject({
@@ -198,6 +223,7 @@ export const gameSchema = z.strictObject({
     .optional(),
   retired: z.array(screenId).max(10_000).optional(),
   tests: z.array(walkTest).max(GAME_MAX.tests).optional(),
+  mechanics: gameMechanicsSchema.optional(),
   readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
   createdAt: at,
   updatedAt: at,

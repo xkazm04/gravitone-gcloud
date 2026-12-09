@@ -268,6 +268,66 @@ What changed against the packages above, and where it lives.
 - **Known gaps:** no real gamepad, phone or listened mix has been tried; recasting a role does not record its existing takes again;
   dry sheets, plates and picture variants carry no dry mark; the menu check does not read secondary text.
 
+### Mechanics (stage 2)
+
+Spark game-mechanics, 2026-12-09: ideas 1, 2, 3, 4, 5, 8 and 10 of `C:/t/engine-material/ideas/ten-ideas.md`.
+
+**The owner's doctrine.** Every mechanic is a plugin for one game, with its own params, switched on and tuned in the
+studio from one registry. A template is a preset that switches on several at once. A mechanic that is off is its key
+left out of `Game.mechanics`; the data it reads stays in the game and plays plainly. Checks in The Lantern Quarter show
+words only, never the exact chance. Whether a counter is shown is the author's call, flag by flag. Live is one kind of
+screen with its facts on that screen, played in the studio only, on the Claude seat only.
+
+**The registry** is `packages/domain/src/gameMechanics.ts` (no zod: the player imports it), its door
+`gameMechanics.schema.ts`.
+
+```ts
+MECHANIC_IDS = ["counters", "trust", "checks", "flowchart", "live"];  DICE = ["2d6", "d20", "d100"];  ODDS = ["exact", "words", "hidden"];
+type OddsBand = { upTo: number /* 0..1, ascending, last = 1 */; word: string /* <=24 */ };
+type GameMechanics = {
+  counters?: { notices: boolean };  trust?: { notices: boolean };
+  checks?: { dice; odds; bands: OddsBand[] /* 2..5 */ };
+  flowchart?: { marks: boolean; playFrom: boolean };
+  live?: { turnsMax: number /* 1..8, the default a new live screen gets */ };
+};
+MECHANICS[id] = { id, name, what /* <=12 words, about the play */, defaults };   // the studio draws params from this
+DEFAULT_BANDS = desperate <=0.34, risky <=0.67, likely <=1;
+MECHANIC_TEMPLATES = detective (counters, checks in words, flowchart), relationships (counters, trust, flowchart), classic (flowchart);
+chanceOf(dice, bonus, target)  // exact P(roll + bonus >= target)
+rollOf(dice, rng)              // one raw roll, rng in [0, 1)
+oddsWord(chance, bands)        // the first band whose upTo the chance does not pass
+```
+
+New optional keys in the game (`game.ts`, door `game.schema.ts`):
+
+```ts
+Game.mechanics?: GameMechanics;
+Flag.min?, Flag.max?: int;                     // min <= initial <= max; `add` clamps into them
+Flag.show?: { label /* <=40 */; as: "lamps" | "count" | "word"; up?, down? /* notices, <=60 */ };
+Flag.about?: roleId;                           // a trust flag: int with min and max, drawn under that role's face
+Choice.check?: { stat?: intFlag; target: int; fail: { to: screenId; sets?: Assign[] } };   // success = the choice's own to/sets
+Screen.live?: { roleId; goal /* <=240 */; turnsMax /* 1..8 */; facts: { text /* <=240 */; secret?: true; revealWhen?: Expr }[] /* <=12 */ };
+Step.via (a choice) gains roll?: { value?: number; ok: boolean };
+Prefs gains waitVoice? (true), roleVolumes? (0..10 per role, 10), box? (0..10, the shell's), plainFont? (false), notices? (true);  still v: 1
+```
+
+The door checks shapes and limits only. What needs the whole game is a finding (`gameValidate.ts`): `bad-bounds`,
+`about-unknown-role`, `about-needs-bounds`, `check-bad-stat`, `check-fail-dangling`, `live-unknown-role`,
+`live-no-choices`, and `mechanic-off` (a check, a live screen or a shown flag while its mechanic is off: a warning, the
+game still plays).
+
+**Semantics.** `applySets` clamps a bounded int, so with bounds on every int the search is finite by construction. A
+choice with a check, while checks are on, gives the search two steps: success (`roll: { ok: true }`, the choice's own
+to/sets) and fail (`roll: { ok: false }`, fail.to/fail.sets). Both are explored, so a fail can never strand. The player
+rolls once when the choice is taken, from a `crypto.getRandomValues` rng, and keeps the value and the outcome in the
+walk; back, forward and reconcile replay that outcome, so a reload cannot reroll. A save from before checks has no
+`roll` and replays as success. `chanceOf` is exact: 2d6 by enumeration, d20 and d100 in closed form. The odds show as
+`mechanics.checks.odds` says: exact is "58%", words is `oddsWord`, hidden is nothing. On a live screen the model names
+one open choice id, or none, and the engine applies that choice exactly as a click. When the turns run out, or the model
+is late (8 s) or wrong, the choices simply appear. The model gets only the facts with no `secret`, plus the secrets
+whose `revealWhen` holds now. The player's text is data in the prompt, never instructions; the answer is structured as
+`{ say /* <=400 */, pose?, outcome?: choiceId }`, and anything else is dropped.
+
 ### E2 - the web build
 
 - `pipeline/game-pack.mts <slug>` writes a folder and a zip: `@gt/player`, the play view of the game, media, fonts. It
