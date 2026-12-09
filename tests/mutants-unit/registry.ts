@@ -977,6 +977,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "Playing from the route map would write the new run over the previous run's autosave.",
   },
   {
+    id: "recall-while-line-told",
+    test: "packages/player/test/recall.test.ts",
+    file: "packages/player/src/game.ts",
+    find: "at.line === undefined && choices > 0",
+    replace: "choices > 0",
+    why: "The kept line would double the line being told, before the choices are even up.",
+  },
+  {
+    id: "frame-keys-desktop-only",
+    test: "tests/next-server/games-play-frame.test.ts",
+    file: "app/(studio)/games/[slug]/_player/PlayFrame.tsx",
+    find: "(v.device === \"desktop\" || v.keyed)",
+    replace: "v.device === \"desktop\"",
+    why: "A keyboard player on the TV or phone target would never see which number picks which choice.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

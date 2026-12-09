@@ -23,3 +23,5 @@
 .ways .choice{width:auto}
 .frame[data-still] .more{animation:none}
 @media (prefers-reduced-motion: reduce){.more,.end{animation:none}}
+/* The line the choices answer, kept above them: smaller than a line being told, never dimmed below its text colour. */
+.recall{margin:0 0 1.2cqh;display:flex;flex-direction:column;gap:.4cqh;font-size:calc(var(--hud-subtitle-size) * var(--hud-unit) * .8);line-height:1.3;font-family:var(--hud-text);color:var(--hud-subtitle)}

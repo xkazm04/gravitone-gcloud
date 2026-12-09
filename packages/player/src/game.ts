@@ -33,3 +33,11 @@ export function standing(g: PlayerGame, p: Play | undefined): Standing | undefin
 
 /** Who says a line; the narrator and a role the game lacks have no name. */
 export const speakerOf = (g: PlayerGame, roleId: string): string | undefined => g.roles.find((r) => r.id === roleId)?.name;
+
+/** While choices are up, the screen's last line spoken, so the player sees what they answer; absent while a line is told. */
+export function recallAt(g: PlayerGame, at: Standing | undefined, choices: number): { readonly speaker?: string; readonly text: string } | undefined {
+  const last = at !== undefined && at.line === undefined && choices > 0 ? at.lines.at(-1) : undefined;
+  if (last === undefined) return undefined;
+  const speaker = speakerOf(g, last.roleId);
+  return { text: last.text, ...(speaker === undefined ? {} : { speaker }) };
+}
