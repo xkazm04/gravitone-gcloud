@@ -29,6 +29,8 @@ export type LiveBoxProps = {
   readonly turnsMax: number;
   readonly onOutcome: (choiceId: string) => void;
   readonly onDone: () => void;
+  /** The role's own line the talk opens on, shown until its first answer. */
+  readonly opener?: string;
   /** Where the portraits are (the player's own resolver). */
   readonly media: MediaResolver;
   /** The skin's variables (../shell/skin.ts), so the box wears the game's colours and faces. */
@@ -42,7 +44,7 @@ const SHEETS = [LIVE_CSS];
 const HOST: CSSProperties = { position: "absolute", inset: 0, pointerEvents: "none" };
 const isDir = (c: Command): c is Dir => c === "left" || c === "right" || c === "up" || c === "down";
 
-export function LiveBox({ screen, role, live, turnsMax, onOutcome, onDone, media, skin, form = "landscape", onPad }: LiveBoxProps) {
+export function LiveBox({ screen, role, live, turnsMax, onOutcome, onDone, opener, media, skin, form = "landscape", onPad }: LiveBoxProps) {
   // A state, not a ref: the box is drawn in a shadow root a commit after this component, and the focus waits for it.
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -147,7 +149,7 @@ export function LiveBox({ screen, role, live, turnsMax, onOutcome, onDone, media
             </span>
           </p>
           <p className="say" aria-live="polite" aria-busy={asking}>
-            {asking ? LIVE.waiting : (talk.last?.say ?? "")}
+            {asking ? LIVE.waiting : (talk.last?.say ?? opener ?? "")}
           </p>
         </div>
         <div className="talk">

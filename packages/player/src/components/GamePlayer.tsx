@@ -348,7 +348,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
       />
       {talking && here !== undefined && (
         <Suspense fallback={null}>
-          <LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} />
+          <LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} {...(recall !== undefined && recall.speaker === talker.name ? { opener: recall.text } : {})} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} />
         </Suspense>
       )}
       <Engine player={player} s={s} device={device} skin={skin} tools={form === "portrait" || hud === undefined || hud.panel.position === "bottom" ? "right" : hud.panel.position === "side" ? "left" : "foot"} near={near !== 0} say={said} layer={layer} file={file} />
