@@ -31,6 +31,7 @@ export const GameColumn = memo(function GameColumn({ hereAct, onAct }: { readonl
     { lens: "look", label: "Look", glyph: "tokens", count: `${v.look.hud.length}·${v.look.art.length}`, spoken: `${v.look.hud.length} HUD styles, ${v.look.art.length} art styles` },
   ];
   const on = Object.keys(v.game.mechanics ?? {}).length;
+  const beats = v.game.screens.filter((x) => x.landmark !== undefined).length;
   const concept = v.game.concepts.find((x) => x.picked === true) ?? v.game.concepts[0];
   return (
     <NavColumn as="aside" className={c.column} title="Games" label={v.game.title} component="GameColumn">
@@ -68,6 +69,17 @@ export const GameColumn = memo(function GameColumn({ hereAct, onAct }: { readonl
             </span>
           </button>
         </li>
+        {(v.game.mechanics?.heart !== undefined || v.game.mechanics?.world !== undefined) && (
+          <li className={c.li}>
+            <button type="button" className={c.dept} data-role="dept" aria-current={s.heart ? "true" : undefined} onClick={() => dispatch({ type: "heart", open: true })}>
+              <RoomGlyph name="strengths" className={c.mark} />
+              Heart
+              <span className={c.count} aria-label={`${beats} beats`}>
+                {beats}
+              </span>
+            </button>
+          </li>
+        )}
       </NavGroup>
       <NavGroup label="Acts">
         {v.acts.map((a) => {

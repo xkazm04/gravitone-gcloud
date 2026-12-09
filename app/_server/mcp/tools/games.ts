@@ -11,6 +11,7 @@ import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, sc
 import { GAMES_CAST_OPS } from "./gamesCast.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
+import { GAMES_RUNS_OPS } from "./gamesRuns.ts";
 import { GAMES_STAGE_OPS } from "./gamesStage.ts";
 import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 
@@ -18,7 +19,7 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 // (/game-agent, .claude/skills/game-agent/SKILL.md) sets up and drives one game: it reads the owner's words with
 // `inbox`, acts, and answers with `turn` (the relay, lib/games/relay.ts). This file holds the conversation and the
 // reads; the writes and the asks are ./gamesWrite.ts, staging alone is ./gamesStage.ts, casting is ./gamesCast.ts, the state
-// search is ./gamesCheck.ts.
+// search is ./gamesCheck.ts, a dating game's live runs and trial reports ./gamesRuns.ts.
 //
 // THE OWNER'S ACTS ARE NOT OPS. Picking one of the three concepts, keeping a branch proposal, picking a picture
 // or a voice, marking a candidate and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
@@ -106,7 +107,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "read",
     title: "Read a game",
-    description: "A game: stage, mechanics, concepts, flags, roles, locations, outline (offset, limit<=500), proposals, look, findings. screens = ids (<=50): only those, whole, with pictures and recorded lines. shell = guide or a shell id: only that.",
+    description: "A game: stage, mechanics, world, concepts, flags, roles, locations, outline (offset, limit<=500), proposals, look, findings. screens = ids (<=50): only those, whole, with pictures and recorded lines. shell = guide or a shell id: only that.",
     input: z
       .object({
         slug: slugArg,
@@ -133,6 +134,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
         title: g.title,
         stage: gameStageOf(g),
         ...(g.mechanics === undefined ? {} : { mechanics: g.mechanics }),
+        ...(g.world === undefined ? {} : { world: g.world }),
         ...(g.start === undefined ? {} : { start: g.start }),
         concepts: g.concepts,
         flags: g.flags,
@@ -172,4 +174,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS, ...GAMES_RUNS_OPS];

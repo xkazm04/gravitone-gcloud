@@ -2,7 +2,8 @@
 
 // ONE MECHANIC'S PARAMS, DRAWN FROM THEIR SHAPE (spark game-mechanics WP-5): the registry (@gt/domain/gameMechanics MECHANICS)
 // is the only list, so a param added there is drawn here without a line changed. A yes/no is a toggle, a word one of a known
-// set (DICE, ODDS) a select, a number a stepper, and a list of odds bands editable rows of a word and the chance it reaches.
+// set (DICE, ODDS) a select, a number a stepper, a list of odds bands editable rows of a word and the chance it reaches, and
+// the heart's values rows of a name and the most each reaches (./RulesHeart.tsx).
 // Every change hands back the mechanic's whole params; the desk writes them.
 import { useState } from "react";
 
@@ -12,7 +13,9 @@ import { Stepper } from "@gt/ui/components/seg/Stepper.tsx";
 import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { GAME_MAX } from "@gt/domain/game";
 import { DICE, MECHANICS_MAX, ODDS, type OddsBand } from "@gt/domain/gameMechanics";
+import { WORLD_MAX } from "@gt/domain/gameWorld";
 
+import { HeartValues, isHeartValues } from "./RulesHeart.tsx";
 import { pct } from "./rulesWords.ts";
 import k from "./rules.module.css";
 
@@ -21,7 +24,7 @@ type Params = Readonly<Record<string, unknown>>;
 /** The word sets a string param may be one of. */
 const SETS: readonly (readonly string[])[] = [DICE, ODDS];
 /** A number param's range; one not named here takes 0..99. */
-const RANGE: Readonly<Record<string, readonly [number, number]>> = { turnsMax: [1, GAME_MAX.liveTurns] };
+const RANGE: Readonly<Record<string, readonly [number, number]>> = { turnsMax: [1, GAME_MAX.liveTurns], paintsPerRun: [0, WORLD_MAX.paintsPerRun] };
 
 /** "playFrom" -> "play from". */
 const said = (key: string): string => key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
@@ -55,6 +58,7 @@ export function RulesParams({ name, params, onChange }: { readonly name: string;
             </span>
           );
         }
+        if (isHeartValues(v)) return <HeartValues key={key} name={`${name}: ${label}`} values={v} onChange={(x) => put(key, x)} />;
         if (isBands(v)) return <Bands key={key} name={`${name}: ${label}`} bands={v} onChange={(x) => put(key, x)} />;
         return null;
       })}

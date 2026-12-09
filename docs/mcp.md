@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck,gamesRuns}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -441,7 +441,7 @@ the ops are `gt_games_<op>`.
 | games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500), `shell?` (`guide`, or a held shell's id) | |
 | games | `create` | `slug`, `title` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
-| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?`, `mechanics?` (whole; `null`: none) | yes |
+| games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?`, `mechanics?` (whole; `null`: none), `world?` (`{tone, limits}`; `null`: none) | yes |
 | games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
 | games | `propose_branches` | `slug`, `from`, `options` (3 lists of 1..12 screens) | yes |
 | games | `ask_art` | `slug`, `scope` (`cast`, `locations`, `screens` with `screenIds?`, or `portraits` with `roleIds?`, `poses?`) | yes |
@@ -452,6 +452,7 @@ the ops are `gt_games_<op>`.
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000), `endingPicks?` (each ending with the picks that reach it) | |
 | games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
+| games | `runs` | `slug`, `trials?` (`true`: the trial reports instead), `limit?` (1..100; default 20 runs, 10 trials) | |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
   `games-say:<turnId>`), the agent's answer a `games.turn` (key `games-turn:<turnId>`), both on the subject
@@ -525,6 +526,17 @@ the ops are `gt_games_<op>`.
   (a check succeeds, a live screen shows its choices), and the validator says `mechanic-off`. `read` answers
   `mechanics`, and marks an outline row `check: true` (a choice rolls; its fail's screen is in `to`, its stat in
   `reads`, its fail's writes in `writes`) and `live: true`.
+- **A dating game** (spark dating-sim; the Dating template switches `live`, `heart`, `world` and `flowchart` on; the
+  contract in `docs/games-engine.md` "Dating sim (heart + live world)"). Its data is the agent's like any other and goes
+  through `write`: `Role.heart` (wants, values, dislikes, secrets) in `roles`, the hidden-value flags
+  (`heart-<roleId>-<valueId>`, int, `about` + `heart`, never `show`) in `flags`, `Screen.landmark` and `Screen.ask` in
+  `screens`, `Game.world` as `world` (whole; `null` clears it; `read` answers it). The owner edits the same keys on the
+  room's Heart desk (`app/(studio)/games/[slug]/_actions/heart.ts`), and the later write holds. `runs` reads (no write):
+  each live run as a row newest first (`lib/games/runSummary.ts`: scenes, highest beat, ending, pictures reused and
+  drawn, kept), or with `trials: true` the trial reports `pipeline/game-trial.mts` left (`lib/games/reports.ts`, with
+  `unread` counting files that did not pass the door). One op and not two: the family's description, which lists its
+  ops, is at the 240-character limit. Keeping a run is the owner's (`keepRunAction`), and a trial runs from the CLI on
+  the operator's seat: neither is an op.
 - **The asks price and stop.** `ask_art` and `ask_lines` answer `lib/games/jobs.ts`'s result verbatim:
   `{ask: {receiptId, producer, units, usd, what}, view}`, or its refusal. `confirmAsk` is the owner's and is not
   reachable from the door. `game-art` runs on the Codex seat for $0; `game-lines` is ElevenLabs, priced per
@@ -571,7 +583,10 @@ the ops are `gt_games_<op>`.
   through `app/(studio)/games/_port` (`GRAVITONE_PRODUCE_SIDE`); the nav's Games section points there, and the scout
   canvas draws each game as a river of its stages (`docs/scout-canvas-port.md`, "Games basin"). cx screens: `games`,
   `games-room`, `games-rules` (the Rules desk).
-- Tests: `tests/next-server/games-relay.test.ts` (say once, inbox and its long-poll, a turn through the door, a
+- Tests: `tests/next-server/games-dating.test.ts` (a dating game's keys through `write` and back through `read`, `runs`
+  and `runs {trials: true}`, the Heart desk's owner writes and keeping a run refused to an agent, a game made with the
+  Dating template) and `tests/next-server/games-trial.test.ts` (`game-trial --dry` writes its report);
+  `tests/next-server/games-relay.test.ts` (say once, inbox and its long-poll, a turn through the door, a
   bad envelope refused whole, a retried turn once) and `tests/next-server/games-mcp.test.ts` (the family within
   the description limit, no owner op in either projection, the round trip create -> concepts -> the owner's pick
   -> a dead end answered as a finding, media kept off the agent's writes, a read token refused, the asks

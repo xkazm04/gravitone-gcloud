@@ -12,13 +12,19 @@ import { z } from "zod";
 
 import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/errors";
 
+import { MECHANIC_TEMPLATES } from "@gt/domain/gameMechanics";
+
 import { pickConcept } from "../../../../lib/games/acts.ts";
+import { setMechanics } from "../../../../lib/games/rules.ts";
 import { createGame } from "../../../../lib/games/store.ts";
 import { FoundryError } from "../../../../lib/foundry/runStore.ts";
 import { action } from "../../../_server/action.ts";
 import type { ActionResult } from "../../../_server/actionCore.ts";
 
-const createInput = z.strictObject({ slug: z.string().min(1).max(80), title: z.string().max(200) });
+// A template (@gt/domain/gameMechanics MECHANIC_TEMPLATES: Dating, Visual novel, ...) switches its mechanics on as the
+// game is made, as its preset on the room's Rules desk would (lib/games/rules.ts); absent, the game starts with none.
+const TEMPLATE_IDS = MECHANIC_TEMPLATES.map((t) => t.id) as [string, ...string[]];
+const createInput = z.strictObject({ slug: z.string().min(1).max(80), title: z.string().max(200), template: z.enum(TEMPLATE_IDS).optional() });
 const pickInput = z.strictObject({ slug: z.string().min(1).max(80), conceptId: z.string().min(1).max(40) });
 
 export type CreateInput = z.input<typeof createInput>;
@@ -29,6 +35,11 @@ const codeOf = (status: number): AppErrorCode => (status === 404 ? "not-found" :
 const create = action("games create", createInput, async (i): Promise<Result<{ readonly slug: string }>> => {
   try {
     const saved = await createGame(i.slug, i.title.trim());
+    const t = MECHANIC_TEMPLATES.find((x) => x.id === i.template);
+    if (t !== undefined) {
+      const set = await setMechanics(saved.game.slug, { mechanics: t.mechanics });
+      if (!set.ok) return set;
+    }
     return ok({ slug: saved.game.slug });
   } catch (e) {
     if (e instanceof FoundryError) return err(codeOf(e.status), e.message);

@@ -14,6 +14,7 @@
 .paramKey{font:400 var(--fs-micro)/normal var(--mono);color:var(--text)}
 .bands{display:flex;flex-direction:column;gap:var(--sp-2)}
 .band{display:grid;grid-template-columns:calc(var(--w-timecode) * 1.6) auto auto;align-items:center;gap:var(--sp-3)}
+.value{display:grid;grid-template-columns:calc(var(--w-timecode) * 1.6) auto minmax(var(--w-timecode),auto) auto;align-items:center;gap:var(--sp-3)}
 .edge{font:400 var(--fs-micro)/normal var(--mono);color:var(--text);padding:0 var(--sp-3)}
 .finding{margin:0;font-size:var(--fs-ui);color:var(--amber)}
 .keys{flex:none;margin-top:auto;padding:var(--sp-3) 0}

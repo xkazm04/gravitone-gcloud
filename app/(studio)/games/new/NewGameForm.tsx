@@ -2,7 +2,8 @@
 
 // A NEW GAME, STEP ONE: the working title and the slug its folder takes. The slug follows the title until the owner
 // types one of their own. The rules are the store's (lib/games/store.ts createGame, the game door): a refusal comes
-// back in their own sentence. On a game made, the concepts step of the same address takes over (`?slug=`).
+// back in their own sentence. A template (Dating, Visual novel, ...) switches its mechanics on as the game is made. On a game
+// made, the concepts step of the same address takes over (`?slug=`).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,6 +13,7 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { Field } from "@gt/ui/components/field/Field.tsx";
 
 import { GAME_MAX } from "@gt/domain/game";
+import { MECHANIC_TEMPLATES } from "@gt/domain/gameMechanics";
 
 import type { ActionResult } from "../../../_server/actionCore.ts";
 import type { CreateInput } from "./actions.ts";
@@ -29,6 +31,7 @@ export function NewGameForm({ create }: { readonly create: Create }) {
   const [ownSlug, setOwnSlug] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [template, setTemplate] = useState<string>();
   const shownSlug = ownSlug ? slug : gameSlugOf(title);
   const n = title.trim().length;
 
@@ -37,7 +40,7 @@ export function NewGameForm({ create }: { readonly create: Create }) {
     setBusy(true);
     setError(undefined);
     try {
-      const r = await create({ slug: shownSlug, title });
+      const r = await create({ slug: shownSlug, title, ...(template === undefined ? {} : { template }) });
       if (!r.ok) setError(r.error.error);
       else router.push(`/games/new?slug=${encodeURIComponent(r.value.slug)}`);
     } finally {
@@ -73,6 +76,12 @@ export function NewGameForm({ create }: { readonly create: Create }) {
             maxLength={SLUG_MAX + 16}
           />
           <span className={s.mono}>{`/games/${shownSlug}`}</span>
+        </div>
+        <div className={s.foot} role="group" aria-label="template" data-role="templates">
+          {MECHANIC_TEMPLATES.map((t) => (
+            <Chip key={t.id} label={t.name} casing="lower" tone={template === t.id ? "cyan" : "neutral"} pressed={template === t.id} onPress={() => setTemplate((x) => (x === t.id ? undefined : t.id))} />
+          ))}
+          <span className={s.mono}>{MECHANIC_TEMPLATES.find((t) => t.id === template)?.what ?? "no mechanics"}</span>
         </div>
         {error !== undefined && <ErrorLine message={error} live />}
         <div className={s.foot}>

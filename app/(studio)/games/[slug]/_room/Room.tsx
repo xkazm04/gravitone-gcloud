@@ -46,6 +46,8 @@ import r from "./room.module.css";
 const StagingDesk = dynamic(() => import("./StagingDesk.tsx").then((x) => x.StagingDesk), { ssr: false });
 // The game's mechanics (spark game-mechanics WP-5), loaded when opened.
 const RulesDesk = dynamic(() => import("./RulesDesk.tsx").then((x) => x.RulesDesk), { ssr: false });
+// Her heart, the beats, the world, the runs and the trials (spark dating-sim WP-E), loaded when opened.
+const HeartDesk = dynamic(() => import("./HeartDesk.tsx").then((x) => x.HeartDesk), { ssr: false });
 
 const ZOOM_KEY = "gt.games.room.z";
 
@@ -215,7 +217,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       clear: () => dispatch({ type: "filter", filter: null }),
       match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
     },
-    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules && !s.heart },
   );
 
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
@@ -253,7 +255,8 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             {s.page && <ProductionPage onAct={jumpAct} />}
             {s.desk && <StagingDesk />}
             {s.rules && <RulesDesk />}
-            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} onKept={refresh} onExit={player.exit} />}
+            {s.heart && <HeartDesk />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} worldActs={{ world: roomActs.play?.world, paint: roomActs.play?.paint, runs: roomActs.heart?.runs }} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

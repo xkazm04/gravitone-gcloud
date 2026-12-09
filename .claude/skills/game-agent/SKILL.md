@@ -158,7 +158,8 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
 ### mechanics - propose, the owner switches
 
 A mechanic is a per-game plugin: counters, trust, checks, flowchart, live (`@gt/domain/gameMechanics` `MECHANICS`, presets
-`MECHANIC_TEMPLATES`: `detective`, `relationships`, `classic`; the contract is `docs/games-engine.md` "Mechanics (stage 2)").
+`MECHANIC_TEMPLATES`: `detective`, `relationships`, `dating`, `classic`; heart and world are the Dating template's, see
+"dating"; the contract is `docs/games-engine.md` "Mechanics (stage 2)").
 `read` answers `mechanics` (what is on); absent means none. **The owner decides which play**, on the room's Rules desk. You
 propose: say in your turn which and why, and only when the owner asks you to set them, `write {mechanics: {...}}` whole
 (`null` switches all off; leave it out and it stands). Whatever the owner sets after you is what holds: do not set it back.
@@ -206,6 +207,52 @@ room's Checks department shows the same). Targets per act:
   suspicion is above 3"), so the meter the player watches is heard in the scene, without a new screen.
 
 In your turn give the counts before and after, and say which mechanics you would switch on and why.
+
+### dating - one woman, fixed beats, live scenes, her own reasons
+
+A game made with the **Dating** template (`MECHANIC_TEMPLATES` `dating`: `live`, `heart`, `world`, `flowchart`; `read`
+answers it in `mechanics`) is a different shape from a branching story: you author ONE woman, a world and 4 to 6 beats;
+the scenes between the beats are written live while the player plays, and she agrees to a date - or does not - for her
+own reasons. The contract is `docs/games-engine.md` "Dating sim (heart + live world)".
+
+**Concepts: three proposals, each a woman, a setting and the beats.** `write_concepts` as ever (three, never pick). Each
+concept's `roles` holds exactly one card: **a fictional adult aged 25 to 50, conventionally attractive, slim to
+curvy-fit, nothing sexual, no real person** - name, age, work, how she dresses, one telling habit. The `premise` names the
+setting and the beats in order: first sight -> first words -> a complication -> a connection -> the ask. Adult ideas
+take creative risks inside those limits: an unexpected place (a night ferry, a blackout, a wedding she is working), a
+woman with a real life and a real reason to say no, a complication that costs something. Three different women, three
+different worlds - never one woman in three costumes.
+
+**After the pick, write in this order** (`write` takes them together or one at a time):
+
+1. **Her heart** on her role: `heart: {wants, values, dislikes, secrets}` - `wants` (up to 200 characters) what she is
+   after tonight and in life; `values` and `dislikes` (up to 6 each, 80 characters) what she likes and cannot stand in
+   the person talking to her, concrete enough to judge a line by ("asks a second question", "talks over the waiter");
+   `secrets` (up to 6) live facts `{text, secret: true, revealWhen}` that reach the model only while `revealWhen` holds
+   over her hidden values (`{flag: "heart-mara-comfort", op: "gt", value: 3}`).
+2. **Her hidden values as flags**, one per value in `mechanics.heart.values` (default interest, comfort, curiosity):
+   `{name: "heart-<roleId>-<valueId>", type: "int", initial: 0..2, min: 0, max: <the value's max>, about: <roleId>,
+   heart: <valueId>}` and **never `show`**: the player feels them (her pose, the light, one mood word), never reads a
+   number. The owner can add missing ones from the Rules desk; write them yourself. You never move them in a scene: her
+   live answers propose moves and the engine caps them (2 either way per talk).
+3. **The beats** are authored screens with `landmark: {beat, withinScenes}`: `beat` 1..8 in order, `withinScenes` 0..6 how
+   many live scenes may come before it (the director forces the route onto the beat when they run out). Write them
+   fully - lines, staging, choices - because they are the prepared set the player always sees.
+4. **The ask** is a landmark screen with `ask: {roleId, yes}` and exactly two choices with ids `yes` and `no`. `yes` is a
+   condition over her heart flags (`{all: [{flag: "heart-mara-interest", op: "gt", value: 3}, {flag:
+   "heart-mara-comfort", op: "gt", value: 2}]}`): the ENGINE decides; the model only words her answer and her reason.
+5. **Two endings at least**: the yes ending **named as the date's place and hour** ("Thursday, 8 pm, the jazz cellar"); the
+   no ending **named in her words** ("You talked like a brochure."). The player may retry from the last beat.
+6. **The world**: `write {world: {tone, limits}}` - `tone` (up to 200) the register every live scene is written in,
+   `limits` (up to 8, 120 each) what a scene never does ("nothing sexual", "no real people", "she never begs"). `null`
+   clears it.
+
+**Read how it plays.** `runs {slug}` answers each live run the owner played (scenes, the highest beat, the ending,
+pictures reused and drawn). `runs {slug, trials: true}` answers the trial reports: a persona (kind, clumsy, pushy) played
+a run headless, with her feeling scene by scene, the raw values, her verdict and her reason. A kind player should be able
+to win her and a pushy one should not; when a report says otherwise, change her heart or the `yes` condition, not the
+persona. Trials run from the CLI (`npx tsx pipeline/game-trial.mts <slug> --persona kind`), on the operator's seat; you
+never start one. Keeping a run as written screens is the owner's act.
 
 ### staging - how a screen plays
 

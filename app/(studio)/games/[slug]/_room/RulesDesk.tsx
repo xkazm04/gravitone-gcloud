@@ -24,6 +24,7 @@ import { leverCounts, patched, type MechanicsPatch } from "../../../../../lib/ga
 import { Locked } from "./Direct.tsx";
 import { SectionLabel } from "./Parts.tsx";
 import { useRoom } from "./RoomContext.tsx";
+import { HeartFlagsOffer } from "./RulesHeart.tsx";
 import { RulesParams } from "./RulesParams.tsx";
 import k from "./rules.module.css";
 
@@ -98,7 +99,8 @@ export function RulesDesk() {
   });
 
   const on = MECHANIC_IDS.filter((id) => shown?.[id] !== undefined).length;
-  const findings = useMemo(() => m.view.findings.filter((f) => f.kind === "mechanic-off"), [m.view.findings]);
+  // The heart's and the live world's own findings (spark dating-sim WP-A) wait here beside the mechanic-off ones.
+  const findings = useMemo(() => m.view.findings.filter((f) => f.kind === "mechanic-off" || /heart|ask|landmark|world/.test(f.kind)), [m.view.findings]);
   const close = (): void => dispatch({ type: "rules", open: false });
   return (
     <LevelSheet trail={[{ label: g.title, onPress: close }]} here="Rules" mode={RULES} back="Room" onClose={close}>
@@ -127,6 +129,7 @@ export function RulesDesk() {
                   <span className={k.holds}>{holds(g, id)}</span>
                 </div>
                 {params !== undefined && <RulesParams name={def.name} params={params} onChange={(next) => turn(id, next as NonNullable<GameMechanics[typeof id]>)} />}
+                {id === "heart" && <HeartFlagsOffer mechanics={shown} />}
               </li>
             );
           })}

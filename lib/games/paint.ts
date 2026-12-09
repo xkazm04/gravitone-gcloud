@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "@gt/domain/errors";
+import { AppError, err, ok, type Result } from "@gt/domain/errors";
 import type { Game } from "@gt/domain/game";
 import type { BankEntry, Framing, ShotCard } from "@gt/domain/gameBank";
 import { laneSlots, LANE_CAPACITY } from "@gt/domain/lane";
@@ -110,7 +110,7 @@ async function drawAndFile(d: Deps, slug: string, runId: string, s: LiveScreen, 
   const refs: Uint8Array[] = [];
   for (const r of w.refs) {
     const bytes = await blobs.value.read({ sha256: r.sha, bytes: 0, mime: "image/png" });
-    if (!bytes.ok) throw new Error(`${r.what}: ${bytes.error.message}`);
+    if (!bytes.ok) throw new AppError(bytes.error.code, `${r.what}: ${bytes.error.message}`, { cause: bytes.error });
     refs.push(bytes.value);
   }
   const drawn = await d.draw(w.prompt, { aspect: "16:9", refs });

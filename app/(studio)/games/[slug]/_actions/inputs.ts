@@ -73,6 +73,9 @@ const patch = z.strictObject({
   checks: on.checks.unwrap().nullable().optional(),
   flowchart: on.flowchart.unwrap().nullable().optional(),
   live: on.live.unwrap().nullable().optional(),
+  // spark dating-sim WP-E: the Rules desk tunes the heart's values and the live world's paints per run too.
+  heart: on.heart.unwrap().nullable().optional(),
+  world: on.world.unwrap().nullable().optional(),
 });
 export const setMechanicsInput = z.union([z.strictObject({ slug, mechanics: gameMechanicsSchema, expectUpdatedAt }), z.strictObject({ slug, patch, expectUpdatedAt })]);
 

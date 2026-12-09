@@ -92,7 +92,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "write",
     title: "Write the graph",
-    description: "Write a game after the owner's pick: screens or tests (saved walks) by id; the whole flags, roles or locations list; start; mechanics (whole, null: none). Answers the validator's findings; fix them and write again.",
+    description: "Write a game after the owner's pick: screens or tests (saved walks) by id; the whole flags, roles or locations list; start; mechanics or world (whole, null: none). Answers the validator's findings; fix them, write again.",
     input: z
       .object({
         slug: slugArg,
@@ -105,13 +105,15 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         // The mechanics the agent proposes, whole (the game door reads them); null switches every one off. The owner's
         // Rules desk writes after it, and the later write is what holds.
         mechanics: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(),
+        // The world live scenes are written in (mechanics `world`, spark dating-sim): tone and limits, whole; null clears it.
+        world: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(),
       })
       .strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, start, flags, roles, locations, screens, tests, mechanics }) => {
-      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined && tests === undefined && mechanics === undefined)
-        return err("invalid", "games write: send screens, flags, roles, locations, tests, mechanics or start");
+    run: async ({ slug, start, flags, roles, locations, screens, tests, mechanics, world }) => {
+      if (screens === undefined && start === undefined && flags === undefined && roles === undefined && locations === undefined && tests === undefined && mechanics === undefined && world === undefined)
+        return err("invalid", "games write: send screens, flags, roles, locations, tests, mechanics, world or start");
       const written = (screens ?? []).map((x) => String((x as { id?: unknown } | null)?.id));
       const w = await mutateGame(slug, (g) => {
         const p = picked(g);
@@ -124,11 +126,13 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         if (!ls.ok) return ls;
         const sc = screensOf(raws.value);
         if (!sc.ok) return sc;
-        const { mechanics: _held, ...rest } = g;
+        const { mechanics: _held, world: _heldWorld, ...rest } = g;
         const mech = mechanics === undefined ? g.mechanics : mechanics === null || Object.keys(mechanics).length === 0 ? undefined : mechanics;
+        const wld = world === undefined ? g.world : (world ?? undefined);
         return parseGame({
           ...rest,
           ...(mech === undefined ? {} : { mechanics: mech }),
+          ...(wld === undefined ? {} : { world: wld }),
           ...(start === undefined ? {} : { start }),
           ...(flags === undefined ? {} : { flags }),
           ...(rs.value === undefined ? {} : { roles: rs.value }),

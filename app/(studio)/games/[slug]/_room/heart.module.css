@@ -1,0 +1,20 @@
+/* The Heart desk (./HeartDesk.tsx, ./HeartCard.tsx, ./HeartRuns.tsx). Tokens only. */
+.desk{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-4) var(--sp-6);padding:var(--sp-4) var(--sp-6);overflow:auto;align-content:start}
+.col{display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
+.card{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-xs);background:var(--wash);border-left:var(--stroke-mark) solid var(--rose)}
+.who{display:inline-flex;align-items:center;gap:var(--sp-3);font-size:var(--fs-ui);color:var(--ink-bright)}
+.who b{font-weight:500}
+.key{font:400 var(--fs-micro)/normal var(--mono);color:var(--text)}
+.field{display:flex;flex-direction:column;gap:var(--sp-1)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-xs);background:var(--wash);font-size:var(--fs-ui);color:var(--reading)}
+.item[data-kept]{opacity:.72}
+.beat{display:inline-grid;place-items:center;min-width:var(--sp-6);font:500 var(--fs-micro)/normal var(--mono);color:var(--cyan)}
+.title{color:var(--ink-bright);font-weight:500;text-align:left}
+.title:hover{text-decoration:underline}
+.say{margin:0;font-size:var(--fs-ui);line-height:1.5;color:var(--reading);flex-basis:100%}
+.mono{font:400 var(--fs-micro)/normal var(--mono);color:var(--text)}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);flex-basis:100%;padding-top:var(--sp-2);border-top:1px solid var(--hair-2);color:var(--amber);font-size:var(--fs-ui)}
+.secret{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--sp-2)}
+.foot{display:flex;align-items:center;gap:var(--sp-3)}

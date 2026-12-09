@@ -377,6 +377,127 @@ type LiveRun = { v: 1; slug: string; rev: string; screens: Screen[]; learned: st
 - Before E4 is built: three runs of 20 screens on one world, read by the owner for drift, repetition and contradiction. If
   they are not good stories, E4 stops there.
 
+### Dating sim (heart + live world) - E4 as built for one template
+
+Spark dating-sim (2026-12-09; brief `C:/t/engine-material/dating-sim/DESIGN.md`, contract commit 0a0e8344). E4 is built
+scoped to one template, not as a general autonomy mode: the designer (with the game agent) fixes **one woman, a world and
+4 to 6 beats**; the model writes the scenes between the beats while the player plays; she agrees to a date, or does not,
+**for her own reasons**.
+
+**The template.** `MECHANIC_TEMPLATES` `dating` switches `live`, `heart`, `world` and `flowchart` on. It is offered in the
+New game flow (`app/(studio)/games/new`, the title step: a template's mechanics are written as the game is made, through
+`lib/games/rules.ts`) and as a preset on the room's Rules desk.
+
+**The data (wire identifiers; absent = key omitted).**
+
+```ts
+Game.mechanics.heart?: { values: HeartValue[] }       // HeartValue {id /^[a-z][a-z0-9-]{0,19}$/, name <=24, max 3..10}, 1..4
+Game.mechanics.world?: { paintsPerRun: number }        // 0..12 live draws per run
+Game.world?: { tone: string; limits: string[] }        // tone <=200, limits <=8 x 120
+Role.heart?: { wants; values: string[]; dislikes: string[]; secrets: LiveFact[] }   // <=200; <=6 x 80; <=6
+Flag.heart?: string                                    // with `about`: heartFlagName = `heart-<roleId>-<valueId>`, int 0..max, never `show`n
+Screen.landmark?: { beat: 1..8; withinScenes: 0..6 }   // an authored beat the director routes to
+Screen.ask?: { roleId; yes: Expr }                     // the ask: choices `yes` and `no`, the engine takes one
+LiveScreen = Screen & { shot?: ShotCard }              // id `l-<n>`, held in a LiveRun, never in game.json
+LiveRun { id `r-...`; slug; rev; at; screens; pictures: {screenId: bankId}; paints; kept? }   // <GAMES_STORE_DIR>/<slug>/runs/<id>.json
+Step.via.moves?: Assign[]                              // a talk's admitted heart moves, applied on the leaving step, kept in saves
+LiveAnswer.suggestions?: Suggestion[]; LiveAnswer.moves?: HeartMove[]   // three tones: bold, warm, playful
+```
+
+Pure domain: `@gt/domain/gameHeart` (`capMoves`, `movesToSets`, `warmthOf`, `feelingOf`, `askVerdict`),
+`@gt/domain/gameWorld` (`landmarksOf`, `nextLandmark`, `scenesSince`, `mustLand`, `retryFrom`, `withRun`),
+`@gt/domain/gameBank` (shot cards). Doors: `game.schema`, `gameMechanics.schema`, `gameWorld.schema`, `gameBank.schema`,
+`gameSave.schema` (accepts `l-` screens and a run id).
+
+**The loop.** A beat is an authored screen. Between two beats the live world's writer (`lib/games/world.ts` `nextScene`, the
+`game-world` turn) writes one live scene at a time into the run - unless the director says the beat's scenes ran out
+(`mustLand`), and then the route goes onto the beat with no turn at all. On a live scene the player picks one of three
+suggested lines or types their own; her answer (`lib/games/live.ts`, the `game-live` turn) carries her words, a pose, the
+next three suggestions and the moves she proposes. On leaving, the engine caps the talk's moves (at most 2 either way per
+value per scene) and applies them to the step (`choose(..., moves)`). The ask beat goes where `ask.yes` says over her
+hidden values. A "no" is an ending card in her words with a retry from the last beat (`retryFrom`).
+
+**What the model may and may not do.**
+
+- It writes her words, her pose, the player's suggestions, a live scene (which must pass the live-screen door: one repair,
+  then the next landmark) and proposed moves with a why.
+- It never writes a flag, never sees a number (only feeling words: cold, guarded, curious, warming, won over), never
+  decides the ask (the engine's verdict is given to it as a fact to word), never reads a secret whose `revealWhen` does not
+  hold, and never decides which beat comes next.
+- Her card and heart and the world ride every prompt (the voice bible in every call). Every live turn is the operator's
+  Claude seat alone: no paid fallback, and a turn that is late or outside its door is no answer.
+
+**The picture bank and late paint.** A live scene shows the prepared set at once (her expressions, the places, the beats'
+pictures). Its own picture comes from the bank (`lib/games/bank.ts`): a filed picture whose shot card has the same hard
+fields, ranked by words and confirmed by a `game-bank-match` seat turn, is reused; a miss is a late Codex draw ($0,
+measured 46-66 s) that fades in and is filed for every later run, at most `paintsPerRun` a run. The bank's interface is the
+seam a hosted service implements later.
+
+**The studio.** The room's **Heart desk** (opened from the column while `heart` or `world` is on): her heart edited and
+written whole, the world, the beats in order with each one's `withinScenes`, the ask with its `yes` in words, the live runs
+newest first (scenes, highest beat, ending, pictures reused and drawn) with **Keep** - an owner act whose confirm states
+how many written screens it adds; the run's `l-` screens become fresh `s-` screens (`lib/games/runs.ts` `keptGame`) - and
+the trial reports. The Rules desk edits the heart values (name, max 3..10, up to four; an id follows its name until a flag
+holds it) and `paintsPerRun`, and adds the hidden-value flags roles with a heart lack. The agent writes the same keys
+through `gt_games write` (`world` whole) and reads runs and trials with `gt_games runs` (`docs/mcp.md`).
+
+**Trial runs.** `npx tsx pipeline/game-trial.mts <slug> --persona kind|clumsy|pushy [--max-scenes 12] [--dry]` plays one
+run headless: the persona's line is a `game-trial` seat turn (`pipeline/GAME-TRIAL-PROMPT.md`: the persona, her last
+answer, the suggestions), her answer the game's own live turn with the walk's flags, the moves capped on leaving, a scene
+not yet written asked of the writer, until an ending, a stuck walk (the engine's words kept) or `--max-scenes`. It sets
+`GRAVITONE_DRY_ONLY=1` itself, refuses without `GAMES_STORE_DIR`, never paints, and writes
+`<GAMES_STORE_DIR>/<slug>/trials/<ts>-<persona>.json` through its door (`lib/games/reports.ts`): the beats reached, per
+scene the talk, the feeling word AND the raw values (the report is the owner's and the agent's, never the player's), the
+verdict and her reason, the ending, wall times. `--dry` answers every turn with a stub (the tests). The bar a game is
+judged by: a kind player can win her, a pushy one cannot, and her reason for a no reads as hers.
+
+**What is measured.** Per trial: scenes, beats reached, warmth per scene, verdict, wall time per scene and whole. Seat
+latency per turn class (`game-live`, `game-world`, `game-bank-match`) is WP-B's table below; bank hits, draws and
+draw-minutes saved are WP-C's.
+
+**Seat latency** (2026-12-09, claude 2.1.340, the seat's `SEAT_TURNS` table in `lib/text/providers/claudeCli.ts`; wall time
+per call, about 3.3 s of each is process spawn and CLI start-up):
+
+| Turn class | Model, effort | n | p50 | max | Budget | Held |
+|---|---|---|---|---|---|---|
+| `game-live` | Sonnet, low | 5 | 7.2 s | 8.2 s | 8 s (`LIVE_TIMEOUT_MS`) | 4 of 5 |
+| `game-world` | Sonnet, medium | 2 | - | 12.6 s (8.7 s the other) | 60 s | yes; both through the door first try |
+| `game-bank-match` | Sonnet, low | 0 | - | - | 8 s | not measured |
+
+**The engine's half.** A talk's moves pass `capMoves`: unknown values dropped, deltas rounded and summed per value, each
+sum held to +-2, so a +2 and a -2 cancel. Warmth is the mean share of her heart flags (0 with none). `nextLandmark` is the
+beat after the highest one the walk reached; `scenesSince` counts `l-` steps since the last beat; `mustLand` holds when a
+next beat exists and its `withinScenes` are used up; `retryFrom` is the last beat on the walk, else the start (property
+test: 900 seeded walks never overrun and always reach the last beat). Validator kinds: `heart-flag-missing`,
+`heart-flag-bad`, `heart-flag-shown`, `ask-bad` (an ask holds exactly `yes` and `no`), `world-bad`; a heart key while
+`heart` is off, or a landmark while `world` is off, is a `mechanic-off` warning. `ask.yes` counts as a read; heart flags are
+never a lone use or a read before a write, since talks write them. The state search answers for the written game: it drops
+a run's `l-` screens and follows an ask both ways.
+
+**The writer.** `nextScene` asks no turn when `mustLand` holds or the run is full (`WORLD_MAX.runScreens`). Otherwise the
+`game-world` turn (`pipeline/GAME-WORLD-PROMPT.md`) gets the world, every beat with the next one marked and the scenes left
+before it, her card and heart (revealed secrets only), her warmth as one word, the last six steps and the location and role
+ids. The model writes words and picks; the code assigns every id (`l-<n>`, `line-i`, `c-i`), clamps the talk to 2-4 turns
+and copies place and people onto the shot card; a way leads only to `l-<n+1>` or the next beat. The non-heart live prompt
+is byte for byte the old one (`{{#HEART}}` sections drop out).
+
+**The bank in detail.** Candidates share the hard key (place + roles sorted + framing + time); the score is 0.8 x action
+word overlap + 0.1 equal pose + 0.1 equal weather, top three to the match turn (`pipeline/GAME-BANK-PROMPT.md`,
+`{match: id | null}`); an id not shown, a failure or an answer past 8 s is a miss. One search or draw per screen at a time;
+draws still running count against `paintsPerRun`; a draw starts only while the seat has a slot to spare and never for a
+place without a plate or a role without a sheet. `npx tsx pipeline/game-bank.mts file-prepared <slug>` files the picked
+screen pictures and plates as `prepared` (once, by blob); `stats <slug>` prints hits, draws, misses and time saved.
+
+**The player.** On a `heart` game a live screen is the date scene (`packages/player/src/date/`) instead of the live box:
+the picture on the left (screen picture or plate, her portrait in the answer's pose until a painted picture takes it, a
+warming light and slow push-in from `warmthOf`), the log on the right (her face, one feeling word, beat dots, each of the
+player's lines marked by what her answer did: a heart, a smile or Read). Moves gather over the talk and ride whichever way
+leaves the step; on the ask the verdict on arrival decides and only its choice is offered. Every ending of a heart game is
+her card: "Again" after a yes, "Back to <beat>" after a no (a fresh walk to the beat before the ask). With `world` on the
+player writes ahead once per step while the player reads (`world/World.tsx`), merges the run (`Player.setRun`) and lands
+the next way on the scene written ahead or the beat the director forces (`world/divert.ts`); no answer means the written
+way. Saves name their run (`GameSave.run`). Late paint: asked on arrival and every 5 s while pending, 3 min at most.
+
 ### E5 - the Ren'Py export
 
 - `pipeline/game-renpy.mts <slug>` writes `.rpy` files and assets; the owner builds with the official SDK. Screens become

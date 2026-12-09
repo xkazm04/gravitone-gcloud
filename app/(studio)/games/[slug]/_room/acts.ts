@@ -2,6 +2,7 @@
 // by its page as props (the room never imports them by value), and the room's spelling of a receipt's figures.
 import type { GameSay } from "@gt/domain/game.schema";
 import type { ShellStyle } from "@gt/domain/gameLook";
+import type { LiveRun } from "@gt/domain/gameWorld";
 import type { SlateMark } from "@gt/domain/voiceSlate";
 
 import type { SlatePick } from "../../../../../lib/games/cast.ts";
@@ -10,7 +11,13 @@ import type { GameAsk, GameConfirmed } from "../../../../../lib/games/jobs.ts";
 import type { SlateLaunch } from "../../../../../lib/producers/voiceSlateRound.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { LiveAnswer } from "../../../../../lib/games/live.ts";
+import type { TrialReport } from "../../../../../lib/games/reports.ts";
+import type { HeartFlagsInput, RoleHeartInput, WorldInput } from "../_actions/heartInputs.ts";
 import type { LiveInput } from "../_actions/live.ts";
+import type { PaintInput } from "../_actions/paint.ts";
+import type { NextInput } from "../_actions/world.ts";
+import type { PaintAnswer } from "../../../../../lib/games/paint.ts";
+import type { NextScene } from "../../../../../lib/games/world.ts";
 import type { GameChecked, KeptTake } from "../_actions/staging.ts";
 import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, SetMechanicsInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
@@ -58,6 +65,28 @@ export type RoomActs = {
   readonly setMechanics: Act<SetMechanicsInput, ActDone>;
   /** A live screen's turn (mechanics `live`): the role's answer, or null when the choices should simply appear. */
   readonly live: Act<LiveInput, LiveAnswer | null>;
+  /** The Heart desk's reads and writes (spark dating-sim WP-E; ../_actions/heart.ts, ./runs.ts). Absent: the desk draws
+   *  what the game holds with every control off. */
+  readonly heart?: HeartActs;
+  /** The live world in play (spark dating-sim): the next scene written ahead and a live scene's late picture. Absent: a
+   *  world game plays its written screens. */
+  readonly play?: PlayActs;
+};
+
+/** The player's world seams over ../_actions/world.ts and ./paint.ts. */
+export type PlayActs = {
+  readonly world: Act<NextInput, NextScene | null>;
+  readonly paint: Act<PaintInput, PaintAnswer>;
+};
+
+/** Her heart, the world, the hidden-value flags, the live runs and their keeping, the trial reports. */
+export type HeartActs = {
+  readonly roleHeart: Act<RoleHeartInput, ActDone>;
+  readonly world: Act<WorldInput, ActDone>;
+  readonly heartFlags: Act<HeartFlagsInput, ActDone>;
+  readonly runs: Act<{ readonly slug: string }, readonly LiveRun[]>;
+  readonly keepRun: Act<{ readonly slug: string; readonly runId: string }, { readonly screens: number }>;
+  readonly trials: Act<{ readonly slug: string }, readonly TrialReport[]>;
 };
 
 export type { GameAsk, GameConfirmed };
