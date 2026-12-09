@@ -5,12 +5,14 @@ import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/
 import type { Game, Screen } from "@gt/domain/game";
 import { parseGame, parseScreen } from "@gt/domain/game.schema";
 import { holdOwned } from "@gt/domain/gameOwned";
+import type { RevBy } from "@gt/domain/gameRevision";
 import { validateGame, type Finding } from "@gt/domain/gameValidate";
 
 import { outPath } from "../fixtures/roots.ts";
 import { afterWrite } from "../knowhow/hook.ts";
 import { FoundryError, readJson, writeJsonAtomic } from "../foundry/runStore.ts";
 import { withRunLock } from "../foundry/verdictLog.ts";
+import { appendCreated, appendRevision } from "./history.ts";
 import { readOwned, writeOwned } from "./owned.ts";
 
 // THE GAMES' STORE (spark games): one folder per game, `<root>/<slug>/game.json`, as reels keep theirs. Every write
@@ -124,10 +126,11 @@ export type OwnedChange = { readonly mark?: readonly string[]; readonly lift?: r
 
 /**
  * EVERY WRITE OF A GAME THAT EXISTS ENDS HERE, under its lock: removed ids retired, the owner's staging held, the door, the
- * file. The owner's marks hold against every writer by default - the agent's write, a branch kept, a landing - and only
- * the act that moves a field names it. Marks are written first: a crash in between leaves a mark on the value as it was.
+ * file, and the row of its history (./history.ts: who, and the before-image of what moved). The owner's marks hold against
+ * every writer by default - the agent's write, a branch kept, a landing - and only the act that moves a field names it.
+ * Marks are written first: a crash in between leaves a mark on the value as it was.
  */
-async function commit(was: Game, next: Game, updatedAt: string, own: OwnedChange = {}): Promise<Saved> {
+async function commit(was: Game, next: Game, updatedAt: string, own: OwnedChange = {}, by?: RevBy): Promise<Saved> {
   const dir = gameDir(was.slug);
   const before = await readOwned(dir);
   const moving = new Set([...(own.mark ?? []), ...(own.lift ?? [])]);
@@ -136,6 +139,11 @@ async function commit(was: Game, next: Game, updatedAt: string, own: OwnedChange
   const marks = [...held.marks, ...(own.mark ?? [])];
   if (marks.length !== before.length || marks.some((k) => !before.includes(k))) await writeOwned(dir, marks);
   const saved = await save(g);
+  // The game is written; a history that will not take the row is said on the server log, and a revert refuses until
+  // the file reads again (./history.ts).
+  await appendRevision(dir, was, g, { before: validateGame(was).length, after: saved.findings.length }, by).catch((e: unknown) => {
+    console.warn(`[games] ${was.slug}: the write landed, its history row did not - ${e instanceof Error ? e.message : String(e)}`);
+  });
   return held.back.length === 0 ? saved : { ...saved, back: held.back };
 }
 
@@ -163,19 +171,22 @@ export async function createGame(slug: string, title: string): Promise<Saved> {
   });
 }
 
+/** Who a write is, for its history row (@gt/domain/gameRevision RevBy). */
+export type WriteOptions = { readonly by?: RevBy };
+
 /** Replaces the whole game through the door (atomic tmp + rename, under the game's lock); stamps updatedAt. */
-export async function writeGame(game: unknown): Promise<Saved> {
+export async function writeGame(game: unknown, o: WriteOptions = {}): Promise<Saved> {
   const g = door(game);
   return withRunLock(gameDir(g.slug), async () => {
     if (!(await exists(gameFile(g.slug)))) throw new FoundryError(`There is no game \`${g.slug}\`.`, 404);
     const was = await readGame(g.slug);
     refuseReadOnly(was);
-    return commit(was, g, now());
+    return commit(was, g, now(), {}, o.by);
   });
 }
 
 /** Inserts or replaces screens by id through the door, under the game's lock. */
-export async function patchScreens(slug: string, screens: readonly unknown[]): Promise<Saved> {
+export async function patchScreens(slug: string, screens: readonly unknown[], o: WriteOptions = {}): Promise<Saved> {
   const incoming = screens.map((raw) => {
     const r = parseScreen(raw);
     if (!r.ok) throw new FoundryError(r.error.message, 422);
@@ -193,7 +204,7 @@ export async function patchScreens(slug: string, screens: readonly unknown[]): P
         next.push(s);
       } else next[i] = s;
     }
-    return commit(g, { ...g, screens: next }, now());
+    return commit(g, { ...g, screens: next }, now(), {}, o.by);
   });
 }
 
@@ -203,6 +214,8 @@ export type MutateOptions = {
   /** The `updatedAt` the caller read; a game that has moved on since is a conflict, and nothing is written. */
   readonly expectUpdatedAt?: string;
   readonly own?: OwnedChange;
+  /** Who writes, kept on the write's history row: the owner's act, the agent's op, a job's landing, an import. */
+  readonly by?: RevBy;
 };
 
 /** A FoundryError's status as the error taxonomy's code. */
@@ -225,19 +238,49 @@ function stampAfter(prev: string): string {
  * THE OWNER'S ACTS' ONE WRITE: read, change, check, write, all under the game's lock, so no write lands between the read
  * and the write. `fn` gets the game as it is now and answers the next one (or a refusal, written nowhere). Refused: a
  * read-only game (another device owns it), a stale `expectUpdatedAt` ("conflict"), a result the door refuses
- * ("invalid", the door's sentence), a change of slug or createdAt. The answer carries the validator's findings.
+ * ("invalid", the door's sentence), a change of slug or createdAt. The answer carries the validator's findings. `fn` may
+ * read what lives beside the game (its history, ./revisions.ts) and is awaited inside the lock.
  */
-export async function mutateGame(slug: string, fn: (g: Game) => Result<Game>, o: MutateOptions = {}): Promise<Result<Saved>> {
+export async function mutateGame(slug: string, fn: (g: Game) => Result<Game> | Promise<Result<Game>>, o: MutateOptions = {}): Promise<Result<Saved>> {
   if (!isGameSlug(slug)) return err("not-found", `\`${slug.slice(0, 64)}\` is not a game`);
   try {
     return await withRunLock(gameDir(slug), async (): Promise<Result<Saved>> => {
       const g = await readGame(slug);
       if (g.readOnly !== undefined) return err("refused", `${slug} is read-only here: the device ${g.readOnly.owner} owns it`);
       if (o.expectUpdatedAt !== undefined && o.expectUpdatedAt !== g.updatedAt) return err("conflict", `${slug} changed at ${g.updatedAt}, after the ${o.expectUpdatedAt} this edit was made against`);
-      const next = fn(g);
+      const next = await fn(g);
       if (!next.ok) return next;
       if (next.value.slug !== g.slug || next.value.createdAt !== g.createdAt) return err("refused", `${slug}: an act changes neither the slug nor createdAt`);
-      return ok(await commit(g, next.value, stampAfter(g.updatedAt), o.own));
+      return ok(await commit(g, next.value, stampAfter(g.updatedAt), o.own, o.by));
+    });
+  } catch (e) {
+    return asResult(e);
+  }
+}
+
+/**
+ * A FILE BROUGHT IN (pipeline/game-import.mts): the game it holds passes the door and lands as one `import` row, with a
+ * fresh stamp - a hand-edited copy keeps the stamp it was copied with, and the room and the search tell games apart by
+ * it. Into a game the store holds it is one mutateGame (its createdAt kept, removed ids retired, the owner's staging
+ * held); a game the store does not hold comes in whole as its first row.
+ */
+export async function importGame(raw: unknown, o: { readonly by?: RevBy } = {}): Promise<Result<Saved>> {
+  const by: RevBy = o.by ?? { kind: "import", act: "file" };
+  let g: Game;
+  try {
+    g = door(raw);
+  } catch (e) {
+    return asResult(e);
+  }
+  if (await exists(gameFile(g.slug))) return mutateGame(g.slug, (was) => ok({ ...g, createdAt: was.createdAt, updatedAt: was.updatedAt }), { by });
+  try {
+    const dir = gameDir(g.slug);
+    await mkdir(dir, { recursive: true });
+    return await withRunLock(dir, async (): Promise<Result<Saved>> => {
+      if (await exists(gameFile(g.slug))) return err("conflict", `${g.slug} came into the store while this import was read; import again`);
+      const saved = await save(door({ ...g, updatedAt: now() }));
+      await appendCreated(dir, saved.game, saved.findings.length, by);
+      return ok(saved);
     });
   } catch (e) {
     return asResult(e);

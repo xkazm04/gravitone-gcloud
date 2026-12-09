@@ -27,6 +27,9 @@ export type KeptTake = { readonly id: string; readonly name: string; readonly ki
 /** The search's answer for the room: the game it was asked of, by its stamp, and the screens whose `may-strand` it settled. */
 export type GameChecked = Exploration & { readonly updatedAt: string; readonly cleared: readonly string[] };
 
+/** These acts refuse an agent first (`owners`), so every write here is the owner's. */
+const OWNER = (act: string) => ({ by: { kind: "owner", act } }) as const;
+
 const owners = async (who: Principal, act: () => Promise<Result<Saved>>): Promise<Result<ActDone>> => {
   if (actorFor(who).kind === "agent") return err("refused", "staging set here is the owner's; an agent stages through gt_games");
   if (SIDE === "fixture") return err("refused", "the fixture side has no game to write (GRAVITONE_PRODUCE_SIDE=fixture)");
@@ -34,13 +37,13 @@ const owners = async (who: Principal, act: () => Promise<Result<Saved>>): Promis
   return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r;
 };
 
-const set = action("games stage", stageInput, (i, who) => owners(who, () => stage(i.slug, i.spot, i.value)));
-const back = action("games hand back staging", handBackInput, (i, who) => owners(who, () => handBack(i.slug, i.spot)));
-const drop = action("games drop walk", dropWalkInput, (i, who) => owners(who, () => dropWalk(i.slug, i.id)));
+const set = action("games stage", stageInput, (i, who) => owners(who, () => stage(i.slug, i.spot, i.value, OWNER("stage"))));
+const back = action("games hand back staging", handBackInput, (i, who) => owners(who, () => handBack(i.slug, i.spot, OWNER("hand back staging"))));
+const drop = action("games drop walk", dropWalkInput, (i, who) => owners(who, () => dropWalk(i.slug, i.id, OWNER("drop walk"))));
 const keep = action("games keep walk", keepWalkInput, async (i, who): Promise<Result<TrackDone>> => {
   let id = "";
   const r = await owners(who, async () => {
-    const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId });
+    const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId }, OWNER("keep walk"));
     if (w.ok) id = w.value.id;
     return w;
   });

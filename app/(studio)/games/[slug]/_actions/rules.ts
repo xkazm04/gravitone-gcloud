@@ -18,7 +18,7 @@ const set = action("games set mechanics", setMechanicsInput, async (i, who): Pro
   if (actorFor(who).kind === "agent") return err("refused", "the rules set here are the owner's; an agent proposes mechanics through gt_games write");
   if (SIDE === "fixture") return err("refused", "the fixture side has no game to write (GRAVITONE_PRODUCE_SIDE=fixture)");
   const change = "mechanics" in i ? { mechanics: i.mechanics } : { patch: i.patch };
-  const r = await setMechanics(i.slug, change, i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt });
+  const r = await setMechanics(i.slug, change, { by: { kind: "owner", act: "set mechanics" }, ...(i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt }) });
   return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r;
 });
 

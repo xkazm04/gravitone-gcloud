@@ -174,7 +174,7 @@ export async function pickGameSlate(store: Store, a: SlatePickAsk): Promise<Resu
   const { v, held } = read.value.value;
   if (v.dry && c.value.cast) return err("refused", `${a.slug}: ${c.value.name} is already cast; a dry round's silence does not replace that voice`);
   const write = async (voiceId: string): Promise<Result<SlatePick>> => {
-    const saved = await castRole(a.slug, a.roleId, { voiceId, voice: v.facts, dry: v.dry });
+    const saved = await castRole(a.slug, a.roleId, { voiceId, voice: v.facts, dry: v.dry }, { by: { kind: "owner", act: "cast voice" } });
     return saved.ok ? ok({ kind: "cast", voiceId }) : saved;
   };
   if (v.source === "library") return write(v.voiceId);
