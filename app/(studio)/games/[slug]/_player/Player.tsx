@@ -72,7 +72,7 @@ export function PlayConsole({ view, from, origin, target, readShell, keepWalk, l
       const here = p === undefined ? undefined : hereOf(p.walk);
       if (p === undefined || here === undefined) return null;
       const open = choicesAt(game, p).filter((c) => c.locked !== true).map((c) => c.id);
-      const r = await live({ slug: game.slug, screenId: i.screenId, flags: here.flags, open, history: [...i.history], text: i.text }).catch(() => null);
+      const r = await live({ slug: game.slug, screenId: i.screenId, flags: here.flags, open, history: [...i.history], text: i.text }).catch(() => /* drop: a failed live turn is no answer; the screen's choices appear */ null);
       return r !== null && r.ok ? r.value : null;
     },
     [player, game, live],

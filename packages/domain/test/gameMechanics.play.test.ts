@@ -158,11 +158,11 @@ describe("a reload replays the roll", () => {
     expect(r.play.rolls).toEqual({ 1: FAIL });
     expect(forward(DICE, r.play).walk.at(-1)?.screen).toBe("s-3");
   });
-  it("the kept rolls cross the save door as a file writes them", () => {
+  it("the kept rolls cross the save door with their keys as a file writes them", () => {
     const b = back(DICE, failed);
-    const read = parseGameSave(JSON.parse(JSON.stringify(save({ walk: b.walk, future: b.future, rolls: b.rolls ?? {} }))));
+    const read = parseGameSave(structuredClone({ ...save({ walk: b.walk, future: b.future }), play: { walk: b.walk, future: b.future, rolls: { "1": FAIL } } }));
     expect(read.ok && reconcile(read.value, DICE).play.rolls).toEqual({ 1: FAIL });
-    expect(parseGameSave(JSON.parse(JSON.stringify(save({ walk: b.walk, future: b.future, rolls: { "-1": FAIL } as never })))).ok).toBe(false);
+    expect(parseGameSave(structuredClone({ ...save({ walk: b.walk, future: b.future }), play: { walk: b.walk, future: b.future, rolls: { "-1": FAIL } } })).ok).toBe(false);
   });
   it("a kept roll for a step the walk no longer stands at is dropped", () => {
     const b = back(DICE, failed);
