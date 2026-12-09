@@ -2,7 +2,7 @@ import type { Choice } from "@gt/domain/game";
 import { chanceOf, oddsWord, type GameMechanics } from "@gt/domain/gameMechanics";
 import { seenKey } from "@gt/domain/gameText";
 import type { FlagState } from "@gt/domain/gameExpr";
-import { offered, routeOf, shown, stepTo, takenKey, takenOn, wayOf, initialFlags } from "@gt/domain/gamePlay";
+import { offered, routeOf, rulesOf, shown, stepTo, takenKey, takenOn, wayOf, initialFlags } from "@gt/domain/gamePlay";
 import { advance, arrive, back, type Play } from "@gt/domain/gameRun";
 import { reachTo } from "@gt/domain/gameReach";
 import type { Profile } from "@gt/domain/gameSave";
@@ -117,6 +117,6 @@ export function sceneAlone(g: PlayerGame, screenId: string): Play | undefined {
   const s = screenOf(g, screenId);
   if (s === undefined) return undefined;
   const asked = s.lines.some((l) => l.when !== undefined);
-  const flags = (asked ? reachTo(g, screenId)?.flags : undefined) ?? stepTo(s, initialFlags(g)).flags;
+  const flags = (asked ? reachTo(g, screenId)?.flags : undefined) ?? stepTo(s, initialFlags(g), undefined, rulesOf(g).bounds).flags;
   return arrive([{ screen: s.id, flags }]);
 }

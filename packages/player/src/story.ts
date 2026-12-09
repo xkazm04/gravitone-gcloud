@@ -4,6 +4,7 @@ import { advance, back, choose, forward, type Play } from "@gt/domain/gameRun";
 import { DEFAULT_PREFS, emptyProfile } from "@gt/domain/gameSave";
 
 import { coverOf, standing, type PlayerGame } from "./game.ts";
+import { rollFor } from "./hud/checks.ts";
 import { cuesFor, lineCues, reducedMotion, type How, type ScreenCues } from "./stage/cues.ts";
 import { preloadFrom } from "./stage/preload.ts";
 import { atRest, choicesAt, skipBeat } from "./state/moves.ts";
@@ -243,7 +244,8 @@ export abstract class Story {
   private take(id: string): void {
     const p = this.s.play;
     if (p === undefined || this.page !== "play" || this.s.replay || standing(this.s.game, p)?.line !== undefined) return;
-    const next = choose(this.s.game, p, id);
+    // A checked choice rolls here, once; the roll is kept on the walk, so a reload, back and forward never roll again.
+    const next = choose(this.s.game, p, id, rollFor(this.s.game, p, id));
     if (next !== p) this.go(next, "play");
   }
   /** The open choice at this number, from 1. */

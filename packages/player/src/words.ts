@@ -96,3 +96,24 @@ export const SAY = {
   fromFile: "From a file",
   timed: "Time left",
 } as const;
+
+/* ── the game's mechanics (spark game-mechanics WP-2): counters, trust, checks ── */
+
+/** The pause and title entries a mechanic adds; never a MENU id, so the player's own menu never opens them as a page. */
+export const HUD_MENU = { trust: "Trust", routes: "Routes" } as const;
+export type HudMenuId = keyof typeof HUD_MENU;
+
+export const HUD_SAY = {
+  counters: "Standing",
+  success: "Success",
+  failure: "Failure",
+  yes: "yes",
+  no: "no",
+} as const;
+
+/** What a shown number did, when its flag has no words of its own for it. */
+export const movedWord = (label: string, up: boolean): string => `${label} ${up ? "rises" : "falls"}`;
+/** A meter for a screen reader: "Hale's suspicion: 2 of 5". */
+export const meterWord = (label: string, value: string, of?: number): string => `${label}: ${of === undefined ? value : `${value} of ${of}`}`;
+/** A roll for a screen reader. */
+export const rolledWord = (value: number, ok: boolean): string => `${value}: ${ok ? HUD_SAY.success : HUD_SAY.failure}`;

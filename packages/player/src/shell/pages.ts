@@ -9,7 +9,8 @@ import { coverOf, screenOf, speakerOf, standing, type PlayerGame, type PlayerScr
 import type { MediaResolver } from "../media.ts";
 import { pictureOf } from "../stage/preload.ts";
 import { inOrder, kindOf, newestOf, slotIds } from "../state/slots.ts";
-import { actWord, KIND_NAMES, MENU, PAGE_NAMES, playedWord, SAY, slotWord, TAKES, whenWord, type MenuId } from "../words.ts";
+import { mechanicsOf, trustOf } from "../hud/counters.ts";
+import { actWord, HUD_MENU, HUD_SAY, KIND_NAMES, MENU, PAGE_NAMES, playedWord, SAY, slotWord, TAKES, whenWord, type HudMenuId, type MenuId } from "../words.ts";
 import { prefRows } from "./prefs.ts";
 
 // WHAT IS ON A PAGE (spark game-engine WP-B2), pure: the words, pictures and states of every page as data, in the terms of
@@ -85,6 +86,8 @@ export function lineNow(g: PlayerGame, p: Play | undefined): Said | undefined {
 /* ── one page each ───────────────────────────────────────────────────────── */
 
 const entry = (id: MenuId, more: Omit<ShellItem, "id" | "name" | "label"> = {}): ShellItem => ({ id, label: MENU[id], name: joined(MENU[id], more.note), ...more });
+/** An entry a mechanic adds (../hud): taken by the player's frame, never opened as a page of the shell. */
+const hudEntry = (id: HudMenuId, more: Omit<ShellItem, "id" | "name" | "label"> = {}): ShellItem => ({ id, label: HUD_MENU[id], name: joined(HUD_MENU[id], more.note), ...more });
 const note = (n: string | undefined): { readonly note?: string } => (n === undefined || n === "" ? {} : { note: n });
 
 const endingsOf = (g: PlayerGame): readonly PlayerScreen[] => g.screens.filter((s) => s.ending !== undefined);
@@ -125,6 +128,8 @@ function menuItems(i: PageInput): readonly ShellItem[] {
     entry("save", small(i, here)),
     entry("load", { ...note(i.saves.length === 0 ? undefined : String(i.saves.length)), ...small(i, screenOf(g, newest?.screenId) ?? here) }),
     entry("history", { ...note(before?.title), ...small(i, before ?? here) }),
+    ...(trustOf(g, i.play === undefined ? undefined : standing(g, i.play)?.step.flags).length === 0 ? [] : [hudEntry("trust", small(i, here))]),
+    ...(mechanicsOf(g)?.flowchart === undefined ? [] : [hudEntry("routes", { note: `${i.profile.screens.length} / ${g.screens.length}`, ...small(i, here) })]),
     entry("prefs", small(i, here)),
     entry("title", small(i, coverOf(g))),
   ];
@@ -181,7 +186,7 @@ function historyItems(i: PageInput): readonly ShellItem[] {
       return [{ ...(speaker === undefined ? {} : { speaker }), text: e.text }];
     });
     const chose = mine.find((e) => e.kind === "choice");
-    return [{ id: String(step), mark: actWord(actOf(s.id)), label: s.title, name: s.title, ...note(placeOf(i.game, s)), ...small(i, s), said, ...(chose?.kind === "choice" ? { chose: chose.label } : {}) }];
+    return [{ id: String(step), mark: actWord(actOf(s.id)), label: s.title, name: s.title, ...note(placeOf(i.game, s)), ...small(i, s), said, ...(chose?.kind === "choice" ? { chose: chose.roll === undefined ? chose.label : `${chose.label} · ${chose.roll.ok ? HUD_SAY.success : HUD_SAY.failure}` } : {}) }];
   });
 }
 
