@@ -13,6 +13,7 @@ import { useCallback, useRef, useState } from "react";
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useLayer } from "@gt/ui/layers/useLayer";
 
+import { playPicks } from "@gt/domain/gameExplore";
 import { hereOf } from "@gt/domain/gamePlay";
 import type { Play } from "@gt/domain/gameRun";
 
@@ -21,6 +22,7 @@ import type { RoomActs } from "../_room/acts.ts";
 import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
 import { originOf, type Origin, type WalkTo } from "./origin.ts";
+import type { PinActs } from "./PinBar.tsx";
 import { PlayConsole } from "./Player.tsx";
 import h from "./host.module.css";
 
@@ -38,9 +40,11 @@ export type PlayerHostProps = {
   /** The picked menus' stylesheet, read when the player opens. */
   readonly readShell: RoomActs["readShell"];
   readonly onExit: (screenId: string) => void;
+  /** tiger C1: the pin from play and the hatch's keep with failed rolls (../_actions/pin.ts). */
+  readonly pin?: PinActs | undefined;
 };
 
-export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, pin }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
@@ -53,6 +57,12 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
     [from],
   );
   const exit = (): void => onExit(at.current);
+  // A walk given (a kept one, a pin's "play there") whose pick the game no longer opens: the player stands before it.
+  const [broke] = useState(() => {
+    const played = walk === undefined ? undefined : playPicks(view.game, walk.picks, walk.to, walk.fails);
+    const screen = played === undefined ? undefined : hereOf(played.walk)?.screen;
+    return played?.closed === undefined || screen === undefined ? undefined : { ...played.closed, screen };
+  });
   useLayer(true, { kind: "sheet", mode: "gameplay", panelRef: panel, onClose: exit });
   const owner = view.readOnly === undefined ? undefined : (view.readOnly.ownerName ?? view.readOnly.owner);
   return (
@@ -81,6 +91,8 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
             onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}
             onAt={onAt}
+            pin={pin}
+            broke={mode.whole ? undefined : broke}
           />
         )}
       </div>

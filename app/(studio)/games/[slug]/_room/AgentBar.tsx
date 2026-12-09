@@ -92,8 +92,10 @@ function Proposal({ p }: { readonly p: BranchProposal }) {
 }
 
 export const AgentBar = memo(function AgentBar({ on }: { readonly on?: OnMonitor | undefined }) {
-  const { m, s, dispatch, acts, refresh, locked } = useRoom();
+  const { m, s, dispatch, acts, refresh, locked, play } = useRoom();
   const live = useLive();
+  // tiger C1: the turn answers a say from play - the same walk, on the game as it is now.
+  const there = live.turn?.there;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -120,6 +122,7 @@ export const AgentBar = memo(function AgentBar({ on }: { readonly on?: OnMonitor
         <div className={a.status}>
           <Chip label="agent" tone="violet" dot casing="lower" />
           <LastTurn text={live.turn?.text ?? null} waiting={live.waiting ? (live.say?.text ?? "") : null} />
+          {there !== undefined && <Button label="play there" size="sm" tone="cyan" onPress={() => play(there.focus, { picks: there.walk.picks, to: there.focus, ...(there.walk.fails === undefined ? {} : { fails: there.walk.fails }) })} />}
           <Locked />
         </div>
         {props.length + suggestions.length > 0 && (

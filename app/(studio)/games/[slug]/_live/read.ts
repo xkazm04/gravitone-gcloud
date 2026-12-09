@@ -13,6 +13,7 @@ import "server-only";
 // The fixture side reads nothing from the store: its universe is the committed know-how game, which no job touches.
 import { parseAt } from "@gt/domain/door";
 import { GAMES_SAY_EVENT, GAMES_TURN_EVENT, GAMES_SESSION_KIND, type Game } from "@gt/domain/game";
+import type { GameSay, SayWalk } from "@gt/domain/game.schema";
 import { jobSchema, type Job, type JobState } from "@gt/domain/job";
 import { dryOnlyFrom } from "@gt/kernel/dryrun";
 import { queryEvents } from "@gt/kernel/events-query";
@@ -118,6 +119,12 @@ function roundsOf(store: Store, slug: string, all: readonly Job[]): Record<strin
   return out;
 }
 
+/** tiger C1: where the say a turn answers was said from play, when it was. */
+function thereOf(says: readonly GameSay[], replyTo: string | undefined): { readonly there?: { readonly focus: string; readonly walk: SayWalk } } {
+  const said = replyTo === undefined ? undefined : says.find((s) => s.turnId === replyTo);
+  return said?.focus === undefined || said.walk === undefined ? {} : { there: { focus: said.focus, walk: said.walk } };
+}
+
 /** The room's live read. A store that cannot be read answers its sentence in `note`, never a throw. */
 export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = Date.now()): RoomLive {
   const slug = game.slug;
@@ -152,7 +159,7 @@ export function roomLive(game: Game, side: "fixture" | "real", nowMs: number = D
     jobs: read.value.jobs.map((j) => jobOf(store, j)),
     casting: casting.ok ? casting.value : {},
     rounds: roundsOf(store, slug, read.value.rounds),
-    ...(turn === undefined ? {} : { turn: { text: turn.text, at: turn.at, ...(turn.screens === undefined ? {} : { screens: turn.screens }), ...(turn.receiptId === undefined ? {} : { receiptId: turn.receiptId }) } }),
+    ...(turn === undefined ? {} : { turn: { text: turn.text, at: turn.at, ...(turn.screens === undefined ? {} : { screens: turn.screens }), ...(turn.receiptId === undefined ? {} : { receiptId: turn.receiptId }), ...thereOf(t.says, turn.replyTo) } }),
     ...(say === undefined ? {} : { say: { text: say.text, at: say.at, ...(say.focus === undefined ? {} : { focus: say.focus }) } }),
     ...(through === undefined ? {} : { answered: { turnId: through.turnId, at: through.at } }),
     ...(thread.ok ? (casting.ok ? {} : { note: casting.error.message }) : { note: thread.error.message }),

@@ -1,8 +1,8 @@
 import { err, ok, type Result } from "@gt/domain/errors";
 import { GAME_MAX, NARRATOR, type Game, type GameTest } from "@gt/domain/game";
 import { hasSpot, spotKey, withStaged, type StagingSpot } from "@gt/domain/gameOwned";
-import { playTest } from "@gt/domain/gameExplore";
 import { NO_MUSIC, type TrackKind } from "@gt/domain/gameStaging";
+import { pinnedOnly, playTest } from "@gt/domain/gameWalk";
 
 import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
@@ -50,7 +50,16 @@ export function handBack(slug: string, p: StagingSpot, o: MutateOptions = {}): P
 
 /* ── the walks ───────────────────────────────────────────────────────────── */
 
-export type WalkInput = { readonly name: string; readonly picks: readonly string[]; readonly screenId: string };
+export type WalkInput = {
+  readonly name: string;
+  readonly picks: readonly string[];
+  readonly screenId: string;
+  /** Indexes into `picks` of checked choices that failed: the walk replays them as they fell. */
+  readonly fails?: readonly number[];
+  /** A pin (tiger C1): the owner's note, and what was pressed there as expectations (@gt/domain/gameWalk pinExpect). */
+  readonly note?: string;
+  readonly expect?: Pick<GameTest["expect"], "closed" | "open" | "unsaid">;
+};
 
 function freeId(held: readonly GameTest[]): string {
   const taken = new Set(held.map((t) => t.id));
@@ -59,8 +68,18 @@ function freeId(held: readonly GameTest[]): string {
   return `walk-${n}`;
 }
 
-/** A walk played in the room joins the game's saved ones. It must hold as it is kept: one whose flags were turned by hand, or
- *  that began in the middle, is no way a player can go. */
+/** The walk as the game keeps it: absent keys omitted. */
+function testOf(id: string, i: WalkInput): GameTest {
+  const { closed, open, unsaid } = i.expect ?? {};
+  const expect = { screen: i.screenId, ...(closed?.length ? { closed } : {}), ...(open?.length ? { open } : {}), ...(unsaid?.length ? { unsaid } : {}) };
+  return { id, name: i.name, picks: i.picks, expect, ...(i.fails?.length ? { fails: i.fails } : {}), ...(i.note === undefined ? {} : { note: i.note }) };
+}
+
+const sameWalk = (a: GameTest, b: GameTest): boolean => JSON.stringify([a.picks, a.fails ?? [], a.expect]) === JSON.stringify([b.picks, b.fails ?? [], b.expect]);
+
+/** A walk played in the room joins the game's saved ones. It must reach where it is kept: one whose flags were turned by hand,
+ *  or that began in the middle, is no way a player can go. A plain walk must hold as it is kept; a pin may fail, but only on
+ *  what it pins - it is kept to fail until the story is fixed. */
 export async function keepWalk(slug: string, i: WalkInput, o: MutateOptions = {}): Promise<Result<Saved & { readonly id: string }>> {
   let id = "";
   const w = await mutateGame(
@@ -68,12 +87,14 @@ export async function keepWalk(slug: string, i: WalkInput, o: MutateOptions = {}
     (g): Result<Game> => {
       const held = g.tests ?? [];
       if (held.length >= GAME_MAX.tests) return err("refused", `${slug} keeps ${GAME_MAX.tests} walks, the most a game may; drop one first`);
-      const same = held.find((t) => t.expect.screen === i.screenId && t.expect.flags === undefined && t.picks.join(" ") === i.picks.join(" "));
+      const t = testOf(freeId(held), i);
+      const same = held.find((x) => sameWalk(x, t));
       if (same !== undefined) return err("conflict", `${slug} keeps this walk already: ${same.name}`);
-      id = freeId(held);
-      const t: GameTest = { id, name: i.name, picks: i.picks, expect: { screen: i.screenId } };
       const r = playTest(g, t);
-      if (!r.pass) return err("refused", `played from the start, these picks end on ${r.screenId ?? "no screen"}, not ${i.screenId}`);
+      const reached = r.faults.every((f) => f.kind !== "pick-closed" && f.kind !== "screen");
+      if (!reached) return err("refused", `played from the start, these picks end on ${r.screenId ?? "no screen"}, not ${i.screenId}`);
+      if (!r.pass && !(pinnedOnly(r) && (i.note !== undefined || i.expect !== undefined))) return err("refused", `played from the start, this walk does not hold on ${i.screenId}`);
+      id = t.id;
       return ok({ ...g, tests: [...held, t] });
     },
     o,
