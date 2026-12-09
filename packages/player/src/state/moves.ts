@@ -1,4 +1,7 @@
+import type { Choice } from "@gt/domain/game";
+import { chanceOf, oddsWord, type GameMechanics } from "@gt/domain/gameMechanics";
 import { seenKey } from "@gt/domain/gameText";
+import type { FlagState } from "@gt/domain/gameExpr";
 import { offered, routeOf, shown, stepTo, takenKey, takenOn, wayOf, initialFlags } from "@gt/domain/gamePlay";
 import { advance, arrive, back, type Play } from "@gt/domain/gameRun";
 import { reachTo } from "@gt/domain/gameReach";
@@ -16,16 +19,46 @@ export function atRest(g: PlayerGame, p: Play): boolean {
   return here.line === undefined || (here.screen.ending !== undefined && p.line >= here.lines.length);
 }
 
-export type OpenChoice = { readonly id: string; readonly label: string; readonly locked?: true; readonly note?: string; /** Its number among the open ones, from 1. */ readonly key?: number };
+export type OpenChoice = {
+  readonly id: string;
+  readonly label: string;
+  readonly locked?: true;
+  readonly note?: string;
+  /** Its number among the open ones, from 1. */
+  readonly key?: number;
+  /** Taken in an earlier run (mechanics `flowchart` with `marks`). */
+  readonly taken?: true;
+  /** A check's chance as the game shows it (mechanics `checks`): "58%", or its band's word; absent when hidden. */
+  readonly odds?: string;
+};
 
-/** The choices a player sees once the lines are read: the open ones numbered, the closed ones in their place, locked. */
-export function choicesAt(g: PlayerGame, p: Play | undefined): readonly OpenChoice[] {
+/** A game as the choice menu reads it: what the player reads, and the mechanics switched on. */
+export type ChoiceGame = PlayerGame & { readonly mechanics?: GameMechanics };
+
+/** A check's chance under the flags held now, in the game's words; absent with checks off, odds hidden, or no check. */
+export function oddsOf(m: GameMechanics | undefined, c: Pick<Choice, "check">, flags: FlagState): string | undefined {
+  const checks = m?.checks;
+  if (checks === undefined || c.check === undefined || checks.odds === "hidden") return undefined;
+  const stat = c.check.stat === undefined ? undefined : flags[c.check.stat];
+  const chance = chanceOf(checks.dice, typeof stat === "number" ? stat : 0, c.check.target);
+  return checks.odds === "exact" ? `${Math.round(chance * 100)}%` : oddsWord(chance, checks.bands);
+}
+
+/** The choices a player sees once the lines are read: the open ones numbered, the closed ones in their place, locked.
+ *  With the profile, a choice an earlier run took is marked, when the game's flowchart asks for marks. */
+export function choicesAt(g: ChoiceGame, p: Play | undefined, profile?: Pick<Profile, "choices">): readonly OpenChoice[] {
   const here = standing(g, p);
   if (p === undefined || here === undefined || here.line !== undefined || here.screen.ending !== undefined) return [];
+  const before = g.mechanics?.flowchart?.marks === true && profile !== undefined ? new Set(profile.choices) : undefined;
+  const flags = here.step.flags;
+  const sid = here.screen.id;
   let n = 0;
-  return shown(here.screen, here.step.flags, takenOn(p.walk)).map(({ choice: c, open }): OpenChoice =>
-    open ? { id: c.id, label: c.label, key: ++n } : { id: c.id, label: c.label, locked: true, ...(c.closedNote === undefined ? {} : { note: c.closedNote }) },
-  );
+  return shown(here.screen, flags, takenOn(p.walk)).map(({ choice: c, open }): OpenChoice => {
+    const taken = before?.has(takenKey(sid, c.id)) === true ? { taken: true as const } : {};
+    if (!open) return { id: c.id, label: c.label, locked: true, ...(c.closedNote === undefined ? {} : { note: c.closedNote }), ...taken };
+    const odds = oddsOf(g.mechanics, c, flags);
+    return { id: c.id, label: c.label, key: ++n, ...taken, ...(odds === undefined ? {} : { odds }) };
+  });
 }
 
 /** Whether a play has no way on and is no ending: a finding of the game's, shown and never hidden. */

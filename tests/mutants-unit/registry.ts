@@ -857,6 +857,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A chance on a band's edge is named by the next band up, so a risky move reads as likely.",
   },
   {
+    id: "flow-names-unseen-screens",
+    test: "packages/player/test/flow.test.ts",
+    file: "packages/player/src/shell/flow/layout.ts",
+    find: "...(on ? { title: s.title } : {})",
+    replace: "...{ title: s.title }",
+    why: "The route map would print the titles of screens the player has never reached: a spoiler.",
+  },
+  {
+    id: "flow-marks-on-by-default",
+    test: "packages/player/test/flow.test.ts",
+    file: "packages/player/src/state/moves.ts",
+    find: "flowchart?.marks === true",
+    replace: "flowchart?.marks !== false",
+    why: "Choices taken before would be marked in a game whose designer never switched the marks on.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",
