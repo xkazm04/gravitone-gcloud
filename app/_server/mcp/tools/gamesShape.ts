@@ -189,10 +189,17 @@ export function agentLocations(g: Game, raws: readonly unknown[]): Result<readon
 
 /** Saved walks replaced or added by id, not yet through the door. Never the whole list: the owner keeps walks from the
  *  player too, and one kept since the agent's read would be gone. */
-export function mergeTests(g: Game, raws: readonly unknown[]): readonly unknown[] {
+export function mergeTests(g: Game, raws: readonly unknown[]): Result<readonly unknown[]> {
   const next = new Map<unknown, unknown>((g.tests ?? []).map((t) => [t.id, t]));
-  for (const raw of raws) next.set(isRecord(raw) ? raw["id"] : raw, raw);
-  return [...next.values()];
+  for (const raw of raws) {
+    const id = isRecord(raw) ? raw["id"] : raw;
+    // tiger C1: a pin (a kept walk with the owner's note) is the owner's - the same pin sent back is no change, any other is refused.
+    const pin = (g.tests ?? []).find((t) => t.id === id && t.note !== undefined);
+    if (pin !== undefined && JSON.stringify(pin) !== JSON.stringify(raw))
+      return err("refused", `games write: tests: ${pin.id} is the owner's pin ("${pin.note ?? ""}"); fix the story until it passes, never the pin - write other walks under new ids`);
+    next.set(id, raw);
+  }
+  return ok([...next.values()]);
 }
 
 /** Screens replaced or added by id, in the game's order (new ones at the end). */

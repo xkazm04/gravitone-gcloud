@@ -23,9 +23,10 @@ const AGENT = { kind: "cli-token", uid: "token:t-1", tokenId: "t-1", name: "game
 const who = vi.hoisted(() => ({ current: undefined as unknown }));
 vi.mock("../../app/_server/principal.ts", () => ({ principal: async () => who.current }));
 
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { err } from "@gt/domain/errors";
 import type { Choice, Game, Screen } from "@gt/domain/game";
 import { playPicks } from "@gt/domain/gameExplore";
 import { hereOf } from "@gt/domain/gamePlay";
@@ -33,6 +34,9 @@ import { playTest } from "@gt/domain/gameWalk";
 
 import { keepWalkAtAction, pinAction } from "../../app/(studio)/games/[slug]/_actions/pin.ts";
 import { keepWalkAction } from "../../app/(studio)/games/[slug]/_actions/staging.ts";
+import type { McpDeps } from "../../app/_server/mcp/op.ts";
+import type { Agent } from "../../app/_server/mcp/principal.ts";
+import { answerRpc } from "../../app/_server/mcp/rpc.ts";
 import { gameInbox } from "../../lib/games/relay.ts";
 import { readGame } from "../../lib/games/store.ts";
 import { closeKernel, kernel } from "../../lib/kernelStore.ts";
@@ -47,7 +51,7 @@ function letter(fixed: boolean): Game {
   return {
     slug: "letter",
     title: "Letter",
-    concepts: [],
+    concepts: [{ id: "c", title: "C", premise: "p", look: "l", roles: [{ name: "Ada", card: "a" }], picked: true }],
     start: "s-1",
     flags: [{ name: "opened", type: "bool", initial: false }],
     roles: [],
@@ -131,5 +135,31 @@ describe("a walk through a failed check", () => {
     expect(wire(await keepWalkAction({ slug: "letter", name: "fell", picks: ["climb", "again"], screenId: "s-3" }))).toMatch(/^refused: played from the start, these picks end on s-2/);
     expect(wire(await keepWalkAtAction({ slug: "letter", name: "fell", picks: ["climb", "again"], fails: [0], screenId: "s-3" }))).toBe("accepted");
     expect((await readGame("letter")).tests).toEqual([{ id: "walk-1", name: "fell", picks: ["climb", "again"], fails: [0], expect: { screen: "s-3" } }]);
+  });
+});
+
+describe("a pin against the agent's writes", () => {
+  const WRITER: Agent = { name: "writer", scope: "act", who: { who: "writer", kind: "agent" }, actor: { kind: "agent", id: "writer" } };
+  const none = (): Promise<never> => Promise.reject(new Error("not reached in this test"));
+  const deps: McpDeps = { produce: () => { throw new Error("not reached"); }, part: none, board: none, library: none, store: () => err("unavailable", "no kernel in this test") };
+  const write = async (tests: readonly unknown[]): Promise<{ isError?: boolean; content?: unknown }> => {
+    const r = await answerRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "gt_games", arguments: { op: "write", slug: "letter", tests } } }, { agent: WRITER, deps, mode: "family", version: "0.1.0" });
+    return ((await r.json()) as { result: { isError?: boolean; content?: unknown } }).result;
+  };
+  const file = (): string => readFileSync(path.join(ROOT, "games", "letter", "game.json"), "utf8");
+
+  it("refuses a write that changes the owner's pin, takes it sent back unchanged, and takes other walks beside it", async () => {
+    await pinAction({ slug: "letter", text: "steamed open twice", focus: "s-2", walk: { picks: ["open"], choiceId: "steam" } });
+    const pin = (await readGame("letter")).tests?.[0];
+    if (pin === undefined) throw new Error("no pin kept");
+    const before = file();
+    const changed = await write([{ ...pin, expect: { screen: "s-2" } }]);
+    expect(changed.isError).toBe(true);
+    expect(JSON.stringify(changed.content)).toMatch(/walk-1 is the owner's pin .*steamed open twice.*fix the story until it passes, never the pin/);
+    expect(file()).toBe(before);
+    expect((await write([pin])).isError).not.toBe(true);
+    expect((await write([{ id: "walk-2", name: "ending", picks: ["keep", "sealed"], expect: { screen: "s-3" } }])).isError).not.toBe(true);
+    expect((await readGame("letter")).tests?.map((t) => t.id)).toEqual(["walk-1", "walk-2"]);
+    expect((await readGame("letter")).tests?.[0]).toEqual(pin);
   });
 });

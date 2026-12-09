@@ -27,7 +27,7 @@ import { useLive, useRoom } from "./RoomContext.tsx";
 import k from "./ask.module.css";
 import p from "./parts.module.css";
 
-function Editor({ screenId, line, onDone }: { readonly screenId: string; readonly line: Line; readonly onDone: () => void }) {
+export function Editor({ screenId, line, onDone }: { readonly screenId: string; readonly line: Line; readonly onDone: () => void }) {
   const { m, acts, refresh } = useRoom();
   const [text, setText] = useState(line.text);
   const [dir, setDir] = useState(line.direction ?? "");

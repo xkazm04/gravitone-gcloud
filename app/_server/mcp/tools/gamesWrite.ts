@@ -127,6 +127,8 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         if (!ls.ok) return ls;
         const sc = screensOf(raws.value);
         if (!sc.ok) return sc;
+        const ts = tests === undefined ? ok(undefined) : mergeTests(g, tests);
+        if (!ts.ok) return ts;
         const { mechanics: _held, ...rest } = g;
         const mech = mechanics === undefined ? g.mechanics : mechanics === null || Object.keys(mechanics).length === 0 ? undefined : mechanics;
         return parseGame({
@@ -136,7 +138,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
           ...(flags === undefined ? {} : { flags }),
           ...(rs.value === undefined ? {} : { roles: rs.value }),
           ...(ls.value === undefined ? {} : { locations: ls.value }),
-          ...(tests === undefined ? {} : { tests: mergeTests(g, tests) }),
+          ...(ts.value === undefined ? {} : { tests: ts.value }),
           screens: mergeScreens(g.screens, sc.value),
         });
       }, AGENT("write"));
