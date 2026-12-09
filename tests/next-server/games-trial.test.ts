@@ -26,7 +26,7 @@ import type { Game, Screen } from "@gt/domain/game";
 import { heartFlagName } from "@gt/domain/gameHeart";
 import { MECHANIC_TEMPLATES } from "@gt/domain/gameMechanics";
 
-import { argsOf, runTrial, trialPrompt } from "../../pipeline/game-trial.mts";
+import { argsOf, PERSONA_WAYS, runTrial, trialPrompt } from "../../pipeline/game-trial.mts";
 import { listTrials } from "../../lib/games/reports.ts";
 
 const AT = "2026-12-09T10:00:00.000Z";
@@ -107,6 +107,14 @@ describe("game-trial --dry", () => {
     expect(argsOf(["late-bar", "--persona", "rude"])).toBeUndefined();
     expect(argsOf(["late-bar"])).toBeUndefined();
     expect(argsOf(["late-bar", "--persona", "kind", "--max-scenes", "0"])).toBeUndefined();
+  });
+
+  it("tells the player to ask her out on the ask beat, and nowhere else", () => {
+    const t = "{{SCENE}}{{ASK}}";
+    const at = trialPrompt(t, "kind", "Mara", { title: "Dawn", happens: "H", ask: { roleId: "mara", yes: { flag: "heart-mara-interest", op: ">", value: 3 } } }, undefined, [], []);
+    expect(at).toContain("asks Mara to meet again");
+    expect(trialPrompt(t, "kind", "Mara", { title: "Dawn", happens: "H" }, undefined, [], [])).toBe("Dawn. H");
+    expect(PERSONA_WAYS.kind).toContain("shares something real of his own");
   });
 
   it("fills the persona's prompt in one pass", () => {

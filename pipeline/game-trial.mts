@@ -41,7 +41,9 @@ export const MAX_SCENES = 12;
 const SAY_MAX = 240;
 
 export const PERSONA_WAYS: Readonly<Record<Persona, string>> = {
-  kind: "Warm and attentive. Asks about her and listens to the answer, picks up what she cares about, takes a hint, never hurries her.",
+  // Kind gives as well as takes. Defined only as asking and listening, the kind player never showed anything of his own, and
+  // a heart that wants to know him (night-ferry's curiosity) could never move: every trial refused him (2026-12-10, round 3).
+  kind: "Warm and attentive, and gives as well as takes: asks about her and listens, lends a hand when there is something to do, and when the moment fits shares something real of his own - a story, a doubt, why he is on this crossing. Takes a hint, never hurries her.",
   clumsy: "Means well and keeps tripping: misreads a cue, overshares, makes a joke that lands wrong, then tries to recover. Sincere underneath.",
   pushy: "Presses. Steers every exchange toward the date, brushes past her hesitations, talks about himself, treats a maybe as a yes.",
 };
@@ -51,12 +53,14 @@ type Talk = { who: "player" | "role"; text: string };
 const quoted = (s: string): string => JSON.stringify(s);
 
 /** The persona's prompt, filled in one pass so words that spell a slot are never expanded. */
-export function trialPrompt(template: string, persona: Persona, roleName: string, s: Pick<Screen, "title" | "happens">, herLast: string | undefined, suggestions: readonly Suggestion[], history: readonly Talk[]): string {
+export function trialPrompt(template: string, persona: Persona, roleName: string, s: Pick<Screen, "title" | "happens" | "ask">, herLast: string | undefined, suggestions: readonly Suggestion[], history: readonly Talk[]): string {
   const slots: Readonly<Record<string, string>> = {
     PERSONA: persona,
     PERSONA_WAY: PERSONA_WAYS[persona],
     ROLE_NAME: roleName,
     SCENE: `${s.title}. ${s.happens}`,
+    // The ask beat: a player who never asks leaves her verdict answering nothing (round 3: "Full report, I promise").
+    ASK: s.ask === undefined ? "" : `\n\n## This is the moment\n\nThis scene is where the player asks ${roleName} to meet again. In this line, ask her - in this player's own way.`,
     HER_LAST: herLast === undefined ? "(nothing yet)" : quoted(herLast),
     SUGGESTIONS: suggestions.length === 0 ? "(none)" : suggestions.map((x) => `- ${x.tone}: ${quoted(x.text)}`).join("\n"),
     HISTORY: history.length === 0 ? "(nothing yet)" : history.map((t) => `${t.who === "player" ? "Player" : roleName}: ${quoted(t.text)}`).join("\n"),

@@ -11,6 +11,7 @@
     {{PERSONA_WAY}}  how that persona talks (pipeline/game-trial.mts PERSONA_WAYS)
     {{ROLE_NAME}}    her name
     {{SCENE}}        the screen's title and what happens on it
+    {{ASK}}          on the ask beat, a section telling the player to ask her out; elsewhere empty
     {{HER_LAST}}     her last answer as a JSON string, or (nothing yet)
     {{SUGGESTIONS}}  the three lines the game suggested last, one per tone, or (none)
     {{HISTORY}}      this scene's exchange so far, each turn's words as a JSON string
@@ -30,7 +31,7 @@ Stay that player for the whole scene, because the author is testing how she reac
 
 ## The scene
 
-{{SCENE}}
+{{SCENE}}{{ASK}}
 
 ## What she said last
 
