@@ -111,7 +111,7 @@ describe("game-trial --dry", () => {
 
   it("tells the player to ask her out on the ask beat, and nowhere else", () => {
     const t = "{{SCENE}}{{ASK}}";
-    const at = trialPrompt(t, "kind", "Mara", { title: "Dawn", happens: "H", ask: { roleId: "mara", yes: { flag: "heart-mara-interest", op: ">", value: 3 } } }, undefined, [], []);
+    const at = trialPrompt(t, "kind", "Mara", { title: "Dawn", happens: "H", ask: { roleId: "mara", yes: { flag: "heart-mara-interest", op: "gt", value: 3 } } }, undefined, [], []);
     expect(at).toContain("asks Mara to meet again");
     expect(trialPrompt(t, "kind", "Mara", { title: "Dawn", happens: "H" }, undefined, [], [])).toBe("Dawn. H");
     expect(PERSONA_WAYS.kind).toContain("shares something real of his own");
