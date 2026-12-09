@@ -40,7 +40,7 @@ describe("a Prefs made before the new keys", () => {
     const old = parsePrefs({ ...BEFORE });
     expect(old.ok).toBe(true);
     if (!old.ok) return;
-    expect([waitsForVoice(old.value), noticesShown(old.value), roleLevel(old.value, "mara")]).toEqual([true, true, 1]);
+    expect([waitsForVoice(old.value), noticesShown(old.value), roleLevel(old.value, "mara"), roleLevel({ roleVolumes: { mara: 0 } }, undefined)]).toEqual([true, true, 1, 1]);
     expect(["waitVoice", "notices", "plainFont", "box", "role:mara"].map((id) => stepOf(old.value, id))).toEqual(["Yes", "Shown", "Game", "Game", "10"]);
   });
 
