@@ -15,15 +15,12 @@ import type { PromiseProof, PromiseState } from "@gt/domain/gamePromiseSearch";
 import type { Readings } from "@gt/domain/gameReadings";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
-import type { DropPromiseInput, KeepPromiseInput } from "../_actions/promises.ts";
 import type { WalkTo } from "../_player/origin.ts";
-import type { RoomActs } from "./acts.ts";
 import { Picture, SectionLabel } from "./Parts.tsx";
 import { useRoom } from "./RoomContext.tsx";
 import ak from "./ask.module.css";
 import k from "./search.module.css";
 
-type PromiseActs = { readonly keepPromise?: (i: KeepPromiseInput) => Promise<ActionResult<string>>; readonly dropPromise?: (i: DropPromiseInput) => Promise<ActionResult<string>> };
 
 const TONE: Record<PromiseState, "emerald" | "rose" | "amber" | "neutral"> = { holds: "emerald", broken: "rose", "never-exercised": "amber", unknown: "neutral" };
 const WORD: Record<PromiseState, string> = { holds: "holds", broken: "broken", "never-exercised": "never exercised", unknown: "unknown" };
@@ -31,12 +28,12 @@ const WORD: Record<PromiseState, string> = { holds: "holds", broken: "broken", "
 export function Promises({ proofs, readings, settled, stale }: { readonly proofs?: readonly PromiseProof[]; readonly readings?: Readings; readonly settled: readonly string[]; readonly stale: boolean }) {
   const { m, acts, refresh, locked, picture, play } = useRoom();
   const g = m.view.game;
-  const own = acts as RoomActs & PromiseActs;
+  const own = acts;
   const [error, setError] = useState<string>();
   const held = g.promises ?? [];
   const candidates = useMemo(() => promiseCandidates(g, readings, settled), [g, readings, settled]);
   if (held.length === 0 && candidates.length === 0) return null;
-  const press = async (f: () => Promise<ActionResult<string>> | undefined): Promise<void> => {
+  const press = async (f: () => Promise<ActionResult<string>>): Promise<void> => {
     setError(undefined);
     const r = await f();
     if (r === undefined) return;
@@ -70,13 +67,13 @@ export function Promises({ proofs, readings, settled, stale }: { readonly proofs
           {p.kept !== true && <Chip label="draft" tone="violet" casing="lower" />}
           {proof !== undefined && <Chip label={WORD[proof.state]} value={proof.otherwise === undefined ? String(proof.met) : `${proof.met} · ${proof.otherwise}`} tone={TONE[proof.state]} ghost={stale} casing="lower" />}
           {proof?.gap !== undefined && <span className={k.fault}>{proof.gap}</span>}
-          {p.kept !== true && own.keepPromise !== undefined && (
-            <button type="button" className={ak.small} disabled={locked !== undefined} aria-label={`keep the promise ${p.id}`} onClick={() => void press(() => own.keepPromise?.({ slug: g.slug, id: p.id }))}>
+          {p.kept !== true && (
+            <button type="button" className={ak.small} disabled={locked !== undefined} aria-label={`keep the promise ${p.id}`} onClick={() => void press(() => own.keepPromise({ slug: g.slug, id: p.id }))}>
               keep
             </button>
           )}
-          {own.dropPromise !== undefined && (
-            <button type="button" className={ak.small} disabled={locked !== undefined} aria-label={`drop the promise ${p.id}`} onClick={() => void press(() => own.dropPromise?.({ slug: g.slug, id: p.id }))}>
+          {(
+            <button type="button" className={ak.small} disabled={locked !== undefined} aria-label={`drop the promise ${p.id}`} onClick={() => void press(() => own.dropPromise({ slug: g.slug, id: p.id }))}>
               drop
             </button>
           )}
@@ -95,13 +92,13 @@ export function Promises({ proofs, readings, settled, stale }: { readonly proofs
           <span className={k.walkName}>{c.says}</span>
           <span className={k.keptFoot}>
             <Chip label="never" value={c.holds.screen} tone="cyan" ghost casing="lower" />
-            {own.keepPromise !== undefined && (
+            {(
               <button
                 type="button"
                 className={ak.small}
                 disabled={locked !== undefined}
                 aria-label={`keep as a promise: ${c.says}`}
-                onClick={() => void press(() => own.keepPromise?.({ slug: g.slug, draft: { says: c.says, holds: c.holds, from: { picks: [...c.from.picks], ...(c.from.fails === undefined ? {} : { fails: [...c.from.fails] }) }, id: c.id } }))}
+                onClick={() => void press(() => own.keepPromise({ slug: g.slug, draft: { says: c.says, holds: c.holds, from: { picks: [...c.from.picks], ...(c.from.fails === undefined ? {} : { fails: [...c.from.fails] }) }, id: c.id } }))}
               >
                 must not
               </button>

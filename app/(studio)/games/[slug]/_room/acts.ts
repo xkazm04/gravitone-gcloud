@@ -11,6 +11,7 @@ import type { SlateLaunch } from "../../../../../lib/producers/voiceSlateRound.t
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { LiveAnswer } from "../../../../../lib/games/live.ts";
 import type { LiveInput } from "../_actions/live.ts";
+import type { DropPromiseInput, KeepPromiseInput } from "../_actions/promises.ts";
 import type { SettleInput } from "../_actions/readings.ts";
 import type { RevisionsActs } from "./Revisions.tsx";
 import type { WaysActs } from "./waysActs.ts";
@@ -25,6 +26,9 @@ export type RoomActs = {
   readonly pin?: PinActs;
   /** Settle a search reading as written (tiger C3). */
   readonly settleReading: Act<SettleInput, readonly string[]>;
+  /** Keep or drop a promise the agent proposed (tiger L1). */
+  readonly keepPromise: Act<KeepPromiseInput, string>;
+  readonly dropPromise: Act<DropPromiseInput, string>;
   /** The game's revisions, one in story words, and its revert (tiger C2). */
   readonly revisions: RevisionsActs["read"];
   readonly revisionDiff: RevisionsActs["diff"];
