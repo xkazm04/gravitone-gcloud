@@ -12,7 +12,9 @@ import { DATE_FIXTURE, type Ending, type Suggestion, type Turn } from "./fixture
 export const ANSWER_MS = 2400;
 export const PAINT_MS = 9000;
 
-export type Row = { readonly who: "her" | "you"; readonly text: string };
+/** How she took a line of the player's, read off what it did to her warmth: a reaction, or only "read". Never a number. */
+export type React = "loved" | "liked" | "read";
+export type Row = { readonly who: "her" | "you"; readonly text: string; readonly react?: React };
 export type Paint = "none" | "painting" | "painted";
 export type Jump = "opening" | "waiting" | "painting" | "painted" | "yes" | "no";
 export const JUMPS: readonly Jump[] = ["opening", "waiting", "painting", "painted", "yes", "no"];
@@ -88,11 +90,19 @@ export function useDateScene(): DateScene {
   });
   if (ending !== undefined) rows.push({ who: "you", text: s.asked[LAST + 1] ?? ending.asked }, { who: "her", text: ending.say });
   if (s.sent !== undefined) rows.push({ who: "you", text: s.sent });
+  // Her warmth after each of her answers; a line of the player's answered by her is marked with what it did.
+  const warmths = [...TURNS.map((t) => t.warmth), ending?.kind === "no" ? 0.1 : 1];
+  const marked = rows.map((r, i): Row => {
+    if (r.who !== "you" || rows[i + 1]?.who !== "her") return r;
+    const n = rows.slice(0, i + 2).filter((x) => x.who === "her").length - 1;
+    const delta = (warmths[n] ?? 0) - (warmths[n - 1] ?? 0);
+    return { ...r, react: delta >= 0.2 ? "loved" : delta > 0 ? "liked" : "read" };
+  });
 
   const at: DateScene["at"] = s.ending ?? (s.sent !== undefined ? "waiting" : s.paint === "painting" ? "painting" : s.paint === "painted" && s.i === 2 ? "painted" : s.i === 0 ? "opening" : "talk");
   return {
     turn,
-    rows,
+    rows: marked,
     ...(s.sent === undefined ? {} : { sent: s.sent }),
     paint: s.paint,
     ...(ending === undefined ? {} : { ending }),

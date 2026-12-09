@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- the package runs outside Next, on addresses its host resolved */
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { Shadow } from "../components/Shadow.tsx";
 import { CHAT_CSS } from "./chat.css.ts";
@@ -13,6 +13,10 @@ import type { DateScene } from "./useDateScene.ts";
 // of the glass, the right is a column of what was said, headed by her face in its pose and one word for her mood (the
 // hidden values as a feeling, never a number). A late paint lands twice: it takes the picture, and it is pinned into the
 // log at the moment it belongs to, so the run reads back as a story with its pictures.
+//
+// Round 2 (owner's fusion): the picture answers too - her face in its pose stands in the shot until a painted moment takes
+// it, and the light warms and the camera eases closer as she warms (from Film); a line of the player's she liked carries
+// her reaction, one that cooled her is only "Read" (from Phone).
 
 const SHEETS = [CHAT_CSS];
 
@@ -25,14 +29,20 @@ export function Chat({ scene }: { readonly scene: DateScene }) {
   useLayoutEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
   }, [rows.length, paint]);
+  const painted = paint === "painted";
+  const warm = { "--warm": String(warmth) } as CSSProperties;
   // The painted moment sits after the answer that asked for it (the third of hers).
   const paintAfter = rows.findIndex((r, i) => r.who === "her" && rows.slice(0, i + 1).filter((x) => x.who === "her").length === 3);
   return (
     <Shadow sheets={SHEETS}>
       <div className="chat" data-end={ending?.kind}>
-        <div className="pic" aria-hidden="true">
-          <img className="plate" src={f.plate} alt="" />
-          {paint !== "none" && <img className="paint" data-in={paint === "painted" || undefined} src={f.scene} alt="" />}
+        <div className="pic" style={warm} aria-hidden="true">
+          <div className="shot">
+            <img className="plate" src={f.plate} alt="" />
+            <img key={face} className="big" data-out={painted || undefined} src={face} alt="" />
+            {paint !== "none" && <img className="paint" data-in={painted || undefined} src={f.scene} alt="" />}
+            <div className="grade" />
+          </div>
           <span className="place">{f.place}</span>
         </div>
         <aside className="col">
@@ -52,8 +62,15 @@ export function Chat({ scene }: { readonly scene: DateScene }) {
           </header>
           <ol className="log" ref={log} aria-live="polite">
             {rows.map((r, i) => (
-              <li key={i} className={r.who}>
+              <li key={i} className={r.who} data-react={r.react}>
                 {r.text}
+                {r.react === "read" ? (
+                  <span className="read">Read</span>
+                ) : r.react !== undefined ? (
+                  <span className="react" aria-label={`${f.name} ${r.react} this`}>
+                    {r.react === "loved" ? "♥" : "☺"}
+                  </span>
+                ) : null}
                 {i === paintAfter && paint !== "none" && (
                   <span className="moment" data-in={paint === "painted" || undefined}>
                     {paint === "painted" ? <img src={f.scene} alt="Mara at the work table, holding a swab to the lamp" /> : <span className="pending" role="img" aria-label="A new picture is being painted" />}
