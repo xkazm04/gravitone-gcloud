@@ -802,7 +802,7 @@ export const MUTANTS: UnitMutant[] = [
   },
   {
     id: "games-walk-kept-unplayed",
-    test: "tests/next-server/games-staging.test.ts",
+    test: "tests/next-server/games-pin.test.ts",
     file: "lib/games/staging.ts",
     find: "if (!reached) return",
     replace: "if (false) return",
