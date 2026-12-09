@@ -190,7 +190,7 @@ function historyItems(i: PageInput): readonly ShellItem[] {
   });
 }
 
-const prefItems = (i: PageInput): readonly ShellItem[] => prefRows(i.prefs).map((r) => ({ id: r.id, label: r.name, name: r.name, steps: r.steps, on: r.at }));
+const prefItems = (i: PageInput): readonly ShellItem[] => prefRows(i.prefs, i.game).map((r) => ({ id: r.id, label: r.name, name: r.name, steps: r.steps, on: r.at }));
 
 export function pageView(page: ShellPage, i: PageInput): PageView {
   const g = i.game;

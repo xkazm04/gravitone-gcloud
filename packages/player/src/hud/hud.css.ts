@@ -25,12 +25,13 @@ ul { list-style: none }
 .hud[data-form=portrait] .notices { top: 16cqh }
 .hud[data-still] .notices li { transform: none; animation-name: told-still }
 
-.counters { position: absolute; right: 3cqw; top: 4cqh; display: grid; grid-template-columns: auto auto; align-items: center; gap: calc(1 * var(--u)) calc(2.4 * var(--u)); padding: calc(1.6 * var(--u)) calc(2.2 * var(--u)); color: var(--page-text); background: color-mix(in srgb, var(--page) 90%, transparent); border-bottom: calc(.3 * var(--u)) solid var(--accent); animation: in .3s both }
-.counters li { display: contents }
-.counters .label { font-family: var(--display); font-size: .9em; text-align: right }
+/* The counters have a strip of their own under the menu: the shell is laid out in what is left (COUNTER_STRIP), so whatever
+   a game's sheet does, no heading or entry stands under them. */
+.counters { position: absolute; left: 0; right: 0; bottom: 0; height: var(--strip); display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: calc(.6 * var(--u)) calc(4 * var(--u)); padding: 0 4cqw; color: var(--page-text); background: var(--page); border-top: calc(.3 * var(--u)) solid var(--accent); animation: in .3s both }
+.counters li { display: inline-flex; align-items: center; gap: calc(1.2 * var(--u)) }
+.counters .label { font-family: var(--display); font-size: .9em }
 .counters b { font: 600 1.15em/1 var(--display); color: var(--accent) }
-.hud[data-form=portrait] .counters { left: 4cqw; right: 4cqw; top: 6cqh; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(.6 * var(--u)) calc(3 * var(--u)); padding: calc(1 * var(--u)) calc(1.6 * var(--u)); font-size: calc(4.4 * var(--u)) }
-.hud[data-form=portrait] .counters li { display: inline-flex; align-items: center; gap: calc(1 * var(--u)) }
+.hud[data-form=portrait] .counters { gap: calc(.4 * var(--u)) calc(4 * var(--u)); padding: 0 4cqw 2.4cqh; font-size: calc(4.6 * var(--u)) }
 .hud[data-form=portrait] .faces { grid-template-columns: 1fr 1fr }
 
 .sheet { position: absolute; inset: 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); padding: 6cqh 6cqw; color: var(--page-text); background: var(--page); pointer-events: auto; animation: in .25s both }

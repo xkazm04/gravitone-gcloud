@@ -1,15 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Game } from "@gt/domain/game";
 import { parseGame } from "@gt/domain/game.schema";
 import { DEFAULT_BANDS, type GameMechanics } from "@gt/domain/gameMechanics";
-import { advance, back, choose, startPlay, type Play } from "@gt/domain/gameRun";
+import { advance, arrive, back, choose, startPlay, type Play } from "@gt/domain/gameRun";
 import { DEFAULT_PREFS, emptyProfile } from "@gt/domain/gameSave";
 
 import { diceOf, facesOf, rollFor, withOdds } from "../src/hud/checks.ts";
 import { countersOf, noticesOf, trustOf } from "../src/hud/counters.ts";
 import { arrivalOf } from "../src/hud/useArrival.ts";
+import { Player } from "../src/player.ts";
 import { pageView } from "../src/shell/pages.ts";
+import { testStore } from "../src/state/store.ts";
+import { PACE } from "../src/story.ts";
 import { choicesAt } from "../src/state/moves.ts";
 import { GAME } from "./fixtureGame.ts";
 
@@ -124,5 +127,31 @@ describe("the HUD of a game's mechanics", () => {
     expect(pageView("menu", input).items.map((x) => x.id)).toEqual(["resume", "save", "load", "history", "trust", "routes", "prefs", "title"]);
     const plain = withMech(undefined);
     expect(pageView("menu", { ...input, game: plain }).items.map((x) => x.id)).toEqual(["resume", "save", "load", "history", "prefs", "title"]);
+  });
+});
+
+describe("a run started from the route map", () => {
+  it("is kept in an autosave of its own, so the run it leaves keeps the one it was in", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-08T10:00:00.000Z") });
+    try {
+      const p = new Player({ game: GAME, store: testStore() });
+      await p.start();
+      p.takeItem("title", "new");
+      for (let i = 0; i < 20; i++) p.press();
+      await vi.advanceTimersByTimeAsync(PACE.choice);
+      await p.settled();
+      const before = p.snapshot().saves.map((x) => [x.slot, x.screenId]);
+      expect(before).toEqual([["auto-1", "s-101"]]);
+      void p.quickSave();
+      await p.settled();
+      p.playFrom(arrive([{ screen: "s-103", flags: { brave: true } }]));
+      p.press();
+      p.press();
+      await p.settled();
+      const kept = new Map(p.snapshot().saves.map((x) => [x.slot, x.screenId]));
+      expect([kept.get("auto-1"), kept.get("auto-2")]).toEqual(["s-101", "s-103"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

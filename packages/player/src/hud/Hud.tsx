@@ -14,6 +14,8 @@ import { Shadow } from "../components/Shadow.tsx";
 // trust page over everything but the engine's questions. It holds nothing: ../components/GamePlayer.tsx says what is up.
 
 const SHEETS = [HUD_CSS];
+/** The height of the counters' strip under the pause menu, of the player's box; the shell is drawn above it. */
+export const COUNTER_STRIP = { landscape: "9cqh", portrait: "13cqh" } as const;
 const TrustPage = lazy(() => import("./TrustPage.tsx").then((m) => ({ default: m.TrustPage })));
 
 export type HudProps = {
@@ -47,7 +49,7 @@ export function Hud({ device, skin, still, telling, paused, arrived, notices, co
           </ul>
         )}
         {paused && trust === undefined && counters.length > 0 && (
-          <ul className="counters" aria-label={HUD_SAY.counters}>
+          <ul className="counters" aria-label={HUD_SAY.counters} style={{ "--strip": COUNTER_STRIP[formOf(device)] } as CSSProperties}>
             {counters.map((m) => (
               <li key={m.flag}>
                 <span className="label" aria-hidden="true">

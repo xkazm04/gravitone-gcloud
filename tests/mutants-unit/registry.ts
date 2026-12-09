@@ -969,6 +969,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A reload would cut the story ahead at every dice check the player already rolled, so forward stops short.",
   },
   {
+    id: "play-from-keeps-old-slot",
+    test: "packages/player/test/hud.test.ts",
+    file: "packages/player/src/player.ts",
+    find: "    this.leaving(MENU.new, () => {\n      this.slot = undefined;\n      this.clock(0);",
+    replace: "    this.leaving(MENU.new, () => {\n      this.slot = this.slot;\n      this.clock(0);",
+    why: "Playing from the route map would write the new run over the previous run's autosave.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",

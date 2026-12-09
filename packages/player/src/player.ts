@@ -282,6 +282,17 @@ export class Player extends Story {
     this.hands.clear();
     this.enter(p);
   }
+  /** A new run standing where `p` stands, as the route map starts one (mechanics `flowchart`): asked about like a new game
+   *  when the story so far is in no save of the player's own, and kept in an autosave of its own, so the run it leaves keeps
+   *  the one it was in. */
+  playFrom(p: Play): void {
+    this.leaving(MENU.new, () => {
+      this.slot = undefined;
+      this.clock(0);
+      this.hands.clear();
+      this.enter(p);
+    });
+  }
   /** The owner's hand in a test: any position, as it is given. */
   place(p: Play): void {
     this.enter(p, "load");

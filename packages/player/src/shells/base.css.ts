@@ -101,6 +101,8 @@ button { appearance: none; border: 0; background: none; color: inherit; font: in
   & .label { font-size: calc(5.2 * var(--u)) }
   &:is([data-page="title"], [data-page="menu"], [data-page="prefs"]) .items { flex-direction: column; gap: 0; overflow: hidden auto }
   &:is([data-page="title"], [data-page="menu"]) .label { padding-block: calc(2.6 * var(--u)) }
+  /* A pause of many entries (a game's mechanics add some) scrolls under the heading rather than climbing over it. */
+  &[data-page="menu"] { padding-top: calc(var(--pt) + 10 * var(--u)); & .items { flex: 0 1 auto; min-height: 0 } }
   &[data-page="title"] .head { right: auto; margin-bottom: calc(3 * var(--u)) }
   &[data-page="title"] .name { font-size: calc(13 * var(--u)) }
   &[data-page="title"] .words { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--u)) }

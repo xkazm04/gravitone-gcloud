@@ -7,6 +7,10 @@
 // On the two pages that cut ONE picture (menu, prefs) a slice is placed by arithmetic - its share of the glass from --n, its
 // start from --i and --off - and the whole picture is laid behind it at minus that start, so the cut never moves the picture.
 // What is already large, and what a slice must hold, grows with the text size only as far as there is room (the min() sizes).
+// A menu's names are held to their slice's share too: a game's mechanics add entries (Trust, Routes), and a longest name of
+// about eleven capitals ("Preferences") must still fit the narrower slices of eight. The preferences never shrink a slice
+// past --least (a word of a label across, and the 44 px touch floor on a phone): past that many rows the rail scrolls, and
+// the player keeps the one in hand in view.
 // It is held to the same door as a generated sheet (@gt/domain/gameShell.css) and the same check (pipeline/game-shell.mts).
 
 export const DOORS = { id: "doors", name: "Doors", idea: "The glass is cut into slices of the game's own pictures; the one in hand opens." } as const;
@@ -79,19 +83,20 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
   & .item[data-in] .press::after { background: linear-gradient(to top, color-mix(in srgb, var(--dark) 90%, transparent), transparent 42%) }
   & .item .words, & .item[data-in]:not([data-blank]) .words { align-items: flex-start; padding: 0 1.4cqw; animation: none }
   & .item:first-child .words, & .item[data-in]:first-child:not([data-blank]) .words { padding-left: var(--x) }
-  & .item .label { font-size: min(calc(3.3 * var(--v)), 1.88cqw); writing-mode: horizontal-tb; transform: none }
-  & .item[data-in] .label { font-size: min(calc(5.4 * var(--v)), 3.7cqw) }
+  & .item .label { font-size: min(calc(3.3 * var(--v)), 1.88cqw, calc(var(--share) * .115cqw)); writing-mode: horizontal-tb; transform: none }
+  & .item[data-in] .label { font-size: min(calc(5.4 * var(--v)), 3.7cqw, calc(var(--share) * .22cqw)) }
 }
 .shell[data-page="prefs"] {
-  --wide: 1.5; --col: .914cqw;
-  & .item { --lid: calc((1 - var(--level)) * 57% + 17%) }
-  & .items { left: 4.3cqw }
+  --wide: 1.5; --col: .914cqw; --least: 9.5;
+  & .item { --lid: calc((1 - var(--level)) * 57% + 17%); --share: max(calc(100 / (var(--n) - 1 + var(--wide))), var(--least)) }
+  & .items { left: 4.3cqw; overflow: auto hidden; scrollbar-width: none }
+  & .here, & .lit { width: max(calc(100 * var(--col)), calc(var(--share) * (var(--n) - 1 + var(--wide)) * var(--col))) }
   & .press::after, & .item[data-in] .press::after { background: none }
   & .here { filter: brightness(.26) saturate(.4) }
   & .lit { clip-path: inset(var(--lid) 0 0 0) }
   & .item[data-none] .lit { visibility: hidden }
   & .item .words, & .item[data-in]:not([data-blank]) .words { display: block; padding: 0; animation: none }
-  & .item .value, & .item[data-in] .value { position: absolute; left: 0; right: 0; top: var(--lid); bottom: auto; display: block; width: auto; padding: calc(1 * var(--v)) .3cqw; border-top: calc(.5 * var(--v)) solid var(--accent); font: 400 min(calc(2.6 * var(--v)), 1.5cqw) / 1.1 var(--body); background: linear-gradient(to bottom, color-mix(in srgb, var(--dark) 80%, transparent), transparent); transition: top .3s cubic-bezier(.22,1,.36,1) }
+  & .item .value, & .item[data-in] .value { position: absolute; left: 0; right: 0; top: var(--lid); bottom: auto; display: block; width: auto; padding: calc(1 * var(--v)) .3cqw; border-top: calc(.5 * var(--v)) solid var(--accent); font: 400 min(calc(2.6 * var(--v)), 1.5cqw) / 1.1 var(--body); background: linear-gradient(to bottom, color-mix(in srgb, var(--dark) 90%, transparent), color-mix(in srgb, var(--dark) 40%, transparent)); transition: top .3s cubic-bezier(.22,1,.36,1) }
   & .item[data-in] .value { font-size: min(calc(4.2 * var(--v)), 2.4cqw) }
   & .item .label, & .item[data-in] .label { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; width: auto; min-height: 14cqh; max-height: none; padding: 4cqh .3cqw var(--b); font: 400 min(calc(2.5 * var(--v)), 1.5cqw) / 1.1 var(--body); white-space: normal; text-wrap: wrap; writing-mode: horizontal-tb; transform: none; background: linear-gradient(to top, var(--dark) 40%, transparent) }
   & .item[data-in] .label { font-size: min(calc(3.2 * var(--v)), 2.1cqw) }
@@ -140,8 +145,9 @@ export const DOORS_CSS = `@keyframes part { from { opacity: 0; transform: transl
     & .here, & .lit { top: calc(var(--from) * -1 * var(--row)); left: 0; width: 100%; height: calc(100 * var(--row)); transition: top var(--swing), clip-path .3s cubic-bezier(.22,1,.36,1) }
   }
   &[data-page="prefs"] {
-    --row: .83cqh; --col: 1cqw;
-    & .items { top: 14cqh; left: 0; max-height: none }
+    --row: .83cqh; --col: 1cqw; --least: 7;
+    & .items { top: 14cqh; left: 0; max-height: none; overflow: hidden auto }
+    & .here, & .lit { height: max(calc(100 * var(--row)), calc(var(--share) * (var(--n) - 1 + var(--wide)) * var(--row))) }
     & .press::after, & .item[data-in] .press::after { background: linear-gradient(to right, color-mix(in srgb, var(--dark) 84%, transparent) 20%, transparent 62%, color-mix(in srgb, var(--dark) 80%, transparent) 86%) }
     & .lit { clip-path: inset(0 calc((1 - var(--level)) * 100%) 0 0) }
     & .item .value, & .item[data-in] .value { left: auto; right: var(--x); top: 50%; padding: 0; border: 0; background: none; font-size: calc(4 * var(--v)); transform: translateY(-50%) }

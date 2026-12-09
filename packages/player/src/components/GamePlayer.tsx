@@ -7,7 +7,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useS
 import { speakerOf, standing } from "../game.ts";
 import { withOdds } from "../hud/checks.ts";
 import { countersOf, mechanicsOf, trustOf } from "../hud/counters.ts";
-import { Hud } from "../hud/Hud.tsx";
+import { COUNTER_STRIP, Hud } from "../hud/Hud.tsx";
 import { useArrival } from "../hud/useArrival.ts";
 import { commandOf, repeats, type Command } from "../input/commands.ts";
 import { boxOf, focusedIn, moveAmong, nearestThat, onPref, type Dir } from "../input/nav.ts";
@@ -102,6 +102,8 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
   const on = `${s.stack.length} ${page}`;
   const added = opened?.on === on && page !== "play" ? opened.id : undefined;
   const addedOpen = added !== undefined && !over;
+  // Shown beside the pause menu, in a strip the shell gives up (../hud/Hud.tsx COUNTER_STRIP).
+  const counters = useMemo(() => (page === "menu" && !over && !addedOpen ? countersOf(game, standing(game, play)?.step.flags) : []), [page, over, addedOpen, game, play]);
   const setAdded = (id: HudMenuId | undefined): void => setOpened(id === undefined ? undefined : { id, on });
   const telling = s.ready && page === "play" && !over;
 
@@ -154,7 +156,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
       const p = m.playFrom(game, screenId);
       if (p === undefined) return;
       setAdded(undefined);
-      player.place(p);
+      player.playFrom(p);
     });
 
   const take = useCallback(
@@ -182,7 +184,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
     }
     if (!isDir(c)) return false;
     const at = items.findIndex((x) => x === now);
-    const row = player.page === "prefs" ? prefRows(player.snapshot().prefs)[at] : undefined;
+    const row = player.page === "prefs" ? prefRows(player.snapshot().prefs, game)[at] : undefined;
     if (at < 0) inHand?.focus({ preventScroll: true });
     else if (row === undefined) items[nearestThat(c, items.map(boxOf), at) ?? at]?.focus({ preventScroll: true });
     else {
@@ -310,7 +312,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
         </div>
       )}
       {s.ready && view !== undefined && (
-        <Shadow sheets={sheets} inert={over || (addedOpen && added !== "routes")}>
+        <Shadow sheets={sheets} inert={over || (addedOpen && added !== "routes")} style={counters.length > 0 ? { ...LAYER, bottom: COUNTER_STRIP[form], containerType: "size" } : LAYER}>
           {addedOpen && added === "routes" && mech?.flowchart !== undefined ? (
             <div ref={flow} style={{ ...LAYER, ...(skin as CSSProperties) }}>
               <Suspense fallback={null}>
@@ -330,7 +332,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
         paused={page === "menu" && !over && !addedOpen}
         arrived={arrival.arrived}
         notices={arrival.notices}
-        counters={page === "menu" ? countersOf(game, here?.step.flags) : []}
+        counters={counters}
         trust={addedOpen && added === "trust" ? trustOf(game, here?.step.flags) : undefined}
         media={media}
         cap={BACK_CAPS[device]}
