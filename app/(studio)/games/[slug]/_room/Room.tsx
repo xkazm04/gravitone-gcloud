@@ -47,6 +47,8 @@ import r from "./room.module.css";
 const StagingDesk = dynamic(() => import("./StagingDesk.tsx").then((x) => x.StagingDesk), { ssr: false });
 // The game's mechanics (spark game-mechanics WP-5), loaded when opened.
 const RulesDesk = dynamic(() => import("./RulesDesk.tsx").then((x) => x.RulesDesk), { ssr: false });
+// The owner's pen on a screen's ways (tiger C4), loaded when opened.
+const WaysDesk = dynamic(() => import("./WaysDesk.tsx").then((x) => x.WaysDesk), { ssr: false });
 const Revisions = dynamic(() => import("./Revisions.tsx").then((x) => x.Revisions), { ssr: false });
 
 const ZOOM_KEY = "gt.games.room.z";
@@ -204,6 +206,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       stage: () => dispatch({ type: "desk", open: true }),
       rules: () => dispatch({ type: "rules", open: true }),
       revisions: () => dispatch({ type: "revs", open: true }),
+      ways: () => dispatch({ type: "ways", open: true }),
       act: ({ index }) => (m.view.acts.some((a) => a.act === index + 1) ? jumpAct(index + 1) : false),
       lens: ({ index }) => {
         const lens = LENSES[index];
@@ -218,7 +221,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       clear: () => dispatch({ type: "filter", filter: null }),
       match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
     },
-    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules && !s.revs },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules && !s.revs && !s.ways },
   );
 
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
@@ -256,6 +259,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             {s.page && <ProductionPage onAct={jumpAct} />}
             {s.desk && <StagingDesk />}
             {s.rules && <RulesDesk />}
+            {s.ways && <WaysDesk acts={roomActs.ways} onClose={() => dispatch({ type: "ways", open: false })} />}
             {s.revs && <Revisions acts={{ read: roomActs.revisions, diff: roomActs.revisionDiff, revert: roomActs.revertRevision }} onClose={() => dispatch({ type: "revs", open: false })} />}
             {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} pin={roomActs.pin} onKept={refresh} onExit={player.exit} />}
           </div>

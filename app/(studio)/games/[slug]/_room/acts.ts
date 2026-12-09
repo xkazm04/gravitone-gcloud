@@ -13,6 +13,7 @@ import type { LiveAnswer } from "../../../../../lib/games/live.ts";
 import type { LiveInput } from "../_actions/live.ts";
 import type { SettleInput } from "../_actions/readings.ts";
 import type { RevisionsActs } from "./Revisions.tsx";
+import type { WaysActs } from "./waysActs.ts";
 import type { PinActs } from "../_player/PinBar.tsx";
 import type { GameChecked, KeptTake } from "../_actions/staging.ts";
 import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, SetMechanicsInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
@@ -28,6 +29,8 @@ export type RoomActs = {
   readonly revisions: RevisionsActs["read"];
   readonly revisionDiff: RevisionsActs["diff"];
   readonly revertRevision: RevisionsActs["revert"];
+  /** The owner's pen on a way (../_actions/ways.ts, tiger C4). */
+  readonly ways: WaysActs;
   readonly editLine: Act<EditInput, ActDone>;
   readonly setActiveTake: Act<TakeInput, ActDone>;
   readonly pickVariant: Act<VariantInput, ActDone>;

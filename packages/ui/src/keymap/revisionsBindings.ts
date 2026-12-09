@@ -10,6 +10,8 @@ export const REVISIONS = "revisions";
 
 export const revisions: readonly Binding[] = [
   { mode: "games", keys: ["H"], verb: "revisions", does: "revisions" },
+  // The ways desk (tiger C4) opens from here too, so the room's first load carries none of waysBindings.ts.
+  { mode: "games", keys: ["W"], verb: "ways", does: "ways" },
   { mode: REVISIONS, keys: ["↑", "↓"], verb: "row", does: "revision", repeat: true },
   { mode: REVISIONS, keys: ["⏎"], verb: "open", does: "open" },
   { mode: REVISIONS, keys: ["U"], verb: "revert", does: "revert" },

@@ -2,7 +2,7 @@
 // and the edit in hand kept once its as-if check has come back.
 //
 // They join the app's one table when the desk's code loads (the desk is a lazy chunk), and not in bindings.ts, for the reason
-// auditionBindings.ts gives. The row that opens the desk from the room lives with the room's own keys (gamesBindings.ts), so
+// auditionBindings.ts gives. The row that opens the desk from the room lives with the room's other late keys (revisionsBindings.ts), so
 // the room's first load carries none of this.
 import { KEYMAP } from "./bindings.ts";
 import { compile, type Binding, type Compiled } from "./keymap.ts";

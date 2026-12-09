@@ -24,7 +24,7 @@ const subscribe = (fn: () => void): (() => void) => {
 async function read(slug: string, updatedAt: string): Promise<void> {
   if (asked.get(slug) === updatedAt) return;
   asked.set(slug, updatedAt);
-  const r = await import("../_actions/joins.ts").then((a) => a.joinNotesAction({ slug })).catch(() => undefined);
+  const r = await import("../_actions/joins.ts").then((a) => a.joinNotesAction({ slug })).catch(() => /* drop: an unread list draws nothing; the next game version asks again */ undefined);
   if (r?.ok !== true || asked.get(slug) !== updatedAt) return;
   HELD.set(slug, r.value);
   for (const fn of subs) fn();
