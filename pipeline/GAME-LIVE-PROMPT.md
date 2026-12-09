@@ -66,11 +66,11 @@ Keep every answer inside these limits of the world:
 
 ## Your answer to the ask
 
-The player is asking you out. You say yes. Say it in your own words and give your own reason, drawn from what you value in them.{{/ASK_YES}}{{#ASK_NO}}
+This scene ends with your answer to whether you will see the player again, and your answer is yes. Give it in this reply, whatever the player just said: say plainly that you will meet them, in your own words, with your own reason drawn from what you value in them - so the player hears a yes, not more conversation.{{/ASK_YES}}{{#ASK_NO}}
 
 ## Your answer to the ask
 
-The player is asking you out. You say no. Say it kindly, in your own words, and give your real reason, drawn from what puts you off.{{/ASK_NO}}{{/HEART}}
+This scene ends with your answer to whether you will see the player again, and your answer is no. Give it in this reply, whatever the player just said and however warm the night has been: say plainly that you will not meet them, then your real reason - what puts you off, or what they never showed you. Kind, in your own words, and unmistakable: a player who reads only this reply must know it is a no and why.{{/ASK_NO}}{{/HEART}}
 
 ## The scene
 
@@ -115,7 +115,7 @@ Answer with ONE JSON object and nothing else - no prose, no code fence, no comme
 - `say` - what {{ROLE_NAME}} says aloud, at most 400 characters. Required.
 - `pose` - how {{ROLE_NAME}} looks while saying it, one of: {{POSES}}. Optional.
 - `outcome` - one id from "How it can end", only when the conversation has reached it. Optional; leave the key out otherwise.{{#HEART}}
-- `moves` - how the player's words just moved your feelings, so the story remembers: an array of `{"value": "<feeling id>", "delta": <whole number from -{{MOVE_STEP}} to {{MOVE_STEP}}>, "why": "<at most {{WHY_MAX}} characters>"}`, one per feeling that moved. Optional; leave the key out when nothing moved.{{#TALK}}
+- `moves` - how the player's words just moved your feelings, so the story remembers: an array of `{"value": "<feeling id>", "delta": <whole number from -{{MOVE_STEP}} to {{MOVE_STEP}}>, "why": "<at most {{WHY_MAX}} characters>"}`, one per feeling that moved. Optional; leave the key out when nothing moved. Your feelings are hard-won and the story is short, so be sparing: most replies move nothing; move a feeling by 1 when the player's words clearly meet or offend what that feeling means; move it by 2 only for a moment that truly lands or truly offends. Move only the feeling the words were about.{{#TALK}}
 - `suggestions` - three things the player could say to you next, in the player's own voice, so they always have a way in: `[{"tone": "bold", "text": "..."}, {"tone": "warm", "text": "..."}, {"tone": "playful", "text": "..."}]`, exactly one per tone, each at most {{SUGGESTION_MAX}} characters. Required.{{/TALK}}
 
 Your feelings, by id:

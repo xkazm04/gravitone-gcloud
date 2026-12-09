@@ -11,12 +11,20 @@
 
 
 /** One hidden value the courted role keeps (mechanics `heart`, ./gameHeart.ts). */
-export type HeartValue = { readonly id: string; readonly name: string; readonly max: number };
+export type HeartValue = {
+  readonly id: string;
+  readonly name: string;
+  readonly max: number;
+  /** What the value means, in the designer's words, sent to the model beside its name ("she wants to know who he is: he
+   *  says something true about himself"). A name alone is read the model's way: "curiosity" was read as curiosity about
+   *  him, and the attentive player who only asked about her never moved it (night-ferry trial, 2026-12-09). */
+  readonly what?: string;
+};
 
 export const DEFAULT_HEART_VALUES: readonly HeartValue[] = [
-  { id: "interest", name: "Interest", max: 6 },
-  { id: "comfort", name: "Comfort", max: 6 },
-  { id: "curiosity", name: "Curiosity", max: 6 },
+  { id: "interest", name: "Interest", max: 6, what: "she likes the person: they are good company, honest, worth her time" },
+  { id: "comfort", name: "Comfort", max: 6, what: "she feels at ease with them: no pressure, no performance, she can be herself" },
+  { id: "curiosity", name: "Curiosity", max: 6, what: "she wants to know more about them: they show something real of their own" },
 ];
 
 export const MECHANIC_IDS = ["counters", "trust", "checks", "flowchart", "live", "heart", "world"] as const;

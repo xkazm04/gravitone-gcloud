@@ -174,3 +174,13 @@ describe("saves and prefs", () => {
     expect(PREFS_DEFAULTS).toEqual({ waitVoice: true, roleVolume: 10, plainFont: false, notices: true });
   });
 });
+
+describe("a heart value's meaning", () => {
+  it("is optional, trimmed to its bound, and the defaults carry one each", () => {
+    const meant = parseGameMechanics({ heart: { values: [{ id: "curiosity", name: "Curiosity", max: 8, what: "she wants to know who he is" }] } });
+    expect(meant.ok && meant.value.heart?.values[0]?.what).toBe("she wants to know who he is");
+    expect(parseGameMechanics({ heart: { values: [{ id: "curiosity", name: "Curiosity", max: 8 }] } }).ok).toBe(true);
+    expect(parseGameMechanics({ heart: { values: [{ id: "curiosity", name: "Curiosity", max: 8, what: "x".repeat(121) }] } }).ok).toBe(false);
+    expect(MECHANICS.heart.defaults.values.every((v) => (v.what ?? "").length > 0)).toBe(true);
+  });
+});

@@ -84,7 +84,7 @@ const HEART_GAME: Game = {
   ],
   locations: [{ id: "shop", name: "Bookshop", card: "Warm, cramped, smells of paper." }],
   screens: [talk, ask],
-  mechanics: { live: { turnsMax: 4 }, heart: { values: [{ id: "interest", name: "Interest", max: 6 }, { id: "comfort", name: "Comfort", max: 6 }] } },
+  mechanics: { live: { turnsMax: 4 }, heart: { values: [{ id: "interest", name: "Interest", max: 6 }, { id: "comfort", name: "Comfort", max: 6, what: "she feels at ease with them" }] } },
   world: { tone: "A rainy harbour town, gentle and adult, nothing sexual.", limits: ["no real people"] },
   createdAt: AT,
   updatedAt: AT,
@@ -112,6 +112,9 @@ describe("her heart in the live turn", () => {
       expect(p).toContain("A rainy harbour town");
       expect(p).toContain("- no real people");
       expect(p).toContain("`interest` - Interest");
+      // A value's meaning rides beside its name; a value without one is sent by name alone.
+      expect(p).toContain("`comfort` - Comfort: she feels at ease with them");
+      expect(p).toContain("`interest` - Interest\n");
       expect(p).toContain('"tone": "playful"');
       expect(p).not.toContain("{{");
       // A secret with no revealWhen is never given.
@@ -215,13 +218,14 @@ describe("her heart in the live turn", () => {
     seat.answer = { say: "I'd like that.", outcome: "yes", suggestions: THREE };
     const no = await askLive({ game: HEART_GAME, screenId: "s-3", flags: COLD, history: [], text: "Dinner tomorrow?" }, { reason });
     expect(no).toEqual({ ok: true, value: { say: "I'd like that.", outcome: "no" } });
-    expect(seat.requests[0]?.prompt).toContain("You say no.");
+    expect(seat.requests[0]?.prompt).toContain("your answer is no. Give it in this reply");
     expect(seat.requests[0]?.prompt).not.toContain('"tone": "playful"');
+    expect(seat.requests[0]?.prompt).toContain("not meet them");
     __resetLiveRate();
     seat.answer = { say: "Not tonight.", outcome: "no" };
     const yes = await askLive({ game: HEART_GAME, screenId: "s-3", flags: WARM, history: [], text: "Dinner tomorrow?" }, { reason });
     expect(yes).toEqual({ ok: true, value: { say: "Not tonight.", outcome: "yes" } });
-    expect(seat.requests[1]?.prompt).toContain("You say yes.");
+    expect(seat.requests[1]?.prompt).toContain("your answer is yes. Give it in this reply");
     __resetLiveRate();
     seat.answer = { say: "Hm." };
     const silent = await askLive({ game: HEART_GAME, screenId: "s-3", flags: WARM, history: [], text: "Dinner?" }, { reason });

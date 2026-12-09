@@ -20,6 +20,8 @@ export const HEART_VALUE_RE = /^[a-z][a-z0-9-]{0,19}$/;
 export const HEART_MAX = {
   values: 4,
   name: 24,
+  /** A value's meaning (HeartValue.what). */
+  what: 120,
   valueMaxMin: 3,
   valueMaxMax: 10,
   /** How far one talk may move one value, either way. */

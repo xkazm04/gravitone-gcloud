@@ -27,7 +27,7 @@ export const gameMechanicsSchema = z.strictObject({
   heart: z
     .strictObject({
       values: z
-        .array(z.strictObject({ id: z.string().regex(HEART_VALUE_RE), name: z.string().trim().min(1).max(HEART_MAX.name), max: z.number().int().min(HEART_MAX.valueMaxMin).max(HEART_MAX.valueMaxMax) }))
+        .array(z.strictObject({ id: z.string().regex(HEART_VALUE_RE), name: z.string().trim().min(1).max(HEART_MAX.name), max: z.number().int().min(HEART_MAX.valueMaxMin).max(HEART_MAX.valueMaxMax), what: z.string().trim().min(1).max(HEART_MAX.what).optional() }))
         .min(1)
         .max(HEART_MAX.values)
         .refine((vs) => new Set(vs.map((v) => v.id)).size === vs.length, { message: "two heart values share one id" }),

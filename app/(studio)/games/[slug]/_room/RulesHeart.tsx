@@ -33,6 +33,7 @@ export function valueIdOf(name: string, taken: readonly string[]): string {
 export function HeartValues({ name, values, onChange }: { readonly name: string; readonly values: readonly HeartValue[]; readonly onChange: (next: readonly HeartValue[]) => void }) {
   const { m } = useRoom();
   const [words, setWords] = useState<Readonly<Record<number, string>>>({});
+  const [means, setMeans] = useState<Readonly<Record<number, string>>>({});
   const flagged = new Set(m.view.game.flags.flatMap((f) => (f.heart === undefined ? [] : [f.heart])));
   const others = (i: number): readonly string[] => values.filter((_, j) => j !== i).map((v) => v.id);
   const rename = (i: number): void => {
@@ -42,6 +43,14 @@ export function HeartValues({ name, values, onChange }: { readonly name: string;
     if (v === undefined || w === undefined || w === "" || w === v.name) return;
     const id = flagged.has(v.id) ? v.id : valueIdOf(w, others(i));
     onChange(values.map((x, j) => (j === i ? { ...x, id, name: w } : x)));
+  };
+  // A value's meaning goes to the model beside its name (HeartValue.what); emptied, the name alone is sent.
+  const mean = (i: number): void => {
+    const w = means[i]?.trim().slice(0, HEART_MAX.what);
+    setMeans(({ [i]: _gone, ...rest }) => rest);
+    const v = values[i];
+    if (v === undefined || w === undefined || w === (v.what ?? "")) return;
+    onChange(values.map((x, j) => (j !== i ? x : w === "" ? (({ what: _w, ...rest }) => rest)(x) : { ...x, what: w })));
   };
   const step = (i: number, d: 1 | -1): void =>
     onChange(values.map((x, j) => (j === i ? { ...x, max: Math.min(HEART_MAX.valueMaxMax, Math.max(HEART_MAX.valueMaxMin, x.max + d)) } : x)));
@@ -58,6 +67,7 @@ export function HeartValues({ name, values, onChange }: { readonly name: string;
             0..{v.max}
           </Stepper>
           <span className={k.edge}>{v.id}</span>
+          <Field label={`${name}: ${v.name} means`} value={means[i] ?? v.what ?? ""} maxLength={HEART_MAX.what} onChange={(x) => setMeans((ms) => ({ ...ms, [i]: x }))} onBlur={() => mean(i)} onKeyDown={(e) => e.key === "Enter" && mean(i)} />
           {values.length > 1 && <Button label="drop" size="sm" tone="rose" onPress={() => onChange(values.filter((_, j) => j !== i))} />}
         </div>
       ))}

@@ -173,7 +173,7 @@ function heartSlots(h: LiveHeart | undefined): Readonly<Record<string, string>> 
     SECRETS: listed(h.secrets, ""),
     WORLD: h.world?.tone ?? "",
     LIMITS: listed(h.world?.limits ?? [], ""),
-    FEELINGS: listed(h.values.map((v) => `\`${v.id}\` - ${v.name}`), ""),
+    FEELINGS: listed(h.values.map((v) => `\`${v.id}\` - ${v.name}${v.what === undefined ? "" : `: ${v.what}`}`), ""),
     MOVE_STEP: String(HEART_MAX.moveStep),
     WHY_MAX: String(HEART_MAX.why),
     SUGGESTION_MAX: String(HEART_MAX.suggestion),
