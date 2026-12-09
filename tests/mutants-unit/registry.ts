@@ -1001,6 +1001,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "An ending the search reached through a failed roll would replay as a success and land somewhere else.",
   },
   {
+    id: "reach-checks-always-pass",
+    test: "packages/domain/test/gameReachShare.test.ts",
+    file: "packages/domain/src/gameReachShare.ts",
+    find: "const ok = odds === undefined ? true : rand() < odds.chance;",
+    replace: "const ok = true;",
+    why: "Every dice check would succeed in the random plays, so fail branches would read as never heard and never voiced.",
+  },
+  {
+    id: "reach-once-replayed",
+    test: "packages/domain/test/gameReachShare.test.ts",
+    file: "packages/domain/src/gameReachShare.ts",
+    find: "if (choice !== undefined && once.has(takenKey(s.id, choice.id)))",
+    replace: "if (false)",
+    why: "A once-choice taken would stay open in the random plays, inflating the screens behind it.",
+  },
+  {
     id: "game-art-draws-ignore-picked-style",
     test: "tests/next-server/game-art-picked.test.ts",
     file: "lib/games/draw.ts",
