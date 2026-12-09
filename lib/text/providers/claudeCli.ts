@@ -24,11 +24,21 @@
 // starts reporting `native` — one edit, and every surface that shows the receipt
 // tells the truth about it without being touched.
 
-import { CliError, probeClaude, runClaude } from "../../claudeCli";
+import { CliError, probeClaude, runClaude, type SeatChoice } from "../../claudeCli";
 import { MODEL } from "../../model";
 import { localPosture, describePosture } from "../../deployment";
 import { invalidRequest, TextError, type TextErrorKind } from "../errors";
-import type { ProbeResult, TextProvider, TextRequest, TextResult } from "../types";
+import type { ProbeResult, TextProvider, TextRequest, TextResult, TurnClass } from "../types";
+
+/** THE TURNS THAT RUN AT THEIR OWN MODEL AND EFFORT (spark dating-sim WP-B, the owner's decision 2026-12-09: live play on
+ *  the seat with a faster model, measured first). A player waits on these: her answer inside the live screen's 8 s, the
+ *  picture bank's yes/no before a draw starts, the next scene while the last one is read. Every other turn keeps the
+ *  default (MODEL at high effort). `sonnet` is the CLI's alias for its current Sonnet. */
+export const SEAT_TURNS: Partial<Record<TurnClass, SeatChoice>> = {
+  "game-live": { model: "sonnet", effort: "low" },
+  "game-bank-match": { model: "sonnet", effort: "low" },
+  "game-world": { model: "sonnet", effort: "medium" },
+};
 
 /** CliError's kinds into the shared taxonomy. A total mapping — the record is
  *  keyed by CliError's own kind union — so a new CliError kind is a type error
@@ -108,12 +118,13 @@ export function claudeCliProvider(): TextProvider {
         // The caller's signal goes to the door, which ends the whole process
         // tree on abort. Without it a cancel stopped at the HTTP layer and the
         // engine ran on to its ceiling.
-        const run = await runClaude(req.prompt, { timeoutMs, signal: req.signal });
+        const seat = SEAT_TURNS[req.turn];
+        const run = await runClaude(req.prompt, { timeoutMs, signal: req.signal, ...(seat === undefined ? {} : { seat }) });
         return {
           text: run.text,
           provenance: {
             provider: "claude-cli",
-            model: MODEL,
+            model: seat?.model ?? MODEL,
             transport: "local-subprocess",
             // Overwritten by the router with the rung this candidate actually
             // occupied in the chain it walked. Stated here so the object is
@@ -138,7 +149,7 @@ export function claudeCliProvider(): TextProvider {
           throw cliTextError(
             e,
             "claude-cli",
-            e.costUsd !== undefined ? { costUsd: e.costUsd, costBasis: "vendor-reported", model: MODEL } : undefined,
+            e.costUsd !== undefined ? { costUsd: e.costUsd, costBasis: "vendor-reported", model: SEAT_TURNS[req.turn]?.model ?? MODEL } : undefined,
           );
         throw e;
       }

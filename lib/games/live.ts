@@ -7,7 +7,8 @@ import { parseAt } from "@gt/domain/door";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { NARRATOR, type Choice, type Game, type LiveFact, type Role, type Screen, type ScreenLive } from "@gt/domain/game";
 import { holds, offered, type FlagState } from "@gt/domain/gamePlay";
-import type { HeartMove, Suggestion } from "@gt/domain/gameHeart";
+import { ASK_CHOICES, askVerdict, HEART_MAX, TONES, type HeartMove, type HeartValue, type RoleHeart, type Suggestion, type Tone } from "@gt/domain/gameHeart";
+import type { GameWorld } from "@gt/domain/gameWorld";
 import { POSES, type Pose } from "@gt/domain/gameStaging";
 
 import { reason as routerReason } from "../text/router.ts";
@@ -27,6 +28,14 @@ import type { TextRequest, TextResult, TurnClass } from "../text/types.ts";
 // else dropped, any other key dropped. Anything that does not parse, an engine that cannot answer (a signed-out seat, a
 // hosted box: the `game-live` turn plans the seat alone and no paid rung), or an answer later than 8 s is NO answer:
 // null, and the choices simply appear. Prompt: pipeline/GAME-LIVE-PROMPT.md, read per call (a prompt is code).
+//
+// HER HEART (spark dating-sim WP-B). With mechanics `heart` on and the speaker a role with a `heart`, the prompt also
+// carries, in every call (registry llm-dialogue-quality-control/voice-bible-in-every-prompt), what she wants, values and
+// dislikes, the secrets of her heart whose `revealWhen` holds now (the same `factsFor`), the world's tone and limits, and
+// her hidden values by id; the answer may add three suggested lines (one per tone) and moves of those values. On an ask
+// screen the verdict is the engine's (`askVerdict` over the flags NOW): the model is told it as a fact to word, and the
+// outcome is forced to the verdict's choice whatever the model named. Off, the prompt and the answer are byte for byte as
+// before: every heart slot expands to nothing and the schema is the old one.
 
 export type ReasonFn = (req: TextRequest) => Promise<TextResult>;
 
@@ -65,8 +74,18 @@ export type LiveDeps = {
   readonly slot?: () => boolean;
 };
 
-/** What a live turn stands on. */
-export type LiveScene = { readonly screen: Screen; readonly live: ScreenLive; readonly role: Role; readonly facts: readonly string[]; readonly choices: readonly Choice[] };
+/** Her heart on a live turn: the card's heart, the heart secrets that hold now, the hidden values by id, the world, and on
+ *  an ask screen the engine's verdict. */
+export type LiveHeart = {
+  readonly heart: RoleHeart;
+  readonly secrets: readonly string[];
+  readonly values: readonly HeartValue[];
+  readonly world?: GameWorld;
+  readonly verdict?: boolean;
+};
+
+/** What a live turn stands on. `heart` only with mechanics `heart` on and the speaker a role with a heart. */
+export type LiveScene = { readonly screen: Screen; readonly live: ScreenLive; readonly role: Role; readonly facts: readonly string[]; readonly choices: readonly Choice[]; readonly heart?: LiveHeart };
 
 /** The facts the speaker may use under `flags`: every one that is no secret, and each secret whose condition holds. */
 export function factsFor(facts: readonly LiveFact[], flags: FlagState): readonly string[] {
@@ -84,7 +103,21 @@ export function liveScene(game: Game, screenId: string, flags: FlagState, open?:
   if (role === undefined) return err("invalid", `${screenId} is questioned as ${live.roleId}, which is not a role of ${game.slug}`);
   const mine = open === undefined ? undefined : new Set(open);
   const choices = offered(screen, flags).filter((c) => mine === undefined || mine.has(c.id));
-  return ok({ screen, live, role, facts: factsFor(live.facts, flags), choices });
+  const heart = heartOf(game, screen, role, flags);
+  return ok({ screen, live, role, facts: factsFor(live.facts, flags), choices, ...(heart === undefined ? {} : { heart }) });
+}
+
+function heartOf(game: Game, screen: Screen, role: Role, flags: FlagState): LiveHeart | undefined {
+  const on = game.mechanics?.heart;
+  if (on === undefined || role.heart === undefined) return undefined;
+  const ask = screen.ask;
+  return {
+    heart: role.heart,
+    secrets: factsFor(role.heart.secrets, flags),
+    values: on.values,
+    ...(game.world === undefined ? {} : { world: game.world }),
+    ...(ask === undefined ? {} : { verdict: askVerdict(ask, flags) }),
+  };
 }
 
 /** Turns the player has had. */
@@ -92,6 +125,14 @@ export const playerTurns = (history: readonly LiveTurn[]): number => history.fil
 
 const quoted = (s: string): string => JSON.stringify(s);
 const listed = (rows: readonly string[], none: string): string => (rows.length === 0 ? none : rows.map((r) => `- ${r}`).join("\n"));
+
+/** The template's conditional sections, `{{#KEY}}...{{/KEY}}` (nested under other keys): kept when `on[KEY]`, else removed
+ *  with everything inside.
+ *  Run on the TEMPLATE before any slot is filled, so nothing a player or a card writes can open or close one. Off, every
+ *  heart section is gone and the old prompt is left byte for byte. */
+export function sections(template: string, on: Readonly<Record<string, boolean>>): string {
+  return template.replace(/\{\{#([A-Z_]+)\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_all, key: string, body: string) => (on[key] === true ? sections(body, on) : ""));
+}
 
 /** The whole prompt for one turn. Pure, so a test reads exactly what would be sent. The slots are filled in ONE pass, so
  *  words that spell a slot are never expanded. */
@@ -107,8 +148,36 @@ export function livePrompt(template: string, scene: LiveScene, history: readonly
     POSES: POSES.join(", "),
     HISTORY: history.length === 0 ? "(nothing yet)" : history.map((t) => `${t.who === "player" ? "Player" : name}: ${quoted(t.text)}`).join("\n"),
     PLAYER: quoted(text),
+    ...heartSlots(scene.heart),
   };
-  return template.replace(/\{\{([A-Z_]+)\}\}/g, (all, key: string) => slots[key] ?? all);
+  const h = scene.heart;
+  const on = {
+    HEART: h !== undefined,
+    SECRETS: (h?.secrets.length ?? 0) > 0,
+    WORLD: h?.world !== undefined,
+    LIMITS: (h?.world?.limits.length ?? 0) > 0,
+    TALK: h !== undefined && h.verdict === undefined,
+    ASK_YES: h?.verdict === true,
+    ASK_NO: h?.verdict === false,
+  };
+  return sections(template, on).replace(/\{\{([A-Z_]+)\}\}/g, (all, key: string) => slots[key] ?? all);
+}
+
+/** Her heart's slots; none off (a section that names them is gone by then). */
+function heartSlots(h: LiveHeart | undefined): Readonly<Record<string, string>> {
+  if (h === undefined) return {};
+  return {
+    WANTS: h.heart.wants,
+    VALUES: listed(h.heart.values, "- (nothing named)"),
+    DISLIKES: listed(h.heart.dislikes, "- (nothing named)"),
+    SECRETS: listed(h.secrets, ""),
+    WORLD: h.world?.tone ?? "",
+    LIMITS: listed(h.world?.limits ?? [], ""),
+    FEELINGS: listed(h.values.map((v) => `\`${v.id}\` - ${v.name}`), ""),
+    MOVE_STEP: String(HEART_MAX.moveStep),
+    WHY_MAX: String(HEART_MAX.why),
+    SUGGESTION_MAX: String(HEART_MAX.suggestion),
+  };
 }
 
 /** The schema the router is handed: loose on purpose about which pose or outcome, because a wrong one is DROPPED by
@@ -119,15 +188,58 @@ export const LIVE_SCHEMA: Record<string, unknown> = {
   properties: { say: { type: "string", maxLength: LIVE_SAY_MAX }, pose: { type: "string" }, outcome: { type: "string" } },
 };
 
-const answerSchema = z.object({ say: z.string().trim().min(1).max(LIVE_SAY_MAX), pose: z.unknown().optional(), outcome: z.unknown().optional() });
-const isPose = (x: unknown): x is Pose => typeof x === "string" && (POSES as readonly string[]).includes(x);
+/** The heart game's schema: the same, with suggestions and moves loose for the same reason. */
+export const LIVE_HEART_SCHEMA: Record<string, unknown> = {
+  ...LIVE_SCHEMA,
+  properties: { ...(LIVE_SCHEMA["properties"] as Record<string, unknown>), suggestions: { type: "array" }, moves: { type: "array" } },
+};
 
-/** A model's answer through the door: `say`, the pose when it is one, the outcome when it is open; or null. */
-export function answerOf(raw: unknown, openIds: readonly string[]): LiveAnswer | null {
+const answerSchema = z.object({
+  say: z.string().trim().min(1).max(LIVE_SAY_MAX),
+  pose: z.unknown().optional(),
+  outcome: z.unknown().optional(),
+  suggestions: z.unknown().optional(),
+  moves: z.unknown().optional(),
+});
+const isPose = (x: unknown): x is Pose => typeof x === "string" && (POSES as readonly string[]).includes(x);
+const suggestionSchema = z.object({ tone: z.enum(TONES), text: z.string().trim().min(1).max(HEART_MAX.suggestion) });
+const moveSchema = z.object({ value: z.string(), delta: z.number().int().min(-HEART_MAX.moveStep).max(HEART_MAX.moveStep), why: z.string().trim().min(1).max(HEART_MAX.why) });
+
+/** Three lines, one per tone, in TONES order; undefined for anything else (the player keeps its last ones). */
+export function suggestionsOf(raw: unknown): readonly Suggestion[] | undefined {
+  const r = z.array(suggestionSchema).length(TONES.length).safeParse(raw);
+  if (!r.success || new Set(r.data.map((s) => s.tone)).size !== TONES.length) return undefined;
+  const by = new Map<Tone, string>(r.data.map((s) => [s.tone, s.text]));
+  return TONES.map((tone) => ({ tone, text: by.get(tone) ?? "" }));
+}
+
+/** The moves naming a known value with a whole, non-zero delta in range; the PLAYER caps them per talk. */
+export function movesOf(raw: unknown, valueIds: readonly string[]): readonly HeartMove[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((m: unknown) => {
+    const r = moveSchema.safeParse(m);
+    return r.success && r.data.delta !== 0 && valueIds.includes(r.data.value) ? [r.data] : [];
+  });
+}
+
+/** A model's answer through the door: `say`, the pose when it is one, the outcome when it is open; or null. With `heart`
+ *  (the value ids), the three-tone suggestions and the known moves too, each key absent when nothing passed. */
+export function answerOf(raw: unknown, openIds: readonly string[], heart?: { readonly values: readonly string[] }): LiveAnswer | null {
   const r = parseAt("game-live", answerSchema, raw);
   if (!r.ok) return null;
   const { say, pose, outcome } = r.value;
-  return { say, ...(isPose(pose) ? { pose } : {}), ...(typeof outcome === "string" && openIds.includes(outcome) ? { outcome } : {}) };
+  const base: LiveAnswer = { say, ...(isPose(pose) ? { pose } : {}), ...(typeof outcome === "string" && openIds.includes(outcome) ? { outcome } : {}) };
+  if (heart === undefined) return base;
+  const suggestions = suggestionsOf(r.value.suggestions);
+  const moves = movesOf(r.value.moves, heart.values);
+  return { ...base, ...(suggestions === undefined ? {} : { suggestions }), ...(moves.length === 0 ? {} : { moves }) };
+}
+
+/** On an ask screen the outcome is the verdict's choice, never the model's, and no suggestions follow the answer. */
+export function verdictAnswer(a: LiveAnswer, verdict: boolean, screen: Screen): LiveAnswer {
+  const { outcome: _model, suggestions: _none, ...rest } = a;
+  const id = verdict ? ASK_CHOICES.yes : ASK_CHOICES.no;
+  return screen.choices.some((c) => c.id === id) ? { ...rest, outcome: id } : rest;
 }
 
 /** The prompt file as it is sent: comments stripped, line ends normalised. */
@@ -174,7 +286,9 @@ export async function askLive(a: LiveAsk, d: LiveDeps = {}): Promise<Result<Live
       resolve("late");
     }, d.timeoutMs ?? LIVE_TIMEOUT_MS);
   });
-  const asked = reason({ turn: GAME_LIVE_TURN, prompt, schema: LIVE_SCHEMA, signal: ctl.signal }).then(
+  const heart = scene.value.heart;
+  const schema = heart === undefined ? LIVE_SCHEMA : LIVE_HEART_SCHEMA;
+  const asked = reason({ turn: GAME_LIVE_TURN, prompt, schema, signal: ctl.signal }).then(
     (out) => ({ out }),
     (e: unknown) => ({ failed: e instanceof Error ? e.message : String(e) }),
   );
@@ -182,8 +296,9 @@ export async function askLive(a: LiveAsk, d: LiveDeps = {}): Promise<Result<Live
     const got = await Promise.race([asked, late]);
     if (got === "late") return ok(told(`later than ${d.timeoutMs ?? LIVE_TIMEOUT_MS} ms`, a.game.slug, a.screenId));
     if ("failed" in got) return ok(told(got.failed.slice(0, 200), a.game.slug, a.screenId));
-    const answer = answerOf(got.out.json, openIds);
-    return ok(answer ?? told("the answer was outside its shape", a.game.slug, a.screenId));
+    const answer = answerOf(got.out.json, openIds, heart === undefined ? undefined : { values: heart.values.map((v) => v.id) });
+    if (answer === null) return ok(told("the answer was outside its shape", a.game.slug, a.screenId));
+    return ok(heart?.verdict === undefined ? answer : verdictAnswer(answer, heart.verdict, scene.value.screen));
   } finally {
     clearTimeout(timer);
   }

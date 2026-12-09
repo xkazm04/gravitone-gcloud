@@ -279,12 +279,12 @@ export function probeClaude(timeoutMs = 10_000): Promise<{ ok: boolean; version?
  * there the two characters would be a literal tool name. Hence the branch — and
  * hence the probe, because the failure is invisible from inside this process.
  */
-export function cliArgs(usesShell: boolean = USES_SHELL): string[] {
+export function cliArgs(usesShell: boolean = USES_SHELL, seat?: SeatChoice): string[] {
   return [
     "-p",
     "--output-format", "json",
-    "--model", MODEL,
-    "--effort", "high",
+    "--model", seat?.model ?? MODEL,
+    "--effort", seat?.effort ?? "high",
     "--allowed-tools", usesShell ? '""' : "",
     "--max-turns", "1",
     // No `--safe-mode` here, though the retrieval door carries it and it was
@@ -312,6 +312,11 @@ export function neutralCwd(): string {
   return neutral;
 }
 
+/** The model and effort one turn class runs at, when it is not the default (spark dating-sim WP-B: the live play turns
+ *  answer inside a player's patience, so they take a faster model; lib/text/providers/claudeCli.ts SEAT_TURNS). Absent =
+ *  the default argv, byte for byte, so the engine cassettes' fingerprint of `cliArgs(false)` is unchanged. */
+export type SeatChoice = { readonly model: string; readonly effort: "low" | "medium" | "high" | "xhigh" | "max" };
+
 export interface RunOptions {
   /** The application's ceiling. Floored — see floorTimeout. */
   timeoutMs?: number;
@@ -332,6 +337,8 @@ export interface RunOptions {
   /** Where the child starts. Unset keeps the server's cwd: the agent seam and
    *  the retrieval door spawn through here and are not moved by this. */
   cwd?: string;
+  /** The turn's own model and effort; absent = the default. */
+  seat?: SeatChoice;
 }
 
 function cancelled(spawned: boolean): CliError {
@@ -373,7 +380,7 @@ function settleEnvelope(out: string): CliResult {
  *  pipeline/direct-frames.mts and the probes pass. */
 export function runClaude(prompt: string, opts: number | RunOptions = {}): Promise<CliResult> {
   const o: RunOptions = typeof opts === "number" ? { timeoutMs: opts } : opts;
-  return spawnTurn(prompt, cliArgs(), { cwd: neutralCwd(), ...o }, settleEnvelope);
+  return spawnTurn(prompt, cliArgs(USES_SHELL, o.seat), { cwd: neutralCwd(), ...o }, settleEnvelope);
 }
 
 /**
