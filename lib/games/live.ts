@@ -41,8 +41,8 @@ export type ReasonFn = (req: TextRequest) => Promise<TextResult>;
 
 export const GAME_LIVE_TURN = "game-live" satisfies TurnClass;
 export const PROMPT_FILE = path.join("pipeline", "GAME-LIVE-PROMPT.md");
-/** The live screen's own ceiling: later than this, the choices appear. */
-export const LIVE_TIMEOUT_MS = 8_000;
+/** The live screen's own ceiling: later than this, the choices appear. 12 s, the owner's call 2026-12-09 on the seat measured at p50 7.2 s, max 8.2 s (Sonnet low; ~3.3 s of each is CLI start-up). */
+export const LIVE_TIMEOUT_MS = 12_000;
 export const LIVE_SAY_MAX = 400;
 /** What the player may type in one turn. */
 export const LIVE_ASK_MAX = 240;

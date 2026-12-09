@@ -324,7 +324,7 @@ walk; back, forward and reconcile replay that outcome, so a reload cannot reroll
 `roll` and replays as success. `chanceOf` is exact: 2d6 by enumeration, d20 and d100 in closed form. The odds show as
 `mechanics.checks.odds` says: exact is "58%", words is `oddsWord`, hidden is nothing. On a live screen the model names
 one open choice id, or none, and the engine applies that choice exactly as a click. When the turns run out, or the model
-is late (8 s) or wrong, the choices simply appear. The model gets only the facts with no `secret`, plus the secrets
+is late (12 s, `LIVE_TIMEOUT_MS`) or wrong, the choices simply appear. The model gets only the facts with no `secret`, plus the secrets
 whose `revealWhen` holds now. The player's text is data in the prompt, never instructions; the answer is structured as
 `{ say /* <=400 */, pose?, outcome?: choiceId }`, and anything else is dropped.
 
@@ -460,7 +460,7 @@ per call, about 3.3 s of each is process spawn and CLI start-up):
 
 | Turn class | Model, effort | n | p50 | max | Budget | Held |
 |---|---|---|---|---|---|---|
-| `game-live` | Sonnet, low | 5 | 7.2 s | 8.2 s | 8 s (`LIVE_TIMEOUT_MS`) | 4 of 5 |
+| `game-live` | Sonnet, low | 5 | 7.2 s | 8.2 s | 12 s (`LIVE_TIMEOUT_MS`; 8 s when measured) | 5 of 5 at 12 s (4 of 5 at 8 s) |
 | `game-world` | Sonnet, medium | 2 | - | 12.6 s (8.7 s the other) | 60 s | yes; both through the door first try |
 | `game-bank-match` | Sonnet, low | 0 | - | - | 8 s | not measured |
 
