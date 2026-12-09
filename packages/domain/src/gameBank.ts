@@ -48,7 +48,16 @@ export const EMPTY_STATS: BankStats = { hits: 0, draws: 0, misses: 0, savedSecon
 
 /** The hard fields as one key: two shots can only share a picture when their keys are equal. */
 export function hardKey(s: ShotCard): string {
-  return [s.locationId, [...s.roleIds].sort().join("+"), s.framing, s.time ?? "-"].join("|");
+  return [placeKey(s), s.time ?? "-"].join("|");
+}
+
+const placeKey = (s: ShotCard): string => [s.locationId, [...s.roleIds].sort().join("+"), s.framing].join("|");
+
+/** Whether a filed picture may stand for `shot`: the same place, people and framing, and no clash of time - a time missing
+ *  on either side is no clash. Prepared pictures carry no time (the game has no source for one) while the world's writer
+ *  stamps one on every live shot, so an exact hard key would never let a prepared picture serve a live scene. */
+export function canShare(shot: ShotCard, filed: ShotCard): boolean {
+  return placeKey(shot) === placeKey(filed) && (shot.time === undefined || filed.time === undefined || shot.time === filed.time);
 }
 
 // THE WORD RANK. Crude on purpose, as packages/kernel/src/characters/match.ts is (copied, not imported: the domain sits
@@ -91,13 +100,12 @@ export function shotScore(shot: ShotCard, filed: ShotCard): number {
   return ACTION_WEIGHT * words + (same(shot.pose, filed.pose) ? POSE_BONUS : 0) + (same(shot.weather, filed.weather) ? WEATHER_BONUS : 0);
 }
 
-/** Entries with `shot`'s hard key, best word match first, each with its score (0..1). At most BANK_MAX.candidates. Ties go
+/** Entries that can stand for `shot` (canShare), best word match first, each with its score (0..1). At most BANK_MAX.candidates. Ties go
  *  to the entry used most, then the lower id, so a lookup is repeatable. */
 export function rankShots(shot: ShotCard, entries: readonly BankEntry[]): readonly { readonly entry: BankEntry; readonly score: number }[] {
-  const key = hardKey(shot);
   const n = (id: string): number => Number(id.slice(2));
   return entries
-    .filter((e) => hardKey(e.shot) === key)
+    .filter((e) => canShare(shot, e.shot))
     .map((entry) => ({ entry, score: shotScore(shot, entry.shot) }))
     .sort((x, y) => y.score - x.score || y.entry.uses - x.entry.uses || n(x.entry.id) - n(y.entry.id))
     .slice(0, BANK_MAX.candidates);

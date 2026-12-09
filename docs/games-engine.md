@@ -481,7 +481,7 @@ ids. The model writes words and picks; the code assigns every id (`l-<n>`, `line
 and copies place and people onto the shot card; a way leads only to `l-<n+1>` or the next beat. The non-heart live prompt
 is byte for byte the old one (`{{#HEART}}` sections drop out).
 
-**The bank in detail.** Candidates share the hard key (place + roles sorted + framing + time); the score is 0.8 x action
+**The bank in detail.** Candidates share place, roles (sorted) and framing, and their times do not clash (a prepared picture carries none); the score is 0.8 x action
 word overlap + 0.1 equal pose + 0.1 equal weather, top three to the match turn (`pipeline/GAME-BANK-PROMPT.md`,
 `{match: id | null}`); an id not shown, a failure or an answer past 8 s is a miss. One search or draw per screen at a time;
 draws still running count against `paintsPerRun`; a draw starts only while the seat has a slot to spare and never for a

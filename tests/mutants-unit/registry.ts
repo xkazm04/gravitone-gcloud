@@ -11646,8 +11646,8 @@ export const MUTANTS: UnitMutant[] = [
     id: "bank-rank-hardkey",
     test: "packages/domain/test/gameBank.test.ts",
     file: "packages/domain/src/gameBank.ts",
-    find: ".filter((e) => hardKey(e.shot) === key)",
-    replace: ".filter((e) => hardKey(e.shot) !== key)",
+    find: ".filter((e) => canShare(shot, e.shot))",
+    replace: ".filter((e) => !canShare(shot, e.shot))",
     why: "A picture of another place or other people is offered for reuse.",
   },
   {

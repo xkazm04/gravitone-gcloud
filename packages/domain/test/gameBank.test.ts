@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { BANK_MAX, hardKey, rankShots, shotScore, type BankEntry, type ShotCard } from "../src/gameBank.ts";
+import { BANK_MAX, canShare, hardKey, rankShots, shotScore, type BankEntry, type ShotCard } from "../src/gameBank.ts";
 
 const SHOT: ShotCard = { locationId: "cafe", roleIds: ["lena", "you"], framing: "two", action: "Lena laughs over coffee at the window table" };
 
@@ -14,14 +14,24 @@ function entry(shot: Partial<ShotCard>, over: Partial<BankEntry> = {}): BankEntr
 }
 
 describe("rankShots", () => {
-  it("keeps only entries with the same hard key", () => {
+  it("keeps only entries of the same place, people and framing, with no clash of time", () => {
     const same = entry({ action: "Lena laughs at the window" });
     const otherPlace = entry({ locationId: "park" });
     const otherFraming = entry({ framing: "close" });
     const otherTime = entry({ time: "night" });
     const otherPeople = entry({ roleIds: ["lena"] });
-    const out = rankShots(SHOT, [otherPlace, same, otherFraming, otherTime, otherPeople]);
+    const out = rankShots({ ...SHOT, time: "dusk" }, [otherPlace, same, otherFraming, otherTime, otherPeople]);
     expect(out.map((r) => r.entry.id)).toEqual([same.id]);
+  });
+
+  it("lets a picture with no time stand for a shot with one, but never two different times", () => {
+    const timed: ShotCard = { ...SHOT, time: "dawn" };
+    const untimed = entry({ action: SHOT.action });
+    const night = entry({ action: SHOT.action, time: "night" });
+    const dawn = entry({ action: SHOT.action, time: "dawn" });
+    expect(canShare(timed, untimed.shot)).toBe(true);
+    expect(canShare(timed, night.shot)).toBe(false);
+    expect(rankShots(timed, [untimed, night, dawn]).map((r) => r.entry.id).sort()).toEqual([dawn.id, untimed.id].sort());
   });
 
   it("reads role order as the same people", () => {
