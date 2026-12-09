@@ -9,7 +9,9 @@
 //
 // No zod here: the player imports this file for chanceOf/rollOf/oddsWord. The door is ./gameMechanics.schema.ts.
 
-export const MECHANIC_IDS = ["counters", "trust", "checks", "flowchart", "live"] as const;
+import { DEFAULT_HEART_VALUES, type HeartValue } from "./gameHeart.ts";
+
+export const MECHANIC_IDS = ["counters", "trust", "checks", "flowchart", "live", "heart", "world"] as const;
 export type MechanicId = (typeof MECHANIC_IDS)[number];
 export const DICE = ["2d6", "d20", "d100"] as const;
 export type Dice = (typeof DICE)[number];
@@ -27,6 +29,10 @@ export type GameMechanics = {
   readonly flowchart?: { readonly marks: boolean; readonly playFrom: boolean };
   /** `turnsMax` is the default a new live screen gets; each screen holds its own. */
   readonly live?: { readonly turnsMax: number };
+  /** The courted role's hidden values (./gameHeart.ts); the flags carry them. */
+  readonly heart?: { readonly values: readonly HeartValue[] };
+  /** Scenes written live between authored landmarks (./gameWorld.ts); `paintsPerRun` caps a run's live draws. */
+  readonly world?: { readonly paintsPerRun: number };
 };
 
 /** Band count; a band word and live turns are budgeted with the game's texts (GAME_MAX.bandWord, GAME_MAX.liveTurns). */
@@ -53,6 +59,8 @@ export const MECHANICS: { readonly [K in MechanicId]: MechanicDef<K> } = {
   checks: { id: "checks", name: "Checks", what: "Some choices roll dice against a target; a fail leads elsewhere.", defaults: { dice: "2d6", odds: "words", bands: DEFAULT_BANDS } },
   flowchart: { id: "flowchart", name: "Flowchart", what: "After an ending, a map of seen routes to play from.", defaults: { marks: true, playFrom: true } },
   live: { id: "live", name: "Live", what: "The player questions a character in their own words.", defaults: { turnsMax: 4 } },
+  heart: { id: "heart", name: "Heart", what: "She keeps hidden feelings; she agrees or refuses for her reasons.", defaults: { values: DEFAULT_HEART_VALUES } },
+  world: { id: "world", name: "Live world", what: "Scenes between fixed beats are written live while playing.", defaults: { paintsPerRun: 6 } },
 };
 
 /** Presets: a name and the mechanics it switches on with params. */
@@ -70,6 +78,12 @@ export const MECHANIC_TEMPLATES: readonly MechanicTemplate[] = [
     name: "Relationships",
     what: "Feelings counted, trust per character, routes mapped.",
     mechanics: { counters: MECHANICS.counters.defaults, trust: MECHANICS.trust.defaults, flowchart: MECHANICS.flowchart.defaults },
+  },
+  {
+    id: "dating",
+    name: "Dating",
+    what: "Fixed beats, live scenes, her own reasons decide the date.",
+    mechanics: { live: MECHANICS.live.defaults, heart: MECHANICS.heart.defaults, world: MECHANICS.world.defaults, flowchart: MECHANICS.flowchart.defaults },
   },
   { id: "classic", name: "Classic", what: "Pure choices, with a map of routes after an ending.", mechanics: { flowchart: MECHANICS.flowchart.defaults } },
 ];

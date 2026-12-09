@@ -3,7 +3,9 @@ import { z } from "zod";
 import { parseAt } from "./door.ts";
 import type { Result } from "./errors.ts";
 import { GAME_MAX } from "./game.ts";
+import { HEART_MAX, HEART_VALUE_RE } from "./gameHeart.ts";
 import { DICE, MECHANICS_MAX, ODDS, type GameMechanics } from "./gameMechanics.ts";
+import { WORLD_MAX } from "./gameWorld.ts";
 
 // A GAME'S MECHANICS ON THE DOOR (spark game-mechanics WP-0), as ./game.schema.ts admits them under `mechanics`.
 // Shapes and limits only: whether a check's stat is an int flag or a trust flag's role exists needs the whole game, and
@@ -22,6 +24,16 @@ export const gameMechanicsSchema = z.strictObject({
   checks: z.strictObject({ dice: z.enum(DICE), odds: z.enum(ODDS), bands }).optional(),
   flowchart: z.strictObject({ marks: z.boolean(), playFrom: z.boolean() }).optional(),
   live: z.strictObject({ turnsMax: z.number().int().min(1).max(GAME_MAX.liveTurns) }).optional(),
+  heart: z
+    .strictObject({
+      values: z
+        .array(z.strictObject({ id: z.string().regex(HEART_VALUE_RE), name: z.string().trim().min(1).max(HEART_MAX.name), max: z.number().int().min(HEART_MAX.valueMaxMin).max(HEART_MAX.valueMaxMax) }))
+        .min(1)
+        .max(HEART_MAX.values)
+        .refine((vs) => new Set(vs.map((v) => v.id)).size === vs.length, { message: "two heart values share one id" }),
+    })
+    .optional(),
+  world: z.strictObject({ paintsPerRun: z.number().int().min(0).max(WORLD_MAX.paintsPerRun) }).optional(),
 });
 
 export function parseGameMechanics(input: unknown): Result<GameMechanics> {

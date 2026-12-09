@@ -37,7 +37,7 @@ export type Step = {
   readonly flags: FlagState;
   /** What led here; absent on the start screen. `roll` is a checked choice's outcome: the player keeps the value it
    *  rolled, the search only `ok`. A step without one (a save from before checks) replays as success. */
-  readonly via?: { readonly choice: string; readonly label: string; readonly roll?: Roll } | { readonly route: string };
+  readonly via?: { readonly choice: string; readonly label: string; readonly roll?: Roll; readonly moves?: readonly Assign[] } | { readonly route: string };
 };
 
 export type Walk = readonly Step[];
@@ -208,13 +208,21 @@ const walkBy = (g: WalkGame, w: Walk, by: (via: NonNullable<Step["via"]>) => boo
  * goes where `roll.ok` says and keeps `roll` on the step; without a roll it succeeds and keeps none (a save from before
  * checks replays so).
  */
-export function choose(g: WalkGame, w: Walk, choiceId: string, roll?: Roll): Walk {
+export function choose(g: WalkGame, w: Walk, choiceId: string, roll?: Roll, moves?: readonly Assign[]): Walk {
   const ok = roll?.ok ?? true;
   const st = walkBy(g, w, (v) => "choice" in v && v.choice === choiceId && (v.roll === undefined || v.roll.ok === ok));
   if (st?.via === undefined || !("choice" in st.via)) return w;
-  if (st.via.roll === undefined) return [...w, st];
-  const via = { choice: st.via.choice, label: st.via.label };
-  return [...w, { ...st, via: roll === undefined ? via : { ...via, roll } }];
+  const moved = withMoves(g, st, moves);
+  if (st.via.roll === undefined) return [...w, moved];
+  const via = { choice: st.via.choice, label: st.via.label, ...(moves === undefined || moves.length === 0 ? {} : { moves }) };
+  return [...w, { ...moved, via: roll === undefined ? via : { ...via, roll } }];
+}
+
+/** (spark dating-sim) A talk's admitted heart moves (./gameHeart.ts `movesToSets`) applied on top of the step a choice
+ *  took, held to the flags' bounds and kept on `via.moves` so a reload replays them. None: the step as it was. */
+function withMoves(g: WalkGame, st: Step, moves: readonly Assign[] | undefined): Step {
+  if (moves === undefined || moves.length === 0 || st.via === undefined || !("choice" in st.via)) return st;
+  return { ...st, flags: applySets(st.flags, moves, rulesOf(g).bounds), via: { ...st.via, moves } };
 }
 
 /** The walk along the screen's route; the same array when a choice is open or no route's condition holds. */

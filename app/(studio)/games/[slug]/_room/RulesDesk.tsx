@@ -40,13 +40,17 @@ function holds(g: Game, id: MechanicId): string {
     case "counters":
       return many(g.flags.filter((f) => f.show !== undefined && f.about === undefined).length, "flag shown", "flags shown");
     case "trust":
-      return many(g.flags.filter((f) => f.about !== undefined).length, "trust flag", "trust flags");
+      return many(g.flags.filter((f) => f.about !== undefined && f.heart === undefined).length, "trust flag", "trust flags");
     case "checks":
       return many(n.checks, "check", "checks");
     case "live":
       return many(n.live, "live screen", "live screens");
     case "flowchart":
       return many(g.screens.length, "screen", "screens");
+    case "heart":
+      return many(g.flags.filter((f) => f.heart !== undefined).length, "heart value", "heart values");
+    case "world":
+      return many(g.screens.filter((s) => s.landmark !== undefined).length, "landmark", "landmarks");
   }
 }
 

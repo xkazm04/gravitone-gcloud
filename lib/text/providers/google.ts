@@ -191,6 +191,8 @@ const MODEL_FOR_TURN: Record<TextRequest["turn"], () => string> = {
   // No plan row sends a live answer here (router.ts PLAN: the seat alone); the
   // entry keeps this table total, as `draft`'s does.
   "game-live": flash,
+  "game-world": flash,
+  "game-bank-match": flash,
   probe: flash,
 };
 

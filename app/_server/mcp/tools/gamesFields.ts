@@ -24,6 +24,8 @@ export const SCREEN_FIELDS: Fields<Screen> = {
   next: "agent",
   timer: "agent",
   live: "agent",
+  landmark: "agent",
+  ask: "agent",
   staging: "shared",
   image: "studio",
 };
@@ -51,6 +53,7 @@ export const ROLE_FIELDS: Fields<Role> = {
   voiceDry: "studio",
   sheetSha: "studio",
   portraits: "studio",
+  heart: "agent",
 };
 
 export const LOCATION_FIELDS: Fields<Location> = {

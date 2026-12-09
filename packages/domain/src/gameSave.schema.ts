@@ -16,7 +16,8 @@ const text = (min: number, max: number) => string().check(minLength(min), maxLen
 const within = (min: number, max: number) => number().check(gte(min), lte(max));
 
 const id = like(/^[a-z0-9][a-z0-9_-]{0,63}$/);
-const screenId = like(/^s-[0-9]{1,5}$/);
+// A live world's scenes are `l-<n>` (./gameWorld.ts LIVE_SCREEN_RE), held in the run the save names.
+const screenId = like(/^(s-[0-9]{1,5}|l-[0-9]{1,4})$/);
 const at = text(10, 40);
 const value = union([boolean(), number(), text(0, 64)]);
 const slug = like(GAME_SLUG_RE);
@@ -29,7 +30,7 @@ const rolls = record(string().check(regex(/^(0|[1-9]\d{0,4})$/)), roll).check(re
 const step = strictObject({
   screen: screenId,
   flags: record(id, value),
-  via: optional(union([strictObject({ choice: id, label: text(1, 200), roll: optional(roll) }), strictObject({ route: id })])),
+  via: optional(union([strictObject({ choice: id, label: text(1, 200), roll: optional(roll), moves: optional(array(strictObject({ flag: id, op: literal("add"), value: int() })).check(maxLength(8))) }), strictObject({ route: id })])),
 });
 
 export const gameSaveSchema = strictObject({
@@ -41,6 +42,7 @@ export const gameSaveSchema = strictObject({
   playMs: int().check(gte(0)),
   screenId,
   play: strictObject({ walk: array(step).check(minLength(1), maxLength(20_000)), lineId: optional(id), future: array(id).check(maxLength(20_000)), rolls: optional(rolls) }),
+  run: optional(like(/^r-[0-9a-z]{6,24}$/)),
 });
 export const profileSchema = strictObject({ v: literal(1), slug, lines: keys, screens: keys, choices: keys, endings: keys });
 export const prefsSchema = strictObject({

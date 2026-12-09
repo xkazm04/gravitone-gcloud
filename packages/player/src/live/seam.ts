@@ -1,4 +1,5 @@
 import type { ScreenLive } from "@gt/domain/game";
+import type { HeartMove, Suggestion } from "@gt/domain/gameHeart";
 import type { Pose } from "@gt/domain/gameStaging";
 
 // A LIVE SCREEN IN THE PLAYER (spark game-mechanics WP-6), pure: the seam the player is handed, whether a screen plays live,
@@ -9,7 +10,9 @@ import type { Pose } from "@gt/domain/gameStaging";
 export type LiveRow = { readonly who: "player" | "role"; readonly text: string };
 
 /** A role's answer; `outcome` is an open choice id. */
-export type LiveAnswer = { readonly say: string; readonly pose?: Pose; readonly outcome?: string };
+/** A role's answer; `outcome` is an open choice id. On a `heart` game (spark dating-sim) also three suggested lines and the
+ *  hidden values it would move, which the player caps per talk before they ride the leaving step. */
+export type LiveAnswer = { readonly say: string; readonly pose?: Pose; readonly outcome?: string; readonly suggestions?: readonly Suggestion[]; readonly moves?: readonly HeartMove[] };
 
 /** What the player calls for a live turn. Null = no answer this time: the choices appear. */
 export type LiveSeam = (i: { readonly screenId: string; readonly history: readonly LiveRow[]; readonly text: string }) => Promise<LiveAnswer | null>;

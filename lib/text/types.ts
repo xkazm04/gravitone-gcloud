@@ -249,6 +249,15 @@ export interface SourceReceipt {
  *                        outcome? }` out. Prompt: pipeline/GAME-LIVE-PROMPT.md.
  *                        The seat ALONE in local posture and no engine in cloud:
  *                        studio play only, and never a metered call for it.
+ *   · `game-world`      lib/games/world.ts — the next live scene of a game's
+ *                        live world (spark dating-sim): world, beats, her card
+ *                        and heart, the walk so far in; one live screen with
+ *                        its shot card out. Prompt: pipeline/GAME-WORLD-PROMPT.md.
+ *                        The seat alone, as game-live.
+ *   · `game-bank-match` lib/games/bank.ts — whether a filed picture fits a new
+ *                        moment (spark dating-sim): the moment's shot card and up
+ *                        to three filed ones in; `{ match: <entry id> | null }`
+ *                        out. Prompt: pipeline/GAME-BANK-PROMPT.md. The seat alone.
  */
 export type TurnClass =
   | "edit-plan"
@@ -271,6 +280,8 @@ export type TurnClass =
   | "lyric-times"
   | "track-listen"
   | "game-live"
+  | "game-world"
+  | "game-bank-match"
   | "probe";
 
 /**

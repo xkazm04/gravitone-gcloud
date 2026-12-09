@@ -7,6 +7,7 @@ import { parseAt } from "@gt/domain/door";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { NARRATOR, type Choice, type Game, type LiveFact, type Role, type Screen, type ScreenLive } from "@gt/domain/game";
 import { holds, offered, type FlagState } from "@gt/domain/gamePlay";
+import type { HeartMove, Suggestion } from "@gt/domain/gameHeart";
 import { POSES, type Pose } from "@gt/domain/gameStaging";
 
 import { reason as routerReason } from "../text/router.ts";
@@ -40,7 +41,9 @@ export const LIVE_ASK_MAX = 240;
 export const LIVE_HISTORY_MAX = 16;
 
 export type LiveTurn = { readonly who: "player" | "role"; readonly text: string };
-export type LiveAnswer = { readonly say: string; readonly pose?: Pose; readonly outcome?: string };
+/** (spark dating-sim) On a game with mechanics `heart`: `suggestions` are three lines the player may pick (one per tone),
+ *  `moves` the hidden values this answer would move (the PLAYER caps them per talk, ./gameHeart.ts capMoves). WP-B. */
+export type LiveAnswer = { readonly say: string; readonly pose?: Pose; readonly outcome?: string; readonly suggestions?: readonly Suggestion[]; readonly moves?: readonly HeartMove[] };
 
 /** One turn asked: the game as the store holds it, where the player stands, and their words. `open` is the player's own
  *  list of open choice ids (it alone sees `once` taken on the walk); the outcomes are its meet with what the flags open. */

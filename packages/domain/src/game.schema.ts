@@ -16,7 +16,9 @@ import {
 } from "./game.ts";
 import { COND_OPS, depthOf, EXPR_MAX, leavesOf, type Expr } from "./gameExpr.ts";
 import { gameLookSchema } from "./gameLook.schema.ts";
+import { HEART_MAX, HEART_VALUE_RE } from "./gameHeart.ts";
 import { gameMechanicsSchema } from "./gameMechanics.schema.ts";
+import { WORLD_MAX } from "./gameWorld.ts";
 import { voiceFactsSchema, voiceSettingsSchema } from "./voiceCast.ts";
 import { ENTERS, LINE_BEATS, MOODS, MOTIONS, NO_MUSIC, POSES, STAGING_MAX, TRACK_KINDS, WEATHERS } from "./gameStaging.ts";
 
@@ -48,6 +50,7 @@ const flag = z.strictObject({
     .strictObject({ label: words(GAME_MAX.showLabel), as: z.enum(FLAG_SHOW_AS), up: words(GAME_MAX.notice).optional(), down: words(GAME_MAX.notice).optional() })
     .optional(),
   about: id.optional(),
+  heart: z.string().regex(HEART_VALUE_RE).optional(),
 });
 const cond = z.strictObject({ flag: id, op: z.enum(COND_OPS), value });
 const node: z.ZodType<Expr> = z.lazy(() =>
@@ -89,6 +92,8 @@ const choice = z.strictObject({
   check: check.optional(),
 });
 const route = z.strictObject({ id, to: screenId, when: exprSchema.optional(), sets: sets.optional() });
+/** For the live world's door (./gameWorld.schema.ts), which lets a live scene's ways reach `l-` screens. */
+export { choice as choiceSchema, route as routeSchema };
 const staging = z.strictObject({
   enter: z.enum(ENTERS).optional(),
   motion: z.enum(MOTIONS).optional(),
@@ -127,6 +132,9 @@ const variant = z.strictObject({
   artId: id.optional(),
 });
 
+const landmark = z.strictObject({ beat: z.number().int().min(1).max(WORLD_MAX.beat), withinScenes: z.number().int().min(0).max(WORLD_MAX.withinScenes) });
+const ask = z.strictObject({ roleId: id, yes: exprSchema });
+
 export const screenSchema = z.strictObject({
   id: screenId,
   title: words(GAME_MAX.title),
@@ -144,6 +152,8 @@ export const screenSchema = z.strictObject({
   timer: z.strictObject({ seconds: z.number().int().min(STAGING_MAX.timerMin).max(STAGING_MAX.timerMax), choiceId: id }).optional(),
   staging: staging.optional(),
   live: live.optional(),
+  landmark: landmark.optional(),
+  ask: ask.optional(),
 });
 
 export const conceptSchema = z.strictObject({
@@ -203,6 +213,14 @@ export const gameSchema = z.strictObject({
           .refine((ps) => new Set(ps.map((p) => p.pose)).size === ps.length, { message: "a role holds two portraits of one pose" })
           .optional(),
         voiceDry: z.literal(true).optional(),
+        heart: z
+          .strictObject({
+            wants: words(HEART_MAX.wants),
+            values: z.array(words(HEART_MAX.item)).max(HEART_MAX.items),
+            dislikes: z.array(words(HEART_MAX.item)).max(HEART_MAX.items),
+            secrets: z.array(z.strictObject({ text: words(GAME_MAX.liveFact), secret: z.literal(true).optional(), revealWhen: exprSchema.optional() })).max(HEART_MAX.secrets),
+          })
+          .optional(),
       }),
     )
     .max(24),
@@ -224,6 +242,7 @@ export const gameSchema = z.strictObject({
   retired: z.array(screenId).max(10_000).optional(),
   tests: z.array(walkTest).max(GAME_MAX.tests).optional(),
   mechanics: gameMechanicsSchema.optional(),
+  world: z.strictObject({ tone: words(WORLD_MAX.tone), limits: z.array(words(WORLD_MAX.limit)).max(WORLD_MAX.limits) }).optional(),
   readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
   createdAt: at,
   updatedAt: at,

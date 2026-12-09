@@ -62,6 +62,8 @@ export const FLAG_SHOW_AS = ["lamps", "count", "word"] as const;
 export type FlagShowAs = (typeof FLAG_SHOW_AS)[number];
 
 export type { Cond, Expr, FlagValue } from "./gameExpr.ts";
+import type { RoleHeart, ScreenAsk } from "./gameHeart.ts";
+import type { GameWorld, Landmark } from "./gameWorld.ts";
 
 export type Flag = {
   readonly name: string;
@@ -77,6 +79,8 @@ export type Flag = {
   readonly show?: FlagShow;
   /** A role id: a trust flag (int, with min and max), drawn under that role's face when mechanics `trust` is on. */
   readonly about?: string;
+  /** A heart value's id (mechanics `heart`, ./gameHeart.ts): with `about`, one of the courted role's hidden values. */
+  readonly heart?: string;
 };
 
 export type FlagShow = { readonly label: string; readonly as: FlagShowAs; readonly up?: string; readonly down?: string };
@@ -201,6 +205,10 @@ export type Screen = {
   readonly timer?: { readonly seconds: number; readonly choiceId: string };
   readonly staging?: Staging;
   readonly live?: ScreenLive;
+  /** An authored beat the live world's director routes to (mechanics `world`, ./gameWorld.ts). */
+  readonly landmark?: Landmark;
+  /** The ask beat (mechanics `heart`): its choices `yes` and `no`, the engine taking one by `ask.yes`. */
+  readonly ask?: ScreenAsk;
 };
 
 export type ConceptRole = { readonly name: string; readonly card: string };
@@ -232,6 +240,8 @@ export type Role = {
   readonly portraits?: readonly Portrait[];
   /** The voice is a DRY run's stand-in: the role is not cast. */
   readonly voiceDry?: true;
+  /** What the courted role wants, values, dislikes and hides (mechanics `heart`, ./gameHeart.ts). */
+  readonly heart?: RoleHeart;
 };
 
 /** Who reads the lines no role speaks. `voiceDry` as a role's: a DRY round's pick, so the narrator is not cast. */
@@ -288,6 +298,8 @@ export type Game = {
   readonly tests?: readonly GameTest[];
   /** The mechanics switched on, each with its params (./gameMechanics.ts); absent = none. */
   readonly mechanics?: GameMechanics;
+  /** The world live scenes are written in (mechanics `world`). */
+  readonly world?: GameWorld;
   /** Present on a game another device owns, imported through the know-how projection (lib/knowhow/games.ts). */
   readonly readOnly?: { readonly owner: string; readonly ownerName?: string; readonly at: string };
   readonly createdAt: string;

@@ -122,6 +122,9 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // fallback by the owner's rule (spark game-mechanics): a signed-out or
     // absent seat means the screen's choices simply appear.
     "game-live": ["claude-cli"],
+    // The live world's writer and the picture bank's judge (spark dating-sim): the seat alone, as game-live.
+    "game-world": ["claude-cli"],
+    "game-bank-match": ["claude-cli"],
     probe: ["claude-cli"],
   },
   cloud: {
@@ -149,6 +152,8 @@ const PLAN: Record<TextEnv, Record<TurnClass, TextProviderId[]>> = {
     // No seat on a hosted box and no metered call for play: nobody. The walk
     // refuses with "no candidates were planned" and the choices appear.
     "game-live": [],
+    "game-world": [],
+    "game-bank-match": [],
     probe: ["google"],
   },
 };
@@ -263,6 +268,8 @@ const DEFAULT_TIMEOUT_MS: Record<TurnClass, number> = {
   // (lib/games/live.ts aborts through `signal`), because a ceiling under
   // MIN_TIMEOUT_MS is floored here by design.
   "game-live": 30_000,
+  "game-world": 60_000,
+  "game-bank-match": 30_000,
   probe: 30_000,
 };
 

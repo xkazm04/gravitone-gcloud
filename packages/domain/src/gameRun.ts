@@ -1,4 +1,4 @@
-import type { Line } from "./game.ts";
+import type { Assign, Line } from "./game.ts";
 import { choose as chooseOn, follow, hereOf, offered, routeOf, spoken, startWalk, takenOn, wayOf, type PlayGame, type PlayScreen, type Roll, type Step, type Walk } from "./gamePlay.ts";
 
 // WHERE A PLAYER STANDS (spark game-engine E1-1), pure, over ./gamePlay.ts: the walk, how many of the screen's spoken
@@ -48,7 +48,7 @@ function onward(p: Play, walk: Walk): Play {
 }
 
 /** A choice taken; a checked one (checks on) goes where `roll` says and keeps it, and without one succeeds. */
-export const choose = (g: RunGame, p: Play, choiceId: string, roll?: Roll): Play => onward(p, chooseOn(g, p.walk, choiceId, roll));
+export const choose = (g: RunGame, p: Play, choiceId: string, roll?: Roll, moves?: readonly Assign[]): Play => onward(p, chooseOn(g, p.walk, choiceId, roll, moves));
 
 /** The roll forward would replay for `choiceId`: the one back undid, when that choice is the next way of the future. */
 export const rollAhead = (p: Play, choiceId: string): Roll | undefined => (p.future[0] === choiceId ? p.rolls?.[p.walk.length] : undefined);
