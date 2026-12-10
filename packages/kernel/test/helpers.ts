@@ -15,7 +15,20 @@ export function must<T>(r: Result<T>): T {
 /** A scratch directory under the OS temp dir; nothing lands in the repo. */
 export function scratch(label: string): { dir: string; dispose(): void } {
   const dir = mkdtempSync(path.join(tmpdir(), `gt-kernel-${label}-`));
-  return { dir, dispose: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, dispose: () => removeScratch(dir) };
+}
+
+/** Under a loaded parallel run Windows answers EPERM/EBUSY for a store file whose handle is still
+ *  being let go, even after the retries. The scratch dir sits under the run's temp root, which
+ *  tests/_tmpRoot.ts removes at the end, so a refused delete is left to that teardown rather than
+ *  failing a file whose tests all passed. */
+function removeScratch(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code !== "EPERM" && code !== "EBUSY") throw e;
+  }
 }
 
 /** The Python 3 the cross-language suites spawn (packages/kernel/py): `python`, `python3`, then the
