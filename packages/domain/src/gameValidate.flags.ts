@@ -14,7 +14,8 @@ import { walk, type GameGraph } from "./gameValidate.graph.ts";
 //   flag-read-before-write a condition on screen X reads F and NO path from `start` to X carries a write of F, so
 //                          the condition can only ever see F's initial value.
 //
-// READS are the conditions of choices, lines and routes, a live fact's `revealWhen`, and an ask's `yes` (heart). WRITES are the `sets` of
+// READS are the conditions of choices, lines and routes, a live fact's `revealWhen`, an ask's `yes` (heart), and a heart
+// secret's `revealWhen` (a role's, on no screen: undeclared or out of domain only, graph-wide; it is a heart value's read). WRITES are the `sets` of
 // choices, routes and screens, and with mechanics `checks` on a check's fail: a choice's or a route's reach the screen it
 // leads to (a fail's, its fail.to), a screen's own are applied on arrival, so they reach its own lines, choices and
 // routes. A check's `stat` is read by the dice, not by a condition: it keeps a flag off write-unread and flag-singleton,
@@ -130,6 +131,17 @@ export function flagFindings(g: Game, graph: GameGraph, reach: Uint8Array | unde
       }
     }
   });
+
+  for (const r of g.roles)
+    (r.heart?.secrets ?? []).forEach((f, n) => {
+      for (const x of leavesOf(f.revealWhen)) {
+        const flag = flags.get(x.flag);
+        const which = `${r.id}'s secret ${n + 1}`;
+        if (flag === undefined) emit(-1, { kind: "flag-undeclared", at: x.flag, message: `${which} reads \`${x.flag}\`, which is not declared.` });
+        else if (!ops(flag.type).cond.includes(x.op) || !inDomain(flag, x.value))
+          emit(-1, { kind: "flag-out-of-domain", at: x.flag, message: `${which} reads the ${flag.type} \`${x.flag}\` as \`${x.op}\` ${show(x.value)}.` });
+      }
+    });
 
   for (const [name, list] of uses) {
     const only = list.length === 1 ? list[0] : undefined;

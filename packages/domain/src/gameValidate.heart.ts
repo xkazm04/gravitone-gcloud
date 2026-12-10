@@ -1,4 +1,5 @@
-import type { Flag, Game, Role } from "./game.ts";
+import type { Expr, Flag, FlagValue, Game, Role } from "./game.ts";
+import { holds, leavesOf } from "./gameExpr.ts";
 import { ASK_CHOICES, heartFlagName, type HeartValue } from "./gameHeart.ts";
 
 // THE HEART AND THE LIVE WORLD'S FINDINGS, for ./gameValidate.ts (spark dating-sim WP-A, 2026-12-09). The door holds each
@@ -15,6 +16,10 @@ import { ASK_CHOICES, heartFlagName, type HeartValue } from "./gameHeart.ts";
 //                       reads is a read like any condition's (./gameValidate.flags.ts: flag-undeclared and the rest);
 //   world-bad           world on: no `Game.world`, no landmark, two landmarks on one beat, or (heart on too) no ask, or an
 //                       ask that is neither a landmark nor reached from the start;
+//   ask-unreachable     an ask whose `yes` no values within its flags' domains can satisfy (loyalty > 5 on a 0..5 flag): she
+//                       can never say yes, however the talks go. Exact: each flag is tried at its bounds and on either side
+//                       of every value the condition compares it with. A flag undeclared or compared with a value of another
+//                       type is ./gameValidate.flags.ts's finding, not this one;
 //   mechanic-off        a heart card, an ask while heart is off; a landmark, a world while world is off. A warning: the
 //                       game still plays as written (the ask's choices simply show, the landmarks are plain screens).
 //
@@ -22,7 +27,7 @@ import { ASK_CHOICES, heartFlagName, type HeartValue } from "./gameHeart.ts";
 
 // Spelled locally, not imported from ./gameValidate.ts (an import cycle); each kind is a member of FINDING_KINDS.
 type Hit = {
-  readonly kind: "heart-flag-missing" | "heart-flag-bad" | "heart-flag-shown" | "ask-bad" | "world-bad" | "mechanic-off";
+  readonly kind: "heart-flag-missing" | "heart-flag-bad" | "heart-flag-shown" | "ask-bad" | "ask-unreachable" | "world-bad" | "mechanic-off";
   readonly screenId?: string;
   readonly at?: string;
   readonly message: string;
@@ -71,6 +76,44 @@ function askFault(id: string, roleId: string, choices: readonly string[], roles:
   return undefined;
 }
 
+/** The most states `canHold` tries before it gives up (undefined: not told). */
+const HOLD_TRIES = 4096;
+
+/** Whether some values within the declared flags' domains make `x` hold; undefined when that cannot be told (a flag
+ *  undeclared or compared with a value of another type, or too many combinations to try). */
+export function canHold(x: Expr, flags: readonly Flag[]): boolean | undefined {
+  const byName = new Map(flags.map((f) => [f.name, f]));
+  const tries = new Map<string, FlagValue[]>();
+  for (const c of leavesOf(x)) {
+    const f = byName.get(c.flag);
+    if (f === undefined) return undefined;
+    const kind = f.type === "int" ? "number" : f.type === "bool" ? "boolean" : "string";
+    if (typeof c.value !== kind) return undefined;
+    const held = tries.get(f.name) ?? [];
+    if (f.type === "bool") held.push(true, false);
+    else if (f.type === "enum") held.push(...(f.values ?? []));
+    else {
+      const v = c.value as number;
+      const near = [Math.floor(v) - 1, Math.floor(v), Math.ceil(v), Math.ceil(v) + 1, f.initial as number, ...(f.min === undefined ? [] : [f.min]), ...(f.max === undefined ? [] : [f.max])];
+      held.push(...near.filter((n) => Number.isInteger(n) && (f.min === undefined || n >= f.min) && (f.max === undefined || n <= f.max)));
+    }
+    tries.set(f.name, held);
+  }
+  const axes = [...tries].map(([name, vs]) => [name, [...new Set(vs)]] as const);
+  if (axes.reduce((n, [, vs]) => n * Math.max(1, vs.length), 1) > HOLD_TRIES) return undefined;
+  const state: Record<string, FlagValue> = {};
+  const go = (i: number): boolean => {
+    const axis = axes[i];
+    if (axis === undefined) return holds(x, state);
+    for (const v of axis[1]) {
+      state[axis[0]] = v;
+      if (go(i + 1)) return true;
+    }
+    return false;
+  };
+  return go(0);
+}
+
 function worldFindings(g: Game, index: ReadonlyMap<string, number>, reach: Uint8Array | undefined, heartOn: boolean, emit: Emit): void {
   if (g.world === undefined) emit(-1, { kind: "world-bad", at: "world", message: "The live world has no tone or limits to write in." });
   const beats = new Map<number, string>();
@@ -102,6 +145,10 @@ export function heartFindings(g: Game, index: ReadonlyMap<string, number>, reach
     if (s.ask !== undefined && m?.heart === undefined) emit(i, { kind: "mechanic-off", screenId: s.id, message: `${s.id} is an ask, and the heart mechanic is off.` });
     const fault = s.ask === undefined || m?.heart === undefined ? undefined : askFault(s.id, s.ask.roleId, s.choices.map((c) => c.id), roles);
     if (fault !== undefined) emit(i, { kind: "ask-bad", screenId: s.id, message: fault });
+    if (s.ask !== undefined && m?.heart !== undefined && canHold(s.ask.yes, g.flags) === false) {
+      const reads = [...new Set(leavesOf(s.ask.yes).map((c) => `\`${c.flag}\``))].join(", ");
+      emit(i, { kind: "ask-unreachable", screenId: s.id, message: `No values of ${reads} within their bounds make the ask on ${s.id} say yes.` });
+    }
     if (s.landmark !== undefined && m?.world === undefined) emit(i, { kind: "mechanic-off", screenId: s.id, message: `${s.id} is beat ${s.landmark.beat}, and the live world mechanic is off.` });
   });
   if (m?.world === undefined && g.world !== undefined) emit(-1, { kind: "mechanic-off", at: "world", message: "The game has a world, and the live world mechanic is off." });

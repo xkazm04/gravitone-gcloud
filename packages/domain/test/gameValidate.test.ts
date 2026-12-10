@@ -78,6 +78,11 @@ const DEFECTS: Readonly<Record<Exclude<FindingKind, SearchKind>, Game>> = {
   "heart-flag-bad": { ...DATE, flags: [heartFlag("interest", { max: 5 }), heartFlag("comfort")] },
   "heart-flag-shown": { ...DATE, flags: [heartFlag("interest", { show: { label: "Interest", as: "lamps" } }), heartFlag("comfort")] },
   "ask-bad": bendDate("s-4", (s) => ({ ...s, choices: [choice("yes", "s-5"), choice("maybe", "s-6")] })),
+  "ask-unreachable": bendDate("s-4", (s) => ({ ...s, ask: { roleId: "ada", yes: { flag: "heart-ada-interest", op: "gt", value: 6 } } })),
+  "secret-in-open-text": bendDate("s-1", (s) => ({ ...s, happens: "Room 614 is dark." }), {
+    ...DATE,
+    roles: DATE.roles.map((r) => (r.heart === undefined ? r : { ...r, heart: { ...r.heart, secrets: [{ text: "She lives in room 614.", secret: true as const }] } })),
+  }),
   "world-bad": (({ world: _w, ...g }) => g)(DATE),
   "mechanic-off": liveOn("ada", {}, false),
 };

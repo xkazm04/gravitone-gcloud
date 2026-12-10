@@ -5,7 +5,7 @@
     {
       "id": "night-clerk",
       "title": "The Night Clerk",
-      "premise": "Hotel Saint-Aubin, Paris, 1926, a rain night. A stranger at the desk at 2 a.m. needs to find the heiress Claire Vasseur; the night concierge guards her. Beats: arrival at the desk -> the night porter interrupts -> the telephone from room 614 rings -> the ask at dawn: does she hand over the key?",
+      "premise": "Hotel Saint-Aubin, Paris, 1926, a rain night. A stranger at the desk at 2 a.m. needs to find the heiress Claire Vasseur; the night concierge guards her. Beats: arrival at the desk -> the night porter interrupts -> the telephone from a guest's room rings -> the ask at dawn: does she hand over the key?",
       "look": "Gouache and ink, 1920s poster lithography: brass, oxblood and wet-slate blue, lamplight pooling on a marble desk, rain-streaked revolving door, 35mm lens at desk height.",
       "roles": [
         {
@@ -89,7 +89,7 @@
         ],
         "secrets": [
           {
-            "text": "The heiress Claire Vasseur is in room 614, registered as Madame Lavelle.",
+            "text": "The heiress is in room 614, registered as Madame Lavelle.",
             "secret": true,
             "revealWhen": {
               "all": [
@@ -107,7 +107,7 @@
             }
           },
           {
-            "text": "Mireille owes Claire Vasseur her job and 3000 francs.",
+            "text": "Mireille owes the heiress her job and 3000 francs.",
             "secret": true,
             "revealWhen": {
               "flag": "heart-mireille-discretion",
@@ -145,7 +145,7 @@
     {
       "id": "s-1",
       "title": "Two in the morning",
-      "happens": "The revolving door turns and lets in rain and the stranger. Behind the marble desk under the green lamp, Mireille looks up from the register, takes off her wire spectacles and judges a wet face. The key board behind her: one pigeonhole, 614, is empty.",
+      "happens": "The revolving door turns and lets in rain and the stranger. Behind the marble desk under the green lamp, Mireille looks up from the register, takes off her wire spectacles and judges a wet face. The key board behind her: one pigeonhole is empty.",
       "locationId": "front-desk",
       "roleIds": [
         "mireille"
@@ -209,7 +209,7 @@
         {
           "id": "l1",
           "roleId": "bastien",
-          "text": "Madame Dufresne - forgive me. A boy from the Gare du Nord, with a wire. For the sixth floor, he said.",
+          "text": "Madame Dufresne - forgive me. A boy from the Gare du Nord, with a wire. For a lady upstairs, he said.",
           "direction": "breathless",
           "takes": []
         },
@@ -244,7 +244,7 @@
             "text": "At midnight a man in a camel coat claimed to be from the Prefecture and would not show his card; Mireille sent him away."
           },
           {
-            "text": "The telegram is addressed to Madame Lavelle."
+            "text": "The telegram is for a lady upstairs; Mireille knows which one."
           }
         ]
       },
@@ -255,8 +255,8 @@
     },
     {
       "id": "s-3",
-      "title": "Six-fourteen rings",
-      "happens": "At the switchboard end of the desk a small lamp lights over 614 and the bell rings once, twice. Mireille lifts the receiver, her eyes on the stranger, and answers in French, low.",
+      "title": "The telephone rings",
+      "happens": "At the switchboard end of the desk a small lamp lights over one room number and the bell rings once, twice. Mireille lifts the receiver, her eyes on the stranger, and answers in French, low.",
       "locationId": "switchboard",
       "roleIds": [
         "mireille"
@@ -305,7 +305,7 @@
     {
       "id": "s-4",
       "title": "Dawn at the desk",
-      "happens": "Grey dawn through the revolving door; the rain has thinned. The green lamp is still on. Mireille stands at the key board with the brass key to 614 in her scarred hand, turning it over, deciding.",
+      "happens": "Grey dawn through the revolving door; the rain has thinned. The green lamp is still on. Mireille stands at the key board with the brass key to the guest's room in her scarred hand, turning it over, deciding.",
       "locationId": "front-desk",
       "roleIds": [
         "mireille"
@@ -328,7 +328,7 @@
       "choices": [
         {
           "id": "yes",
-          "label": "She slides the key across the marble",
+          "label": "She hands you the key to the guest's room",
           "to": "s-5"
         },
         {
@@ -352,8 +352,8 @@
     },
     {
       "id": "s-5",
-      "title": "Room 614",
-      "happens": "The brass key to 614 lies on the marble between them. Mireille keeps two fingers on it a moment longer, then lets go.",
+      "title": "The key",
+      "happens": "The brass key lies on the marble between them. Mireille keeps two fingers on it a moment longer, then lets go.",
       "locationId": "front-desk",
       "roleIds": [
         "mireille"
@@ -362,7 +362,7 @@
         {
           "id": "l1",
           "roleId": "mireille",
-          "text": "Sixth floor, at the end. Knock twice, then once. If she is not glad to see you, I will know by breakfast.",
+          "text": "Top of the stairs, at the end. Knock twice, then once. If she is not glad to see you, I will know by breakfast.",
           "direction": "low",
           "takes": []
         }
@@ -370,13 +370,13 @@
       "choices": [],
       "ending": {
         "kind": "good",
-        "name": "Room 614, six o'clock, two knocks and one"
+        "name": "Six o'clock, two knocks and one"
       }
     },
     {
       "id": "s-6",
       "title": "The key goes back",
-      "happens": "Mireille hangs the brass key back in the 614 pigeonhole and puts her spectacles on again. The revolving door waits.",
+      "happens": "Mireille hangs the brass key back in its pigeonhole and puts her spectacles on again. The revolving door waits.",
       "locationId": "front-desk",
       "roleIds": [
         "mireille"
@@ -400,7 +400,7 @@
   "tests": [
     {
       "id": "t-key",
-      "name": "The key to 614",
+      "name": "The key across the marble",
       "picks": [
         "wait",
         "stay",

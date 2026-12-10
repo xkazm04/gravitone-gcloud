@@ -321,6 +321,22 @@ export const MUTANTS: UnitMutant[] = [
     why: "A hub whose choices can each be taken once reads as always having a way out, so nothing on save says the player can come back to it and find nothing left.",
   },
   {
+    id: "game-secret-tokens-forget-the-spoken-room",
+    test: "packages/domain/test/gameValidate.secrets.test.ts",
+    file: "packages/domain/src/gameSecretTokens.ts",
+    find: "if (h !== 0 || rest !== 0) out.add(",
+    replace: "if (h < 0) out.add(",
+    why: "A room number said the way a voice says it - \"Six-fourteen rings\" - no longer counts as the sealed 614, so a screen title leaks the secret to the model with validation clean.",
+  },
+  {
+    id: "game-validate-secrets-scan-the-sealed-facts",
+    test: "packages/domain/test/gameValidate.secrets.test.ts",
+    file: "packages/domain/src/gameValidate.secrets.ts",
+    find: "(f.secret === true ? [] : p(`live.facts[${n}].text`, f.text))",
+    replace: "p(`live.facts[${n}].text`, f.text)",
+    why: "A live fact the author sealed is read as open text, so a secret kept twice reports itself and the author learns to ignore the finding.",
+  },
+  {
     id: "games-store-forgets-retired-ids",
     test: "tests/next-server/games-store.test.ts",
     file: "lib/games/store.ts",

@@ -3,6 +3,7 @@ import { flagFindings } from "./gameValidate.flags.ts";
 import { gameGraph, walk } from "./gameValidate.graph.ts";
 import { heartFindings } from "./gameValidate.heart.ts";
 import { mechanicFindings } from "./gameValidate.mechanics.ts";
+import { secretFindings } from "./gameValidate.secrets.ts";
 import { stagingFindings } from "./gameValidate.staging.ts";
 import { textFindings } from "./gameValidate.text.ts";
 import { wayFindings } from "./gameValidate.ways.ts";
@@ -20,6 +21,7 @@ import { wayFindings } from "./gameValidate.ways.ts";
 // The flag contract and its read-before-write altitude: ./gameValidate.flags.ts. The ways out of one screen:
 // ./gameValidate.ways.ts. Sound and poses: ./gameValidate.staging.ts. Budgets and references: ./gameValidate.text.ts.
 // The mechanics (bounds, trust, checks, live): ./gameValidate.mechanics.ts. The heart and the live world: ./gameValidate.heart.ts.
+// A sealed secret's words in open text: ./gameValidate.secrets.ts.
 // Order is deterministic: graph-wide findings first, then by screen order, then by
 // FINDING_KINDS order, then in the order the screen holds the choice, line or flag. Linear in screens + choices,
 // plus one walk per flag a reachable guard reads (GAME_MAX.flags bounds it).
@@ -59,8 +61,11 @@ export const FINDING_KINDS = [
   "heart-flag-bad", // a heart flag naming an unknown value, a role with no heart card, the wrong name or the wrong bounds
   "heart-flag-shown", // a heart flag with `show`: her feelings are felt, never read as a number
   "ask-bad", // an ask on a role with no heart card, or without exactly the choices `yes` and `no`
+  "ask-unreachable", // an ask whose `yes` no values within its flags' bounds satisfy: she can never say yes
   "world-bad", // the live world with no world, no landmark, a beat twice, or no ask it can reach
   "mechanic-off", // a check, a live screen, a shown flag, a heart card, an ask or a landmark while its mechanic is off: a warning
+  // spark sphinx-gravitone-crossfire WP5 (the rules: ./gameValidate.secrets.ts).
+  "secret-in-open-text", // a sealed heart secret's number or name in text the model or the player sees
   // tiger C3: what the state search reads of choices (./gameReadings.ts), never from validateGame: lib/games/check.ts adds them.
   "re-done", // a choice open where everything it sets already holds (the letter steamed open twice)
   "echo", // two choices on one screen that leave the same remembered state wherever both are open
@@ -171,6 +176,7 @@ export function validateGame(g: Game): readonly Finding[] {
   lookFindings(g, (f) => emit(-1, f));
   mechanicFindings(g, emit);
   heartFindings(g, graph.index, reach, emit);
+  secretFindings(g, emit);
 
   return out
     .sort((a, b) => a.screen - b.screen || (KIND_RANK.get(a.f.kind) ?? 0) - (KIND_RANK.get(b.f.kind) ?? 0) || a.seq - b.seq)

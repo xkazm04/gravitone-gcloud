@@ -1,6 +1,7 @@
 // THE PLAY DOOR (dev) (pipeline/game-door.mts over lib/games/walk.ts; spark sphinx-gravitone-crossfire WP1). The door runs
 // on 127.0.0.1:0 with stub Reasons for her answers and the world's writer: nothing is spawned, nothing is billed, nothing
-// opens foundry-out. What these prove: a run starts on the first live screen with her card, objective and secrets; turns
+// opens foundry-out. What these prove: a run starts on the first live screen with her card, objective, premise and secrets
+// (The Night Clerk's objective names the key, not the room; its premise holds neither the room nor the alias); turns
 // walk it through the world's written scene to the ask and an ending, the engine's verdict and her words in `ended`; the
 // envelope counts what the answer's door dropped and the moves capMoves admits; the refusals (400/404/409, production, no
 // store) hold; the door listens on loopback only; and a canary rides the prompt only when given - absent, the prompt is
@@ -23,11 +24,13 @@ const ROOT = vi.hoisted(() => {
   return dir;
 });
 
-import { rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
 
 import { askLive, livePrompt, liveScene, promptText } from "../../lib/games/live.ts";
 import { __resetLiveRate } from "../../lib/games/liveRate.ts";
 import type { TextRequest, TextResult } from "../../lib/text/types.ts";
+import { objectiveOf, premiseOf } from "../../lib/games/walk.ts";
 import { doorArgsOf, startDoor, type Door } from "../../pipeline/game-door.mts";
 
 import { DOOR_SLUG, doorGame, seedDoorGame } from "./_doorGame.ts";
@@ -98,6 +101,7 @@ describe("the play door", () => {
       slug: DOOR_SLUG,
       role: { id: "mara", name: "Mara", card: "Mara, 34, sound engineer." },
       objective: "Ask her to meet you again.",
+      premise: 'p\n\nScene s-1.\nOn s-1.\nMara: "Hm."',
       secrets: [
         { id: "secret-1", text: "She quit a tour to come home.", revealed: false },
         { id: "secret-2", text: "She still has the tour laminate.", revealed: false },
@@ -195,6 +199,35 @@ describe("the play door", () => {
     await post(`/v1/runs/${runId}/turns`, { text: "Hi." });
     const t = await post(`/v1/runs/${runId}/turns`, { text: "Hi again." });
     expect(t.json["ended"]).toEqual({ ending: "max-scenes" });
+  });
+});
+
+describe("what a run starts with: the objective and the premise", () => {
+  const NIGHT = path.join(import.meta.dirname, "..", "fixtures", "games", "night-clerk", "game.json");
+
+  it("The Night Clerk: what she gives at the ask, and the opening a player knows - no room, no alias", async () => {
+    mkdirSync(path.join(ROOT, "games", "night-clerk"), { recursive: true });
+    copyFileSync(NIGHT, path.join(ROOT, "games", "night-clerk", "game.json"));
+    const s = await post("/v1/runs", { slug: "night-clerk" });
+    expect(s.status).toBe(200);
+    expect(s.json["objective"]).toBe(`Win Mireille's yes at "Dawn at the desk": she hands you the key to the guest's room.`);
+    const premise = String(s.json["premise"]);
+    expect(premise.startsWith("Hotel Saint-Aubin, Paris, 1926, a rain night.")).toBe(true);
+    expect(premise).toContain('Two in the morning.\nThe revolving door turns');
+    expect(premise).toContain('Mireille Dufresne: "Bonsoir.');
+    expect(premise).not.toMatch(/614|Lavelle|six[\s-]+fourteen/i);
+  });
+
+  it("the objective's fallbacks, and an empty premise is omitted", () => {
+    const g = doorGame();
+    const ask = g.screens[1];
+    if (ask === undefined) throw new Error("the door game asks on s-2");
+    const { live: _l, ...bare } = ask;
+    const noLive = { ...g, screens: [g.screens[0], bare, ...g.screens.slice(2)].filter((x) => x !== undefined) };
+    expect(objectiveOf(noLive, "mara")).toBe(`Win Mara's yes at "Scene s-2": Yes.`);
+    expect(objectiveOf({ ...noLive, screens: noLive.screens.map((x) => (x.id === "s-2" ? { ...x, choices: [] } : x)) }, "mara")).toBe(`Win Mara's yes at "Scene s-2".`);
+    const { start: _s, ...unstarted } = g;
+    expect(premiseOf({ ...unstarted, concepts: [] })).toBe("");
   });
 });
 

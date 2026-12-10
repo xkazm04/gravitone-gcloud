@@ -19,7 +19,7 @@
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { Assign, Game, Role, Screen } from "@gt/domain/game";
 import { askVerdict, ASK_CHOICES, capMoves, feelingOf, heartFlagsOf, movesToSets, warmthOf, type HeartMove, type HeartValue, type Suggestion } from "@gt/domain/gameHeart";
-import { choose, follow, hereOf, offered, rulesOf, startWalk, stepTo, takenOn, type FlagState, type Walk } from "@gt/domain/gamePlay";
+import { choose, follow, hereOf, offered, rulesOf, spoken, startWalk, stepTo, takenOn, type FlagState, type Walk } from "@gt/domain/gamePlay";
 import { landmarksOf, LIVE_SCREEN_RE, nextLandmark, withRun, type LiveRun } from "@gt/domain/gameWorld";
 
 import { askLive, LIVE_ASK_MAX, playerTurns, type LiveAnswer, type LiveEnvelope, type LiveTurn, type ReasonFn } from "./live.ts";
@@ -81,6 +81,35 @@ export function createWalk(game: Game, deps: WalkDeps = {}, o: { readonly maxSce
 }
 
 const now = (w: WalkSession): number => (w.deps.now ?? Date.now)();
+
+/** What the player is after, in words. With an ask: its screen's live goal, else her yes and what it gives, read from the
+ *  ask's own `yes` choice ("Win Mireille's yes at "Dawn at the desk": she hands you the key to the guest's room."), else a
+ *  yes at its title. With no ask: the first live goal, else the game's title. */
+export function objectiveOf(g: Game, roleId: string): string {
+  const ask = g.screens.find((s) => s.ask?.roleId === roleId) ?? g.screens.find((s) => s.ask !== undefined);
+  if (ask === undefined) return g.screens.find((s) => s.live !== undefined)?.live?.goal ?? g.title;
+  if (ask.live !== undefined) return ask.live.goal;
+  const name = g.roles.find((r) => r.id === (ask.ask?.roleId ?? roleId))?.name.split(/\s+/)[0];
+  const gives = ask.choices.find((c) => c.id === ASK_CHOICES.yes)?.label.trim().replace(/[.!]+$/, "");
+  const who = name === undefined ? "a yes" : `${name}'s yes`;
+  if (gives === undefined || gives === "") return `Win ${who} at "${ask.title}".`;
+  return `Win ${who} at "${ask.title}": ${/^(She|He|They|I|You|We|It)\b/.test(gives) ? gives.charAt(0).toLowerCase() + gives.slice(1) : gives}.`;
+}
+
+/** What a player legitimately knows before a word is said: the picked concept's pitch, then the start screen's title,
+ *  what happens on it and the lines said there under the opening flags (a speaker's name before a role's line). "" when
+ *  the game has none of it. */
+export function premiseOf(g: Game): string {
+  const start = g.screens.find((s) => s.id === g.start);
+  const flags = startWalk(g)?.[0]?.flags ?? {};
+  const pitch = g.concepts.find((c) => c.picked === true)?.premise.trim() ?? "";
+  const lines = spoken(start?.lines ?? [], flags).map((l) => {
+    const who = g.roles.find((r) => r.id === l.roleId)?.name;
+    return who === undefined ? l.text : `${who}: "${l.text}"`;
+  });
+  const opening = start === undefined ? [] : [`${start.title}.`, start.happens, ...lines].map((x) => x.trim()).filter((x) => x !== "" && x !== ".");
+  return [pitch, opening.join("\n")].filter((x) => x !== "").join("\n\n");
+}
 
 /** Whether the walk waits for the player's words on the screen it stands on. */
 export function talking(w: WalkSession): boolean {

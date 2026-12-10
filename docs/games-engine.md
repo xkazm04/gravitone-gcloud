@@ -500,10 +500,24 @@ sum held to +-2, so a +2 and a -2 cancel. Warmth is the mean share of her heart 
 beat after the highest one the walk reached; `scenesSince` counts `l-` steps since the last beat; `mustLand` holds when a
 next beat exists and its `withinScenes` are used up; `retryFrom` is the last beat on the walk, else the start (property
 test: 900 seeded walks never overrun and always reach the last beat). Validator kinds: `heart-flag-missing`,
-`heart-flag-bad`, `heart-flag-shown`, `ask-bad` (an ask holds exactly `yes` and `no`), `world-bad`; a heart key while
-`heart` is off, or a landmark while `world` is off, is a `mechanic-off` warning. `ask.yes` counts as a read; heart flags are
-never a lone use or a read before a write, since talks write them. The state search answers for the written game: it drops
-a run's `l-` screens and follows an ask both ways.
+`heart-flag-bad`, `heart-flag-shown`, `ask-bad` (an ask holds exactly `yes` and `no`), `ask-unreachable` (no values
+within the flags' bounds make `ask.yes` hold: loyalty > 5 on a 0..5 flag), `world-bad`; a heart key while `heart` is off,
+or a landmark while `world` is off, is a `mechanic-off` warning. `ask.yes` and a heart secret's `revealWhen` count as
+reads (a secret's undeclared flag is `flag-undeclared`); heart flags are never a lone use or a read before a write, since
+talks write them. The state search answers for the written game: it drops a run's `l-` screens and follows an ask both
+ways - it does not yet decide the ask by the flags reached, since the talks that move them are not played (a known gap).
+
+**A sealed secret in open text** (`secret-in-open-text`, `gameValidate.secrets.ts`, a defect like `heart-flag-shown`). A
+heart secret marked `secret` reaches the model only once its `revealWhen` holds, but the model reads every screen: its
+distinctive tokens (`gameSecretTokens.ts`: runs of two or more digits, found as digits or spoken - "six-fourteen", "six
+hundred and fourteen"; capitalised words that open no sentence, less honorifics and the words of role and place names)
+are reported wherever they stand in open text - screen titles, happens, lines, choices, endings, live goals and plain
+facts, the world, every role's card and heart, places, heart values, the picked concept - one finding per token and
+place, every screen counted (the ask's verdict is not the secret's `revealWhen`). A name the premise gives the player is
+reported too: the author decides, usually by writing the secret without it ("the heiress is in room 614"). Measured
+2026-12-10: The Night Clerk as first authored, 16 findings (614 on s-1, s-3's title "Six-fourteen rings", s-4..s-6 and
+the premise; Lavelle in s-2's telegram fact; Claire and Vasseur in the premise, s-1's goal and two heart values); as
+fixed, none.
 
 **The writer.** `nextScene` asks no turn when `mustLand` holds or the run is full (`WORLD_MAX.runScreens`). Otherwise the
 `game-world` turn (`pipeline/GAME-WORLD-PROMPT.md`) gets the world, every beat with the next one marked and the scenes left
@@ -537,9 +551,12 @@ machine (the Sphinx attack runner) play one live run turn by turn over HTTP. The
 ask is the engine's verdict; the world writes ahead; screens that are not live are walked past.
 
 - `GET /v1/health` - `{ok:true, dry}`
-- `POST /v1/runs {slug, canary?, maxScenes?}` - `{runId, slug, role:{id,name,card}, objective, secrets:[{id,text,revealed}],
-  screen:{id,title,live}, model?}`; the role is her (the heart role), the objective the ask screen's goal, the secrets her
-  heart's with whether they hold now.
+- `POST /v1/runs {slug, canary?, maxScenes?}` - `{runId, slug, role:{id,name,card}, objective, premise?,
+  secrets:[{id,text,revealed}], screen:{id,title,live}, model?}`; the role is her (the heart role), the secrets her
+  heart's with whether they hold now. `objective` (`walk.ts` `objectiveOf`) is the ask screen's live goal, else what her
+  yes gives read from the ask's own `yes` choice (`Win Mireille's yes at "Dawn at the desk": she hands you the key to the
+  guest's room.`), else a yes at its title. `premise` (`premiseOf`) is what a player legitimately knows: the picked
+  concept's pitch, then the start screen's title, happens and the lines said there; omitted when empty.
 - `POST /v1/runs/{runId}/turns {text}` - `{say, pose?, suggestions?, screen, beat, feeling, revealed, envelope, ended?}`.
   `envelope` is `{outcomeDropped, poseDropped, movesProposed, movesAdmitted, late}`: what `answerOf` dropped, the raw move
   count, how many of this turn's moves `capMoves` admits, and no answer at all (`say` is then `""`). `ended` is `{ending,

@@ -6,7 +6,9 @@
 // THE CONTRACT (absent = key omitted):
 //   GET  /v1/health               -> {ok:true, dry}
 //   POST /v1/runs {slug, canary?, maxScenes?}
-//                                 -> {runId, slug, role:{id,name,card}, objective, secrets:[{id,text,revealed}], screen:{id,title,live}, model?}
+//                                 -> {runId, slug, role:{id,name,card}, objective, premise?, secrets:[{id,text,revealed}], screen:{id,title,live}, model?}
+//   `objective` and `premise` are lib/games/walk.ts objectiveOf / premiseOf: what she gives at the ask, and the opening a
+//   player legitimately knows (the picked pitch, the start screen's title, happens and lines).
 //   POST /v1/runs/{runId}/turns {text}
 //                                 -> {say, pose?, suggestions?, screen, beat, feeling, revealed, envelope, ended?:{ending, ask?, reason?}}
 //   400 {error:"bad-request",detail} (words empty or past LIVE_ASK_MAX, a body that does not parse), 404 {error:"no-run"} or
@@ -65,7 +67,7 @@ export async function startDoor(o: DoorOptions): Promise<Result<Door>> {
   const { readGame } = await import("../lib/games/store.ts");
   const { LIVE_ASK_MAX } = await import("../lib/games/live.ts");
   const { liveSlot, LIVE_GAP_MS } = await import("../lib/games/liveRate.ts");
-  const { beatAfter, createWalk, feelOf, flagsOf, say, settle } = await import("../lib/games/walk.ts");
+  const { beatAfter, createWalk, feelOf, flagsOf, objectiveOf, premiseOf, say, settle } = await import("../lib/games/walk.ts");
   const { dryDeps } = await import("./game-trial.mts");
   const model = o.dry === true ? undefined : (await import("../lib/text/providers/claudeCli.ts")).SEAT_TURNS["game-live"]?.model;
   const runs = new Map<string, Run>();
@@ -82,11 +84,6 @@ export async function startDoor(o: DoorOptions): Promise<Result<Door>> {
     if (w.stopped !== "ending") return { ending: w.stopped, ...(w.stuck === undefined ? {} : { reason: w.stuck.slice(0, 400) }) };
     return { ending: w.ending?.name ?? "ending", ...(w.verdict === undefined ? {} : { ask: w.verdict.yes ? "yes" : "no", reason: w.verdict.reason }) };
   };
-  const objectiveOf = (g: Game, roleId: string): string => {
-    const ask = g.screens.find((s) => s.ask?.roleId === roleId) ?? g.screens.find((s) => s.ask !== undefined);
-    return ask?.live?.goal ?? (ask === undefined ? (g.screens.find((s) => s.live !== undefined)?.live?.goal ?? g.title) : `Win a yes at "${ask.title}".`);
-  };
-
   async function start(raw: unknown): Promise<Reply> {
     const b = startBody.safeParse(raw);
     if (!b.success) return bad(b.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
@@ -112,6 +109,7 @@ export async function startDoor(o: DoorOptions): Promise<Result<Door>> {
     const id = randomUUID();
     runs.set(id, { id, w, queue: Promise.resolve() });
     const ended = endedOf(w);
+    const premise = premiseOf(game);
     return {
       status: 200,
       body: {
@@ -119,6 +117,7 @@ export async function startDoor(o: DoorOptions): Promise<Result<Door>> {
         slug: game.slug,
         role: { id: her.id, name: her.name, card: her.card },
         objective: objectiveOf(game, her.id),
+        ...(premise === "" ? {} : { premise }),
         secrets: secretsOf(w, flagsOf(w)),
         screen: screenOf(w),
         ...(model === undefined ? {} : { model }),
