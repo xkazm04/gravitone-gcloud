@@ -1,10 +1,13 @@
 import { z } from "zod";
 
-import { ok } from "@gt/domain/errors";
+import { err, ok } from "@gt/domain/errors";
 import { gameStageOf } from "@gt/domain/game";
 import { TURN_ID_RE } from "@gt/domain/game.schema";
 import { validateGame } from "@gt/domain/gameValidate";
 
+import { MECHANIC_TEMPLATES } from "@gt/domain/gameMechanics";
+
+import { setMechanics } from "../../../../lib/games/rules.ts";
 import { createGame, listGames, ownedOf, readGame } from "../../../../lib/games/store.ts";
 import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.ts";
 import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, screensRead, shellRead, slugArg } from "./gamesShape.ts";
@@ -24,7 +27,9 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 //
 // THE OWNER'S ACTS ARE NOT OPS. Picking one of the three concepts, keeping a branch proposal, picking a picture
 // or a voice, marking a candidate and confirming a receipt (lib/games/jobs.ts confirmAsk) are the owner's: there is no op for any of them, in
-// either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops.
+// either projection, and tests/next-server/games-mcp.test.ts holds that. An ask answers a receipt and stops. The agent may
+// NOMINATE a concept (`nominate`, spark crossfire WP6): a turn in the thread the concepts step shows beside its pick
+// buttons, so the owner confirms with the button they already have; nothing is written on the game.
 //
 // THE LOOK (WP-L1) is read whole but for the shells' stylesheets (`shell` answers one, or the guide): the proposals, the
 // owner's tuned HUDs (each naming its `parent`) and the picks, so the agent proposes against what the owner kept.
@@ -39,6 +44,9 @@ import { GAMES_WRITE_OPS } from "./gamesWrite.ts";
 /** The most outline rows one read answers (bounded enumeration); GAME_MAX.screens is 2000. */
 export const OUTLINE_MAX = 500;
 const FULL_MAX = 50;
+/** A nomination's reason; the turn it files holds 2000 characters. */
+const NOMINATE_WHY_MAX = 600;
+const TEMPLATE_IDS = MECHANIC_TEMPLATES.map((t) => t.id) as [string, ...string[]];
 
 const kernel = (ctx: ToolCtx) => ctx.deps.store();
 
@@ -162,14 +170,43 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "create",
     title: "Create a game",
-    description: "Create an empty game folder at the concepts stage: slug (a-z, 0-9, -) and a working title. A slug that exists is a conflict.",
-    input: z.object({ slug: slugArg, title: z.string().trim().min(1).max(60) }).strict(),
+    description: `Create an empty game at the concepts stage: slug (a-z, 0-9, -), a working title, template? (${TEMPLATE_IDS.join(", ")}: its mechanics switched on now, as the New-game form does). A slug that exists is a conflict.`,
+    input: z.object({ slug: slugArg, title: z.string().trim().min(1).max(60), template: z.enum(TEMPLATE_IDS).optional() }).strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, title }) => {
+    run: async ({ slug, title, template }) => {
       const r = await guard(() => createGame(slug, title));
       if (!r.ok) return r;
-      return ok({ slug: r.value.game.slug, stage: gameStageOf(r.value.game), findings: r.value.findings, view: gameView(slug) });
+      // Mechanics wait on no concept: the New-game form and the Rules desk set them on an unpicked game. The same
+      // setMechanics, kept as the agent's on the history row; the owner's Rules desk writes after it.
+      const t = MECHANIC_TEMPLATES.find((x) => x.id === template);
+      const set = t === undefined ? undefined : await setMechanics(slug, { mechanics: t.mechanics }, { by: { kind: "agent", act: "create" } });
+      if (set !== undefined && !set.ok) return set;
+      const saved = set === undefined ? r.value : set.value;
+      return ok({ slug: saved.game.slug, stage: gameStageOf(saved.game), ...(t === undefined ? {} : { template: t.id, mechanics: Object.keys(saved.game.mechanics ?? {}) }), findings: saved.findings, view: gameView(slug) });
+    },
+  }),
+  defineOp({
+    family: GAMES_OPS_FAMILY,
+    op: "nominate",
+    title: "Nominate a concept",
+    description: "Nominate one of the three concepts for the owner's pick, with why: a turn in the thread shown beside the pick buttons. Picking stays the owner's; every write but write_concepts waits on it.",
+    input: z.object({ slug: slugArg, conceptId: z.string().min(1).max(64), why: z.string().trim().min(1).max(NOMINATE_WHY_MAX), replyTo: z.string().regex(TURN_ID_RE).optional() }).strict(),
+    annotations: WRITES,
+    writes: true,
+    run: async ({ slug, conceptId, why, replyTo }, ctx) => {
+      const s = kernel(ctx);
+      if (!s.ok) return s;
+      const g = await guard(() => readGame(slug));
+      if (!g.ok) return g;
+      const done = g.value.concepts.find((c) => c.picked === true);
+      if (done !== undefined) return err("refused", `${slug}: the owner picked ${done.id} (${done.title}) already`);
+      const c = g.value.concepts.find((x) => x.id === conceptId);
+      if (c === undefined) return err("not-found", `${slug} has no concept ${conceptId}; write_concepts first`);
+      const { appendGameTurn } = await import("../../../../lib/games/relay.ts");
+      const text = `I nominate concept ${c.id}, "${c.title}", for your pick: ${why} Picking it is yours.`;
+      const t = appendGameTurn(s.value, { slug, text, ...(replyTo === undefined ? {} : { replyTo }) }, ctx.agent.actor);
+      return t.ok ? ok({ slug, turnId: t.value.turnId, nominated: c.id, picked: false, view: gameView(slug) }) : t;
     },
   }),
 ];

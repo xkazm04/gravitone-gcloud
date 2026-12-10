@@ -13,6 +13,7 @@ import { auditionAll } from "../../../../lib/games/audition.ts";
 import { keptPromises } from "../../../../lib/games/promises.ts";
 import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
+import { itemArg, objectArg } from "./gamesItems.ts";
 import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, mergeTests, screenIdArg, slugArg } from "./gamesShape.ts";
 
 // THE `games` WRITES AND ASKS (spark games WP2; the reads and the relay are ./games.ts). Every write goes through
@@ -43,10 +44,13 @@ const saved = (s: Saved, extra: Obj = {}): Obj => {
   return { slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...(promises.length === 0 ? {} : { promises }), ...extra, view: gameView(s.game.slug) };
 };
 
-/** The outline and the screens wait on the owner's pick of a concept. */
+/** Every write but the concepts (`write` whole: screens, flags, roles, locations, tests, start, mechanics, world) and every
+ *  branch proposal waits on the owner's pick of a concept. The agent nominates one; mechanics can come with `create`. */
 function picked(g: Game): Result<GameConcept> {
   const c = g.concepts.find((x) => x.picked === true);
-  return c === undefined ? err("refused", `${g.slug}: the owner has not picked a concept yet; screens wait on the pick`) : ok(c);
+  return c === undefined
+    ? err("refused", `${g.slug}: the owner has not picked a concept yet, and every write but write_concepts waits on the pick; nominate one for the owner (a template's mechanics come with create)`)
+    : ok(c);
 }
 
 function screensOf(raws: readonly unknown[]): Result<readonly Screen[]> {
@@ -59,7 +63,7 @@ function screensOf(raws: readonly unknown[]): Result<readonly Screen[]> {
   return ok(out);
 }
 
-const conceptsIn = z.array(z.unknown()).length(CONCEPTS);
+const conceptsIn = z.array(itemArg("concept")).length(CONCEPTS);
 const scopeArt = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cast") }).strict(),
   z.object({ kind: z.literal("locations") }).strict(),
@@ -107,16 +111,16 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
       .object({
         slug: slugArg,
         start: screenIdArg.optional(),
-        flags: z.array(z.unknown()).max(64).optional(),
-        roles: z.array(z.unknown()).max(24).optional(),
-        locations: z.array(z.unknown()).max(64).optional(),
-        screens: z.array(z.unknown()).min(1).max(SCREENS_MAX).optional(),
-        tests: z.array(z.unknown()).min(1).max(GAME_MAX.tests).optional(),
+        flags: z.array(itemArg("flag")).max(64).optional(),
+        roles: z.array(itemArg("role")).max(24).optional(),
+        locations: z.array(itemArg("location")).max(64).optional(),
+        screens: z.array(itemArg("screen")).min(1).max(SCREENS_MAX).optional(),
+        tests: z.array(itemArg("test")).min(1).max(GAME_MAX.tests).optional(),
         // The mechanics the agent proposes, whole (the game door reads them); null switches every one off. The owner's
         // Rules desk writes after it, and the later write is what holds.
-        mechanics: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(),
+        mechanics: z.union([objectArg("mechanics"), z.null()]).optional(),
         // The world live scenes are written in (mechanics `world`, spark dating-sim): tone and limits, whole; null clears it.
-        world: z.union([z.record(z.string(), z.unknown()), z.null()]).optional(),
+        world: z.union([objectArg("world"), z.null()]).optional(),
       })
       .strict(),
     annotations: WRITES,

@@ -9,7 +9,7 @@ Ledger's `readPage`). Every write records the agent in the ledger as `{kind: "ag
 - Envelope and dispatch: `app/_server/mcp/rpc.ts`. Who may call: `app/_server/mcp/principal.ts`.
 - The one tool registry: `app/_server/mcp/registry.ts`. Its rows are in `app/_server/mcp/tools/{read,steer,launch,job,spend}.ts`,
   the audio studio's in `app/_server/mcp/tools/{audioStudio,audio}.ts` (see "The audio studio" below), and the
-  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck,gamesRuns}.ts` (see "Games" below).
+  games' in `app/_server/mcp/tools/{games,gamesWrite,gamesStage,gamesLook,gamesCheck,gamesRuns,gamesItems}.ts` (see "Games" below).
 - How the registry is published: `app/_server/mcp/projection.ts`.
 
 ## The rule it holds
@@ -439,7 +439,8 @@ the ops are `gt_games_<op>`.
 | games | `turn` | `slug`, `text`, `replyTo?`, `turnId?`, `screens?`, `proposalId?`, `receiptId?`, `check?` | yes |
 | games | `list` | `limit?` (1..200, default 50) | |
 | games | `read` | `slug`, `screens?` (ids, at most 50), `offset?`, `limit?` (1..500), `shell?` (`guide`, or a held shell's id) | |
-| games | `create` | `slug`, `title` | yes |
+| games | `create` | `slug`, `title`, `template?` (`detective`, `relationships`, `dating`, `classic`) | yes |
+| games | `nominate` | `slug`, `conceptId`, `why` (..600), `replyTo?` | yes |
 | games | `write_concepts` | `slug`, `concepts` (exactly 3) | yes |
 | games | `write` | `slug`, `screens?` (1..200, by id), `flags?`, `roles?`, `locations?` (each a whole list), `tests?` (1..64, by id), `start?`, `mechanics?` (whole; `null`: none), `world?` (`{tone, limits}`; `null`: none) | yes |
 | games | `remove_screens` | `slug`, `ids` (1..50) | yes (destructive) |
@@ -476,8 +477,25 @@ the ops are `gt_games_<op>`.
 - **The owner's acts are not ops.** Picking a concept, keeping a branch proposal, picking a picture and
   confirming a receipt have no op in either projection (`tests/next-server/games-mcp.test.ts`).
   - The pick: `write_concepts` refuses a concept with `picked`, and refuses to rewrite the concepts once one is
-    picked; `write` and `propose_branches` refuse until one is. In S1 the owner says which concept and the
-    Director writes `picked: true` through the store; in S2 it is a button on the game's page.
+    picked; `write` (every key of it, mechanics and world too) and `propose_branches` refuse until one is, and say so
+    ("every write but write_concepts waits on the pick"). The pick is a button on the concepts step
+    (`pickConceptAction`, `lib/games/acts.ts` `pickConcept`).
+  - **`nominate`** (spark crossfire WP6) is the agent's half: one `games.turn` naming the concept it would build and
+    why (`I nominate concept <id>, "<title>", for your pick: ...`), which the concepts step shows in its thread beside
+    the pick buttons. It writes nothing on the game, refuses a concept the game lacks (`not-found`) and a game already
+    picked (`refused`), and answers `{slug, turnId, nominated, picked: false, view}`. Why not a pick op: picking is one
+    of the owner's decisions the door never takes (as keeping a branch, picking a picture, a voice or a look), held by
+    the test above. A headless authoring run (a fixture, a CI build) has no owner: there the operator is the owner, and
+    the pick belongs on an operator CLI under the operator's own actor, not on an agent token (not built yet).
+- **`create`'s `template`** switches a `MECHANIC_TEMPLATES` preset's mechanics on as the game is made, through the
+  same `setMechanics` the New-game form calls (kept as the agent's `create` on the history row). Mechanics wait on no
+  concept, so this is the one way to set them before the pick; it answers `template` and the `mechanics` switched on.
+- **The item shapes are published.** `write`'s `screens`, `flags`, `roles`, `locations`, `tests`, `mechanics`, `world`
+  and `write_concepts`' `concepts` carry their JSON Schema in tools/list (`app/_server/mcp/tools/gamesItems.ts`),
+  derived from the game door with zod's `toJSONSchema` (input side) and attached as metadata: the parse is still the
+  door's. A condition is one described node (no `$ref`: a family tool's `oneOf` would resolve it against the wrong
+  root), and the studio's fields (`./gamesFields.ts` `studio`) are left out. `gt_games` in the family projection is
+  ~24.5 KB with them (11.7 KB without); `tests/next-server/games-mcp-authoring.test.ts` holds it under 26 KB.
   - Proposals are stored in `game.json` `proposals` without `kept`; the answer carries each option's findings as
     if it were kept. The owner keeps one or more on the page (S2).
 - **What the agent may not touch.** A screen may not carry `image`; a line may not carry `takes` or `active`; a

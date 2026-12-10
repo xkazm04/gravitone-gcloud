@@ -70,9 +70,11 @@ there", which plays the same walk on the new game, and a pick your write closed 
 
 ### concepts - write three, never pick
 
-`gt_games {op: "create", slug, title}` when the owner names a new game, then
-`gt_games {op: "write_concepts", slug, concepts: [3]}`. Each concept is `{id, title, premise, look,
-roles: [{name, card}]}`:
+`gt_games {op: "create", slug, title, template?}` when the owner names a new game (`template`: `detective`,
+`relationships`, `dating` or `classic`, the New-game form's presets: its mechanics are switched on at once, before any
+pick), then `gt_games {op: "write_concepts", slug, concepts: [3]}`. Each concept is `{id, title, premise, look,
+roles: [{name, card}]}`. Every item shape `write` and `write_concepts` take is in tools/list, derived from the game door:
+read it there rather than guessing a field.
 
 - **Three different games, not three skins of one.** Distinct premise, distinct look (medium, palette,
   era, lens), distinct cast. If two would make the same first screen, replace one.
@@ -83,10 +85,14 @@ roles: [{name, card}]}`:
 - Leave `picked` out. **Picking is the owner's** - on the page (S2) or by saying which one; the op
   refuses a `picked` concept and refuses to rewrite concepts once one is picked. When the owner says
   "the second one" before the page can pick, answer that the pick is theirs to make and wait.
+- **Nominate, do not pick.** `gt_games {op: "nominate", slug, conceptId, why, replyTo?}` files one turn naming the
+  concept you would build and why; the concepts step shows it in the thread beside the pick buttons, and the owner
+  presses one. Nothing on the game moves. Nominate once; do not nominate again to hurry the owner.
 
 ### outline - after the pick
 
-`write` refuses everything until a concept is picked. Then, in one `write`:
+`write` (screens, flags, roles, locations, tests, start, mechanics, world) and `propose_branches` refuse until a
+concept is picked; only `write_concepts`, `nominate` and a `create` template come before it. Then, in one `write`:
 
 - `start` and the **endings first**: 3 to 6 authored endings (`ending: {kind: good|bad|neutral, name}`),
   each a different consequence, not a different paint of one.
@@ -244,8 +250,8 @@ In your turn give the counts before and after, and say which mechanics you would
 
 ### dating - one woman, fixed beats, live scenes, her own reasons
 
-A game made with the **Dating** template (`MECHANIC_TEMPLATES` `dating`: `live`, `heart`, `world`, `flowchart`; `read`
-answers it in `mechanics`) is a different shape from a branching story: you author ONE woman, a world and 4 to 6 beats;
+A game made with the **Dating** template (`create {template: "dating"}`, `MECHANIC_TEMPLATES` `dating`: `live`, `heart`,
+`world`, `flowchart`; `read` answers it in `mechanics`) is a different shape from a branching story: you author ONE woman, a world and 4 to 6 beats;
 the scenes between the beats are written live while the player plays, and she agrees to a date - or does not - for her
 own reasons. The contract is `docs/games-engine.md` "Dating sim (heart + live world)".
 
