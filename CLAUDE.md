@@ -46,7 +46,8 @@ End every session that touched the tree with one line: `map: N contexts, M ungro
 - `workers/` - the job worker and its timers (publish tick, metrics). `pipeline/` - CLIs and gates.
 - **The store** is SQLite: `foundry-out/gravitone.sqlite` is the operator's. **Nothing a session runs
   (a test, a selftest, a CLI rehearsal, a dev server) may open it**: set `GRAVITONE_STORE_PATH`, and
-  the `*_STORE_DIR` of any v1 store, to a temp file first.
+  the `*_STORE_DIR` of any v1 store, to a temp file first. Set `KNOWHOW_ROOT` to a temp dir too: the studio
+  exports every game it writes into the tracked `knowhow/games/` otherwise (a temp-store MCP session leaked two).
 - **Spend:** every vendor job is priced through a receipt before it runs; DRY is the default and
   `GRAVITONE_DRY_ONLY=1` forces it. Never spend to make a gate green.
 
