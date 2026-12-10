@@ -44,8 +44,8 @@ export const MUTANTS: Mutant[] = [
     id: "reasoning-turn-starts-in-the-repo",
     probe: "cli-cwd-neutral.probe.spec.ts",
     file: "lib/claudeCli.ts",
-    find: "return spawnTurn(prompt, cliArgs(), { cwd: neutralCwd(), ...o }, settleEnvelope);",
-    replace: "return spawnTurn(prompt, cliArgs(), { ...o }, settleEnvelope);",
+    find: "return spawnTurn(prompt, cliArgs(USES_SHELL, o.seat), { cwd: neutralCwd(), ...o }, settleEnvelope);",
+    replace: "return spawnTurn(prompt, cliArgs(USES_SHELL, o.seat), { ...o }, settleEnvelope);",
     why: "Every frames, research and recalibrate turn starts in the repo root again and is briefed by its CLAUDE.md, rules and settings ahead of the creator's material, about 20k tokens a turn.",
   },
   {

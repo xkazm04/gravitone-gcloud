@@ -165,6 +165,36 @@
       "owner": "gravity"
     },
     {
+      "key": "text.game-world",
+      "name": "Write the next live scene of a dating game",
+      "description": "The game's world, its beats with the next one marked, her card and heart (revealed secrets only) and her warmth as a word, the last steps and the place and role ids in; one live screen out that passes the live-screen door, one repair, else the next beat. The claude CLI only, never a metered key.",
+      "kind": "generation",
+      "status": "active",
+      "component": "lib/games/world.ts::nextScene -> lib/text/router.ts::reason()",
+      "expected_models": ["claude-opus-5"],
+      "owner": "gravity"
+    },
+    {
+      "key": "text.game-bank-match",
+      "name": "Judge whether a filed picture fits a new live shot",
+      "description": "A live scene's shot card and up to three filed shots of the same place, people and framing in; one id or null out. A wrong or late answer is a miss and the picture is drawn. The claude CLI only, never a metered key.",
+      "kind": "generation",
+      "status": "active",
+      "component": "lib/games/bank.ts::localBank.lookup -> lib/text/router.ts::reason()",
+      "expected_models": ["claude-opus-5"],
+      "owner": "gravity"
+    },
+    {
+      "key": "text.game-trial",
+      "name": "Speak as a trial player of a dating game",
+      "description": "A persona (kind, clumsy, pushy), the scene, her last answer and the game's suggestions in; the player's next line out, for a headless trial run whose report the owner reads. The claude CLI only, never a metered key.",
+      "kind": "generation",
+      "status": "active",
+      "component": "pipeline/game-trial.mts::runTrial -> lib/text/router.ts::reason()",
+      "expected_models": ["claude-opus-5"],
+      "owner": "gravity"
+    },
+    {
       "key": "text.research",
       "name": "Research a subject for a project part",
       "description": "A research turn: a prompt and optional schema in, a sourced answer out; served by the retrieval rung when TEXT_RETRIEVE=1 and by the reasoning door otherwise, plus the follow-up questions on an active research document.",

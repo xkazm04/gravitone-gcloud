@@ -49,6 +49,9 @@ import { keepEnv, stripComments } from "./_helpers";
 const TURN_UNION = /export type TurnClass =([^;]+);/.exec(stripComments(readFileSync(resolve("lib/text/types.ts"), "utf8")))?.[1] ?? "";
 const REAL_TURNS = [...TURN_UNION.matchAll(/"([a-z-]+)"/g)].map((m) => m[1] as TurnClass).filter((t) => t !== "probe");
 
+// The seat alone, no paid fallback: the live answer, the live world's writer, the picture bank's judge and the trial player.
+const SEAT_ONLY: readonly string[] = ["game-live", "game-world", "game-bank-match", "game-trial"];
+
 test("plan: the turn walk read the union", () => {
   expect(REAL_TURNS.length, "TurnClass was not read from lib/text/types.ts").toBeGreaterThanOrEqual(14);
   expect(REAL_TURNS).toEqual(expect.arrayContaining(["compose", "research", "repair"]));
@@ -70,7 +73,7 @@ const AUDIO_TURNS: readonly string[] = ["suno-listen", "lyric-times", "track-lis
 test("plan: local tries the seat first and the cloud behind it; cloud is Google alone", () => {
   // `draft` is the one turn the local daemon leads (spark scout-vision S6), and the listens (`suno-listen`,
   // `lyric-times`, `track-listen`) carry audio only google hears - each held by its own case below.
-  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && t !== "game-live" && !AUDIO_TURNS.includes(t))) {
+  for (const turn of REAL_TURNS.filter((t) => t !== "draft" && !SEAT_ONLY.includes(t) && !AUDIO_TURNS.includes(t))) {
     expect(planFor(turn, "local"), `${turn} in local posture`).toEqual(["claude-cli", "google"]);
     expect(planFor(turn, "cloud"), `${turn} in cloud posture`).toEqual(["google"]);
   }
@@ -82,9 +85,11 @@ test("plan: a draft is the local daemon's, the seat behind it, and never a meter
   expect(planFor("draft", "cloud")).toEqual(["ollama"]);
 });
 
-test("plan: a live game turn is the seat alone, and never a metered key (spark game-mechanics)", () => {
-  expect(planFor("game-live", "local")).toEqual(["claude-cli"]);
-  expect(planFor("game-live", "cloud")).toEqual([]);
+test("plan: a game's live turns are the seat alone, and never a metered key (spark game-mechanics, spark dating-sim)", () => {
+  for (const turn of SEAT_ONLY) {
+    expect(planFor(turn, "local"), turn).toEqual(["claude-cli"]);
+    expect(planFor(turn, "cloud"), turn).toEqual([]);
+  }
 });
 
 test("plan: every listen is google's alone in both postures - no other engine here hears audio", () => {
