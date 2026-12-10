@@ -155,7 +155,14 @@ export function articleSandbox(): ArticleSandbox {
       // Windows refuses to delete a directory holding an open SQLite file.
       closeProcessKernel();
       tmpVars.forEach((k, i) => (savedTmp[i] === undefined ? delete process.env[k] : (process.env[k] = savedTmp[i])));
-      rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+      // A git or stub child that has not let go of a handle yet makes Windows answer EPERM even
+      // after the retries. The sandbox sits under the run's temp root, which tests/_tmpRoot.ts
+      // removes at the end, so a refused delete is left to that teardown, not failed as a test.
+      try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EPERM" && (e as NodeJS.ErrnoException).code !== "EBUSY") throw e;
+      }
     },
   };
 }
