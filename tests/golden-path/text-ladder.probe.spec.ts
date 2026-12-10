@@ -50,7 +50,7 @@ const TURN_UNION = /export type TurnClass =([^;]+);/.exec(stripComments(readFile
 const REAL_TURNS = [...TURN_UNION.matchAll(/"([a-z-]+)"/g)].map((m) => m[1] as TurnClass).filter((t) => t !== "probe");
 
 // The seat alone, no paid fallback: the live answer, the live world's writer, the picture bank's judge and the trial player.
-const SEAT_ONLY: readonly string[] = ["game-live", "game-world", "game-bank-match", "game-trial"];
+const SEAT_ONLY: readonly TurnClass[] = ["game-live", "game-world", "game-bank-match", "game-trial"];
 
 test("plan: the turn walk read the union", () => {
   expect(REAL_TURNS.length, "TurnClass was not read from lib/text/types.ts").toBeGreaterThanOrEqual(14);
