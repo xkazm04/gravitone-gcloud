@@ -60,7 +60,16 @@ if [ -f .claude/skills/native-copy/scripts/copy-check.mjs ]; then
     exit 1
   }
 else
-  echo "pre-push: native-copy checker not installed - copy gate SKIPPED (run ai-registry/scripts/link-registry.mjs)" >&2
+  # The remedy is resolved here, not typed: a literal "ai-registry/..." resolves from the
+  # folder above this repo and from nowhere a hook runs. Same chain as pre-commit:
+  # $AI_REGISTRY_DIR, then .ai/manifest.yaml registry.local, then ../ai-registry.
+  _reg="${AI_REGISTRY_DIR:-}"
+  if [ -z "$_reg" ] && [ -f .ai/manifest.yaml ]; then
+    _reg=$(sed -n 's/^[[:space:]]*local:[[:space:]]*//p' .ai/manifest.yaml | head -1 | tr -d '"'"'"'"')
+  fi
+  [ -z "$_reg" ] && _reg="../ai-registry"
+  echo "pre-push: native-copy checker not installed - copy gate SKIPPED (run: node $_reg/scripts/link-registry.mjs --project gravitone)" >&2
+  unset _reg
 fi
 
 echo "pre-push: push targets main — running the full gate (npm run verify)..." >&2
