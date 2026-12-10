@@ -43,8 +43,8 @@ import type { StyleDraft } from "@gt/kernel/styles/core";
 import { commitExtractStylesIn } from "@gt/kernel/styles/writers";
 import { blobRootOf } from "../../kernelProcess.ts";
 import type { BlobRef } from "@gt/domain/blob";
-import { DEFAULT_CALL_ESTIMATE_USD, newManifest, settleReason } from "./engine";
-import type { EngineIO } from "./engine";
+import { DEFAULT_CALL_ESTIMATE_USD, newManifest, promptRecord, settleReason } from "./engine";
+import type { EngineIO, Served } from "./engine";
 import { exemplarRound } from "./helpers";
 import { imageDims, imageFormat, nearestAspect } from "./imageDims";
 import { slugify } from "./vocabulary";
@@ -267,6 +267,11 @@ export function liveIO(id: string): EngineIO {
   return __ioOverride ? __ioOverride(id, base) : base;
 }
 
+/** The router's reroute trail off a call's provenance: present only when a later vendor served. */
+function trailOf(p: { reroutedFrom?: Served<unknown>["reroutedFrom"] }): Pick<Served<unknown>, "reroutedFrom"> {
+  return p.reroutedFrom?.length ? { reroutedFrom: p.reroutedFrom } : {};
+}
+
 function liveIOBase(id: string): EngineIO {
   return {
     async readImage(rel) {
@@ -281,19 +286,20 @@ function liveIOBase(id: string): EngineIO {
     },
     async recognize(image, instruction, schema) {
       const r = await recognize({ image, instruction, schema });
-      return { value: r.json, model: `${r.provenance.provider}/${r.provenance.model}`, costUsd: r.provenance.costUsd, basis: r.provenance.costBasis };
+      return { value: r.json, model: `${r.provenance.provider}/${r.provenance.model}`, costUsd: r.provenance.costUsd, basis: r.provenance.costBasis, ...trailOf(r.provenance), prompt: promptRecord(instruction) };
     },
     async generate(prompt, negativePrompt, aspect, seed) {
       // The run's own steer, read off its manifest at the call (options.generator):
       // absent, the router's plan decides; the served vendor lands on `engines` either way. A run that
       // names the studio is drawn at Low, a 4:5 replica as 9:16, its prompt cut to the box (studio/still.ts).
       const prefer = readManifestNow(id).options.generator;
-      const g = await generate(studioShaped({ prompt, negativePrompt, aspect, count: 1, seed, ...(prefer === undefined ? {} : { prefer }) }));
-      return { value: g.images[0], model: `${g.provenance.provider}/${g.provenance.model}`, costUsd: g.provenance.costUsd, basis: g.provenance.costBasis };
+      const sent = studioShaped({ prompt, negativePrompt, aspect, count: 1, seed, ...(prefer === undefined ? {} : { prefer }) });
+      const g = await generate(sent);
+      return { value: g.images[0], model: `${g.provenance.provider}/${g.provenance.model}`, costUsd: g.provenance.costUsd, basis: g.provenance.costBasis, ...trailOf(g.provenance), prompt: promptRecord(sent.prompt) };
     },
     async reason(prompt, schema) {
       const r = await reason({ prompt, schema, turn: "style-synthesis" });
-      return { value: r.json, model: `${r.provenance.provider}/${r.provenance.model}`, costUsd: r.provenance.costUsd, basis: r.provenance.costBasis };
+      return { value: r.json, model: `${r.provenance.provider}/${r.provenance.model}`, costUsd: r.provenance.costUsd, basis: r.provenance.costBasis, ...trailOf(r.provenance), prompt: promptRecord(prompt) };
     },
     // A generate is estimated at the imaging layer's own per-image figure (it
     // errs high on purpose); vision and reasoning turns have no declared

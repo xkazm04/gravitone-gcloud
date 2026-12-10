@@ -24,6 +24,7 @@ import { parseJsonAt } from "@gt/domain/door";
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 
 import { outPath } from "../fixtures/roots";
+import { retryTransientFs, type RetryOptions } from "../renameRetry";
 
 import { sessionUriAllowed } from "./youtube";
 
@@ -62,14 +63,24 @@ export async function readSession(slotId: string, sha256: string): Promise<Resul
 
 let n = 0;
 
+/** The window lib/imaging/video/store.ts measured for a rename onto a file another handle holds open. */
+const RENAME_RETRY: RetryOptions = { retries: 20, delayMs: (attempt) => 5 + attempt * 5 };
+
 /** Persisted before the first byte (tmp + rename: a reader sees the old file or the new one). */
-export async function writeSession(slotId: string, sessionUri: string, sha256: string): Promise<void> {
+export async function writeSession(slotId: string, sessionUri: string, sha256: string, move: (from: string, to: string) => Promise<void> = rename): Promise<void> {
   const file = sessionPath(slotId);
   if (!file.ok) throw file.error;
   await mkdir(path.dirname(file.value), { recursive: true });
   const tmp = `${file.value}.${process.pid}.${++n}.tmp`;
-  await writeFile(tmp, `${JSON.stringify({ sessionUri, sha256 }, null, 2)}\n`, "utf8");
-  await rename(tmp, file.value);
+  try {
+    await writeFile(tmp, `${JSON.stringify({ sessionUri, sha256 }, null, 2)}\n`, "utf8");
+    // Windows holds a file for a moment (an indexer, a reader): the window the video store rides out.
+    await retryTransientFs(() => move(tmp, file.value), RENAME_RETRY);
+  } catch (e) {
+    // A write that never lands must not leave its tmp: nothing reads a .tmp name, so it would sit here forever.
+    await rm(tmp, { force: true }).catch(() => undefined /* drop: the write's own error is the one to surface, not the cleanup's */);
+    throw e;
+  }
 }
 
 /** Dropped once the publication is recorded - never before, so a lost record can still resume. */

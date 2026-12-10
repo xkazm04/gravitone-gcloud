@@ -78,7 +78,12 @@ export function commit(t: Tx, input: CommitInput): Result<CommitResult> {
   const h = head(t, input.packetId);
   const to = packetMachine.assert(h.state, "committed");
   if (!to.ok) return err("refused", `decision: packet ${h.id} is ${h.state} and cannot be committed`);
-  const plan = planCommit(h.mode, items(t, h.id).map((i) => i.candidate_id), currentOf(rows(t, h.id)), input.undecidedAs, commitRulesOf(h.source));
+  const rules = commitRulesOf(h.source);
+  // A production gate is ratified by the operator alone: an agent never approves, and the gate's
+  // commit is what releases the jobs held behind it (parts/gates.ts gatePacketFact). Checked before
+  // any write; the commit record carries no `by`, so the refusal has to live here.
+  if (rules.operatorOnly === true && input.by !== "operator") return err("refused", `decision: packet ${h.id} is a production gate; only an operator commits it, never an agent`);
+  const plan = planCommit(h.mode, items(t, h.id).map((i) => i.candidate_id), currentOf(rows(t, h.id)), input.undecidedAs, rules);
   if (!plan.ok) return plan;
   const token = consequenceToken(currentDecisions(t, h.id).decisions, input.v1Digest);
   if (token !== input.token) return err("conflict", `decision: what packet ${h.id} would commit changed since its preview; preview again`, { detail: "stale-preview" });

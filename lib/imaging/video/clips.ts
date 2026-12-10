@@ -98,6 +98,33 @@ export function parseClipRequest(body: unknown): VideoClipRequest {
   };
 }
 
+/* ── the look on a clip ───────────────────────────────────────────────────── */
+
+/** A clip request that may carry the project's compiled style block. */
+export type StyledClipRequest = VideoClipRequest & { readonly style?: string };
+
+/** What went out beside the motion: the style text as sent, and whether it was cut to fit. */
+export type ClipStyleSent = { readonly sent: string | null; readonly trimmed: boolean };
+/** The record a styled clip leaves: the base record plus the look's account of itself. */
+export type StyledClipRecord = ClipRecord & { style?: ClipStyleSent };
+
+/**
+ * The prompt the vendor reads: the motion sentence whole, then as much of the style block as the
+ * ceiling leaves. The motion is never cut; the style gives way first, at a sentence end so the
+ * palette is not left half-named, and gives way entirely when no sentence fits. No style, no
+ * invention: the motion goes alone.
+ */
+export function composeClipPrompt(motion: string, style: string | undefined): { readonly prompt: string; readonly style: ClipStyleSent } {
+  const look = style?.trim() ?? "";
+  if (look === "") return { prompt: motion, style: { sent: null, trimmed: false } };
+  const room = MAX_VIDEO_PROMPT_CHARS - motion.length - 1;
+  if (look.length <= room) return { prompt: `${motion} ${look}`, style: { sent: look, trimmed: false } };
+  const cut = room > 0 ? look.slice(0, room) : "";
+  const end = Math.max(cut.lastIndexOf(". "), cut.endsWith(".") ? cut.length - 1 : -1);
+  const kept = end > 0 ? cut.slice(0, end + 1) : "";
+  return kept === "" ? { prompt: motion, style: { sent: null, trimmed: true } } : { prompt: `${motion} ${kept}`, style: { sent: kept, trimmed: true } };
+}
+
 /* ── live runs ────────────────────────────────────────────────────────────── */
 
 // On globalThis so a dev-server module reload does not forget a run that is
@@ -137,7 +164,7 @@ export interface StartedClip {
   done: Promise<ClipRecord>;
 }
 
-export async function startClip(req: VideoClipRequest, now: number = Date.now()): Promise<StartedClip> {
+export async function startClip(req: StyledClipRequest, now: number = Date.now()): Promise<StartedClip> {
   const a = adapter();
   if (!a.configured()) throw new VideoError("No video vendor key on this server.", "no-key");
 
@@ -150,7 +177,8 @@ export async function startClip(req: VideoClipRequest, now: number = Date.now())
 
   const clipId = mintClipId(now);
   const est = estimateClipUsd(req.model, req.durationS);
-  const rec: ClipRecord = {
+  const composed = composeClipPrompt(req.motion, req.style);
+  const rec: StyledClipRecord = {
     clipId,
     projectId: req.projectId,
     status: "queued",
@@ -164,6 +192,7 @@ export async function startClip(req: VideoClipRequest, now: number = Date.now())
     error: null,
     createdAt: now,
     finishedAt: null,
+    ...(req.style === undefined ? {} : { style: composed.style }),
   };
   try {
     await writeClipRecord(rec);
@@ -173,13 +202,14 @@ export async function startClip(req: VideoClipRequest, now: number = Date.now())
   }
   live.add(clipId);
   console.log(`[video] clip queued id=${clipId} project=${req.projectId} model=${req.model} durationS=${req.durationS} hold=$${hold.amount.toFixed(2)}`);
-  const done = run(a, rec, image, req.mime, hold).finally(() => live.delete(clipId));
+  const done = run(a, rec, composed.prompt, image, req.mime, hold).finally(() => live.delete(clipId));
   return { clipId, done };
 }
 
 async function run(
   a: VideoAdapter,
   rec: ClipRecord,
+  prompt: string,
   image: Buffer,
   mime: VideoClipRequest["mime"],
   hold: VideoHold,
@@ -193,7 +223,7 @@ async function run(
       {
         image: new Uint8Array(image),
         mime,
-        prompt: rec.motion,
+        prompt,
         durationS: rec.durationS,
         aspect: rec.aspect,
         model: rec.model,

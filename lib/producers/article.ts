@@ -306,7 +306,7 @@ function confirm(store: Store, run: ArticleRun, q: Quoted, o: ActOptions): Resul
 export async function approveArticle(runId: string, patches: string[], o: ActOptions): Promise<Result<{ run: ArticleRun; jobId: string }>> {
   const k = kernelOf(o.binding ?? {});
   if (!k.ok) return k;
-  const run = await v1(() => approveRun(runId, patches, engineOf(o)));
+  const run = await v1(() => approveRun(runId, patches, engineOf(o), o.actor));
   return run.ok ? continueArticle(run.value, o, k.value.store) : run;
 }
 

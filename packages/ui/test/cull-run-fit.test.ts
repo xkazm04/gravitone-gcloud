@@ -26,7 +26,7 @@ function view(n: number): string {
     }),
   );
 }
-const classes = (html: string) => (/role="grid"/.exec(html) === null ? "" : (/class="([^"]*)"[^>]*role="grid"/.exec(html)?.[1] ?? ""));
+const classes = (html: string) => (/role="list"/.exec(html) === null ? "" : (/class="([^"]*)"[^>]*role="list"/.exec(html)?.[1] ?? ""));
 
 describe("how many rows a run takes in the opened run", () => {
   test("a run fits at six", () => expect(FIT).toBe(6));

@@ -20,7 +20,7 @@ import { carryFrom, HuntAudition, stepTake } from "@gt/ui/components/audio/HuntA
 import { HuntMap, type PickMods } from "@gt/ui/components/audio/HuntMap.tsx";
 import { HuntRenderBar } from "@gt/ui/components/audio/HuntRenderBar.tsx";
 import { HuntIdea, HuntShelf } from "@gt/ui/components/audio/HuntShelf.tsx";
-import { buildTree, clickSelect, EMPTY_SELECTION, renderPlan, toggleGroup, type AuditionTake, type HuntLeafView, type HuntOpenView, type Selection } from "@gt/ui/components/audio/hunt.ts";
+import { buildTree, clickSelect, headTake, EMPTY_SELECTION, renderPlan, toggleGroup, type AuditionTake, type HuntLeafView, type HuntOpenView, type Selection } from "@gt/ui/components/audio/hunt.ts";
 import { evidenceOf, huntLessonBlock, type LessonProposal } from "@gt/ui/components/audio/lesson.ts";
 import { LessonForm } from "@gt/ui/components/audio/LessonForm.tsx";
 import { LessonList } from "@gt/ui/components/audio/LessonList.tsx";
@@ -33,6 +33,7 @@ import { ErrorLine } from "@gt/ui/components/errorline/ErrorLine.tsx";
 import { useShell } from "../../_shell/Providers.tsx";
 import { copyText } from "../../_shell/clipboard.ts";
 import { outcomeOf, useReceipt } from "../../projects/_plan/receipt.tsx";
+import { rowVolume } from "../../../../lib/audio/matchedVolume.ts";
 import { useTransport } from "../_audio/useTransport.ts";
 import type { confirmLessonAct } from "../_lessons/acts.ts";
 import type { crownTake, draftHuntLesson, draftHuntMap, renderLeaves } from "./acts.ts";
@@ -77,13 +78,23 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
   const ev = useMemo(() => evidenceOf(hunt.nodes), [hunt.nodes]);
   const block = huntLessonBlock(hunt.nodes);
 
+  const row = useMemo(
+    () =>
+      heard.flatMap((l) => {
+        const id = headTake(l);
+        const t = id === undefined ? undefined : hunt.takes[id];
+        return t === undefined ? [] : [t.lufs];
+      }),
+    [heard, hunt.takes],
+  );
+  const volumeOf = (t: AuditionTake): number => rowVolume(t.lufs, row);
   const play = (t: AuditionTake): void => {
-    if (t.src !== null) transport.toggle(t.id, t.src);
+    if (t.src !== null) transport.toggle(t.id, t.src, 0, volumeOf(t));
   };
   const step = (by: -1 | 1): void => {
     const id = stepTake(heard, transport.playing, by, hunt.takes);
     const t = id === undefined ? undefined : hunt.takes[id];
-    if (t !== undefined && t.src !== null) transport.toggle(t.id, t.src, carryFrom(linked, transport.playing, t.id, transport.position()));
+    if (t !== undefined && t.src !== null) transport.toggle(t.id, t.src, carryFrom(linked, transport.playing, t.id, transport.position()), volumeOf(t));
   };
 
   const fileBack = (leaf: HuntLeafView, file: File): void => {
@@ -188,6 +199,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
         selection={sel}
         reach={view.reach}
         playing={transport.playing}
+        loading={transport.loading}
         crowning={crowning}
         onPick={(id, mods: PickMods) => setSel((cur) => clickSelect(cur, order, id, mods))}
         onBranch={(ids) => setSel((cur) => toggleGroup(cur, order, ids))}
@@ -206,7 +218,7 @@ function OpenHunt({ hunt, view, acts, nowMs }: { readonly hunt: HuntOpenView; re
             <Button label="Next" size="sm" onPress={() => step(1)} />
             <Chip label="one playhead" pressed={linked} onPress={() => setLinked((v) => !v)} />
           </div>
-          <HuntAudition heard={heard} takes={hunt.takes} playing={transport.playing} crowning={crowning} onPlay={play} onCrown={crown} />
+          <HuntAudition heard={heard} takes={hunt.takes} playing={transport.playing} loading={transport.loading} crowning={crowning} onPlay={play} onCrown={crown} />
         </section>
       )}
       <ContinueCrowned hunt={hunt} />

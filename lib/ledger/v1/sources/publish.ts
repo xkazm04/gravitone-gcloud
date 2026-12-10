@@ -13,7 +13,7 @@ import type { Store } from "@gt/kernel/store";
 
 import { outPath } from "../../../../lib/fixtures/roots.ts";
 import { storeLocation } from "../../../../lib/kernelStore.ts";
-import { bump, facts } from "../facts.ts";
+import { bump, facts, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveSlot, ProjectCtx, Projection, Source } from "../types.ts";
 
 // THE CALENDAR, PROJECTED - <publish store>/schedule.json, publications.json
@@ -175,7 +175,7 @@ function eventsOf(s: PublishSnapshot, ctx: ProjectCtx): IngestEvent[] {
     const data: EventData = { projectId: slot.projectId, channel: slot.channelId, exportId: slot.exportId, title: slot.title };
     out.push(f.recorded(slot.id, "create", slot.createdAt, { actor: OPERATOR, type: "slot.create", subject, data }));
     out.push(f.observed(slot.id, `at.${slot.publishAt}`, { actor: OPERATOR, type: "slot.schedule", subject, data: { ...data, publishAt: slot.publishAt } }));
-    const status: EventData = { ...data, status: slot.status, publishAt: slot.publishAt, ...(slot.error === null ? {} : { error: slot.error }), ...(slot.missedAt === null ? {} : { missedAt: slot.missedAt }) };
+    const status: EventData = { ...data, status: slot.status, publishAt: slot.publishAt, ...(slot.error === null ? {} : { error: vendorText(slot.error) }), ...(slot.missedAt === null ? {} : { missedAt: slot.missedAt }) };
     out.push(f.observed(slot.id, `status.${slot.status}.${slot.publishAt}`, { actor: CALENDAR, type: "slot.status", subject, data: status }));
   }
   for (const p of s.publications.publications) {

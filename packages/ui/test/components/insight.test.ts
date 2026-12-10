@@ -118,7 +118,12 @@ describe("rubric", () => {
     expect(rubricMean("music", { melody: 6, instrument_choice: null, instrument_quality: 8 })).toBe(7);
     // A bag scored before the sfx rubric existed averages what it has (lib/sound/ledger.ts).
     expect(rubricMean("sfx", { melody: 4 })).toBe(4);
-    expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 7 } })).toBe(true);
+    const full = { melody: 7, instrument_choice: 7, instrument_quality: 7 };
+    expect(isProven({ kind: "music", verdict: "kept", ratings: full })).toBe(true);
+    expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 10 } })).toBe(false);
+    expect(isProven({ kind: "music", verdict: "kept", ratings: { ...full, instrument_quality: null } })).toBe(false);
+    expect(isProven({ kind: "sfx", loop: false, verdict: "kept", ratings: { event_match: 8, sound_quality: 8 } })).toBe(true);
+    expect(isProven({ kind: "sfx", loop: true, verdict: "kept", ratings: { event_match: 8, sound_quality: 8 } })).toBe(false);
     expect(isProven({ kind: "music", verdict: "kept", ratings: {} })).toBe(false);
     expect(isProven({ kind: "music", verdict: "rejected", ratings: { melody: 9 } })).toBe(false);
     const r = readRubric({ kind: "music", loop: null, verdict: "kept", ratings: { melody: 8 } });
@@ -148,7 +153,8 @@ describe("rubric", () => {
         onScore: () => {},
       }),
     );
-    expect(html).toContain("proven");
+    // Two of three scored, both above the bar: partial, never proven.
+    expect(html).not.toContain("proven");
     expect(html).toContain("scored 2 of 3");
     expect(html).toContain("—");
     expect(html).toContain('aria-pressed="true" aria-label="melody 7"');

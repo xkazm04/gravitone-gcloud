@@ -1400,3 +1400,46 @@ describe("nav.ts: the platform Back steps back a level instead of leaving the la
     expect([cx.ST.lv, cx.ST.type, hist.at, hist.pushes]).toEqual(["type", "other", 1, 2]);
   });
 });
+
+describe("Cosmos.tsx: an engine that fails to load says so", () => {
+  const src = readFileSync(path.join(ROOT, "app/_landing/cosmos/Cosmos.tsx"), "utf8");
+
+  test("the import chain has a catch that holds the error's own message, and retry re-runs the effect", () => {
+    expect(src).toMatch(/\.catch\(\(e: unknown\) => \{[\s\S]*setFailure\(e instanceof Error && e\.message \? e\.message : String\(e\)\)/);
+    expect(src).toMatch(/\}, \[attempt\]\);/);
+    expect(src).toMatch(/setAttempt\(\(n\) => n \+ 1\)/);
+  });
+
+  test("EngineFailure renders the message and a retry button", async () => {
+    vi.doMock("../../app/_landing/cosmos/fonts.ts", () => ({ fraunces: { variable: "f" }, dmSans: { variable: "d" } }));
+    vi.doMock("../../app/_landing/parts", () => ({ EnterButton: () => null }));
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { EngineFailure } = await import("../../app/_landing/cosmos/Cosmos.tsx");
+    const html = renderToStaticMarkup(createElement(EngineFailure, { message: "Failed to fetch dynamically imported module: /_next/x.js", onRetry: () => {} }));
+    expect(html).toContain("Failed to fetch dynamically imported module: /_next/x.js");
+    expect(html).toContain('role="alert"');
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*>Retry<\/button>/);
+  });
+});
+
+describe("library.ts: a category with an unknown count is not drawn as an average one", () => {
+  test("unknown counts take the floor tile, known small counts keep theirs, known large counts keep their share", async () => {
+    const { catWeights } = await import("../../app/_landing/cosmos/engine/library.ts");
+    const vals = [100, 300, 0, 2];
+    const avg = 200;
+    const w = catWeights(vals, avg);
+    expect(w[2]).toBe(avg * 0.2);
+    expect(w[2]).toBeLessThan(avg);
+    expect(w[3]).toBe(avg * 0.2);
+    expect(w[0]).toBe(100);
+    expect(w[1]).toBe(300);
+    expect(catWeights([0, 0], 1)).toEqual([0.2, 0.2]);
+  });
+
+  test("an unknown tile is classed and named as unknown", () => {
+    const src = readFileSync(path.join(ROOT, "app/_landing/cosmos/engine/library.ts"), "utf8");
+    expect(src).toContain('(unknown ? " unk" : "")');
+    expect(src).toContain('", count unknown"');
+  });
+});

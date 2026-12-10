@@ -42,6 +42,7 @@ import { loadRun } from "@gt/kernel/records/schema";
 import { evidenceKey } from "@gt/ui/components/audio/lesson.ts";
 
 import { fileLeafReturn } from "../../app/(studio)/audio/_hunt/leafReturn.ts";
+import { failingAnalyze, stubAnalyze } from "./_audioAnalysis.ts";
 import { producers } from "../../lib/producers/registry.ts";
 import { crownLeaf, inStore as huntInStore } from "../../lib/sound/huntDesk.ts";
 import { HUNT_LANE, huntJobId, huntProducer, huntRunId, launchHuntRender, type RenderLaunch } from "../../lib/sound/huntRender.ts";
@@ -325,10 +326,10 @@ const WAV = { bytes: new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4]), mime:
 describe("a Suno leaf takes its file back", () => {
   it("files the take on its leaf - heard, error cleared - with one event; a replay files nothing twice", async () => {
     seed([hunt("hn-ret01", [node("e"), node("s", { provider: "suno", state: "failed", error: "an old failure" })])]);
-    const r = must(await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "s", opId: "opret001", file: WAV }, OP, NOW));
+    const r = must(await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "s", opId: "opret001", file: WAV }, OP, NOW, stubAnalyze));
     expect(r).toMatchObject({ created: true, recorded: true, take: { id: "hr-opret001", provider: "suno", origin: "suno-return", huntId: "hn-ret01", nodeId: "s", tempoBpm: 90, key: "D minor" } });
     expect(huntOnDisk("hn-ret01")?.nodes.find((n) => n.id === "s")).toMatchObject({ state: "rendered", error: null, takeIds: ["hr-opret001"] });
-    const again = must(await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "s", opId: "opret001", file: WAV }, OP, NOW));
+    const again = must(await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "s", opId: "opret001", file: WAV }, OP, NOW, stubAnalyze));
     expect(again).toMatchObject({ created: false, recorded: false });
     expect(takesOnDisk().filter((t) => t.nodeId === "s")).toHaveLength(1);
     expect(huntOnDisk("hn-ret01")?.nodes.find((n) => n.id === "s")?.takeIds).toEqual(["hr-opret001"]);
@@ -336,11 +337,21 @@ describe("a Suno leaf takes its file back", () => {
   });
 
   it("an ElevenLabs leaf, a branch and a replayed op on another leaf take no file", async () => {
-    const el = await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "e", opId: "opret002", file: WAV }, OP, NOW);
+    const el = await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "e", opId: "opret002", file: WAV }, OP, NOW, stubAnalyze);
     expect(el.ok ? null : [el.error.code, el.error.message]).toEqual(["refused", "Leaf e renders through the receipt; a file comes back only for a leaf sent to Suno by hand"]);
-    const br = await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "br", opId: "opret003", file: WAV }, OP, NOW);
+    const br = await fileLeafReturn(store, { huntId: "hn-ret01", nodeId: "br", opId: "opret003", file: WAV }, OP, NOW, stubAnalyze);
     expect(br.ok ? null : br.error.code).toBe("refused");
     expect(takesOnDisk().map((t) => t.id)).toEqual(["hr-opret001"]);
+  });
+
+  it("measures the file before it is filed: the take carries the measures; a file that does not decode files nothing", async () => {
+    seed([hunt("hn-ret02", [node("s", { provider: "suno" })])]);
+    const bad = await fileLeafReturn(store, { huntId: "hn-ret02", nodeId: "s", opId: "opret010", file: WAV }, OP, NOW, failingAnalyze("audio sidecar analyze: could not decode the file"));
+    expect(bad.ok ? null : bad.error.message).toBe("suno-return.wav could not be measured: audio sidecar analyze: could not decode the file");
+    expect(takesOnDisk()).toEqual([]);
+    expect(huntOnDisk("hn-ret02")?.nodes.find((n) => n.id === "s")?.takeIds).toEqual([]);
+    const good = must(await fileLeafReturn(store, { huntId: "hn-ret02", nodeId: "s", opId: "opret010", file: WAV }, OP, NOW, stubAnalyze));
+    expect(good.take.measured).toMatchObject({ lufs: -14.2, truePeakDb: -1.5 });
   });
 });
 

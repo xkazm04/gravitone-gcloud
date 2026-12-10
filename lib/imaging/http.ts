@@ -21,10 +21,26 @@
 // hold and one ledger row. Idempotent reads (polls) and cleanup keep the plain
 // ladder: a repeated GET or DELETE starts no new work.
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { sleep } from "../sleep";
 import { classifyStop, ImagingError, presumedBilled, type ImagingErrorKind } from "./errors";
 import { BlockedUrlError, safeFetch, type Resolver } from "./safeUrl";
 import type { ProviderId } from "./types";
+
+/** Did a billable request get a successful answer inside this call? One per vendor call, set by
+ *  `requestJson`, read by the router when the adapter then throws something that is not ours to blame
+ *  on the vendor (router.ts). */
+export interface AnswerLedger {
+  answered: boolean;
+}
+
+const ledgers = new AsyncLocalStorage<AnswerLedger>();
+
+/** Run `fn` (one vendor call) with its own ledger; every `requestJson` inside it, however deep, records there. */
+export function withAnswerLedger<T>(ledger: AnswerLedger, fn: () => T): T {
+  return ledgers.run(ledger, fn);
+}
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "DELETE";
@@ -97,6 +113,13 @@ export async function requestJson<T>(
           }
         }
         throw err;
+      }
+
+      // A successful answer to a request that starts billed work: from here an adapter crash is OUR
+      // failure after the vendor already did (and billed) the work.
+      if (billable) {
+        const ledger = ledgers.getStore();
+        if (ledger) ledger.answered = true;
       }
 
       if (!text) return undefined as T; // DELETE commonly answers 200 with no body

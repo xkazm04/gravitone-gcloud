@@ -80,6 +80,22 @@ describe("calendar arithmetic (UTC)", () => {
     expect([...d.keys()]).toEqual(["2026-10-15", "2026-10-16"]);
     expect(d.get("2026-10-15")?.map((x) => x.id)).toEqual(["a", "b"]);
   });
+
+  test("slots that share an hour sort one way whatever order the store returned them in", () => {
+    const at = "2026-10-15T09:00:00.000Z";
+    const yt = slot("s2", at, "scheduled", { channel: "youtube" });
+    const ig = slot("s9", at, "scheduled", { channel: "instagram" });
+    const yt1 = slot("s1", at, "scheduled", { channel: "youtube" });
+    const ids = (xs: readonly RailSlot[]) => xs.map((x) => x.id);
+    const forward = [yt, ig, yt1];
+    const reversed = [yt1, ig, yt];
+    expect(ids(byDay(forward).get("2026-10-15") ?? [])).toEqual(["s9", "s1", "s2"]);
+    expect(ids(byDay(reversed).get("2026-10-15") ?? [])).toEqual(["s9", "s1", "s2"]);
+    expect(railOf(forward, NOW).next[0]?.slots.map((x) => x.id)).toEqual(["s9", "s1", "s2"]);
+    expect(railOf(reversed, NOW).next[0]?.slots.map((x) => x.id)).toEqual(["s9", "s1", "s2"]);
+    const pub = (xs: readonly RailSlot[]) => ids(railOf(xs.map((x) => ({ ...x, status: "published" as const })), NOW).published);
+    expect(pub(forward)).toEqual(pub(reversed));
+  });
 });
 
 describe("the rail", () => {

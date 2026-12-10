@@ -15,7 +15,7 @@ import { useImperativeHandle, type Ref } from "react";
 import type { Event } from "@gt/domain/event";
 import { Button } from "@gt/ui/components/button/Button.tsx";
 import { Empty } from "@gt/ui/components/empty/Empty.tsx";
-import { EventRow } from "@gt/ui/components/eventrow/EventRow.tsx";
+import { EventRow, eventRowId } from "@gt/ui/components/eventrow/EventRow.tsx";
 import { Glyph } from "@gt/ui/components/glyph/Glyph.tsx";
 import { JsonLine } from "@gt/ui/components/jsonl/Json.tsx";
 import { Tally } from "@gt/ui/components/tally/Tally.tsx";
@@ -70,6 +70,8 @@ export function List({ ref, ...p }: ListProps) {
   );
   const query = toSearch({ ...p.filter, ev: null, view: "table" });
   const shown = p.rows.slice(start, end);
+  // Only a drawn row can be named: the window leaves the rest out of the DOM, and the JSONL view's lines carry no id.
+  const activeId = p.view === "jsonl" || p.sel === null || !shown.some((e) => e.seq === p.sel) ? undefined : eventRowId(p.sel);
   return (
     <section className={s.center} aria-label="events">
       {p.view === "jsonl" ? (
@@ -109,6 +111,7 @@ export function List({ ref, ...p }: ListProps) {
         role="grid"
         aria-label="events"
         aria-rowcount={p.rows.length}
+        {...(activeId === undefined ? {} : { "aria-activedescendant": activeId })}
         tabIndex={0}
         onFocus={(e) => {
           if (e.target === e.currentTarget) p.onFocusChange(true);

@@ -72,7 +72,7 @@ function buildLib(cx: Cx, id: string): void {
     vals = cats.map((c) => (typeof c.items === "number" && c.items > 0 ? c.items : 0)),
     pos = vals.filter((x) => x > 0),
     avg = pos.length ? pos.reduce((a, b) => a + b, 0) / pos.length : 1;
-  const wts = vals.map((x) => Math.max(x || avg, avg * 0.2));
+  const wts = catWeights(vals, avg);
   const order = cats.map((_, i) => i).sort((a, b) => wts[b] - wts[a]);
   const aw = area.offsetWidth || W - 60,
     ah = area.offsetHeight || H - sheetTop - S * 0.2;
@@ -84,12 +84,13 @@ function buildLib(cx: Cx, id: string): void {
     const c = cats[ci],
       [x, y, w, h] = rects[k],
       gp2 = Math.min(5, Math.min(w, h) * 0.06);
-    const b = el("button", "cat" + (c.art ? " real" : ""), area);
+    const unknown = !(typeof c.items === "number" && c.items > 0);
+    const b = el("button", "cat" + (c.art ? " real" : "") + (unknown ? " unk" : ""), area);
     b.type = "button";
     b.dataset.k = String(k);
     b.style.cssText += `left:${(x + gp2).toFixed(1)}px;top:${(y + gp2).toFixed(1)}px;width:${Math.max(4, w - gp2 * 2).toFixed(1)}px;height:${Math.max(4, h - gp2 * 2).toFixed(1)}px;z-index:${1 + (k % 5)}`;
     const n = typeof c.items === "number" && c.items > 0 ? c.items : null;
-    b.setAttribute("aria-label", c.label + (n ? ", " + fmtN(n) + " items" : "") + (locked ? ", locked" : "") + (c.art ? ", key art" : ", stylised illustration"));
+    b.setAttribute("aria-label", c.label + (n ? ", " + fmtN(n) + " items" : ", count unknown") + (locked ? ", locked" : "") + (c.art ? ", key art" : ", stylised illustration"));
     if (c.art) {
       const im = new Image();
       im.src = c.art;
@@ -116,9 +117,9 @@ function buildLib(cx: Cx, id: string): void {
       lb.style.setProperty("--cfs", cfs + "px");
       const nm = el("b", "", lb);
       nm.textContent = c.label;
-      if (n && !locked) {
+      if (!locked) {
         const em = el("em", "", lb);
-        em.textContent = fmtN(n);
+        em.textContent = n ? fmtN(n) : "count unknown";
       }
     }
     b.onclick = () => openCat(cx, k);
@@ -147,11 +148,21 @@ function hotCat(cx: Cx, b: HTMLElement, c: GalaxyCategory, n: number | null, on:
   area.classList.add("hasHot");
   showBanner(cx, {
     name: c.label,
-    meta: n ? `<span class="mi">${ICON.stack}${fmtN(n)}</span>` : cx.famById.get(fam)!.status === "locked" ? `<span class="mi">${ICON.lock}</span>` : "",
+    meta: n ? `<span class="mi">${ICON.stack}${fmtN(n)}</span>` : cx.famById.get(fam)!.status === "locked" ? `<span class="mi">${ICON.lock}</span>` : `<span class="mi">count unknown</span>`,
     pal: P,
     x: ar.left + ar.width / 2,
     y: ar.top + ar.height / 2,
   });
+}
+
+/**
+ * The treemap weight of each category count. A known count keeps its share (floored at a fifth
+ * of the average so a small one stays a tile); an unknown one (0 or absent) takes that floor and
+ * no more, since drawing it at the average would pass it off as a typical category.
+ */
+export function catWeights(vals: readonly number[], avg: number): number[] {
+  const floor = avg * 0.2;
+  return vals.map((x) => (x > 0 ? Math.max(x, floor) : floor));
 }
 
 export function openFam(cx: Cx, id: string): void {

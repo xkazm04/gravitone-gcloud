@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { FacetCount } from "@gt/kernel/events-count";
 
+import { eventRowId } from "@gt/ui/components/eventrow/EventRow.tsx";
 import { Detail } from "../../app/(studio)/ledger/_ledger/Detail.tsx";
 import { Facets } from "../../app/(studio)/ledger/_ledger/Facets.tsx";
 import { EMPTY, type LedgerFilter } from "../../app/(studio)/ledger/_ledger/filter.ts";
@@ -149,6 +150,24 @@ describe("the list", () => {
     expect(empty(list(f({ q: "plate", order: "asc" }), { capped: true, scanned: 5000, exhausted: false }))).toMatch(/^0 in the oldest 5000 /);
   });
 
+  it("the grid names the selected row as its active descendant, and only while that row is drawn", () => {
+    const ev = (seq: number) => ({ seq, at: "2026-12-08T00:00:00.000Z", actor: { kind: "operator", id: "op" }, type: "verdict.keep", subject: { kind: "run", id: `r${seq}` }, data: {} }) as never;
+    const draw = (sel: number | null) =>
+      renderToStaticMarkup(
+        h(List, {
+          ref: null, filter: f(), rows: [ev(7), ev(8)], head: 8, view: "table", sel, fresh: new Set<number>(), capped: false, scanned: 2, exhausted: true, loading: false,
+          onOlder: () => undefined, onSelect: () => undefined, onOpen: () => undefined, onOrder: () => undefined, onReset: () => undefined, onCopy: () => undefined, onFocusChange: () => undefined,
+        }),
+      );
+    const grid = (html: string): string => /<div[^>]*role="grid"[^>]*>/.exec(html)?.[0] ?? "";
+    const at = (html: string): string | undefined => /aria-activedescendant="([^"]*)"/.exec(grid(html))?.[1];
+    expect(at(draw(8))).toBe(eventRowId(8));
+    expect(draw(8)).toContain(`id="${eventRowId(8)}"`);
+    expect(at(draw(7))).toBe(eventRowId(7));
+    expect(at(draw(null))).toBeUndefined();
+    expect(at(draw(99))).toBeUndefined();
+  });
+
   it("an empty answer that examined everything is 0 events", () => {
     expect(empty(list(f({ q: "plate" }), { capped: false, scanned: 40, exhausted: true }))).toMatch(/^0 events /);
   });
@@ -176,5 +195,22 @@ describe("the detail", () => {
 
   it("with nothing selected, 0 selected", () => {
     expect(detail()).toContain("0 selected");
+  });
+
+  it("the history button carries no count while the related read is pending", () => {
+    const html = renderToStaticMarkup(
+      h(Detail, {
+        event: { seq: 7, t: "2026-12-08T00:00:00.000Z", actor: { kind: "operator", id: "op" }, type: "verdict.keep", subject: { kind: "run", id: "r1" }, data: {}, atSrc: "recorded" } as never,
+        nowMs: 0,
+        related: () => new Promise<never>(() => undefined),
+        onSelect: () => undefined,
+        onQuery: () => undefined,
+        onClose: () => undefined,
+        onCopy: () => undefined,
+      }),
+    );
+    const button = /<button[^>]*>(?:(?!<\/button>)[\s\S])*history(?:(?!<\/button>)[\s\S])*<\/button>/.exec(html)?.[0] ?? "";
+    expect(button).toContain("history");
+    expect(button.replace(/<[^>]+>/g, "").replace(/history/, "").trim()).toBe("");
   });
 });

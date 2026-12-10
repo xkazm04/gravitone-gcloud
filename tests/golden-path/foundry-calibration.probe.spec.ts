@@ -55,9 +55,9 @@ const realRows = (): LedgerRow[] => (JSON.parse(readFileSync(LEDGER, "utf8")) as
 function rows(nKeep: number, nReject: number, opts: { craftKeep?: (i: number) => number; craftReject?: (i: number) => number; mechanism?: string; digest?: string | null } = {}): CalibrationRow[] {
   const out: CalibrationRow[] = [];
   for (let i = 0; i < nKeep; i++)
-    out.push({ mechanism: opts.mechanism ?? "text", verdict: "keep", craft: opts.craftKeep?.(i) ?? 0.8 + i * 0.001, style_score: 0.5, has_text: false, grader: "g", grader_digest: opts.digest ?? null });
+    out.push({ mechanism: opts.mechanism ?? "text", verdict: "keep", craft: opts.craftKeep?.(i) ?? 0.8 + i * 0.001, style_score: 0.5, has_text: false, by: "human", grader: "g", grader_digest: opts.digest ?? null });
   for (let i = 0; i < nReject; i++)
-    out.push({ mechanism: opts.mechanism ?? "text", verdict: "reject", craft: opts.craftReject?.(i) ?? 0.2 + i * 0.001, style_score: 0.5, has_text: false, grader: "g", grader_digest: opts.digest ?? null });
+    out.push({ mechanism: opts.mechanism ?? "text", verdict: "reject", craft: opts.craftReject?.(i) ?? 0.2 + i * 0.001, style_score: 0.5, has_text: false, by: "human", grader: "g", grader_digest: opts.digest ?? null });
   return out;
 }
 
@@ -102,7 +102,7 @@ test("calibration is deterministic: a fixed seed, the same CI every time", () =>
 function gridRows(n: number, grain: number, seed = 7): CalibrationRow[] {
   let s = seed;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  return Array.from({ length: n }, (_, i) => ({ mechanism: i % 2 ? "text" : "ref-early", verdict: r() < 0.3 ? ("keep" as const) : ("reject" as const), craft: Math.round(r() * grain) / grain, style_score: Math.round(r() * grain) / grain, has_text: r() < 0.1, grader: "g", grader_digest: null }));
+  return Array.from({ length: n }, (_, i) => ({ mechanism: i % 2 ? "text" : "ref-early", verdict: r() < 0.3 ? ("keep" as const) : ("reject" as const), craft: Math.round(r() * grain) / grain, style_score: Math.round(r() * grain) / grain, has_text: r() < 0.1, by: "human" as const, grader: "g", grader_digest: null }));
 }
 
 test("the AUC equals the pair walk's, ties half, to the bit", () => {
@@ -170,11 +170,30 @@ test("a row graded by another grader version is excluded and counted in other_gr
   expect(file.series["g@aaaa1111bbbb2222"].n).toBe(24);
 });
 
+test("calibration never hears an auto-reject or a model's verdict, and counts the rows it left out", () => {
+  const human = rows(12, 12, { digest: "aaaa1111bbbb2222" });
+  const auto = rows(0, 30, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: undefined, auto: true as const }));
+  const model = rows(5, 0, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: "model" as const }));
+  const legacy = rows(4, 6, { digest: "aaaa1111bbbb2222" }).map((r) => ({ ...r, by: undefined }));
+  const withNoise = calibrationFile([...human, ...auto, ...model, ...legacy]);
+  const clean = calibrationFile([...human, ...legacy]);
+  expect(withNoise.human_rows).toBe(34);
+  expect(withNoise.excluded).toEqual({ auto: 30, model: 5, legacy: 10 });
+  expect(withNoise.ledger_rows).toBe(69);
+  expect(withNoise.series, "the auto-rejects and the model's keeps move no AUC").toEqual(clean.series);
+  // Legacy rows (no `by`, from before attribution) are measured and counted: dropping them emptied
+  // every tracked series (87 of 87 rows, 2026-12-08). The count says how much of a series predates it.
+  const old = calibrationFile(legacy);
+  expect(old.human_rows).toBe(10);
+  expect(old.excluded?.legacy).toBe(10);
+});
+
 test("the tracked grader-calibration.json is the calibration of the tracked ledger", () => {
   const tracked = JSON.parse(readFileSync(path.join(process.cwd(), "pipeline", "foundry", "grader-calibration.json"), "utf8"));
   const fresh = calibrationFile(realRows());
   expect(tracked.method).toEqual(fresh.method);
   expect(Object.keys(tracked.series)).toEqual(Object.keys(fresh.series));
+  expect(tracked.excluded).toEqual(fresh.excluded);
 });
 
 /* ── 5. the cull order ────────────────────────────────────────────────────── */

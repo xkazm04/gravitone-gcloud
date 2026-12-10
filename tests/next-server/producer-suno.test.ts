@@ -165,6 +165,26 @@ describe("the Suno producer on the kernel", () => {
     expect(reasons.ok && reasons.value).toEqual([`${SUNO_CREDITS}; this create spent 10 credits (500 -> 490 left)`, `${SUNO_CREDITS}; this create spent 12 credits (490 -> 478 left)`]);
   });
 
+  it("a clip records the driver that made it: a tagged browser driver, and an auto create that resolved to the API", async () => {
+    const browser = await queued();
+    const bk = await launched(browser.id, "live");
+    await driveSuno([bk], { driver: { ...FAKE_SUNO_DRIVER, kind: "browser" }, dryOnly: false });
+    expect((await clipsOf(browser.id)).map((c) => c.driver)).toEqual(["browser", "browser", "browser", "browser"]);
+
+    const auto = await queued();
+    const ak = await launched(auto.id, "live");
+    const delegating: SunoDriver = { ...FAKE_SUNO_DRIVER, create: async (fields, model, onPhase, opts) => (opts?.onDriver?.("api"), FAKE_SUNO_DRIVER.create(fields, model, onPhase)) };
+    await driveSuno([ak], { driver: delegating, dryOnly: false });
+    expect((await clipsOf(auto.id)).map((c) => c.driver)).toEqual(["api", "api", "api", "api"]);
+    const { store } = soundKernel();
+    const reasons = store.read((t) => t.all("SELECT reason FROM spend_unpriced WHERE job_id = ? ORDER BY rowid", ak).map((x) => String(x["reason"])));
+    expect(reasons.ok && reasons.value).toEqual([`${SUNO_CREDITS}; made through the api driver`, `${SUNO_CREDITS}; made through the api driver`]);
+    // The fake stand-in names no real driver: nothing is recorded for it.
+    const fake = await queued();
+    await driveSuno([await launched(fake.id, "live")], { driver: FAKE_SUNO_DRIVER, dryOnly: false });
+    expect((await clipsOf(fake.id)).every((c) => c.driver === undefined)).toBe(true);
+  });
+
   it("a credits read that fails leaves the receipt's reason as it was", () => {
     expect(sunoCreditsEntry("v6", null, 90)).toMatchObject({ amount: undefined, basis: "credits", reason: SUNO_CREDITS });
     expect(sunoCreditsEntry("v6", 100, null).reason).toBe(SUNO_CREDITS);

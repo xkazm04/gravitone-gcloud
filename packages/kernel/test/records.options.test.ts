@@ -113,6 +113,24 @@ describe("schedule", () => {
     expect(s.get("x")?.queuePos).toBe(1);
   });
 
+  it("draws a failed job where it ran, still stuck and holding no slot; a paused one from now", () => {
+    const ended = NOW - 3 * 86_400_000;
+    const s = schedule({
+      items: [
+        item("failed", "gpu.local", 600, [], { status: "stuck", startedAt: ended - 120_000, endedAt: ended }),
+        item("nostart", "gpu.local", 600, [], { status: "stuck", endedAt: ended }),
+        item("paused", "gpu.local", 600, [], { status: "stuck" }),
+        item("after", "gpu.local", 60, ["failed"]),
+      ],
+      capacity: LANE_CAPACITY,
+      now: NOW,
+    });
+    expect(s.get("failed")).toMatchObject({ start: ended - 120_000, end: ended });
+    expect(s.get("nostart")).toMatchObject({ start: ended - 600_000, end: ended });
+    expect(s.get("paused")).toMatchObject({ start: NOW, end: NOW + 600_000 });
+    expect(s.get("after")).toMatchObject({ start: NOW, blocked: true });
+  });
+
   it("draws an item waiting on a key no item has blocked, from now; leaves out items that wait on each other", () => {
     const s = schedule({ items: [item("orphan", "gpu.local", 600, ["ghost"]), item("a", "gpu.local", 60, ["b"]), item("b", "gpu.local", 60, ["a"]), item("x", "gpu.local", 60)], capacity: LANE_CAPACITY, now: NOW });
     expect(s.get("orphan")).toMatchObject({ start: NOW, blocked: true });

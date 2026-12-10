@@ -171,7 +171,19 @@ EXPORTS this file, plus the managed `<!-- personas:context-map -->` block in `CL
   new vendor is still out of scope.)
 - Localization - this repo ships English only, and `locale_count: 1` is deliberate.
 
+## User taste
+
+- 2026-12-08 unattended rule (owner, `/perfect run on all contexts`): every direction the Director's challenge passes and that is sized S or M is auto-accepted; L/XL is parked as `proposed` for the owner's triage. Scope: a sweep led by deviations across every context not on cooldown. Commits go on the current branch, and nothing is pushed.
+
 ## Skill improvement log
+
+### 2026-12-08 - unattended all-contexts sweep (64 accepted, 55 shipped, 1 reverted, 1 dropped on measurement)
+
+- **Batching 110 contexts into 12 scouts with one shared brief file worked; the scouts' own HOLDS/FIXED verdicts on the registry deviations were the queue.** About 40 contexts came back near-polished, with no manufactured findings. Next sweep: hand scouts the per-context deviation lines again, and ask for "parked items still true?" by name. Three parked items were promoted that way.
+- **An unmerged branch is a write-set reservation.** tiger/part-editor (2026-11-22, 126 files) is unmerged, and 6 accepted directions touched its files. Before planning waves, run `git diff --name-only HEAD...<each unmerged hunt/contest branch>` and defer the overlaps.
+- **Rolling waves (start the next lot the moment one is reviewed) kept 3 builders busy for 7 waves without a single write collision.** The tree did not stay green mid-wave, though. Sibling builders saw each other's in-flight type errors and red check:errors runs, and test:unit under three-builder load produced timeouts that pass alone. The only trustworthy unit verdict was the Director's quiet-tree run at the end. Budget for it, and for memory: the production build was killed by the OS for low memory after 20 builders.
+- **"Exclude the unknown" directions need the measured n before they ship.** calibration-human-only excluded legacy rows, which emptied 87/87 series. The builder measured that honestly, and the Director kept the exclusion of known-auto rows and measured legacy rows again. Ask "what does today's data look like under the new rule?" in the acceptance criteria. Similarly, a UI-derived vocabulary fix needed a new package edge (ui -> catalog) and was reverted: check the layer graph at proposal time.
+- 20 builders reporting, 23 friction lines, 6 distinct causes, 6 seen twice or more, 0 fixed (top: patch tooling mangles escapes, 6; lint:ratchet silent 5 min, 6; test:unit over 600 s under load, 5). Fix proposals are in .vault/Perfect/friction.md; this bullet is the durable copy.
 
 ### 2026-11-22 - re-init (no vault on this checkout), 11 accepted, 10 shipped in 2 waves
 

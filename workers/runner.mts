@@ -25,7 +25,15 @@ const { publishDeps, publishTimers } = await import("../lib/producers/publish.ts
 const { loadSampleTimer } = await import("../lib/producers/loadSample.ts");
 const { nightFillTimer } = await import("../lib/producers/nightFill.ts");
 const { reelArchiveTimer } = await import("../lib/producers/reelArchive.ts");
-const { machineAdmission } = await import("../lib/resources/probe.ts");
+const { machineAdmission, machineTunablesRefusal } = await import("../lib/resources/probe.ts");
+
+// A mistyped machine threshold is a refusal at boot, not a default the operator never learns of.
+const refused = machineTunablesRefusal(process.env);
+if (refused !== undefined) {
+  process.stderr.write(`[worker] ${refused}
+`);
+  process.exit(1);
+}
 
 process.exitCode = await runWorker(process.argv.slice(2), producers(), {
   out: (line) => void process.stdout.write(`${line}\n`),

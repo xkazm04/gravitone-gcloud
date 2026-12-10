@@ -295,6 +295,7 @@ export async function landRun(input: LandInput): Promise<ArticleLanding> {
       "",
       `- Topic: ${art.topic.kind === "subject" ? `${art.topic.bundle}/${art.topic.subject}` : art.topic.text}`,
       `- Standard: ${art.standard.recipe} ${art.standard.version ?? ""} (${art.standard.bundle})`,
+      `- Approved by: ${art.approval?.by ? `${art.approval.by.kind} ${art.approval.by.id}` : "not recorded"}${art.approval?.at ? ` at ${art.approval.at}` : ""}`,
       `- Sources: ${sources.length}, primary ${sources.filter((s) => s.primary).length}, counter ${sources.filter((s) => s.counter).length}`,
       ...(critique
         ? [

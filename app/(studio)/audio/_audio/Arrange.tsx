@@ -303,6 +303,7 @@ export function Arrange({ view, acts }: { readonly view: ArrangeView; readonly a
         focused={focused === h.id}
         pending={pending.get(h.id)?.landed === false || uploading.has(h.id) || drag.dragging === h.id}
         playing={transport.playing}
+        loading={transport.loading}
         open={open.has(h.id)}
         onFocus={() => setFocused(h.id)}
         onPointerDown={(e) => drag.start(h.id, e)}

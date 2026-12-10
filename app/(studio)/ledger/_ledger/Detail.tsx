@@ -129,7 +129,7 @@ export function Detail({ event: e, missing, nowMs, related, onSelect, onQuery, o
           <div className={s.id}>{e.subject.id}</div>
           <div className={s.acts}>
             <Button size="sm" tone="cyan" label="Open record" glyphAfter="chevR" href={link.href} />
-            <Button size="sm" label="history" tally={{ value: mine !== null && "value" in mine ? mine.value.bySubject + 1 : 1 }} onPress={() => onQuery(e.subject.id)} />
+            <Button size="sm" label="history" {...(mine !== null && "value" in mine ? { tally: { value: mine.value.bySubject + 1 } } : {})} onPress={() => onQuery(e.subject.id)} />
           </div>
         </div>
         {err !== null && (

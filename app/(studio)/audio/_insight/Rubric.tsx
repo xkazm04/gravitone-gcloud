@@ -178,6 +178,7 @@ export function RubricDesk({ view, acts }: { readonly view: RubricView; readonly
               focused={focused === t.id}
               dim={dim}
               playing={transport.playing === t.id}
+              loading={transport.loading === t.id}
               busy={busy.get(t.id) ?? []}
               onFocus={() => {
                 if (focused !== t.id) {

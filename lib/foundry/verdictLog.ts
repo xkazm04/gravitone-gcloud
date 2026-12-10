@@ -59,7 +59,8 @@ export interface VerdictLogLine<R> {
   op: "set" | "clear";
   key: string;
   value?: R;
-  by: VerdictBy;
+  /** `auto` for a verdict the commit itself minted (an undecided candidate rejected). */
+  by: VerdictBy | "auto";
   surface: string;
 }
 
@@ -152,13 +153,17 @@ async function apply<M, R>(
   surface: string,
 ): Promise<VerdictState<R>> {
   const next: Record<string, R> = { ...current.verdicts };
-  const changes: { op: "set" | "clear"; key: string; value?: R }[] = [];
+  const changes: { op: "set" | "clear"; key: string; value?: R; auto?: boolean }[] = [];
   for (const [key, raw] of Object.entries(set)) {
-    const rec = spec.clean(m, key, raw, by);
-    if (rec === undefined) continue;
+    const cleaned = spec.clean(m, key, raw, by);
+    if (cleaned === undefined) continue;
+    // The commit's own mark survives the spec's cleaning, so a retry after a crash still reads
+    // this verdict as nobody's; the next human verdict on the key replaces the record whole.
+    const auto = (raw as { auto?: unknown } | null)?.auto === true;
+    const rec = auto ? ({ ...cleaned, auto: true } as R) : cleaned;
     if (key in next && same(next[key], rec)) continue;
     next[key] = rec;
-    changes.push({ op: "set", key, value: rec });
+    changes.push({ op: "set", key, value: rec, auto });
   }
   for (const key of clear) {
     if (!(key in next)) continue;
@@ -174,7 +179,8 @@ async function apply<M, R>(
   // and not applied, which a reader can see; the reverse is history lost.
   // A record that names its own decider (a model keep the Board applied on a human's behalf) is
   // logged as the record says, so the log and verdicts.json never disagree on who decided.
-  const byOf = (c: { op: "set" | "clear"; value?: R }): VerdictBy => {
+  const byOf = (c: { op: "set" | "clear"; value?: R; auto?: boolean }): VerdictBy | "auto" => {
+    if (c.auto) return "auto";
     const own = c.op === "set" ? (c.value as { by?: unknown } | undefined)?.by : undefined;
     return own === "human" || own === "model" ? own : who;
   };

@@ -13,6 +13,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+// The sidecar is a Python process: the analyser the door measures with is a stub this test sets.
+const sidecar = vi.hoisted(() => ({ analyze: undefined as undefined | ((file: string) => Promise<unknown>) }));
+vi.mock("../../lib/audio/sidecar.ts", async (original) => ({
+  ...(await original<typeof import("../../lib/audio/sidecar.ts")>()),
+  analyzeFile: (file: string) => (sidecar.analyze ?? (() => Promise.reject(new Error("no analyser set"))))(file),
+}));
+
 const ROOT = vi.hoisted(() => {
   const fs = process.getBuiltinModule("node:fs");
   const os = process.getBuiltinModule("node:os");
@@ -31,6 +38,7 @@ import { POST } from "../../app/(studio)/audio/return/route.ts";
 import { ACCESS_SECRET_VAR, __resetRateLimit } from "../../lib/apiAuth.ts";
 import { closeKernel } from "../../lib/kernelStore.ts";
 import { MAX_UPLOAD_BYTES } from "../../lib/sound/takes.ts";
+import { failingAnalyze, stubAnalyze } from "./_audioAnalysis.ts";
 
 const SOUND = path.join(ROOT, "sound");
 const ENV = [ACCESS_SECRET_VAR, "PRINCIPAL_MODE", "NEXT_PUBLIC_FIREBASE_PROJECT_ID", "NEXT_PUBLIC_DEV_AUTH", "NEXT_PUBLIC_LOCAL_MODE"];
@@ -112,6 +120,7 @@ describe("POST /audio/return", () => {
   });
 
   it("files the return as the card's next version; the same op again finds the take it filed", async () => {
+    sidecar.analyze = stubAnalyze;
     seed();
     const r = await post(form({ head: "a", stage: "edit", op: "op0002" }, true));
     expect(r.status).toBe(200);
@@ -119,6 +128,21 @@ describe("POST /audio/return", () => {
     const again = await post(form({ head: "a", stage: "edit", op: "op0002" }, true));
     expect(await again.json()).toMatchObject({ version: 2, created: false });
     expect(onDisk()).toHaveLength(2);
+  });
+
+  it("measures the file first: the take carries its loudness, and a file that does not decode is refused with the analyser's sentence and nothing filed", async () => {
+    sidecar.analyze = stubAnalyze;
+    seed();
+    const ok = await post(form({ head: "a", stage: "edit", op: "op0020" }, true));
+    expect(ok.status).toBe(200);
+    const filed = (JSON.parse(readFileSync(path.join(SOUND, "takes.json"), "utf8")) as { takes: { id: string; measured: unknown }[] }).takes.find((t) => t.id === "rt-op0020");
+    expect(filed?.measured).toMatchObject({ lufs: -14.2, truePeakDb: -1.5, tempoBpm: 120 });
+    seed();
+    sidecar.analyze = failingAnalyze("audio sidecar analyze: could not decode the file");
+    const bad = await post(form({ head: "a", stage: "edit", op: "op0021" }, true));
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    expect(((await bad.json()) as { error: string }).error).toContain("return.wav could not be measured: audio sidecar analyze: could not decode the file");
+    expect(onDisk()).toHaveLength(1);
   });
 
   it("refuses a stage outside the door and a return with no file, filing nothing", async () => {

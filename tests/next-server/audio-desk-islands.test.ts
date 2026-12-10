@@ -81,7 +81,8 @@ describe("inFlight - one write per card", () => {
 const CELL = "pending|drone";
 const g = globalThis as Record<string, unknown>;
 g["Element"] ??= class Element {};
-g["document"] ??= Object.assign(new EventTarget(), { elementFromPoint: () => ({ closest: () => ({ getAttribute: () => CELL }) }) });
+g["document"] ??= Object.assign(new EventTarget(), { hidden: false, elementFromPoint: () => ({ closest: () => ({ getAttribute: () => CELL }) }) });
+g["window"] ??= new EventTarget();
 
 type Card = EventTarget & { setPointerCapture: (id: number) => void };
 const card = (): Card => Object.assign(new EventTarget(), { setPointerCapture: () => {} });
@@ -127,6 +128,58 @@ describe("useCardDrag - the drag's exits", () => {
     expect(drops).toEqual([`a@${CELL}`]);
   });
 
+  it("window blur and a hidden tab cancel a live drag: the release after drops nothing", async () => {
+    for (const exit of ["blur", "hidden"] as const) {
+      const { drops, d } = await drag();
+      const el = card();
+      d.start("a", press(el));
+      el.dispatchEvent(pointer("pointermove", 20));
+      if (exit === "blur") (g["window"] as EventTarget).dispatchEvent(new Event("blur"));
+      else {
+        (g["document"] as { hidden: boolean }).hidden = true;
+        (g["document"] as EventTarget).dispatchEvent(new Event("visibilitychange"));
+        (g["document"] as { hidden: boolean }).hidden = false;
+      }
+      el.dispatchEvent(pointer("pointerup", 20));
+      expect(drops, exit).toEqual([]);
+    }
+  });
+
+  it("a visibilitychange that leaves the tab visible does not cancel", async () => {
+    const { drops, d } = await drag();
+    const el = card();
+    d.start("a", press(el));
+    el.dispatchEvent(pointer("pointermove", 20));
+    (g["document"] as EventTarget).dispatchEvent(new Event("visibilitychange"));
+    el.dispatchEvent(pointer("pointerup", 20));
+    expect(drops).toEqual([`a@${CELL}`]);
+  });
+
+  it("an unmount during a drag removes every listener the drag added", async () => {
+    const adds: string[] = [];
+    const removes: string[] = [];
+    const watch = (target: EventTarget, tag: string): void => {
+      const add = target.addEventListener.bind(target);
+      const rm = target.removeEventListener.bind(target);
+      target.addEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => (adds.push(`${tag}:${type}`), add(type, fn))) as typeof target.addEventListener;
+      target.removeEventListener = ((type: string, fn: EventListenerOrEventListenerObject) => (removes.push(`${tag}:${type}`), rm(type, fn))) as typeof target.removeEventListener;
+    };
+    const drops: string[] = [];
+    const h = harness(() => useCardDrag((id, key) => drops.push(`${id}@${key}`)));
+    const d = await h.settleUp();
+    const el = card();
+    watch(el, "card");
+    watch(g["document"] as EventTarget, "doc");
+    watch(g["window"] as EventTarget, "win");
+    d.start("a", press(el));
+    el.dispatchEvent(pointer("pointermove", 20));
+    expect(adds.length).toBeGreaterThan(0);
+    h.unmount();
+    expect([...removes].sort()).toEqual([...adds].sort());
+    el.dispatchEvent(pointer("pointerup", 20));
+    expect(drops).toEqual([]);
+  });
+
   it("a press that never travelled does not block the next drag", async () => {
     const { drops, d } = await drag();
     d.start("a", press(card()));
@@ -147,6 +200,7 @@ class FakeAudio extends EventTarget {
   preload = "";
   error: { code: number } | null = null;
   currentTime = 0;
+  volume = 1;
   duration = Number.NaN;
   private pending: ((e: Error) => void) | null = null;
   constructor() {
@@ -188,6 +242,46 @@ describe("useTransport - a stop is not a failure", () => {
     const after = await h.settleUp();
     expect(fails).toEqual([]);
     expect(after.playing).toBeNull();
+    h.unmount();
+  });
+
+  it("a take asked for is loading until the element sounds; a dry spell is loading again; a stop clears it", async () => {
+    const { h, t } = await transport();
+    t.toggle("a", "/a.wav");
+    const asked = await h.settleUp();
+    expect([asked.playing, asked.loading]).toEqual(["a", "a"]);
+    FakeAudio.last?.dispatchEvent(new Event("playing"));
+    const sounding = await h.settleUp();
+    expect([sounding.playing, sounding.loading]).toEqual(["a", null]);
+    FakeAudio.last?.dispatchEvent(new Event("waiting"));
+    expect((await h.settleUp()).loading).toBe("a");
+    FakeAudio.last?.dispatchEvent(new Event("playing"));
+    expect((await h.settleUp()).loading).toBeNull();
+    FakeAudio.last?.dispatchEvent(new Event("stalled"));
+    expect((await h.settleUp()).loading).toBe("a");
+    (await h.settleUp()).toggle("a", "/a.wav");
+    const stopped = await h.settleUp();
+    expect([stopped.playing, stopped.loading]).toEqual([null, null]);
+    h.unmount();
+  });
+
+  it("a play that fails stops loading", async () => {
+    const { fails, h, t } = await transport();
+    t.toggle("a", "/a.wav");
+    await h.settleUp();
+    FakeAudio.last!.error = { code: 4 };
+    FakeAudio.last!.dispatchEvent(new Event("error"));
+    const after = await h.settleUp();
+    expect([after.playing, after.loading, fails.length]).toEqual([null, null, 1]);
+    h.unmount();
+  });
+
+  it("a play carries its level: the element sounds at that volume, 1 when none is given", async () => {
+    const { h, t } = await transport();
+    t.toggle("a", "/a.wav", 0, 0.5);
+    expect(FakeAudio.last?.volume).toBe(0.5);
+    (await h.settleUp()).toggle("b", "/b.wav");
+    expect(FakeAudio.last?.volume).toBe(1);
     h.unmount();
   });
 

@@ -104,6 +104,8 @@ export type SunoClip = SunoClipRef & {
   model: SunoModel | (string & {});
   createdAt: number;
   verdict: SunoVerdict | null;
+  /** Which driver made it: absent on a library clip, a dry stand-in and any record older than the field. */
+  driver?: "api" | "browser";
   /** What it was made from: the job's fields for a queue clip, Suno's stored
    *  title / style tags / lyrics / negative tags for a library clip. `style`
    *  is "" when Suno holds none (an upload, a cover with no tags). */

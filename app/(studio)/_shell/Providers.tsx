@@ -8,8 +8,8 @@
 //     Installed once for the life of the page; a full load (sign-out below) is its reaper.
 //   · the live layer stack (@gt/ui/layers/live) - module state, no provider of its own:
 //     a layer's owner unmounting removes its entry, so navigation is the reaper.
-//   · the toast region - ALWAYS mounted, empty until news arrives (Toast.tsx), so the
-//     region exists before the first announcement; its queue is ./toast.ts.
+//   · the toast - drawn by Toast.tsx, voiced through the announcer (the one live-region
+//     writer, lib/announcer.tsx); its queue is ./toast.ts.
 //   · the storage adapter (@gt/ui/storage) with identity eviction: every key the world
 //     writes is registered in ./keys.ts. On mount the shell compares who it is serving
 //     with who this browser last served and evicts on a flip (v1 lib/identityEviction.ts,
@@ -32,13 +32,14 @@ import { ensureDispatcher } from "@gt/ui/keymap/dispatch";
 import { identityFlip } from "@gt/ui/storage/identity";
 import { createStore, type Store } from "@gt/ui/storage/store";
 import { Toast, type ToastLedger } from "@gt/ui/components/toast/Toast.tsx";
+import { useAnnounce } from "@/lib/announcer";
 import { useAuth } from "@/lib/useAuth";
 
 import { Jump } from "./Jump.tsx";
 import { KEYS, LAST_IDENTITY } from "./keys.ts";
 import { readJson } from "./plain.ts";
 import { subscribeSessionCookie } from "./session.ts";
-import { noReceipt, receipt, showToast, subscribeReceipts } from "./toast.ts";
+import { noReceipt, receipt, receiptAnnouncement, showToast, subscribeReceipts } from "./toast.ts";
 
 const made = createStore(KEYS, () => (typeof window === "undefined" ? null : window.localStorage), readJson);
 // A registration that could lie (a duplicate key, a key outside the namespace) is a
@@ -64,6 +65,14 @@ export function useShell(): Shell {
 export function Providers({ identity, children }: { readonly identity: string | null; readonly children: ReactNode }) {
   const note = useSyncExternalStore(subscribeReceipts, receipt, noReceipt);
   const v1 = useAuth();
+  const announce = useAnnounce();
+  // The receipt is drawn by Toast and voiced here: the announcer is the app's one writer.
+  const said = receiptAnnouncement(note);
+  const saidKey = said?.key;
+  const saidText = said?.text;
+  useEffect(() => {
+    if (saidKey !== undefined && saidText !== undefined) announce({ key: saidKey, text: saidText });
+  }, [saidKey, saidText, announce]);
 
   useEffect(() => {
     ensureDispatcher();

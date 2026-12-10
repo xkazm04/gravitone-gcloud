@@ -16,7 +16,7 @@ import { Chip } from "../chip/Chip.tsx";
 import type { TrackMenuBind } from "../track-menu/useTrackMenu.tsx";
 import { cx } from "../cx.ts";
 import { Wave } from "../wave/Wave.tsx";
-import { PlayMark } from "./AudioPreview.tsx";
+import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { versionNumber, type ArrangeTake, type Stack } from "./arrange.ts";
 import { lengthOf } from "./hunt.ts";
 import s from "./Arrange.module.css";
@@ -49,6 +49,8 @@ export type TakeCardProps = {
   readonly pending: boolean;
   /** The id of the version the one transport is playing, if it is in this stack. */
   readonly playing: string | null;
+  /** The take of this stack asked for and not sounding yet. */
+  readonly loading?: string | null;
   readonly open: boolean;
   readonly onFocus: () => void;
   readonly onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
@@ -63,16 +65,16 @@ export type TakeCardProps = {
 const W = 220;
 const H = 30;
 
-function PlayButton({ take, on, onPlay }: { readonly take: CardTake; readonly on: boolean; readonly onPlay: (t: CardTake) => void }) {
+function PlayButton({ take, on, wait, onPlay }: { readonly take: CardTake; readonly on: boolean; readonly wait: boolean; readonly onPlay: (t: CardTake) => void }) {
   if (take.src === null) return null;
   return (
-    <button type="button" className={cx(s.play, on && s.playOn)} aria-label={`${on ? "pause" : "play"} ${take.title}`} onClick={() => onPlay(take)} data-nodrag>
-      <PlayMark on={on} className={s.playMark} />
+    <button type="button" className={cx(s.play, on && s.playOn)} aria-label={playWords(on, wait, take.title)} aria-busy={wait || undefined} onClick={() => onPlay(take)} data-nodrag>
+      <PlayMark on={on} loading={wait} className={s.playMark} />
     </button>
   );
 }
 
-export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPointerDown, onPlay, onVersions, children, menu }: TakeCardProps) {
+export function TakeCard({ stack, focused, pending, playing, loading = null, open, onFocus, onPointerDown, onPlay, onVersions, children, menu }: TakeCardProps) {
   const h = stack.head;
   const n = stack.versions.length;
   const finalized = h.stage === "finalized" && h.label !== null;
@@ -88,7 +90,7 @@ export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPo
       {...menu}
     >
       <div className={s.cardHead}>
-        <PlayButton take={h} on={playing === h.id} onPlay={onPlay} />
+        <PlayButton take={h} on={playing === h.id} wait={loading === h.id} onPlay={onPlay} />
         <span className={s.title}>{h.title}</span>
         {n > 1 && <Chip label={`v${n}`} casing="lower" tone="violet" pressed={open} name={`versions of ${h.title}`} onPress={onVersions} />}
       </div>
@@ -108,7 +110,7 @@ export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPo
             const stemTake: CardTake = { ...h, id: `${h.id}:${st.role}`, title: `${h.title} · ${st.role}`, src: st.src };
             return (
               <li key={st.role} className={s.version}>
-                <PlayButton take={stemTake} on={playing === stemTake.id} onPlay={onPlay} />
+                <PlayButton take={stemTake} on={playing === stemTake.id} wait={loading === stemTake.id} onPlay={onPlay} />
                 <b>{st.role}</b>
                 <span className={s.versionFrom}>{st.instrumentName}</span>
                 {st.reused && <Chip label="reused" casing="lower" tone="cyan" />}
@@ -121,7 +123,7 @@ export function TakeCard({ stack, focused, pending, playing, open, onFocus, onPo
         <ol className={s.versions} aria-label={`versions of ${h.title}`}>
           {stack.versions.map((v) => (
             <li key={v.id} className={s.version}>
-              <PlayButton take={v} on={playing === v.id} onPlay={onPlay} />
+              <PlayButton take={v} on={playing === v.id} wait={loading === v.id} onPlay={onPlay} />
               <b>v{versionNumber(stack, v.id)}</b>
               <span className={s.versionFrom}>{v.origin === "suno-return" ? (v.fileName ?? "suno return") : v.origin}</span>
               <span>{v.stage ?? "pending"}</span>

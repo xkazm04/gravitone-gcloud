@@ -71,6 +71,9 @@ export interface ArticleStep {
   startedAt: string;
   endedAt?: string;
   costUsd?: number;
+  /** Attempts a driver abandoned: the step was `running` when the next attempt found it. What
+   *  they cost is unknown, so none is recorded here and `costUsd` never counts them as zero. */
+  interrupted?: { startedAt: string }[];
 }
 
 export type EffortLevel = "low" | "medium" | "high" | "xhigh" | "max";
@@ -102,6 +105,12 @@ export interface ArticleApproval {
   at: string;
   /** The patch ids the human approved. The post itself is approved by the act. */
   patches: string[];
+  /** Who approved. Absent on an approval written before the act named its actor. */
+  by?: { kind: string; id: string };
+  /** sha256 of the post (post.md and index.html) and the chosen patch ids as they were on disk at
+   *  approval; landing recomputes it and refuses a post that changed since. Absent on an approval
+   *  written before the digest existed: that one lands, and the landing record says so. */
+  digest?: string;
 }
 
 export interface ArticleRejection {
@@ -135,6 +144,8 @@ export interface ArticleLanding {
   gates: { lane: string; mode: "write" | "check"; ok: boolean }[];
   /** Where the paste-ready Medium package is, relative to the run directory. */
   medium?: string;
+  /** Set when the approval it landed under carried no digest (written before digests existed). */
+  approvalNote?: string;
   /** Figures and tables that did not render to PNG for the Medium package, by file
    *  name. The landing goes on without them (the registry copy carries no PNGs), so
    *  the record is where the loss is visible. Absent when every figure rendered. */
@@ -652,6 +663,10 @@ export interface TrialExecRecord {
   exitCode: number | null;
   durationMs: number;
   timedOut: boolean;
+  /** The exec's process died before it could record itself (a killed CLI); written by the next
+   *  exec that broke its lease. `durationMs` is the wall time from its start to that moment, an
+   *  upper bound, and is charged to the sealed budget like any measured exec. */
+  interrupted?: boolean;
 }
 
 export interface TrialArmResult {

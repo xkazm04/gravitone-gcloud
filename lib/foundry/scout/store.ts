@@ -34,6 +34,7 @@ import { withRunLock } from "../verdictLog";
 import {
   DEFAULT_ASSET_CAP,
   DEFAULT_CEILING_USD,
+  MAX_CEILING_USD,
   DEFAULT_CLIP_CAP,
   DEFAULT_IDEA_CAP,
   DEFAULT_REEL_CAP,
@@ -160,6 +161,9 @@ export type NightOptions = {
  * atomically, as extract's reserveRunDir does.
  */
 export async function createNight(o: NightOptions): Promise<Night> {
+  if (o.ceilingUsd !== undefined && !(o.ceilingUsd > 0 && o.ceilingUsd <= MAX_CEILING_USD)) {
+    throw new FoundryError(`A night's ceiling is above $0 and at most $${MAX_CEILING_USD}, got ${o.ceilingUsd}.`, 400);
+  }
   const now = o.now ?? new Date();
   const day = o.day ?? now.toISOString().slice(0, 10);
   const root = scoutRoot();

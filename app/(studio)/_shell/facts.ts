@@ -9,11 +9,12 @@
 //
 // Client-safe: types only from lib/ (erased) and @gt/domain.
 
-import type { Cost, Event } from "@gt/domain/event";
+import type { Event } from "@gt/domain/event";
 import type { MediaLane } from "@gt/domain/lane";
 import type { Spend } from "@gt/ui/components/header/header.ts";
 
 import type { WeirItem } from "../../../lib/ledger/v1/types.ts";
+import { costOf, isEcho } from "../ledger/_ledger/vocab.ts";
 
 const LANE_RANK: { readonly [L in MediaLane]: number } = { image: 0, article: 1, audio: 2, video: 3 };
 
@@ -47,16 +48,9 @@ export function nextScoutPile(weir: readonly WeirItem[]): WeirItem | null {
   return nextPile(weir.filter((w) => SCOUT_PILE_SOURCES.has(w.source)));
 }
 
-/** The priced acts' sum, split by where each figure came from. */
-export function spendOf(events: readonly Pick<Event, "cost">[], capped: boolean): Spend {
-  let total = 0;
-  let priced = 0;
-  const bySrc: Partial<Record<Cost["src"], number>> = {};
-  for (const e of events) {
-    if (e.cost === undefined) continue;
-    total += e.cost.usd;
-    priced++;
-    bySrc[e.cost.src] = (bySrc[e.cost.src] ?? 0) + e.cost.usd;
-  }
+/** The priced acts' sum, split by where each figure came from: the Ledger's own sum (ledger/_ledger/vocab.ts
+ *  costOf over the acts that are not echoes), so the header and the Ledger it links to count one dollar once. */
+export function spendOf(events: readonly (Pick<Event, "cost"> & Partial<Pick<Event, "type">>)[], capped: boolean): Spend {
+  const { total, bySrc, priced } = costOf(events.filter((e) => !isEcho(e)));
   return { total, bySrc, priced, capped };
 }

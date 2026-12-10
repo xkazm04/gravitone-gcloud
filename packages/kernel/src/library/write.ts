@@ -128,12 +128,12 @@ export function upsertItems(store: Store, entries: readonly LibraryEntry[], ctx:
   });
 }
 
-/** Remove what `feed` wrote and no longer holds. Its marks stay (they are acts, and events). */
-export function pruneFeed(store: Store, feed: string, keep: ReadonlySet<string>): Result<number> {
+/** Remove what `feed` wrote and `keep` does not name. Its marks stay (they are acts, and events). */
+export function pruneFeed(store: Store, feed: string, keep: (id: string) => boolean): Result<number> {
   return store.tx((t) => {
     let n = 0;
     for (const r of t.all("SELECT seq, id FROM library_docs WHERE feed = ?", feed)) {
-      if (keep.has(String(r["id"]))) continue;
+      if (keep(String(r["id"]))) continue;
       t.run("DELETE FROM library_fts WHERE rowid = ?", r["seq"] ?? null);
       t.run("DELETE FROM library_items WHERE seq = ?", r["seq"] ?? null);
       n++;

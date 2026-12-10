@@ -20,10 +20,11 @@
 // The file lives under the out dir (`foundry-out/leonardo-studio.lock`, lib/fixtures/roots.ts
 // `outPath`); LEONARDO_STUDIO_LOCK_DIR moves it, read per call, so a test points it at a temp dir.
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import { utimes } from "node:fs/promises";
 import path from "node:path";
 
-import { acquireLock, createSerializer, type LockTiming } from "../../diskTx";
+import { acquireLockHandle, createSerializer, type LockTiming } from "../../diskTx";
 import { outPath } from "../../fixtures/roots";
 import { StudioError } from "./types";
 
@@ -53,26 +54,55 @@ export type StudioLockOptions = {
 // In-process callers queue here first, so they never even poll the file against each other.
 const serial = createSerializer();
 
-/** `fn` with the studio to itself: no other process or call of this one has a tab open meanwhile. */
-export function withStudioLock<T>(fn: () => Promise<T>, o: StudioLockOptions = {}): Promise<T> {
+// The signal of the hold the current call runs under. The driver reads it before each action, so a
+// holder that lost the lock stops at its next click without every caller threading a parameter down.
+const held = new AsyncLocalStorage<AbortSignal>();
+
+const lostError = () =>
+  new StudioError("leonardo studio lock was lost to another holder; this still stopped before its next action", "failed");
+
+/** Throws a StudioError when the studio lock this call runs under was lost; a no-op outside a hold. */
+export function throwIfStudioLockLost(signal: AbortSignal | undefined = held.getStore()): void {
+  if (signal?.aborted) throw lostError();
+}
+
+/** `fn` with the studio to itself: no other process or call of this one has a tab open meanwhile.
+ *  A renewal that finds another holder's nonce in the file aborts `fn`'s signal and touches nothing:
+ *  a holder that lost the lock stops, and never refreshes its successor's file (the fenced shape of
+ *  lib/gpu/lease.ts heartbeat). */
+export function withStudioLock<T>(fn: (signal: AbortSignal) => Promise<T>, o: StudioLockOptions = {}): Promise<T> {
   return serial(async () => {
     const file = o.file ?? studioLockPath();
     const timing = o.timing ?? STUDIO_LOCK_TIMING;
-    const release = await acquireLock(file, {
+    const lock = await acquireLockHandle(file, {
       timing,
       by: o.by ?? "leonardo-studio",
       onTimeout: (f, ms) => new StudioError(`leonardo studio is busy: ${f} stayed held for ${Math.round(ms / 1000)} s by another still; nothing was generated`, "failed"),
     });
+    const lost = new AbortController();
+    let renewing = false;
     const touch = setInterval(() => {
-      const now = new Date();
-      utimes(file, now, now).catch(() => undefined);
+      if (renewing || lost.signal.aborted) return;
+      renewing = true;
+      void (async () => {
+        try {
+          if (!(await lock.holds())) {
+            lost.abort(lostError());
+            return;
+          }
+          const now = new Date();
+          await utimes(file, now, now).catch(() => undefined /* drop: the next renewal reads the file again */);
+        } finally {
+          renewing = false;
+        }
+      })();
     }, o.touchMs ?? TOUCH_MS);
     touch.unref();
     try {
-      return await fn();
+      return await held.run(lost.signal, () => fn(lost.signal));
     } finally {
       clearInterval(touch);
-      await release();
+      await lock.release();
     }
   });
 }

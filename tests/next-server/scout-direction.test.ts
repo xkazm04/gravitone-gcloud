@@ -249,6 +249,16 @@ describe("add-source {fromIdea} - a kept idea brought in as our own source", () 
     expect(c).toMatchObject({ fromIdea: `${LIVE}/c-04`, brief: { class: "prop", subject: "brass diving helmet" } });
   });
 
+  it("the origin is written with the candidate: a detached asset carries it in the night, and no caller marks it in a second write", async () => {
+    const asset = (await readNight(night)).candidates.find((x) => x.kind === "asset3d");
+    expect(asset).toMatchObject({ status: "pending", fromIdea: `${LIVE}/c-04` });
+    expect(asset?.kind === "asset3d" ? asset.jobId : undefined).toBeDefined();
+    for (const f of ["pipeline/scout.mts", "lib/foundry/scout/planDoors.ts"]) {
+      const src = readFileSync(path.join(process.cwd(), f), "utf8");
+      expect(src.slice(src.indexOf("assetAct(ctx")), `${f} marks an origin after assetAct`).not.toContain("markOrigin");
+    }
+  });
+
   it("the next night's taste.md no longer lists the ideas brought in", async () => {
     const r = await cli(["open", "--json"]);
     const md = readFileSync(String(r.doc["taste"]), "utf8");

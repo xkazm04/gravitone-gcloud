@@ -109,16 +109,18 @@ export async function loadRuns(now: number = Date.now()): Promise<RunsData> {
     // On the real side the produce read is the same jobs table, and buildRuns drops every kernel row
     // it owns: when it answered for every job (as many as the table holds), the kernel read would
     // be thrown away whole, so it is not made. Short of that (a table past JOBS_CAP, or a row the
-    // produce read did not place) the kernel read stands, whole.
-    const held = SIDE === "real" && pj.ok ? store.read((r) => r.get("SELECT count(*) AS n FROM jobs")) : undefined;
+    // produce read did not place) the kernel read stands: the newest KERNEL_CAP rows, with the
+    // table's COUNT telling how many were left out.
+    const total = store.read((r) => r.get("SELECT count(*) AS n FROM jobs"));
+    const held = total.ok && total.value !== undefined ? Number(total.value["n"]) : undefined;
     const answered = pj.ok ? pj.value.length : -1;
-    const covered = held !== undefined && held.ok && held.value !== undefined && Number(held.value["n"]) === answered && answered <= KERNEL_CAP;
-    const kj = covered ? ok<Job[]>([]) : list(store);
+    const covered = SIDE === "real" && held !== undefined && held === answered && answered <= KERNEL_CAP;
+    const kj = covered ? ok<Job[]>([]) : list(store, { limit: KERNEL_CAP });
     if (!kj.ok) problems.push({ source: "kernel jobs", error: kj.error.message });
     else {
-      const over = kj.value.length - KERNEL_CAP;
+      const over = (held ?? kj.value.length) - kj.value.length;
       if (over > 0) problems.push({ source: "kernel jobs", error: `more than ${KERNEL_CAP} kernel jobs; the first ${over} in queue order are not drawn` });
-      jobs.push(...kj.value.slice(-KERNEL_CAP).map(kernelInput));
+      jobs.push(...kj.value.map(kernelInput));
     }
   }
 

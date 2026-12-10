@@ -270,6 +270,8 @@ describe("the LIVE voice path, against a fake fetch", () => {
     expect(calls.map((c) => c.body)).toEqual(CAPTIONS.map((text) => ({ text, model_id: "eleven_multilingual_v2" })));
     expect(calls.every((c) => c.key === "test-key-not-a-real-one")).toBe(true);
     expect(must(list(store))[0]?.spend.usd).toBeCloseTo(chars * RATE, 6);
+    // The TTS quote is the price table's figure: it books as an estimate, never as money the vendor billed.
+    expect(must(list(store))[0]?.spend.basis).toBe("estimate");
     expect((await ttsBudgetStats()).spent).toBe(chars);
     const v = voiceOf(store);
     for (const line of LINES) {

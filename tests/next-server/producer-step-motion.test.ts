@@ -15,7 +15,11 @@ import { blobStore, type BlobStore } from "@gt/kernel/blob";
 import { get } from "@gt/kernel/job";
 import { openKernel, type Kernel } from "@gt/kernel/kernel";
 import { readPart, writePart } from "@gt/kernel/parts/driver";
-import { compose } from "@gt/kernel/records/write";
+import { PRESETS } from "@gt/catalog/presets";
+import { draftFromV1Theme, importV1ThemeIn } from "@gt/kernel/styles/v1theme";
+import { compileStyleBlock } from "../../lib/stylePrompt.ts";
+import { compose, setPart } from "@gt/kernel/records/write";
+import { modelOptions } from "@gt/kernel/records/options";
 import { closeProcessKernel } from "@gt/kernel/process";
 import type { Store } from "@gt/kernel/store";
 
@@ -41,7 +45,7 @@ const must = <T,>(r: Result<T>): T => {
 };
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
 
-async function universe(id: string, motions: readonly string[]): Promise<{ store: Store; blobs: BlobStore }> {
+async function universe(id: string, motions: readonly string[], styleId?: string): Promise<{ store: Store; blobs: BlobStore }> {
   const dir = mkdtempSync(path.join(tmpdir(), "gt-step-motion-"));
   dirs.push(dir);
   const k = openKernel(path.join(dir, "k.sqlite"));
@@ -50,7 +54,7 @@ async function universe(id: string, motions: readonly string[]): Promise<{ store
   const store = k.value.store;
   const blobs = blobStore(path.join(dir, "blobs"));
   const blob = must(await blobs.put(new Uint8Array(PIXEL), "image/png"));
-  must(compose(store, { recipe: "film/short-educational-video" }, OP, { id }));
+  must(compose(store, { recipe: "film/short-educational-video", ...(styleId === undefined ? {} : { styleId }) }, OP, { id }));
   const units = motions.map((m, i) => ({ id: `u${i + 1}`, sourceId: "r1", beatRef: { at: `0:0${i}` }, ordinal: 1, ofBeat: 1, startS: i * 5, holdS: 5, kind: "beat", beatKind: "hook", title: "t", line: "l", plate: { state: "ready", blob, subject: "a quiet plate", renderedSubject: "a quiet plate" }, clip: { status: "not-started", motion: m }, elements: [], texts: [] }));
   must(writePart(store, { projectId: id, partId: `${id}/frames`, baseRev: "current", act: "land", op: { seed: true }, label: "seed", by: { kind: "machine", id: "test" }, next: () => ok({ frames: { units, renderId: "r1" } }) }));
   return { store, blobs };
@@ -137,5 +141,59 @@ describe("a part job reads the blobs of the store it runs on", () => {
       closeProcessKernel();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+// A clip's price is the price table's figure unless the vendor billed it: the meter books the basis
+// the engine names, and a call that names none must not read as money the vendor reported.
+describe("a clip books the basis its vendor record carries", () => {
+  async function clipJob(id: string, costBasis: "estimated" | "vendor-reported"): Promise<number> {
+    const { store, blobs } = await universe(id, ["the shape eases right"]);
+    // The strips option rides a cloud lane: Wan (the default) is the GPU's and refuses LIVE.
+    const strips = modelOptions("motion", "2026-10-16").find((o) => o.key.includes("strips"));
+    if (strips === undefined) throw new Error("no strips option");
+    const rev = (must(store.read((r) => r.all("SELECT rev FROM projects WHERE id = ?", id))) as { rev: number }[])[0]?.rev ?? 1;
+    must(setPart(store, { id, baseRev: rev, partId: `${id}/motion`, patch: { option: strips.key } }, OP));
+    const eng: MotionEngines = { ...LIVE_MOTION, leonardoClip: async () => ({ bytes: new Uint8Array(600), mime: "video/mp4", model: "hailuo-03", costUsd: 0.4, costBasis }) };
+    const jobId = await act(store, id, "render-clip", { target: "u1", live: true });
+    const run = must(await driveStep((lane, hooks) => motionProducer(lane, hooks, eng, blobs), store, jobId, { dryOnly: false }));
+    expect(run.outcome).toBe("done");
+    const job = must(get(store, jobId as never)).job;
+    expect(job.spend.usd).toBeCloseTo(0.4, 6);
+    return job.spend.basis === "estimate" ? 1 : job.spend.basis === "reported" ? 2 : 0;
+  }
+  it("the v1 clip record's estimate books as an estimate", async () => {
+    expect(await clipJob("m7", "estimated")).toBe(1);
+  });
+  it("a vendor-reported figure books as reported", async () => {
+    expect(await clipJob("m8", "vendor-reported")).toBe(2);
+  });
+});
+
+// The clip is drawn under the project's look the way a still is: the part facts' look, compiled.
+describe("a clip's request carries the project's look", () => {
+  const BLOCK = PRESETS[1]?.block;
+  async function sent(id: string, styleId: string | undefined): Promise<string | undefined> {
+    const { store, blobs } = await universe(id, ["the shape eases right"], styleId);
+    if (styleId !== undefined) {
+      const d = must(draftFromV1Theme({ id: "th-ink", name: "Ink Harbor", origin: "preset", presetId: PRESETS[1]?.id ?? "x", block: BLOCK, elements: [], createdAt: 1, updatedAt: 2, proofs: [] }, () => ({ sha256: "0".repeat(64), bytes: 1, mime: "image/png" })));
+      must(store.tx((t) => importV1ThemeIn(t, d, OP)));
+    }
+    const strips = modelOptions("motion", "2026-10-16").find((o) => o.key.includes("strips"));
+    if (strips === undefined) throw new Error("no strips option");
+    const rev = (must(store.read((r) => r.all("SELECT rev FROM projects WHERE id = ?", id))))[0]?.["rev"];
+    must(setPart(store, { id, baseRev: Number(rev), partId: `${id}/motion`, patch: { option: strips.key } }, OP));
+    let style: string | undefined;
+    const eng: MotionEngines = { ...LIVE_MOTION, leonardoClip: async (req) => { style = req.style; return { bytes: new Uint8Array(600), mime: "video/mp4", model: "hailuo-03", costUsd: 0.4, costBasis: "estimated" }; } };
+    const run = must(await driveStep((lane, hooks) => motionProducer(lane, hooks, eng, blobs), store, await act(store, id, "render-clip", { target: "u1", live: true }), { dryOnly: false }));
+    expect(run.outcome).toBe("done");
+    return style;
+  }
+  it("a project bound to a style sends its compiled block", async () => {
+    if (BLOCK === undefined) throw new Error("no preset");
+    expect(await sent("m9", "v1-theme:th-ink")).toBe(compileStyleBlock(BLOCK));
+  });
+  it("a project with no look sends no style: the default stand-in is nobody's look", async () => {
+    expect(await sent("m10", undefined)).toBeUndefined();
   });
 });

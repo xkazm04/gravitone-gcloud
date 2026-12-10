@@ -31,6 +31,7 @@ import { usePollBackstop } from "@gt/ui/freshness/useFreshness";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import { FIELD_ATTR } from "@gt/ui/keymap/target";
 
+import type { ActionResult } from "../../../_server/actionCore.ts";
 import { settled } from "../../audio/_hunt/settled.ts";
 import { useShell } from "../../_shell/Providers.tsx";
 import type { ComposeChoices, ProducePort } from "../_port/contract.ts";
@@ -62,6 +63,55 @@ export type PlanProps = {
 /** How often the Plan asks whether a worker beats: a timer's lease outlives two minutes of silence. */
 const WORKER_MS = 30_000;
 
+/** What the units/model queue needs of the world: one write, and the two ways it can end. */
+export type PlanQueueDoor = {
+  readonly send: (partId: string, patch: PartPatch) => Promise<ActionResult<PlanView>>;
+  /** A write landed: the plan as it now reads, and the first refusal still standing (or null). */
+  readonly landed: (view: PlanView, stuck: string | null) => void;
+  /** A write was refused, in the store's words; `conflict` means the page is behind and re-reads. */
+  readonly refused: (message: string, conflict: boolean) => void;
+};
+export type PlanQueue = { readonly push: (partId: string, patch: PartPatch) => void };
+
+/** One write in flight; the newest patch per part waits behind it. A refusal that is not a conflict
+ *  does not stop the queue: the edits behind it go on, and the refused patch is held (never
+ *  retried on its own, so a store that keeps refusing is not hammered) to be sent again under the
+ *  part's next edit; its words stay on the error line until it lands. A conflict ends the drain
+ *  and the page re-reads. */
+export function planQueue(door: PlanQueueDoor): PlanQueue {
+  const waiting = new Map<string, PartPatch>();
+  const refusals = new Map<string, string>();
+  const held = new Map<string, PartPatch>();
+  let busy = false;
+  const drain = async (): Promise<void> => {
+    if (busy) return;
+    const next = waiting.entries().next();
+    if (next.done === true) return;
+    const [partId, patch] = next.value;
+    waiting.delete(partId);
+    busy = true;
+    const r = await door.send(partId, patch);
+    busy = false;
+    if (r.ok) {
+      refusals.delete(partId);
+      door.landed(r.value, refusals.values().next().value ?? null);
+    } else {
+      door.refused(r.error.error, r.error.code === "conflict");
+      if (r.error.code === "conflict") return;
+      held.set(partId, patch);
+      refusals.set(partId, r.error.error);
+    }
+    void drain();
+  };
+  return {
+    push: (partId, patch) => {
+      waiting.set(partId, { ...held.get(partId), ...waiting.get(partId), ...patch });
+      held.delete(partId);
+      void drain();
+    },
+  };
+}
+
 export function Plan({ view: first, list, choices, port, nowMs, floorRuns, composed, composing = false, worker: door }: PlanProps) {
   const router = useRouter();
   const { toast } = useShell();
@@ -91,35 +141,24 @@ export function Plan({ view: first, list, choices, port, nowMs, floorRuns, compo
   }, [composed, draft]);
 
   // One write in flight; the newest patch per part waits behind it.
-  const queue = useRef(new Map<string, PartPatch>());
-  const busy = useRef(false);
+  const queue = useRef<PlanQueue | null>(null);
   const rev = useRef(p.rev);
   useEffect(() => {
     rev.current = p.rev;
   }, [p.rev]);
-  const drain = async (): Promise<void> => {
-    if (busy.current) return;
-    const next = queue.current.entries().next();
-    if (next.done === true) return;
-    const [partId, patch] = next.value;
-    queue.current.delete(partId);
-    busy.current = true;
-    const r = await settled(port.setPart({ id: p.id, rev: rev.current, partId, patch }));
-    busy.current = false;
-    if (r.ok) {
-      rev.current = r.value.project.rev;
-      setView(r.value);
-      setErr(null);
-      void drain();
-    } else {
-      setErr(r.error.error);
-      if (r.error.code === "conflict") router.refresh();
-    }
-  };
-  const patch = (partId: string, pt: PartPatch): void => {
-    queue.current.set(partId, { ...queue.current.get(partId), ...pt });
-    void drain();
-  };
+  queue.current ??= planQueue({
+    send: (partId, pt) => settled(port.setPart({ id: p.id, rev: rev.current, partId, patch: pt })),
+    landed: (v, stuck) => {
+      rev.current = v.project.rev;
+      setView(v);
+      setErr(stuck);
+    },
+    refused: (m, conflict) => {
+      setErr(m);
+      if (conflict) router.refresh();
+    },
+  });
+  const patch = (partId: string, pt: PartPatch): void => queue.current?.push(partId, pt);
 
   // On the queue's revision (rev.current), as every other write here: p.rev is a render behind
   // while a units write is in flight. A conflict re-reads the page, as the queue's does.

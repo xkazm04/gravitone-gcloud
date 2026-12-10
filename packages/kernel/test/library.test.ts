@@ -26,6 +26,9 @@ function store(): Store {
   return k.store;
 }
 
+/** The predicate pruneFeed takes: exactly these ids, no held prefix. */
+const keeping = (ids: readonly string[]) => (id: string): boolean => ids.includes(id);
+
 const SHA = (c: string): string => c.repeat(64);
 const CTX: IndexContext = {
   styleOf: (id) => (id === "painted-3d" ? { name: "Painted 3D", family: "animation", observables: { render_mode: "painterly", black_handling: "crushed" } } : undefined),
@@ -129,7 +132,7 @@ describe("upsertItems", () => {
     must(upsertItems(s, [plate("p1", { state: "rejected" }, SHA("a")), audio("a2", ["tense"])], CTX));
     must(putMediaFacts(s, [facts(SHA("a"), { decodable: false, error: "moov atom not found", meanLuma: null })]));
     must(actOnItem(s, "a1", { act: "pin" }, operator));
-    must(pruneFeed(s, "test", new Set(["p1", "a1", "a2"])));
+    must(pruneFeed(s, "test", keeping(["p1", "a1", "a2"])));
     const b = brute(s);
     const merged = [...b.facets, ...b.columns].map((x) => `${String(x["grp"])}|${String(x["kind"])}|${String(x["value"])}=${String(x["n"])}`).sort();
     expect(b.table.map((x) => `${String(x["grp"])}|${String(x["kind"])}|${String(x["value"])}=${String(x["n"])}`).sort()).toEqual(merged);
@@ -141,7 +144,7 @@ describe("pruneFeed", () => {
     const s = store();
     must(upsertItems(s, [plate("p1"), plate("p2")], CTX));
     must(upsertItems(s, [{ ...audio("a1", ["tense"]), feed: "other" }], CTX));
-    expect(must(pruneFeed(s, "test", new Set(["p1"])))).toBe(1);
+    expect(must(pruneFeed(s, "test", keeping(["p1"])))).toBe(1);
     expect(page(s, { limit: 10 }).items.map((i) => i.id).sort()).toEqual(["a1", "p1"]);
     expect(page(s, { q: "p2", limit: 10 }).total).toBe(0);
   });
@@ -150,11 +153,11 @@ describe("pruneFeed", () => {
     const values = () => must(s.read((r) => r.all("SELECT grp, value FROM library_values WHERE grp NOT IN ('pin', 'project') ORDER BY grp, value"))).map((x) => `${String(x["grp"])}:${String(x["value"])}`);
     must(upsertItems(s, [plate("p1"), audio("a1", ["tense", "dark"]), audio("a2", ["warm"])], CTX));
     expect(values()).toContain("mood:warm");
-    must(pruneFeed(s, "test", new Set(["p1", "a1"])));
+    must(pruneFeed(s, "test", keeping(["p1", "a1"])));
     expect(values()).not.toContain("mood:warm");
     expect(values()).toContain("mood:tense");
     expect(page(s, { facets: { mood: ["tense"] }, limit: 5 }).items.map((i) => i.id)).toEqual(["a1"]);
-    must(pruneFeed(s, "test", new Set()));
+    must(pruneFeed(s, "test", keeping([])));
     expect(values()).toEqual([]);
   });
 });
@@ -211,7 +214,7 @@ describe("the operator's acts", () => {
     expect(must(actOnItem(s, "a1", { act: "pin" }, operator)).changed).toBe(false);
     must(upsertItems(s, [audio("a1", ["warm"])], CTX));
     expect(page(s, { facets: { pin: ["pinned"] }, limit: 5 }).items.map((i) => i.id)).toEqual(["a1"]);
-    must(pruneFeed(s, "test", new Set()));
+    must(pruneFeed(s, "test", keeping([])));
     must(upsertItems(s, [audio("a1", ["warm"])], CTX));
     expect(page(s, { facets: { pin: ["pinned"] }, limit: 5 }).total).toBe(1);
     expect(must(libraryDetail(s, "a1")).acts).toEqual(["unpin", "use-in-project"]);

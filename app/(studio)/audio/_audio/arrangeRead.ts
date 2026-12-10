@@ -1,7 +1,6 @@
 import "server-only";
 
 import { errorMessage } from "@gt/domain/errors";
-import type { EngineRow } from "@gt/ui/components/audio/EngineList.tsx";
 import type { CardTake } from "@gt/ui/components/audio/TakeCard.tsx";
 import { measuresByItem, type AudioMeasureRow } from "@gt/kernel/library/measures";
 
@@ -40,6 +39,17 @@ export type ArrangeView = {
   readonly measures: string | null;
   readonly engines: readonly EngineRow[];
   readonly registry: readonly EngineDef[];
+};
+
+/** One engine of this deployment as the desk lists it: its state, its open ops, each withheld op with its reason. */
+export type EngineRow = {
+  readonly id: string;
+  readonly name: string;
+  readonly transport: string;
+  readonly state: "live" | "round-trip" | "copy-only" | "off" | "not-installed";
+  readonly ops: readonly string[];
+  readonly withheld: readonly { readonly op: string; readonly reason: string }[];
+  readonly needs?: readonly string[];
 };
 
 export function engineRows(reg: readonly EngineDef[]): EngineRow[] {

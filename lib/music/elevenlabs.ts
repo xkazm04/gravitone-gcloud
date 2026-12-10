@@ -575,6 +575,8 @@ export type SpokenLine = {
   readonly characters: number;
   /** The price row's estimate; absent when the row reached no money (`unpriced` says why). */
   readonly usd?: number;
+  /** What kind of figure `usd` is: the price table's own word. A table quote is never what the vendor billed. */
+  readonly costBasis: "estimated" | "unpriced";
   readonly unpriced?: string;
   /** How long the vendor took, which is what the take waited. */
   readonly ms: number;
@@ -615,5 +617,5 @@ export async function speak(text: string, opts: { readonly voiceId: string; read
     }),
   );
   const quote = priceCall({ op: "tts", model: opts.modelId, seconds: 0, characters });
-  return { bytes, mime: "audio/mpeg", characters, ...(quote.usd === undefined ? { unpriced: quote.note } : { usd: quote.usd }), ms: Date.now() - started };
+  return { bytes, mime: "audio/mpeg", characters, costBasis: quote.basis === "estimated" ? "estimated" : "unpriced", ...(quote.usd === undefined ? { unpriced: quote.note } : { usd: quote.usd }), ms: Date.now() - started };
 }

@@ -53,7 +53,7 @@ for every read-modify-write, and a corrupt `run.json` is refused, never replaced
 | `critique/round-<n>/closed.json` | engine | the round reached quorum |
 | `critique/round-<n>/{dispositions,decision}.json` | writer, validated | one disposition per finding; `{round, decision, rationale}` |
 | `critique/round-<n>/reviewed/` | engine | `post/` as the round's reviewers read it (and a trial run's `patches.json`, `patches.rejected.json` and `patches/`), kept when a revision begins; every turn of that revision reads it |
-| `critique/round-<n>/{researched,revised}.json` | engine | the writer researched again / revised the post after this round |
+| `critique/round-<n>/{researched,revised}.json` | engine | the writer researched again (with the claims that research dropped or reworded, and the gate report names them) / revised the post after this round |
 | `check.json`, `check/*.png` | check step | the deterministic report and screenshots at 390 and 1440 px (and 1440 dark) |
 | `agent/<step>.json`, `agent/<step>-prompt.md` | engine | each agent turn's outcome, turns, cost and the exact prompt sent |
 | `agent/<step>-out/` | engine | a failed turn's `out/`, kept for inspection |
@@ -364,7 +364,7 @@ post stands on its own measurement instead, with research as the supplement (Tri
 
 Scope amendment 1 (operator, 2026-10-05). After the first draft, reviewer models from every
 provider the operator has a login for review it, and the writer answers them. The engine is
-`critiqueStep` in `lib/articles/engine.ts`; the panel, the schemas and the record are in
+`critiqueStep` in `lib/articles/critiqueStep.ts`; the panel, the schemas and the record are in
 `lib/articles/critique.ts`.
 
 The panel is `pipeline/article-reviewers.json` (`ARTICLES_REVIEWERS_FILE`, or `--reviewers <file>`

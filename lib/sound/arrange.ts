@@ -31,6 +31,7 @@ import { admitMove, cellOf, nextStage, stackVersions, type Cell, type MoveReques
 import { applyGroupOp, carriedBy, type GroupOp, type Groups } from "@gt/ui/components/audio/arrangeGroups.ts";
 
 import { readGroups, SoundError, withStore } from "./store.ts";
+import { analyzeBytes, soundMeasured, type AnalyzeFn } from "./suno/measure.ts";
 import { createTakeTx, patchTakeTx, type IncomingFile } from "./takes.ts";
 import type { SoundKind, SoundTake } from "./types.ts";
 
@@ -133,8 +134,13 @@ export function returnStages(head: Stage): readonly Stage[] {
   return next === null ? [head] : [head, next];
 }
 
-export async function fileReturn(kernel: Store, input: ReturnInput, actor: Actor, now: Date): Promise<Result<Returned>> {
+export async function fileReturn(kernel: Store, input: ReturnInput, actor: Actor, now: Date, analyze?: AnalyzeFn): Promise<Result<Returned>> {
   const id = `rt-${input.opId}`;
+  // Measured BEFORE the store lock (the sidecar may take a minute) and before anything is filed: a file
+  // that does not decode is refused in the analyser's words and no take exists.
+  const heard = await analyzeBytes(input.file, analyze);
+  if (!heard.ok) return heard;
+  const measured = soundMeasured(heard.value);
   // The head is judged and the version filed under ONE store lock: judged on an unlocked read,
   // two returns raced onto one card both passed "still the head" and forked the stack.
   const made = await inStore(() =>
@@ -166,6 +172,8 @@ export async function fileReturn(kernel: Store, input: ReturnInput, actor: Actor
           group: h.group,
           stage: input.stage,
           verdict: "kept",
+          durationS: heard.value.durationS,
+          measured,
           technique: h.technique,
           terms: h.terms,
           prompt: h.prompt,

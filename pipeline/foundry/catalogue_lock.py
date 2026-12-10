@@ -19,10 +19,14 @@ THE PROTOCOL, byte for byte the one lib/diskTx.ts speaks:
 
 - the lock is `<foundry dir>/.catalogue.lock`, created with O_CREAT|O_EXCL
   (Node's `open(..., "wx")`); its existence IS the lock;
-- its body is `{"pid", "at", "by"}` JSON, for a human reading a stuck lock;
+- its body is `{"pid", "at", "nonce", "by"}` JSON: pid and time for a human
+  reading a stuck lock, the nonce for the holder;
 - a lock whose mtime is older than STALE_S belongs to a dead holder and is
-  broken; a live one held past WAIT_S is an error that names the file;
-- release is unlink.
+  broken by renaming it to a tomb named for the breaker's nonce (one rename
+  wins, the loser retries) and unlinking the tomb; a live one held past
+  WAIT_S is an error that names the file;
+- release is unlink only while the body still carries the holder's nonce, so
+  a holder whose lock was broken never deletes its successor's.
 
 The two numbers are DEFAULT_LOCK_TIMING in lib/diskTx.ts; selftest.py reads
 them out of that file and fails if this module disagrees.
@@ -39,6 +43,7 @@ import json
 import os
 import random
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -52,6 +57,31 @@ class CatalogueLocked(RuntimeError):
     """A live holder kept the lock past the wait bound."""
 
 
+def _body_nonce(lock):
+    try:
+        return json.loads(lock.read_text(encoding="utf-8")).get("nonce")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _break_stale(lock, stale_s, nonce):
+    """Rename the stale lock to our own tomb, then delete it. A rename that
+    landed on a lock re-taken after our stat is put back (link fails if a newer
+    one already exists)."""
+    tomb = lock.with_name(f"{lock.name}.tomb.{nonce}")
+    try:
+        os.rename(lock, tomb)
+    except OSError:
+        return
+    try:
+        if time.time() - tomb.stat().st_mtime <= stale_s:
+            with contextlib.suppress(OSError):
+                os.link(tomb, lock)
+    finally:
+        with contextlib.suppress(OSError):
+            tomb.unlink()
+
+
 def _now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -62,6 +92,7 @@ def catalogue_lock(root, by="python", wait_s=WAIT_S, stale_s=STALE_S):
     lock = Path(root) / LOCK_NAME
     lock.parent.mkdir(parents=True, exist_ok=True)
     started = time.monotonic()
+    nonce = uuid.uuid4().hex
     while True:
         try:
             fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -71,8 +102,7 @@ def catalogue_lock(root, by="python", wait_s=WAIT_S, stale_s=STALE_S):
             except FileNotFoundError:
                 continue  # released between our open and our stat: try again
             if age > stale_s:
-                with contextlib.suppress(FileNotFoundError):
-                    lock.unlink()
+                _break_stale(lock, stale_s, nonce)
                 continue
             if time.monotonic() - started > wait_s:
                 raise CatalogueLocked(
@@ -82,15 +112,16 @@ def catalogue_lock(root, by="python", wait_s=WAIT_S, stale_s=STALE_S):
             time.sleep(0.02 + random.random() * 0.03)
             continue
         try:
-            os.write(fd, json.dumps({"pid": os.getpid(), "at": _now(), "by": by}).encode("utf-8"))
+            os.write(fd, json.dumps({"pid": os.getpid(), "at": _now(), "nonce": nonce, "by": by}).encode("utf-8"))
         finally:
             os.close(fd)
         break
     try:
         yield lock
     finally:
-        with contextlib.suppress(FileNotFoundError):
-            lock.unlink()
+        if _body_nonce(lock) == nonce:
+            with contextlib.suppress(FileNotFoundError):
+                lock.unlink()
 
 
 def holds_lock(root):

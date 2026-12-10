@@ -54,12 +54,23 @@ function Card({ run, card }: { readonly run: string; readonly card: DrawCard }) 
 }
 
 function Run({ run }: { readonly run: DrawRun }) {
+  if (run.unreadable !== undefined) {
+    return (
+      <section className={s.run}>
+        <header className={s.head}>
+          <h1>{run.id}</h1>
+        </header>
+        <ErrorLine message={run.unreadable} />
+      </section>
+    );
+  }
   return (
     <section className={s.run}>
       <header className={s.head}>
         <h1>{run.id}</h1>
         {run.engine ? <p>{run.engine}</p> : null}
         {run.at ? <p>{run.at}</p> : null}
+        {run.packetUnreadable ? <ErrorLine message={run.packetUnreadable} /> : null}
         {run.packet ? <a className={s.packet} href={boardFor(`pkt:scout:${run.packet}`)}>{`pkt:scout:${run.packet}`}</a> : null}
       </header>
       <div className={s.grid}>

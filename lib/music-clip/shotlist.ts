@@ -133,7 +133,31 @@ export function expandPlan(plan: ShotPlanV1, timeline: TimelineV1): { list: Shot
   return { list: { v: 1, maxShotS: plan.maxShotS, shots }, errors };
 }
 
-/** The gate: every shot within the ceiling, the film covered end to end with no gap or overlap. */
+/**
+ * Cuts allowed in any one second. The skill's own rule is "flash limit everywhere: <= 3 flashes per
+ * second" (.claude/skills/music-clip/SKILL.md, Guardrails), which is WCAG 2.3.1's general flash
+ * threshold: a cut is a full-frame change, so four in a second can strobe a photosensitive viewer
+ * and burns a render on a film nobody should be shown.
+ */
+export const MAX_CUTS_PER_SECOND = 3;
+
+/** One finding per run of over-rate cuts: the window's start (a cut) and how many cuts it holds. */
+function cutRateErrors(list: ShotListV1): string[] {
+  const cuts = list.shots.slice(1).map((s) => s.startS);
+  const errors: string[] = [];
+  let reportedUntil = -Infinity;
+  for (let i = 0; i < cuts.length; i++) {
+    const from = cuts[i];
+    if (from < reportedUntil) continue;
+    const count = cuts.filter((t) => t >= from - 1e-6 && t < from + 1 - 1e-6).length;
+    if (count <= MAX_CUTS_PER_SECOND) continue;
+    errors.push(`cut rate: ${count} cuts in the second from ${r3(from)} s, over the ${MAX_CUTS_PER_SECOND} per second limit`);
+    reportedUntil = from + 1;
+  }
+  return errors;
+}
+
+/** The gate: every shot within the ceiling, the film covered end to end with no gap or overlap, no second cut too often. */
 export function checkList(list: ShotListV1, timeline: TimelineV1): string[] {
   const errors: string[] = [];
   const dur = timeline.track.durationS;
@@ -147,6 +171,7 @@ export function checkList(list: ShotListV1, timeline: TimelineV1): string[] {
     const prev = list.shots[i - 1];
     if (prev && Math.abs(prev.endS - s.startS) > 0.001) errors.push(`${prev.id} -> ${s.id}: ${prev.endS} != ${s.startS} (gap or overlap)`);
   });
+  errors.push(...cutRateErrors(list));
   return errors;
 }
 

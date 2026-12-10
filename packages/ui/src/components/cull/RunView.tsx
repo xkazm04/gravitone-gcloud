@@ -42,7 +42,7 @@ export function RunView({ run, cells, verdicts, mediaOf, wordsOf, cur, nudged, r
   const label = run.words?.label ?? run.row;
   const n = Math.min(3, run.members.length);
   return (
-    <div className={cx(s.runTiles, n === 1 && s.cols1, n === 2 && s.cols2, run.members.length > 3 && run.members.length <= FIT && s.runTilesFit, run.members.length > FIT && s.runTilesMany)} role="grid" aria-label={`variants of ${label}`}>
+    <div className={cx(s.runTiles, n === 1 && s.cols1, n === 2 && s.cols2, run.members.length > 3 && run.members.length <= FIT && s.runTilesFit, run.members.length > FIT && s.runTilesMany)} role="list" aria-label={`variants of ${label}`}>
       {run.members.map((i, at) => {
         const id = cells[i]?.id ?? "";
         const span = at > 0 && kindOf(mediaOf(id).mime) === "text" ? wordsSpan(at, n) : undefined;

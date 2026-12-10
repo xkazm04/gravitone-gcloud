@@ -176,6 +176,10 @@ export function CutClock({
     onSelect(b.id);
     setDrag({ blockId: b.id, kind, x0: e.clientX, first: sceneAt(scenes, b.startS + 0.001), last: sceneAt(scenes, b.startS + b.durS - 0.001), dx: 0 });
   };
+  // The browser took the pointer (a system gesture, a lost capture): no lift will come, so the drag
+  // ends here with no drop. A lift ends it first and the capture is released after it; both land here
+  // as a no-op.
+  const cancel = (): void => setDrag(null);
   /** The scenes the drag spans now, snapped to scene marks. */
   const span = (d: Drag): { first: number; last: number } => {
     const dt = d.dx / pps;
@@ -236,6 +240,8 @@ export function CutClock({
                   onClick={() => onSelect(b.id)}
                   onPointerDown={lane.drag === true ? (e) => start(b, "move", e) : undefined}
                   onPointerMove={(e) => drag !== null && drag.blockId === b.id && setDrag({ ...drag, dx: e.clientX - drag.x0 })}
+                  onPointerCancel={cancel}
+                  onLostPointerCapture={cancel}
                   onPointerUp={() => {
                     if (drag === null || drag.blockId !== b.id || ghost === null) return;
                     setDrag(null);

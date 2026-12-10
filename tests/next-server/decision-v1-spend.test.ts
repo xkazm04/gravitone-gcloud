@@ -216,7 +216,7 @@ describe("spend apply", () => {
     ]);
     expect(flow.commit().ok).toBe(true);
     const claim = flow.claim();
-    w.launchAnswer = (n) => (n === 1 ? err("refused", "dry-only: this process may only run dry (GRAVITONE_DRY_ONLY=1)") : n === 2 ? ok({ kind: "stale", fresh: receipt(9, { token: "tok-fresh" }) }) : ok({ kind: "launched", jobIds: ["job:x"] }));
+    w.launchAnswer = (n) => (n === 1 ? err("refused", "dry-only: this process may only run dry (GRAVITONE_DRY_ONLY=1)") : n === 2 ? ok({ kind: "stale", fresh: receipt(9, { token: "tok-fresh", provider: "replicate", model: "sdxl" }) }) : ok({ kind: "launched", jobIds: ["job:x"] }));
     expect((await adapter.apply(claim)).ok).toBe(true);
     expect(w.rows.get(A)).toMatchObject({ state: "failed", failure: "dry-only: this process may only run dry (GRAVITONE_DRY_ONLY=1)" });
     expect(w.launches.slice(1).map((l) => [l.token, l.ceilingUsd])).toEqual([
@@ -224,6 +224,22 @@ describe("spend apply", () => {
       ["tok-fresh", 1.2],
     ]);
     expect(w.rows.get(B)).toMatchObject({ state: "launched", jobIds: ["job:x"] });
+  });
+
+  it("a stale receipt that names other provider lines fails the request, naming both, and launches nothing more", async () => {
+    const w = world();
+    const adapter = adapterOf(w);
+    const flow = await openFlow(adapter, DAY, blobDir);
+    flow.patch([
+      { candidate: A, verdict: "keep" },
+      { candidate: B, verdict: "keep" },
+    ]);
+    expect(flow.commit().ok).toBe(true);
+    const claim = flow.claim();
+    w.launchAnswer = () => ok({ kind: "stale", fresh: receipt(9, { token: "tok-other", provider: "openai", model: "gpt-image" }) });
+    expect((await adapter.apply(claim)).ok).toBe(true);
+    expect(w.rows.get(A)).toMatchObject({ state: "failed", failure: "what this launch would run changed since the card: it showed fal/flux-pro; the fresh receipt names openai/gpt-image" });
+    expect(w.launches.map((l) => l.token)).toEqual(["tok-0.4", "tok-1.2"]);
   });
 
   it("a request no longer requested is skipped and named, never re-launched; an agent's K is no confirm", async () => {

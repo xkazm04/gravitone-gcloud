@@ -79,7 +79,7 @@ import { archivedFromIdea } from "./baseline";
 import { drawInProcess } from "./codexDraw";
 import { ownerGone, ownerNow, settledCodexBoard } from "./codexOwner";
 import { LOOP_IDEA_RE, loopRef, readLoopIdea } from "./idea-loop/loop";
-import { composeLook, lookOf } from "./channelLook";
+import { composeLook, LOOK_MAX, lookOf } from "./channelLook";
 import { castPanels } from "./storyboardPanels";
 import { castAllow, castLine, CAST_MAX, rootedNights } from "./cast";
 import { keptCharacters, type KeptCharacter } from "./characters";
@@ -155,6 +155,8 @@ const briefSchema = z
     fromEpisode: z.string().trim().regex(EPISODE_ID_RE, "a channel episode's id (F1-03)").optional(),
     /** The idea-loop idea it composes, `il-20261108-001`: only under `--draw codex`, only one that cleared the bar. */
     fromLoop: z.string().trim().regex(LOOP_IDEA_RE, "an idea-loop id il-YYYYMMDD-NNN").optional(),
+    /** The look in one written line, for a brief from an idea or a loop idea: it leads every panel as a channel's look would. */
+    look: line(LOOK_MAX).optional(),
     title: line(IDEA_TITLE_MAX),
     /** The vision, one short paragraph. */
     paragraph: z.string().trim().min(1).max(STORYBOARD_PARAGRAPH_MAX),
@@ -183,7 +185,8 @@ const briefSchema = z
     cast: z.array(line(80)).min(1).max(CAST_MAX).optional(),
   })
   .strict()
-  .refine((b) => [b.fromIdea, b.fromEpisode, b.fromLoop].filter((x) => x !== undefined).length === 1, { message: "a brief names exactly one of fromIdea (a kept idea) and fromEpisode (a channel episode)", path: ["fromEpisode"] });
+  .refine((b) => [b.fromIdea, b.fromEpisode, b.fromLoop].filter((x) => x !== undefined).length === 1, { message: "a brief names exactly one of fromIdea (a kept idea), fromEpisode (a channel episode) and fromLoop (an idea-loop idea)", path: ["fromEpisode"] })
+  .refine((b) => b.fromEpisode === undefined || b.look === undefined, { message: "look is refused with fromEpisode: the channel's look wins", path: ["look"] });
 
 export type StoryboardBrief = z.output<typeof briefSchema>;
 
@@ -328,7 +331,8 @@ export async function storyboardAct(ctx: ActContext, id: NightId, input: unknown
     ideas.push(k.value);
   }
   // The channel's look leads each panel before any cast does (channelLook.ts); a channel with none draws its words untouched.
-  const looks = episodes.map((e) => (e === undefined ? undefined : lookOf(e.channel)));
+  // A brief from an idea or a loop idea carries its own written look through the same composition; an episode's channel wins (the door refuses both).
+  const looks = episodes.map((e, i) => (e === undefined ? briefs[i]?.look : lookOf(e.channel)));
   const drawn = briefs.map((b, i) => composeLook(looks[i], b.panels, `storyboard ${i + 1}`));
   const casted = await castPanels(briefs.map((b, i) => ({ ...b, panels: drawn[i] ?? b.panels })), ideas, kept);
   // A board whose drawing process died holds its idea until settled: settle the nights the held checks read, once.

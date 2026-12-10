@@ -2,7 +2,7 @@
 // returns the observables for it. A refused readback is recorded on the source;
 // an over-budget refusal stops the run for money instead.
 
-import type { EngineIO } from "./engine";
+import { callTrail, type EngineIO } from "./engine";
 import { tripped } from "./breaker";
 import { log } from "./journal";
 import { isReadback, logOffVocabulary, msg, passDeath, setStage } from "./performCommon";
@@ -20,8 +20,10 @@ export async function performRead(m: ExtractManifest, io: EngineIO, unit: Extrac
   const singleton = m.options.grouping === "none";
   try {
     const img = await io.readImage(s.file);
-    const r = await io.recognize(img, singleton ? singletonInstruction() : readbackInstruction(), singleton ? SINGLETON_SCHEMA : READBACK_SCHEMA);
+    const instruction = singleton ? singletonInstruction() : readbackInstruction();
+    const r = await io.recognize(img, instruction, singleton ? SINGLETON_SCHEMA : READBACK_SCHEMA);
     book(m, io, "read", "recognize", r);
+    s.read_call = callTrail(r, instruction);
     if (!isReadback(r.value)) throw new Error("the readback did not carry every observable");
     s.readback = { ...r.value, dominant_colours: Array.isArray(r.value.dominant_colours) ? r.value.dominant_colours.slice(0, 5).map(String) : [], vocabVersion: VOCAB_VERSION };
     m.engines.vision = r.model;

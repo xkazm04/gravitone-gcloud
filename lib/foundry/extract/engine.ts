@@ -35,7 +35,8 @@
 
 import type { Aspect, CostBasis, ImageRef } from "@/lib/imaging/types";
 import { NO_TEXT } from "./prompts";
-import type { ExtractManifest, ExtractOptions } from "./types";
+import { createHash } from "node:crypto";
+import type { CallTrail, ExtractManifest, ExtractOptions, PromptRecord } from "./types";
 import type { CallKind } from "@gt/producers/extract/units";
 
 /* ── The IO the engine needs, and nothing more ────────────────────────────── */
@@ -49,6 +50,21 @@ export interface Served<T> {
   costUsd?: number;
   /** How to read `costUsd` (lib/imaging/types.ts CostBasis). */
   basis?: CostBasis;
+  /** The router's own reroute trail (provenance.reroutedFrom); absent on a single-hop or stand-in call. */
+  reroutedFrom?: CallTrail["reroutedFrom"];
+  /** The exact text this call sent, when the IO knows it better than the caller (a prompt cut to a vendor's box). */
+  prompt?: PromptRecord;
+}
+
+/** sha256 and length of the text a call sent. */
+export function promptRecord(text: string): PromptRecord {
+  return { digest: createHash("sha256").update(text).digest("hex"), chars: text.length };
+}
+
+/** The trail a served call leaves on the record: the IO's own prompt record or
+ *  the digest of what the caller sent, and the reroute only when there was one. */
+export function callTrail(s: Served<unknown>, sent: string): CallTrail {
+  return { prompt: s.prompt ?? promptRecord(sent), ...(s.reroutedFrom?.length ? { reroutedFrom: s.reroutedFrom } : {}) };
 }
 
 /** The three vendor calls a unit can make, priced separately, and the pre-call

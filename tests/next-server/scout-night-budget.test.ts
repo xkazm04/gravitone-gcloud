@@ -11,7 +11,8 @@ import { SCENE_REQUEST } from "@gt/producers/scout-scene/define";
 import { closeProcessKernel, processKernel } from "@gt/kernel/process";
 import { capped, extractGeminiWorst, nightBudget } from "../../lib/foundry/scout/budget.ts";
 import { tasteOf } from "../../lib/foundry/scout/taste.ts";
-import type { Night, ScoutSource } from "../../lib/foundry/scout/types.ts";
+import { createNight } from "../../lib/foundry/scout/store.ts";
+import { MAX_CEILING_USD, type Night, type ScoutSource } from "../../lib/foundry/scout/types.ts";
 
 // The night's money from the kernel's own records, and the taste brief from
 // committed verdicts. The live job here is a RECORD (an armed mode on an enqueued
@@ -49,6 +50,26 @@ describe("nightBudget", () => {
     };
     const b = nightBudget(store, night);
     expect(b).toEqual({ ok: true, value: { ceilingUsd: 15, settledUsd: 0, uncappedUsd: 0, heldUsd: 4.5, remainingUsd: 10.5, clipsUsed: 1, clipCap: 2 } });
+  });
+});
+
+describe("the night's ceiling maximum", () => {
+  it("opening a night above the cap is refused with a sentence naming the cap; the cap itself opens", async () => {
+    await expect(createNight({ dry: true, day: "2026-10-20", ceilingUsd: MAX_CEILING_USD + 0.01 })).rejects.toThrow(`at most $${MAX_CEILING_USD}`);
+    await expect(createNight({ dry: true, day: "2026-10-20", ceilingUsd: 0 })).rejects.toThrow("above $0");
+    const n = await createNight({ dry: true, day: "2026-10-20", ceilingUsd: MAX_CEILING_USD });
+    expect(n.ceilingUsd).toBe(MAX_CEILING_USD);
+  });
+
+  it("a hand-edited night.json cannot lift the guard: the read clamps and reports the stored value", () => {
+    const edited = nightBudget(store, { ...base, ceilingUsd: 500 });
+    if (!edited.ok) throw edited.error;
+    expect(edited.value.ceilingUsd).toBe(MAX_CEILING_USD);
+    expect(edited.value.remainingUsd).toBe(MAX_CEILING_USD);
+    expect(edited.value.clampedFrom).toBe(500);
+    const honest = nightBudget(store, base);
+    if (!honest.ok) throw honest.error;
+    expect(honest.value.clampedFrom).toBeUndefined();
   });
 });
 

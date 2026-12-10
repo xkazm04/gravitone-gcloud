@@ -11,7 +11,6 @@ import { describe, expect, test } from "vitest";
 
 import { admitMove, buildBoard, cellKey, cellOf, checkMove, rowsFor, stackVersions, stageCounts, step, suggestLabel, versionNumber, walk, UNGROUPED_KEY, type ArrangeTake, type Row, type Stage } from "../../src/components/audio/arrange.ts";
 import { ArrangeBoard } from "../../src/components/audio/ArrangeBoard.tsx";
-import { EngineList } from "../../src/components/audio/EngineList.tsx";
 import { RoundTrip } from "../../src/components/audio/RoundTrip.tsx";
 import { TakeCard, type CardTake } from "../../src/components/audio/TakeCard.tsx";
 import { abandons, RowFoot, RowHead } from "../../src/components/audio/RowHead.tsx";
@@ -231,10 +230,7 @@ describe("the parts draw what the rules say", () => {
     expect(html.match(/data-cell="/g)).toHaveLength(4);
     expect(html).toMatch(/class="[^"]*over[^"]*"[^>]*data-cell="edit\|∅"/);
   });
-  test("a withheld op keeps its place with its reason; a round trip offers both landing stages", () => {
-    const html = renderToStaticMarkup(h(EngineList, { label: "engines", engines: [{ id: "el", name: "ElevenLabs", transport: "api", state: "copy-only", ops: ["prompt-copy"], withheld: [{ op: "compose", reason: "no desk producer" }, { op: "sfx", reason: "no desk producer" }] }] }));
-    expect(html).toContain("compose · sfx");
-    expect(html.match(/no desk producer/g)).toHaveLength(1);
+  test("a round trip offers both landing stages", () => {
     const trip = renderToStaticMarkup(h(RoundTrip, { kind: "sfx", title: "Hit", stage: "edit", next: "finalized", download: null, busy: false, onCopyPrompt: null, onFile: none }));
     expect(trip).toContain("trim · fade");
     expect(trip).toContain('aria-label="return for Hit, stays in edit"');

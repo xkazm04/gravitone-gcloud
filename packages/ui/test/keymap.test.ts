@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BINDINGS, KEYMAP } from "../src/keymap/bindings.ts";
-import { chordsOf, parseCap } from "../src/keymap/chord.ts";
+import { chordsOf, isNotAShortcut, parseCap } from "../src/keymap/chord.ts";
 import { compile, conflicts, keyTable, modePath, problems, resolve, type Binding, type Press } from "../src/keymap/keymap.ts";
 import { NO_TARGET, targetInfo, type ElementLike, type TargetInfo } from "../src/keymap/target.ts";
 
@@ -240,5 +240,18 @@ describe("keyTable is drawn from the same rows", () => {
       { keys: ["⏎"], does: "attach" },
       { keys: ["Esc"], does: "cancel" },
     ]);
+  });
+});
+
+describe("a keydown that is not a shortcut", () => {
+  it("is an IME composition's Enter, keyCode 229, or a keydown with no key", () => {
+    expect(isNotAShortcut({ key: "Enter", isComposing: true })).toBe(true);
+    expect(isNotAShortcut({ key: "Process", keyCode: 229 })).toBe(true);
+    expect(isNotAShortcut({ key: undefined })).toBe(true);
+    expect(isNotAShortcut({ key: "Enter", isComposing: false, keyCode: 13 })).toBe(false);
+  });
+
+  it("chordsOf reads a keydown with no key as no chord instead of throwing", () => {
+    expect(chordsOf({} as Parameters<typeof chordsOf>[0])).toEqual([]);
   });
 });

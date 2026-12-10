@@ -1,8 +1,8 @@
 // ONE JUDGED TAKE ON THE RUBRIC: its verdict, its brief held against its bytes, and a row of ten
 // per dimension (v1 app/playground/shared/Rubric.tsx's meter, re-expressed as pressable steps).
 // The score ships with its breakdown (./rubric.ts `readRubric`): every dimension the take has,
-// scored or not; the mean with how many of them it is over; "proven" when a kept take's mean
-// reaches 7. An unscored dimension draws no number - a zero would be a score nobody gave.
+// scored or not; the mean with how many of them it is over; "proven" when a kept take, every
+// dimension scored, has a mean that reaches 7 (a partial one is never proven). An unscored dimension draws no number - a zero would be a score nobody gave.
 //
 // The row is focusable, not a button: the number row scores the active dimension and the
 // arrows walk dimensions (the island binds them, mode `audio.rubric`). A step pressed again
@@ -11,7 +11,7 @@ import { Chip } from "../chip/Chip.tsx";
 import type { TrackMenuBind } from "../track-menu/useTrackMenu.tsx";
 import { cx } from "../cx.ts";
 import { Tally } from "../tally/Tally.tsx";
-import { PlayMark } from "./AudioPreview.tsx";
+import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { BriefDelta } from "./BriefDelta.tsx";
 import type { BriefCheck } from "./brief.ts";
 import { meanWord, SCORE_MAX, type RubricRead } from "./rubric.ts";
@@ -33,6 +33,8 @@ export type RubricCardProps = {
   /** The dimension the number row scores while this take is focused. */
   readonly dim: number;
   readonly playing: boolean;
+  /** Asked for and not sounding yet. */
+  readonly loading?: boolean;
   /** Dimensions whose write is in flight. */
   readonly busy: readonly string[];
   readonly onFocus: () => void;
@@ -44,14 +46,14 @@ export type RubricCardProps = {
 
 const STEPS = Array.from({ length: SCORE_MAX }, (_, i) => i + 1);
 
-export function RubricCard({ take, focused, dim, playing, busy, onFocus, onPlay, onScore, menu }: RubricCardProps) {
+export function RubricCard({ take, focused, dim, playing, loading = false, busy, onFocus, onPlay, onScore, menu }: RubricCardProps) {
   const r = take.rubric;
   return (
     <article className={cx(s.take, focused && s.focused)} tabIndex={0} data-take={take.id} aria-label={take.title} onFocus={onFocus} {...menu}>
       <div className={s.head}>
         {take.src !== null && (
-          <button type="button" className={cx(s.play, playing && s.playOn)} aria-label={`${playing ? "pause" : "play"} ${take.title}`} onClick={onPlay}>
-            <PlayMark on={playing} className={s.playMark} />
+          <button type="button" className={cx(s.play, playing && s.playOn)} aria-label={playWords(playing, loading, take.title)} aria-busy={loading || undefined} onClick={onPlay}>
+            <PlayMark on={playing} loading={loading} className={s.playMark} />
           </button>
         )}
         <span className={s.title}>{take.title}</span>

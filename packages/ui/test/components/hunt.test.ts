@@ -9,6 +9,7 @@ import { describe, expect, test } from "vitest";
 import { admitCrown, buildTree, headTake, INTERRUPTED, lengthOf, reconcile, renderPlan, type AuditionTake, type HuntLeafView } from "../../src/components/audio/hunt.ts";
 import { carryFrom, HuntAudition, stepTake } from "../../src/components/audio/HuntAudition.tsx";
 import { HuntMap } from "../../src/components/audio/HuntMap.tsx";
+import { stageMark, TAKE_VERDICTS, verdictMark } from "../../src/components/audio/takeMark.ts";
 import { HuntShelf } from "../../src/components/audio/HuntShelf.tsx";
 import { HuntRenderBar } from "../../src/components/audio/HuntRenderBar.tsx";
 
@@ -41,7 +42,7 @@ const MAP: readonly HuntLeafView[] = [
   leaf({ id: "d", parentId: "br", state: "failed", error: "elevenlabs 422: section durations sum to 71 s, expected 60 s" }),
 ];
 
-const take = (id: string, over: Partial<AuditionTake> = {}): AuditionTake => ({ id, title: id, src: `/f/${id}`, peaks: [0.2, 0.8, 0.4], lengthS: 30, verdict: "unjudged", stage: null, ...over });
+const take = (id: string, over: Partial<AuditionTake> = {}): AuditionTake => ({ id, title: id, src: `/f/${id}`, peaks: [0.2, 0.8, 0.4], lengthS: 30, lufs: null, verdict: "unjudged", stage: null, ...over });
 
 describe("reconcile", () => {
   test("a leaf left rendering reads interrupted - unless its render is still in flight", () => {
@@ -210,6 +211,11 @@ describe("drawn", () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*><span[^>]*><\/span><span[^>]*>d</);
   });
 
+  test("a verdict the store invented draws as unknown on the map and does not throw", () => {
+    const odd = { ...props, takes: { ...props.takes, "t-b": { ...take("t-b"), verdict: String("maybe") as AuditionTake["verdict"] } } };
+    expect(renderToStaticMarkup(h(HuntMap, odd))).toContain(">unknown<");
+  });
+
   test("each leaf's Crown and Copy prompt, on the map and in the audition, sit in a group named for the leaf", () => {
     const acts = (html: string): [string, string[]][] =>
       html.split(/(?=role="group" aria-label=")/).flatMap((part) => {
@@ -246,5 +252,21 @@ describe("drawn", () => {
     // The meta under the pips is aria-hidden, so the name carries every count it draws.
     expect(html).toContain('aria-label="a vault bed · 2 of 4 heard · 1 crowned · 1 failed"');
     expect(html).toContain('aria-current="page"');
+  });
+});
+
+describe("a take's verdict and stage marks", () => {
+  test("each member of the vocabulary has one label and tone; the resting members draw nothing", () => {
+    expect(TAKE_VERDICTS.map((v) => verdictMark(v)?.label ?? null)).toEqual([null, "kept", "rejected"]);
+    expect(verdictMark("kept")?.tone).toBe("emerald");
+    expect(verdictMark("rejected")?.tone).toBe("rose");
+    expect([null, "pending", "remaster", "edit", "finalized"].map((g) => stageMark(g)?.label ?? null)).toEqual([null, null, "remaster", "edit", "finalized"]);
+  });
+
+  test("a value outside the vocabulary is an honest unknown mark, never a throw", () => {
+    expect(verdictMark("maybe")).toEqual({ label: "unknown", tone: "amber" });
+    expect(stageMark("shipped")).toEqual({ label: "unknown", tone: "amber" });
+    expect(verdictMark("toString")?.label).toBe("unknown");
+    expect(verdictMark("constructor")?.label).toBe("unknown");
   });
 });

@@ -219,7 +219,8 @@ describe("one studio tab at a time, across processes", () => {
         const old = new Date(Date.now() - 4 * 60_000);
         utimesSync(file, old, old);
         const t0 = stat(file).mtimeMs;
-        await new Promise((r) => setTimeout(r, 60));
+        // The renewal reads the lock's nonce before it touches, so give it room under a loaded box.
+        for (let i = 0; i < 100 && stat(file).mtimeMs === t0; i++) await new Promise((r) => setTimeout(r, 20));
         return [t0, stat(file).mtimeMs] as const;
       },
       { file, timing, touchMs: 20 },

@@ -80,6 +80,7 @@ function auditionOf(t: SoundTake, m: AudioMeasureRow | undefined): HuntOpenView[
     src: t.file === null ? null : takeFileHref(t.id),
     peaks: ok && m.peaks.length > 0 ? [...m.peaks] : [...(t.peaks ?? [])],
     lengthS: (ok ? m.durationS : null) ?? t.measured?.durationS ?? t.durationS,
+    lufs: ok ? (m.lufs ?? null) : null,
     verdict: t.verdict,
     stage: t.stage,
   };

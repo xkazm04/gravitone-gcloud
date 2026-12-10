@@ -11,7 +11,7 @@ import { pidAlive } from "../../../../lib/gpu/lease.ts";
 import { cleanTitle, readMv } from "../../../../lib/sound/mv/store.ts";
 import { readSuno } from "../../../../lib/sound/suno/store.ts";
 import { isScoutSunoJob } from "../../../../lib/foundry/scout/types.ts";
-import { bump, digest, facts, instant } from "../facts.ts";
+import { bump, digest, facts, instant, vendorText } from "../facts.ts";
 import type { IngestEvent, LiveJob, ProjectCtx, Projection, Source, WeirItem } from "../types.ts";
 
 // THE MUSIC-VIDEO QUEUE, PROJECTED - <sound store>/mv.json (lib/sound/mv/store.ts),
@@ -119,7 +119,7 @@ function eventsOf(s: MvSnapshot, ctx: ProjectCtx): IngestEvent[] {
     out.push(f.recorded(j.id, `enqueue.${j.enqueuedAt}`, j.enqueuedAt, { ...at, actor: OPERATOR, type: "job.enqueue", data }));
     if (j.startedAt !== undefined) out.push(f.recorded(j.id, `start.${j.startedAt}`, j.startedAt, { ...at, actor: QUEUE, type: "job.start", data }));
     if (j.endedAt !== undefined) {
-      out.push(f.recorded(j.id, `end.${attempt}.${j.endedAt}`, j.endedAt, { ...at, actor: QUEUE, type: "job.end", data: { ...data, state: j.state, ...(j.error === undefined ? {} : { error: j.error }) } }));
+      out.push(f.recorded(j.id, `end.${attempt}.${j.endedAt}`, j.endedAt, { ...at, actor: QUEUE, type: "job.end", data: { ...data, state: j.state, ...(j.error === undefined ? {} : { error: vendorText(j.error) }) } }));
     }
     if (j.verdict !== null) out.push(f.observed(j.id, `verdict.${attempt}.${j.verdict}`, { actor: OPERATOR, type: `verdict.${j.verdict}`, subject, data: { runId: j.id } }));
   }

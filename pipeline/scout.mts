@@ -45,7 +45,7 @@ import { pathToFileURL } from "node:url";
 import { errorMessage } from "@gt/domain/errors";
 
 import { DEFAULT_WING, SCOUT_WINGS, isWing } from "../lib/foundry/scout/wing.ts";
-import { DEFAULT_ASSET_CAP, DEFAULT_CEILING_USD, DEFAULT_CLIP_CAP, DEFAULT_IDEA_CAP, DEFAULT_REEL_CAP, DEFAULT_TARGET, DEFAULT_STORYBOARD_CAP, DEFAULT_TRACK_CAP, DEFAULT_VISUALIZER_CAP, MAX_IDEA_CAP, MAX_REEL_CAP, MAX_STORYBOARD_CAP, MAX_TRACK_CAP, MAX_VISUALIZER_CAP } from "../lib/foundry/scout/types.ts";
+import { DEFAULT_ASSET_CAP, DEFAULT_CEILING_USD, MAX_CEILING_USD, DEFAULT_CLIP_CAP, DEFAULT_IDEA_CAP, DEFAULT_REEL_CAP, DEFAULT_TARGET, DEFAULT_STORYBOARD_CAP, DEFAULT_TRACK_CAP, DEFAULT_VISUALIZER_CAP, MAX_IDEA_CAP, MAX_REEL_CAP, MAX_STORYBOARD_CAP, MAX_TRACK_CAP, MAX_VISUALIZER_CAP } from "../lib/foundry/scout/types.ts";
 
 type IngestDeps = import("../lib/foundry/scout/ingest.ts").IngestDeps;
 type Spawn = import("../lib/foundry/scout/ingest.ts").Spawn;
@@ -258,6 +258,8 @@ async function runScout(argv: readonly string[], io: Io, archive: boolean): Prom
     if (cmd === "open") {
       if (flags.has("live") && dryOnly) throw new Refused("GRAVITONE_DRY_ONLY=1 pins this shell dry: a live night is refused here (open without --live for a dry one)");
       const until = str("until");
+      const ceilingUsd = num("ceiling", DEFAULT_CEILING_USD);
+      if (ceilingUsd > MAX_CEILING_USD) throw new Usage(`--ceiling is at most $${MAX_CEILING_USD} a night (the operator's standing grant), got ${ceilingUsd}`);
       const ideaCap = num("ideas", DEFAULT_IDEA_CAP);
       if (!Number.isInteger(ideaCap) || ideaCap > MAX_IDEA_CAP) throw new Usage(`--ideas is a whole number from 1 to ${MAX_IDEA_CAP}, got ${ideaCap}`);
       const reelCap = num("reels", DEFAULT_REEL_CAP);
@@ -270,7 +272,7 @@ async function runScout(argv: readonly string[], io: Io, archive: boolean): Prom
       if (!Number.isInteger(storyboardCap) || storyboardCap < 0 || storyboardCap > MAX_STORYBOARD_CAP) throw new Usage(`--storyboards is a whole number from 0 to ${MAX_STORYBOARD_CAP}, got ${storyboardCap}`);
       const { tasteBrief } = await import("../lib/foundry/scout/taste.ts");
       // One night type (spark scout-vision S3): a character idea's 9:16 and studio quality are the ideas door's, not the night's.
-      const n = await store.createNight({ dry: !flags.has("live"), ceilingUsd: num("ceiling", DEFAULT_CEILING_USD), target: Math.round(num("target", DEFAULT_TARGET)), clipCap: Math.round(num("clips", DEFAULT_CLIP_CAP)), assetCap: Math.round(num("assets", DEFAULT_ASSET_CAP)), ideaCap, reelCap, trackCap, visualizerCap, storyboardCap, now: now(), ...(until === undefined ? {} : { deadline: deadlineOf(until, now()) }) });
+      const n = await store.createNight({ dry: !flags.has("live"), ceilingUsd, target: Math.round(num("target", DEFAULT_TARGET)), clipCap: Math.round(num("clips", DEFAULT_CLIP_CAP)), assetCap: Math.round(num("assets", DEFAULT_ASSET_CAP)), ideaCap, reelCap, trackCap, visualizerCap, storyboardCap, now: now(), ...(until === undefined ? {} : { deadline: deadlineOf(until, now()) }) });
       // Last night's load opens the brief (lib/foundry/scout/load.ts): the samples are the kernel store's.
       const kp = await import("@gt/kernel/process");
       const { nightLoad } = await import("../lib/foundry/scout/load.ts");
@@ -488,9 +490,8 @@ async function runScout(argv: readonly string[], io: Io, archive: boolean): Prom
         const { brief, ...idea } = from.value;
         const origin = await originWith(idea, str("seed"));
         if (!origin.ok) throw new Refused(origin.error.message);
-        const r = await assetAct(ctx, id, brief, io.ports?.asset ?? {});
-        if (origin.value.fromIdea !== undefined || origin.value.fromSeed !== undefined) await acts.markOrigin(id, r.candidate.id, origin.value);
-        const c = { ...r.candidate, ...origin.value };
+        const r = await assetAct(ctx, id, brief, origin.value, io.ports?.asset ?? {});
+        const c = r.candidate;
         const failed = c.status === "failed" || (r.outcome !== undefined && !["done", "detached"].includes(r.outcome));
         say(`${c.id} asset3d ${c.status}${r.outcome === undefined ? "" : ` · ${r.outcome}`}${c.assetId === undefined ? "" : ` · mesh asset ${c.assetId}`}${c.error === undefined ? "" : ` · ${c.error}`}`);
         for (const v of r.asset?.variants ?? []) say(`  ${v.id} ${v.technique} ${v.status}${v.error === undefined ? "" : ` · ${v.error}`}`);

@@ -1,11 +1,11 @@
-// THE AUDITION ENGINE, WITHOUT ANYONE'S SAMPLE LIBRARY (lib/audio/atlas.ts, lib/audio/reference.ts,
+// THE AUDITION ENGINE, WITHOUT ANYONE'S SAMPLE LIBRARY (lib/audio/atlas.ts,
 // pipeline/audio/audition.py). The libraries the composer plays are licensed to one machine, so
 // every fixture here is GENERATED: three decaying sines named the way FL Studio numbers its
 // multisamples ("Piano Rhodes (1).wav" - no note in the name), laid out under a temp root the way
 // a pack files them. The engine must find the family by its folder, MEASURE each file's pitch,
 // play the phrase in the asked key from the nearest sample, and set the loudness it promises.
 //
-// The pure halves (folder matching, the contour) run everywhere; the render lane SKIPS, saying
+// The pure half (folder matching) runs everywhere; the render lane SKIPS, saying
 // why, when this box's Python lacks the sidecar's requirements.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,7 +18,6 @@ vi.setConfig({ testTimeout: 90_000 });
 
 import { auditionFile, familiesOf } from "../../lib/audio/atlas.ts";
 import { stopWorkers } from "../../lib/audio/renderWorker.ts";
-import { contourOf } from "../../lib/audio/reference.ts";
 import { measureFile, SIDECAR_SCRIPT } from "../../lib/audio/sidecar.ts";
 
 const PY = process.env["PYTHON"] ?? (process.platform === "win32" ? "python" : "python3");
@@ -95,22 +94,6 @@ describe("the atlas finds a family by its library folder", () => {
     expect(fams.get("rhodes")).toEqual(["r1.wav"]);
     expect(fams.get("grand-piano")).toEqual(["g1.wav"]);
     expect(fams.has("upright-piano")).toBe(false);
-  });
-});
-
-describe("a reference's contour", () => {
-  it("one RMS per four bars at the measured tempo; under eight bars there is no shape", () => {
-    const rate = 1000;
-    const group = 8 * rate; // four bars at 120 bpm
-    const x = new Float32Array(group * 4);
-    [0.05, 0.2, 0.8, 0.1].forEach((a, g) => {
-      for (let i = 0; i < group; i++) x[g * group + i] = a * Math.sin(i / 3);
-    });
-    const c = contourOf(x, rate, 120);
-    expect(c).toHaveLength(4);
-    expect(c[2]).toBeGreaterThan(c[1] ?? 1);
-    expect(c[1]).toBeGreaterThan(c[0] ?? 1);
-    expect(contourOf(x.subarray(0, group), rate, 120)).toEqual([]);
   });
 });
 

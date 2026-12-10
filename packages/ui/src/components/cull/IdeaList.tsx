@@ -41,7 +41,7 @@ export type IdeaListProps = {
 export function IdeaList({ categories, cells, verdicts, wordsOf, cur, nudged, reasons, asked, onFocus, onVerdict, noting, label = "ideas", onNote, noteMax = 0 }: IdeaListProps) {
   const required = reasons.required === true;
   return (
-    <div className={s.ideas} role="grid" aria-label={label}>
+    <div className={s.ideas} role="list" aria-label={label}>
       {categories.map((c) => (
         <section key={c.category} className={s.ideaGroup} aria-label={`${c.category}, ${c.runs.length}`}>
           <header className={s.ideaHead}>
@@ -59,8 +59,8 @@ export function IdeaList({ categories, cells, verdicts, wordsOf, cur, nudged, re
                   key={id}
                   className={cx(s.idea, i === cur && s.cur, v?.verdict === "keep" && s.kept, v?.verdict === "reject" && s.rejected, nudged.has(i) && stillOpen(v, required) && s.nudge)}
                   data-tile={i}
-                  role="gridcell"
-                  aria-selected={i === cur}
+                  role="listitem"
+                  aria-current={i === cur ? "true" : undefined}
                   aria-label={spokenTile(w, v)}
                   onMouseDown={() => onFocus(i)}
                 >

@@ -30,7 +30,7 @@ const GRID: Readonly<Record<Tab, string | undefined>> = { images: s.mosaic, vide
 
 export function RunMosaic({ tab, categories, cells, verdicts, mediaOf, wordsOf, runIx, nudged, onOpen, grid }: RunMosaicProps) {
   return (
-    <div className={s.desk} role="grid" aria-label={`${tab} runs`}>
+    <div className={s.desk} role="group" aria-label={`${tab} runs`}>
       {categories.map((c, ci) => (
         <section key={c.category} className={s.category} aria-label={`${c.category}, ${c.runs.length} run${c.runs.length === 1 ? "" : "s"}`}>
           <header className={s.categoryHead}>

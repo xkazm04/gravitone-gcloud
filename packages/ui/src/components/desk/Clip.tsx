@@ -10,6 +10,10 @@
 // one's head, not its body. A poster that is a blob is asked for at the variant its box needs
 // (./sources.ts posterSource); a poster takes one URL, so the device ratio is assumed.
 //
+// Under prefers-reduced-motion a clip does not start itself: autoPlay is dropped, the poster or first
+// frame holds, and the native controls (where asked for) still play it. Read at render, as BlindPair
+// and useMasterClock read it; a clip server-rendered with autoplay is paused as it mounts.
+//
 // The fade is for a clip with no poster: a poster paints before the metadata lands, and fading
 // in what is already on screen would be a flicker.
 import type { Ref } from "react";
@@ -40,6 +44,8 @@ export type ClipProps = {
   readonly onLoadedMetadata?: ((el: HTMLVideoElement) => void) | undefined;
 };
 
+const reducedMotion = (): boolean => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function assign(ref: Ref<HTMLVideoElement> | undefined, el: HTMLVideoElement | null): void {
   if (typeof ref === "function") ref(el);
   else if (ref !== undefined && ref !== null) ref.current = el;
@@ -48,6 +54,7 @@ function assign(ref: Ref<HTMLVideoElement> | undefined, el: HTMLVideoElement | n
 export function Clip({ src, label, poster, width, aspect, className, controls = false, muted = false, loop = false, autoPlay = false, preload = "metadata", ref, onLoadedMetadata }: ClipProps) {
   const { phase, settle } = useSettle(src);
   const box = aspect === undefined ? undefined : { aspectRatio: aspect };
+  const still = reducedMotion();
   const name = label === "" ? undefined : label;
   if (src === undefined || src === "") return <span className={cx(className, p.plate, p.blank)} style={box} data-state="waiting" aria-hidden="true" />;
   if (phase === "failed") return <PlateMissing label={label} className={className} aspect={aspect} />;
@@ -59,7 +66,7 @@ export function Clip({ src, label, poster, width, aspect, className, controls = 
       controls={controls}
       muted={muted}
       loop={loop}
-      autoPlay={autoPlay}
+      autoPlay={autoPlay && !still}
       playsInline
       preload={preload}
       aria-label={name}
@@ -78,6 +85,7 @@ export function Clip({ src, label, poster, width, aspect, className, controls = 
       onError={() => settle("failed")}
       ref={(el) => {
         assign(ref, el);
+        if (still && autoPlay && el !== null) el.pause?.();
         // Metadata or an error that landed before the handlers were attached.
         const done = el === null || phase !== "waiting" ? undefined : videoDone(el);
         if (done !== undefined) settle(done);

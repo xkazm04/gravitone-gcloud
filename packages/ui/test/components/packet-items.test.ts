@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BoardVerdict } from "../../src/board/boardGate.ts";
 import { seedReasons, stepItems } from "../../src/components/review/packetItems.ts";
-import { keepVerdictOf } from "../../src/components/review/PacketReview.tsx";
+import { keepVerdictOf, noteFit } from "../../src/components/review/PacketReview.tsx";
 import { SOURCES } from "@gt/domain/source";
 
 const keep: BoardVerdict = { verdict: "keep", reasons: [] };
@@ -70,5 +70,26 @@ describe("the verdict an approve gives", () => {
 
   it("a scheduled approve still carries the schedule line with the notes after it", () => {
     expect(keepVerdictOf({ channel: "blog", publishAt: "2026-10-20T09:30:00.000Z" }, notes, SOURCES.article.noteMax)).toEqual({ verdict: "keep", reasons: [], note: `calendar: blog 2026-10-20T09:30:00.000Z\n${notes}` });
+  });
+});
+
+describe("an approve that would lose the notes says so", () => {
+  const sched = { channel: "blog", publishAt: "2026-10-20T09:30:00.000Z" } as const;
+  it("a source that keeps no note drops them", () => {
+    expect(noteFit(null, "§1 more_weight: x", 0)).toEqual({ kind: "dropped", used: 17, max: 0 });
+    expect(noteFit(null, "", 0).kind).toBe("fits");
+  });
+  it("notes past the bound are cut, and the count is the whole note", () => {
+    const max = SOURCES.step.noteMax;
+    expect(noteFit(null, "x".repeat(max + 5), max)).toEqual({ kind: "cut", used: max + 5, max });
+    expect(noteFit(null, "x".repeat(max), max).kind).toBe("fits");
+  });
+  it("the schedule line counts toward the bound and survives the cut", () => {
+    const max = SOURCES.article.noteMax;
+    const fit = noteFit(sched, "y".repeat(max), max);
+    expect(fit.kind).toBe("cut");
+    const note = keepVerdictOf(sched, "y".repeat(max), max).note ?? "";
+    expect(note.startsWith("calendar: blog 2026-10-20T09:30:00.000Z")).toBe(true);
+    expect(note.length).toBe(max);
   });
 });

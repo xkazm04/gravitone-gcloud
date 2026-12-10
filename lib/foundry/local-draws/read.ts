@@ -44,6 +44,10 @@ export type DrawRun = {
   readonly cards: readonly DrawCard[];
   /** Set when a closed desk night can be opened on the Board. The id, not a path. */
   readonly packet?: string;
+  /** Set when the run's report or manifest could not be read: the file name and the parse error's own message. The run has no cards. */
+  readonly unreadable?: string;
+  /** Set when night.json exists beside a readable manifest but is malformed: the file name and the error. A missing night.json sets nothing. */
+  readonly packetUnreadable?: string;
 };
 
 export type DrawList =
@@ -92,7 +96,20 @@ async function readPrompt(dir: string, frame: string, tierId: string, rel?: stri
   return "";
 }
 
+/** A run whose file would not read, kept in the list so the page can name it. */
+function unreadableRun(id: string, file: string, e: unknown): DrawRun {
+  return { id, at: "", engine: "", cards: [], unreadable: `${file}: ${e instanceof Error ? e.message : String(e)}` };
+}
+
 async function fromReport(id: string, dir: string): Promise<DrawRun> {
+  try {
+    return await readReport(id, dir);
+  } catch (e) {
+    return unreadableRun(id, "report.json", e);
+  }
+}
+
+async function readReport(id: string, dir: string): Promise<DrawRun> {
   const report = JSON.parse(await readFile(path.join(dir, "report.json"), "utf8")) as Report;
   const cards: DrawCard[] = [];
   for (const tier of report.tiers ?? []) {
@@ -120,6 +137,14 @@ async function fromReport(id: string, dir: string): Promise<DrawRun> {
 }
 
 async function fromManifest(id: string, dir: string): Promise<DrawRun> {
+  try {
+    return await readManifest(id, dir);
+  } catch (e) {
+    return unreadableRun(id, "manifest.json", e);
+  }
+}
+
+async function readManifest(id: string, dir: string): Promise<DrawRun> {
   const manifest = JSON.parse(await readFile(path.join(dir, "manifest.json"), "utf8")) as Manifest;
   const cards: DrawCard[] = [];
   for (const item of manifest.items ?? []) {
@@ -144,14 +169,23 @@ async function fromManifest(id: string, dir: string): Promise<DrawRun> {
   return { id, at: manifest.at ?? "", engine: manifest.engine ?? "", cards };
 }
 
-async function packetId(dir: string): Promise<string | undefined> {
+/** The desk packet id of a night folder. A night.json that is absent is a gallery
+ *  with no desk manifest (undefined); one that exists and will not parse is named. */
+async function packetOf(dir: string): Promise<{ id?: string; unreadable?: string }> {
+  let text: string;
   try {
-    const n = JSON.parse(await readFile(path.join(dir, "night.json"), "utf8")) as { id?: string; state?: string };
-    if (n.id && (n.state === "closed" || n.state === "committed")) return n.id;
-  } catch {
-    /* a gallery with no desk manifest */
+    text = await readFile(path.join(dir, "night.json"), "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+    return { unreadable: `night.json: ${e instanceof Error ? e.message : String(e)}` };
   }
-  return undefined;
+  try {
+    const n = JSON.parse(text) as { id?: string; state?: string } | null;
+    if (n?.id && (n.state === "closed" || n.state === "committed")) return { id: n.id };
+    return {};
+  } catch (e) {
+    return { unreadable: `night.json: ${e instanceof Error ? e.message : String(e)}` };
+  }
 }
 
 async function hasFile(file: string): Promise<boolean> {
@@ -194,8 +228,8 @@ export async function listRuns(): Promise<DrawList> {
         const nd = path.join(dir, night);
         if (await hasFile(path.join(nd, "manifest.json"))) {
           const run = await fromManifest(`nights/${night}`, nd);
-          const packet = await packetId(nd);
-          runs.push(packet === undefined ? run : { ...run, packet });
+          const packet = await packetOf(nd);
+          runs.push(packet.id !== undefined ? { ...run, packet: packet.id } : packet.unreadable !== undefined ? { ...run, packetUnreadable: packet.unreadable } : run);
         }
       }
       continue;

@@ -9,7 +9,7 @@ import { describe, expect, expectTypeOf, test } from "vitest";
 import sr from "../../src/components/a11y/SrOnly.module.css";
 import { count, plural } from "../../src/count.ts";
 import { Button } from "../../src/components/button/Button.tsx";
-import { EventRow, type EventRowProps } from "../../src/components/eventrow/EventRow.tsx";
+import { EventRow, eventRowId, type EventRowProps } from "../../src/components/eventrow/EventRow.tsx";
 import { usd } from "../../src/components/eventrow/usd.ts";
 import { FacetRow } from "../../src/components/facet/FacetRow.tsx";
 import facet from "../../src/components/facet/FacetRow.module.css";
@@ -216,6 +216,13 @@ const row = (over: Partial<EventRowProps> = {}): EventRowProps => ({
 });
 
 describe("EventRow", () => {
+  test("carries a stable id the grid can name as its active descendant", () => {
+    const out = html(h(EventRow, row({ seq: 42 })));
+    expect(out).toContain(`id="${eventRowId(42)}"`);
+    expect(eventRowId(42)).toBe(eventRowId(42));
+    expect(eventRowId(42)).not.toBe(eventRowId(43));
+  });
+
   test("a row of gridcells whose one link is the subject", () => {
     const out = html(h(EventRow, row()));
     expect(out).toMatch(/^<div[^>]*role="row" aria-rowindex="1" aria-selected="false"/);

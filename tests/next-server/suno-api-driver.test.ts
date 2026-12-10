@@ -226,4 +226,24 @@ describe("the selection", () => {
     connected = false;
     expect((await auto.create({ style: "dub" }, "v6", () => {}))[0]?.songId).toBe("browser");
   });
+
+  it("auto: a grant that cannot be read refuses the create, naming the read error; a disconnected read keeps the browser and says so", async () => {
+    let created = 0;
+    const tag = (name: string): SunoDriver => ({
+      probe: async () => ({ ok: true }),
+      create: async () => (created++, [{ songId: name, url: "", audioUrl: null, imageUrl: null, title: name, durationS: null }]),
+      listLibrary: async () => [],
+    });
+    const told: string[] = [];
+    const throwing = autoSunoDriver({ status: async () => { throw new Error("token file locked"); }, api: tag("api"), browser: tag("browser") });
+    await expect(throwing.create({ style: "dub" }, "v6", () => {}, { onDriver: (k) => told.push(k) })).rejects.toThrow(/token file locked/);
+    expect(created).toBe(0);
+    expect(told).toEqual([]);
+    const off = autoSunoDriver({ status: async () => NOT, api: tag("api"), browser: tag("browser") });
+    await off.create({ style: "dub" }, "v6", () => {}, { onDriver: (k) => told.push(k) });
+    const on = autoSunoDriver({ status: async () => CONNECTED, api: tag("api"), browser: tag("browser") });
+    await on.create({ style: "dub" }, "v6", () => {}, { onDriver: (k) => told.push(k) });
+    expect(told).toEqual(["browser", "api"]);
+    expect(created).toBe(2);
+  });
 });

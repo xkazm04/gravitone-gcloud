@@ -177,8 +177,8 @@ test("readings: a one-shot effect is not scored on a seam; proven is a kept mean
   expect(dimsFor({ kind: "music", loop: null })).toEqual(["melody", "instrument_choice", "instrument_quality"]);
   expect(rubricMean("music", {})).toBeNull();
   expect(rubricMean("music", { melody: 6, instrument_choice: null, instrument_quality: 8 })).toBe(7);
-  expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 7 } })).toBe(true);
-  expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 6 } })).toBe(false);
+  expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 7, instrument_choice: 7, instrument_quality: 7 } })).toBe(true);
+  expect(isProven({ kind: "music", verdict: "kept", ratings: { melody: 6, instrument_choice: 6, instrument_quality: 6 } })).toBe(false);
   expect(isProven({ kind: "music", verdict: "kept", ratings: {} })).toBe(false);
   expect(isProven({ kind: "music", verdict: "rejected", ratings: { melody: 9 } })).toBe(false);
   // the onset tracker's octave error is not the provider's miss

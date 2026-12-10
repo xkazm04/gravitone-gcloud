@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import type { ApplyClaim } from "@gt/kernel/decision/apply";
 import { returnPacket } from "@gt/kernel/decision/commit";
 import type { PacketId } from "@gt/domain/ids";
 
@@ -192,6 +193,30 @@ describe("a run at the gate", () => {
     const r = await adapter.apply(flow.claim());
     expect(r.ok ? "ok" : r.error.code).toBe("refused");
     expect((await readRun(run.id)).status).toBe("rejected");
+  });
+
+  it("an agent's keep on the post is refused: no approval is written, no landing is launched", { timeout: 120_000 }, async () => {
+    const run = await atGate("the agent tax");
+    const flow = await openFlow(adapter, run.id, blobDir());
+    flow.patch([
+      { candidate: "post", verdict: "keep" },
+      { candidate: "patch/p1", verdict: "reject" },
+      { candidate: "patch/p2", verdict: "reject" },
+    ]);
+    must(flow.commit());
+    const claim = flow.claim();
+    const byAgent: ApplyClaim = { ...claim, decisions: claim.decisions.map((d) => ({ ...d, by: "agent" })) };
+    const before = launched.length;
+    const r = await adapter.apply(byAgent);
+    expect(r.ok ? "ok" : r.error.code).toBe("refused");
+    expect(r.ok ? "" : r.error.message).toMatch(/an agent's verdict is no keep/);
+    const after = await readRun(run.id);
+    expect(after.status).toBe("awaiting-approval");
+    expect(after.approval).toBeUndefined();
+    expect(launched.length).toBe(before);
+    // The same commit by an operator still approves.
+    must(await adapter.apply(claim));
+    expect((await readRun(run.id)).approval).toBeDefined();
   });
 
   it("return: the edit plan becomes reworkRun's note and the drive restarts; a redelivery reworks nothing twice", { timeout: 180_000 }, async () => {

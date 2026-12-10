@@ -5,6 +5,7 @@ import type { FrameClip } from "@/lib/frames/frames";
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { EventData } from "@gt/domain/event";
 import type { ResourceLane } from "@gt/domain/lane";
+import type { CostBasis } from "@gt/kernel/pricing/quote";
 import { blobStore, type BlobStore } from "@gt/kernel/blob";
 import type { Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
 import type { PartSnapshot } from "@gt/kernel/parts/driver";
@@ -13,6 +14,7 @@ import { meteredCall } from "@gt/producers/research/metered";
 import { madeFree, madePaid, type ActAsk, type ActPlan, type ActUnit, type UnitPrice } from "@gt/producers/research/partAct";
 import { landPart, partSnapshot, projectOf } from "@gt/producers/research/partJob";
 
+import { compileStyleBlock } from "@/lib/stylePrompt";
 import { directMotion, READ_INSTRUCTION, type MotionOutcome } from "@/lib/motion/direction";
 import { AD_NATIVE_ASPECT } from "@/lib/ads/types";
 import type { PictureUnit } from "@/lib/frames/picture/unit";
@@ -40,8 +42,8 @@ import { adTemplateOf, asData, field, jobBlobRoot, must, partFacts, priceOf, rec
 // The picture clip lands with v1's own status word, "rendered" (lib/studio/projectTypes.ts).
 
 /** The clip a renderer made: its bytes and what the vendor reported. */
-export type RenderedClip = { readonly bytes: Uint8Array; readonly mime: string; readonly costUsd?: number; readonly model: string };
-export type ClipRequest = { readonly projectId: string; readonly image: ImageRef; readonly motion: string; readonly aspect: "16:9" | "9:16" };
+export type RenderedClip = { readonly bytes: Uint8Array; readonly mime: string; readonly costUsd?: number; readonly costBasis?: CostBasis; readonly model: string };
+export type ClipRequest = { readonly projectId: string; readonly image: ImageRef; readonly motion: string; readonly aspect: "16:9" | "9:16"; /** The project's compiled style block; absent when the project has no look of its own. */ readonly style?: string };
 
 export type MotionEngines = ImagingEngines & {
   /** Leonardo image-to-video (hailuo-03, 5 s), awaited to its terminal state. */
@@ -51,11 +53,11 @@ export type MotionEngines = ImagingEngines & {
 /** v1's clip pipeline, awaited: start (its pre-gate hold, its record), wait, read the mp4. */
 async function leonardoClip(req: ClipRequest): Promise<RenderedClip> {
   const mime = req.image.mime;
-  const started = await startClip({ projectId: req.projectId, image: req.image.base64, mime, motion: req.motion, durationS: 5, aspect: req.aspect, model: "hailuo-03" });
+  const started = await startClip({ projectId: req.projectId, image: req.image.base64, mime, motion: req.motion, ...(req.style === undefined ? {} : { style: req.style }), durationS: 5, aspect: req.aspect, model: "hailuo-03" });
   const rec = await started.done;
   if (rec.status !== "done") throw new ImagingError(rec.error ?? `the clip ended ${rec.status}`, rec.status === "refused" ? "refused" : "failed");
   const final = (await readClip(started.clipId)) ?? rec;
-  return { bytes: new Uint8Array(await readFile(clipPath(started.clipId))), mime: "video/mp4", model: final.model, ...(typeof final.costUsd === "number" ? { costUsd: final.costUsd } : {}) };
+  return { bytes: new Uint8Array(await readFile(clipPath(started.clipId))), mime: "video/mp4", model: final.model, ...(typeof final.costUsd === "number" ? { costUsd: final.costUsd, costBasis: final.costBasis } : {}) };
 }
 
 export const LIVE_MOTION: MotionEngines = { ...LIVE_IMAGING, leonardoClip };
@@ -149,18 +151,25 @@ async function clipUnit(ctx: StepContext, unit: ActUnit, req: ClipRequest, extra
   const clip = await meteredCall(ctx, {
     provider: wan ? "wan" : "leonardo",
     model: wan ? "wan2.2-ti2v-5B" : "hailuo-03",
-    payload: { motion: req.motion, aspect: req.aspect, durationS: 5 },
+    payload: { motion: req.motion, aspect: req.aspect, durationS: 5, ...(req.style === undefined ? {} : { style: req.style }) },
     estimate: unit.estimate,
     stand: (): RenderedClip => ({ bytes: DRY_CLIP, mime: "video/mp4", model: "dry stand-in" }),
     live: async () => {
       const c = await eng.leonardoClip(req);
-      return { value: c, ...(c.costUsd === undefined ? { unpriced: "the clip vendor reported no cost" } : { usd: c.costUsd }) };
+      return { value: c, ...(c.costUsd === undefined ? { unpriced: "the clip vendor reported no cost" } : { usd: c.costUsd, costBasis: c.costBasis }) };
     },
   });
   const blob = must(await ctx.fx.blob(clip.bytes, clip.mime));
   const out = asData({ ...extra, blob, model: clip.model, motion: req.motion, ...(clip.costUsd === undefined ? {} : { costUsd: clip.costUsd }) });
   return clip.model === "dry stand-in" ? madeFree(out) : madePaid(out, ctx);
 }
+
+/**
+ * The project's look as a clip's prompt carries it, resolved as a still's is (the part facts' look).
+ * A project with no look of its own is drawn in the named default; that stand-in is not the
+ * project's, so the clip's motion goes alone rather than under a style nobody chose.
+ */
+const styleOf = (f: PartFacts): { readonly style?: string } => (f.look.miss === undefined ? { style: compileStyleBlock(f.look.block) } : {});
 
 async function performMotion(ctx: StepContext, unit: ActUnit, eng: MotionEngines, blobs: BlobStore): Promise<StepOutcome> {
   const s = must(partSnapshot(ctx));
@@ -172,14 +181,14 @@ async function performMotion(ctx: StepContext, unit: ActUnit, eng: MotionEngines
     const take = sc === undefined ? undefined : text(adsShotsFor(s, sc.id)[shotId]?.["adoptedImage"]);
     if (spec === undefined || take === undefined) return { kind: "fatal", code: "refused", message: `${shotId} has no adopted take to animate` };
     const image = await imageOf(blobs, { sha256: take, bytes: 0, mime: "image/png" });
-    return clipUnit(ctx, unit, { projectId: projectOf(ctx.job), image, motion: spec.motion, aspect: AD_NATIVE_ASPECT[adTemplateOf(f.plan.project.recipe)] === "9:16" ? "9:16" : "16:9" }, { shotId }, eng);
+    return clipUnit(ctx, unit, { projectId: projectOf(ctx.job), image, motion: spec.motion, ...styleOf(f), aspect: AD_NATIVE_ASPECT[adTemplateOf(f.plan.project.recipe)] === "9:16" ? "9:16" : "16:9" }, { shotId }, eng);
   }
   const u = unitsOf(s)?.units.find((x) => x.id === unit.input["unitId"]);
   if (u === undefined) return { kind: "fatal", code: "refused", message: `no unit ${String(unit.input["unitId"])}` };
   if (unit.name.startsWith("direct:")) return directUnit(ctx, unit, u, eng, blobs);
   const plate = blobOf(u.plate);
   if (plate === undefined) return { kind: "fatal", code: "refused", message: `${u.id} has no plate to animate` };
-  return clipUnit(ctx, unit, { projectId: projectOf(ctx.job), image: await imageOf(blobs, plate), motion: u.clip.motion, aspect: "16:9" }, { unitId: u.id }, eng);
+  return clipUnit(ctx, unit, { projectId: projectOf(ctx.job), image: await imageOf(blobs, plate), motion: u.clip.motion, ...styleOf(must(partFacts(ctx))), aspect: "16:9" }, { unitId: u.id }, eng);
 }
 
 function landMotion(plan: ActPlan, made: ReadonlyMap<string, EventData>, s: PartSnapshot): Result<Record<string, unknown>> {

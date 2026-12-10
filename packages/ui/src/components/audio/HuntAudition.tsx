@@ -14,7 +14,7 @@ import { Button } from "../button/Button.tsx";
 import { Chip } from "../chip/Chip.tsx";
 import { cx } from "../cx.ts";
 import { Wave } from "../wave/Wave.tsx";
-import { PlayMark } from "./AudioPreview.tsx";
+import { PlayMark, playWords } from "./AudioPreview.tsx";
 import { headTake, lengthOf, type AuditionTake, type HuntLeafView } from "./hunt.ts";
 import s from "./Hunt.module.css";
 
@@ -23,6 +23,7 @@ export type HuntAuditionProps = {
   readonly heard: readonly HuntLeafView[];
   readonly takes: Readonly<Record<string, AuditionTake>>;
   readonly playing: string | null;
+  readonly loading?: string | null;
   readonly crowning: ReadonlySet<string>;
   readonly onPlay: (take: AuditionTake) => void;
   readonly onCrown: (leaf: HuntLeafView, takeId: string, on: boolean) => void;
@@ -60,7 +61,7 @@ export function AskedChips({ leaf }: { readonly leaf: HuntLeafView }) {
   );
 }
 
-export function HuntAudition({ heard, takes, playing, crowning, onPlay, onCrown }: HuntAuditionProps) {
+export function HuntAudition({ heard, takes, playing, loading = null, crowning, onPlay, onCrown }: HuntAuditionProps) {
   return (
     <div className={s.audition} role="group" aria-label="audition">
       {heard.map((leaf) => {
@@ -68,13 +69,14 @@ export function HuntAudition({ heard, takes, playing, crowning, onPlay, onCrown 
         const take = tid === undefined ? undefined : takes[tid];
         if (take === undefined) return null;
         const on = playing === take.id;
+        const wait = loading === take.id;
         return (
           <div key={leaf.id} className={cx(s.take, on && s.takeOn, leaf.winner && s.won)} role="group" aria-label={leaf.label}>
             <span className={s.takeAxis}>{leaf.axis}</span>
             <div className={s.takeHead}>
               {take.src !== null && (
-                <button type="button" className={cx(s.play, on && s.playOn)} aria-label={`${on ? "pause" : "play"} ${leaf.label}`} onClick={() => onPlay(take)}>
-                  <PlayMark on={on} className={s.playMark} />
+                <button type="button" className={cx(s.play, on && s.playOn)} aria-label={playWords(on, wait, leaf.label)} aria-busy={wait || undefined} onClick={() => onPlay(take)}>
+                  <PlayMark on={on} loading={wait} className={s.playMark} />
                 </button>
               )}
               <span className={s.takeTitle}>{leaf.label}</span>

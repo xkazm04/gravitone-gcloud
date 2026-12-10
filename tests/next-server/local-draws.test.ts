@@ -78,6 +78,32 @@ describe("local draws", () => {
     await expect(drawFile("run-1", "tier-a/missing.jpg")).rejects.toBeInstanceOf(FoundryError);
   });
 
+  it("names an unreadable run and lists the readable ones", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "gt-draws-bad-"));
+    process.env["GRAVITONE_LOCAL_DRAWS"] = root;
+    const good = path.join(root, "run-good");
+    const bad = path.join(root, "run-bad");
+    const half = path.join(root, "nights", "2026-10-21");
+    for (const d of [good, bad, half]) mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(good, "report.json"), JSON.stringify({ at: "2026-10-23T00:00:00.000Z", engines: { clip: "engine" }, tiers: [] }));
+    writeFileSync(path.join(bad, "report.json"), '{"at": "2026-10-2');
+    writeFileSync(path.join(half, "manifest.json"), JSON.stringify({ at: "2026-10-21T00:00:00.000Z", engine: "e", items: [] }));
+    writeFileSync(path.join(half, "night.json"), "{ not json");
+    const listed = await listRuns();
+    if (listed.kind !== "ok") throw new Error("expected a list");
+    const byId = new Map(listed.runs.map((r) => [r.id, r]));
+    expect(byId.get("run-good")?.unreadable).toBeUndefined();
+    expect(byId.get("run-good")?.engine).toBe("engine");
+    const broken = byId.get("run-bad");
+    expect(broken?.cards).toEqual([]);
+    expect(broken?.unreadable).toMatch(/^report\.json: /);
+    expect(broken?.unreadable).toContain(String((() => { try { JSON.parse('{"at": "2026-10-2'); } catch (e) { return (e as Error).message; } return ""; })()));
+    const night = byId.get("nights/2026-10-21");
+    expect(night?.unreadable).toBeUndefined();
+    expect(night?.packet).toBeUndefined();
+    expect(night?.packetUnreadable).toMatch(/^night\.json: /);
+  });
+
   it("keeps a desk night out of the scout list", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "gt-desk-"));
     const scout = path.join(root, "scout");

@@ -80,7 +80,7 @@ function seedNight(id: string, o: { dry: boolean; committed: boolean; candidates
 
 beforeAll(() => {
   // Ten kept ideas (one a portrait, one grown from a seed), one rejected; a dry night's kept idea; an uncommitted night's idea.
-  const ideas = ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-09", "c-10", "c-11"].map((id) => idea(id, id === "c-02" ? { aspect: "9:16" } : id === "c-03" ? { fromSeed: "2026-09-01/sd-004", use: "short: a cold open", app: "short" } : {}));
+  const ideas = ["c-01", "c-02", "c-03", "c-04", "c-05", "c-06", "c-07", "c-09", "c-10", "c-11", "c-12"].map((id) => idea(id, id === "c-02" ? { aspect: "9:16" } : id === "c-03" ? { fromSeed: "2026-09-01/sd-004", use: "short: a cold open", app: "short" } : {}));
   seedNight(KEPT, { dry: false, committed: true, candidates: [...ideas, idea("c-08")], kept: ideas.map((c) => `${c.id}/board`), rejected: ["c-08/board"] });
   seedNight(DRYN, { dry: true, committed: true, candidates: [idea("c-01")], kept: ["c-01/board"] });
   seedNight(OPEN, { dry: false, committed: false, candidates: [idea("c-01")] });
@@ -163,6 +163,14 @@ describe("the door - each refusal", () => {
   const ref = `${KEPT}/c-01`;
 
   it("passes a good batch whole", () => expect(at([brief(ref), brief(`${KEPT}/c-02`)])).toBe("ok"));
+  it("takes one written look beside a kept idea or a loop idea, and refuses it beside an episode", () => {
+    expect(at([brief(ref, { look: "warm amber against cold slate" })])).toBe("ok");
+    expect(at([{ ...brief(ref, { look: "x".repeat(401) }) }])).toMatch(/^storyboard 1: look: /);
+    const { fromIdea: _drop, ...rest } = brief(ref, { look: "warm amber against cold slate" });
+    expect(at([{ ...rest, fromLoop: "il-20261108-001" }])).toBe("ok");
+    expect(at([{ ...rest, fromEpisode: "F1-03" }])).toBe("storyboard 1: look: look is refused with fromEpisode: the channel's look wins");
+    expect(at([{ ...rest }])).toMatch(/exactly one of fromIdea \(a kept idea\), fromEpisode \(a channel episode\) and fromLoop/);
+  });
   it("refuses more than five panels", () => expect(at([brief(ref, { panels: ["a", "b", "c", "d", "e", "f"] })])).toMatch(/^storyboard 1: panels: /));
   it("refuses no panel", () => expect(at([brief(ref, { panels: [] })])).toMatch(/^storyboard 1: panels: /));
   it("refuses fewer than three bullets", () => expect(at([brief(ref, { bullets: ["one", "two"] })])).toMatch(/^storyboard 1: bullets: /));
@@ -226,6 +234,16 @@ describe("the door - a technique (spark scout-vision)", () => {
 });
 
 describe("a dry night - words only", () => {
+  it("a brief from an idea with a look draws every panel with it in front", async () => {
+    const night = await open([], DRY);
+    const look = "warm amber against cold slate";
+    const r = await cli(["storyboard", night, "--json", file([brief(`${KEPT}/c-12`, { look })])]);
+    expect(r.code, r.err).toBe(0);
+    const [c] = await boardsOf(night);
+    expect(c?.look).toBe(look);
+    expect(c?.panels).toEqual(brief("").panels.map((p) => `${look}. ${p}`));
+  });
+
   it("writes rendered storyboards with no frame and launches nothing; a second storyboard for the idea is refused", async () => {
     const night = await open([], DRY);
     const r = await cli(["storyboard", night, "--json", file([brief(`${KEPT}/c-01`), brief(`${KEPT}/c-02`)])]);

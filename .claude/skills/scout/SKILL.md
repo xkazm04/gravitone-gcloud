@@ -66,7 +66,7 @@ CHARGE, not RAM (LESSONS 2026-10-26): ComfyUI with a model resident holds ~56 GB
   LTX-2.5 on this box's ComfyUI (~100 s each, $0, `--clips` caps GPU minutes, default 2). ComfyUI's
   queue is shared with any other session's jobs - a busy card stretches the night, it does not fail it.
   The operator's standing grant for this loop
-  (2026-10-22). The night's ceiling is enforced by the CLI per launch; never raise `--ceiling`, `--clips`,
+  (2026-10-22). The night's ceiling is enforced by the CLI per launch and capped at $15 (`open --ceiling` above it is refused, a stored value above it is read as $15); never raise `--ceiling`, `--clips`,
   `IMAGING_BUDGET_USD_PER_WINDOW` or `VIDEO_BUDGET_USD_PER_WINDOW` on your own. A refused launch is the
   ceiling working: close the night, do not retry around it.
 - **Sources are reference-only.** Public, official or promotional material only: an artist's own page or
@@ -171,6 +171,7 @@ its five beats and its spec. Take them oldest first, spread across channels, up 
      **S1**: the brand is the spec's fictional one; never a real brand, logo or product. **K1**: stylised, gentle,
      never photoreal children, nothing frightening left unresolved;
    - `use` / `aim` - omit them: the channel's name and promise are filled in.
+   A brief from `fromIdea` or `fromLoop` may carry `look` (<= 400 chars, one line): it leads every panel as a channel's look does; with `fromEpisode` it is refused.
    When the channel holds a look (`channel show <id> --json`: `channel.look`) the door writes it in front of every panel: do not
    repeat its words in `panels`, only the subject, staging, framing and light.
    The words are craft, not content: no person, studio, title or franchise. In `panels` write lower case after each

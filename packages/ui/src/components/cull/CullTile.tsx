@@ -59,8 +59,7 @@ export function CullTile({ index, words, media, verdict, current, nudged, playin
       type="button"
       className={cx(s.tile, (kind === "text" || (kind === "model" && words.poster === undefined)) && s.textTile, current && s.cur, verdict?.verdict === "keep" && s.keep, verdict?.verdict === "reject" && s.reject, nudged && s.nudge)}
       data-tile={index}
-      role="gridcell"
-      aria-selected={current}
+      aria-current={current ? "true" : undefined}
       aria-label={spokenTile(words, verdict)}
       // A pointer moves the cursor without taking focus: a focused button owns ⏎ (keymap
       // target.ts), so a clicked tile would turn the next ⏎ into another click instead of the

@@ -38,6 +38,7 @@
 // STUB_FIX_MODE=error — a fix turn fails (the other writer turns still work).
 // STUB_FIX_MODE=inplace — a fix turn edits the post seeded into out/post (dashes to commas) and
 //   writes nothing else; it fails when out/post is not seeded.
+// STUB_RESEARCH=dropclaim — a critique research drops the claim on source 2 and rewords the one on source 3.
 // STUB_RESEARCH=badurl — a critique re-research whose first attempt has a source with no url and
 //   whose retry (its own files seeded into out/) corrects it.
 // STUB_AGENT_ARGV_LOG=<file> appends the engine, argv, cwd, the workspace's
@@ -436,7 +437,9 @@ if (phase === "revise-research") {
   const next = [...before, { n: before.length + 1, url: `https://example.org/new/${before.length + 1}`, title: "A newer measurement", publisher: "Example Lab", date: "2026-09-30", primary: true, counter: false, took: "the current price" }];
   const sources = process.env.STUB_RESEARCH === "renumber" ? next.slice(1).map((s, i) => ({ ...s, n: i + 1 })) : next;
   write("sources.json", JSON.stringify(sources, null, 2));
-  write("claims.json", JSON.stringify(sources.map((s) => ({ text: `A sourced fact from ${s.title}.`, source: s.n })), null, 2));
+  const claims = sources.map((s) => ({ text: `A sourced fact from ${s.title}.`, source: s.n }));
+  const claimsOut = process.env.STUB_RESEARCH === "dropclaim" ? claims.filter((c) => c.source !== 2).map((c) => (c.source === 3 ? { ...c, text: `${c.text.slice(0, -1)}, as measured today.` } : c)) : claims;
+  write("claims.json", JSON.stringify(claimsOut, null, 2));
   console.log(claudeEnvelope(`1 source added`));
   process.exit(0);
 }

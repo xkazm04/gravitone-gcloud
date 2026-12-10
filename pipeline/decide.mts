@@ -38,7 +38,9 @@
 //
 // `--by` IS REQUIRED ON EVERY WRITE, with no default. The ledger records who decided, and a
 // CLI an agent can run must not record an agent's picks as the operator's because nobody said
-// otherwise. The Board's commits are the operator's; a skill rehearsing the gate says `agent`.
+// otherwise. The Board's commits are the operator's; a skill rehearsing the gate says `agent`. A production
+// gate (a `step` packet) is the exception that proves it: the kernel refuses an agent's commit there
+// (decision/commit.ts), so the verdicts of a rehearsal land but the gate stays open.
 //
 // The flow mirrors real.ts by hand, not by import: pipeline/ may not import app/
 // (tests/golden-path/no-app-imports.probe.spec.ts). Lifting makeRealBoard into lib/ would let

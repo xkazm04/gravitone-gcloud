@@ -8,7 +8,7 @@
 // pile; Edit, Delete, Remake and Master are its track menu (`menu`, spread on the row).
 import type { ReactNode } from "react";
 
-import { PlayMark } from "@gt/ui/components/audio/AudioPreview.tsx";
+import { PlayMark, playWords } from "@gt/ui/components/audio/AudioPreview.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import type { Tone } from "@gt/ui/components/chip/tone.ts";
 import { cx } from "@gt/ui/components/cx.ts";
@@ -31,6 +31,7 @@ export type TrackRowProps = {
   readonly dim: number;
   readonly cardOpen: boolean;
   readonly playing: boolean;
+  readonly loading?: boolean;
   readonly landed: boolean;
   /** The dimensions whose score is still on its way to the store. */
   readonly busy: readonly string[];
@@ -63,7 +64,7 @@ function Guides({ row }: { readonly row: TrackRowModel }) {
   );
 }
 
-export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, now, menu, onPlay, onScore, onCard, onLoose, drop, dropZones = null, dropOn = false, drag, held = false }: TrackRowProps) {
+export function TrackRow({ row, focused, dim, cardOpen, playing, loading = false, landed, busy, now, menu, onPlay, onScore, onCard, onLoose, drop, dropZones = null, dropOn = false, drag, held = false }: TrackRowProps) {
   const { node } = row;
   const t = node.track;
   // Always the title: a store id (a Suno clip id is a UUID) names nothing a person recognises; the how chip and
@@ -84,8 +85,8 @@ export function TrackRow({ row, focused, dim, cardOpen, playing, landed, busy, n
       <span className={cx(s.name, drag !== undefined && s.grip)} role="gridcell" {...drag}>
         <Guides row={row} />
         {t.src !== null ? (
-          <button type="button" tabIndex={-1} className={cx(s.play, playing && s.playOn)} aria-label={`${playing ? "pause" : "play"} ${t.title}`} onClick={onPlay}>
-            <PlayMark on={playing} className={s.playMark} />
+          <button type="button" tabIndex={-1} className={cx(s.play, playing && s.playOn)} aria-label={playWords(playing, loading, t.title)} aria-busy={loading || undefined} onClick={onPlay}>
+            <PlayMark on={playing} loading={loading} className={s.playMark} />
           </button>
         ) : (
           <span className={s.play} aria-hidden="true" data-silent="true" />

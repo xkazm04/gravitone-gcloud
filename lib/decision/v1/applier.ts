@@ -4,9 +4,8 @@ import { hostname } from "node:os";
 
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { PacketId } from "@gt/domain/ids";
-import { drainApplies, type Applier, type ApplyReport } from "@gt/kernel/decision/apply";
+import { drainApplies, type Applier, type ApplyEffects, type ApplyReport } from "@gt/kernel/decision/apply";
 import { LEASE_MS } from "@gt/kernel/decision/apply-core";
-import type { Effects } from "@gt/kernel/effects";
 import { finishClaim, takeClaim } from "@gt/kernel/ingest";
 import type { Store } from "@gt/kernel/store";
 
@@ -32,10 +31,9 @@ import { adapterFor } from "./registry.ts";
 // reconcile for one row ends with one attempt. The ingest claim only rate-
 // limits readers; that is all v1's sync claim ever did.
 //
-// The applier writes no blob: v1's writers own their bytes. Its Effects port
-// therefore refuses a blob loudly instead of carrying a blob store nobody
-// uses (a seam with one implementation and no substitution is collapsed - but
-// the port is the kernel's, and the refusal is what keeps it honest).
+// The applier writes no blob: v1's writers own their bytes. Delivery names what it uses
+// (ApplyEffects: tx and call), so a blob it never touches is a type the compiler
+// does not offer, not a stub that refuses at run time.
 
 export const APPLY_CLAIM = "decision-apply";
 /** How often a reader may start a sweep. Shorter than the first backoff (30 s): a failed row is retried by the next render after it is due. */
@@ -55,11 +53,10 @@ export const applier: Applier = async (claim) => {
   return a.value.apply(claim);
 };
 
-/** The store's transactions and the outside call; no blob store. */
-export function applyEffects(store: Store): Effects {
+/** The store's transactions and the outside call; v1's writers own their bytes, so there is no blob port to stub. */
+export function applyEffects(store: Store): ApplyEffects {
   return {
     tx: (_name, fn) => store.tx(fn),
-    blob: () => Promise.resolve(err("refused", "the decision applier writes no blob; v1's writers own their bytes")),
     call: (_name, fn) => fn(),
   };
 }

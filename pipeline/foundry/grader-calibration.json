@@ -9,6 +9,12 @@
     "margin": 0.1
   },
   "ledger_rows": 87,
+  "human_rows": 87,
+  "excluded": {
+    "auto": 0,
+    "model": 0,
+    "legacy": 87
+  },
   "series": {
     "unstamped": {
       "series": "unstamped",

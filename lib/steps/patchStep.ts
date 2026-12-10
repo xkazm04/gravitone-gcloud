@@ -24,7 +24,8 @@ export type PatchStepOutcome =
 /**
  * Read a record and write its successor in ONE readwrite transaction.
  *
- * The read-merge-write this replaces was `loadStep` then `saveStep`: two
+ * The read-merge-write this replaces was a flattened read (the seeded default for a key that was
+ * never written AND for a read that failed) then `saveStep`: two
  * transactions, so a write could land between them, and a read that FAILED came
  * back as `{}` — after which the "merge" wrote one field over the whole record.
  * Here the read and the put share a transaction: a failed read aborts it and

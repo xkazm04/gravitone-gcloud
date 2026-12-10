@@ -46,11 +46,15 @@ export type EventRowProps = {
 
 const COST_MARK: Readonly<Record<Cost["src"], string>> = { real: "", model: "est", illustrative: "ill" };
 
+/** The DOM id of the row for act `seq`: what the grid's aria-activedescendant names. */
+export const eventRowId = (seq: number): string => `ev-${Math.trunc(seq)}`;
+
 export function EventRow(p: EventRowProps) {
   const mark = p.cost === undefined ? "" : COST_MARK[p.cost.src];
   return (
     <div
       className={cx(s.row, s[p.actor.kind], p.fresh === true && s.fresh)}
+      id={eventRowId(p.seq)}
       role="row"
       aria-rowindex={p.index}
       aria-selected={p.selected}

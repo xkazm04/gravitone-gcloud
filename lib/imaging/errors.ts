@@ -87,6 +87,15 @@ export class ImagingError extends Error {
    */
   dispatched = false;
 
+  /**
+   * Whose fault the failure is. `vendor` (the default) is anything the vendor
+   * or the transport did; `adapter` is our own code failing AFTER the vendor
+   * answered and was billed - a body the adapter could not read, a TypeError in
+   * its mapping. The router sets it (router.ts, from http.ts's answer ledger),
+   * so the trail and the log stop blaming a vendor that did its job.
+   */
+  origin: "vendor" | "adapter" = "vendor";
+
   /** Which stage the vendor said blocked, when it said: `output` for Gemini's
    *  `IMAGE_*` stop reasons. Kept on the router's trail — an input-stage block
    *  re-refuses deterministically, an output-stage block was one sample's verdict. */
@@ -194,6 +203,21 @@ export function presumedBilled(err: ImagingError): boolean {
     case "over-budget":
       return false;
   }
+}
+
+/**
+ * A non-ImagingError escaped an adapter. If a billable request had already been
+ * answered inside that call, the vendor did the work and billed it, and the
+ * crash is ours: dispatched, so `presumedBilled` books it, with origin
+ * `adapter` so nothing blames the vendor. Otherwise it is the old "failed
+ * unexpectedly", not dispatched (nothing is known to have reached a vendor).
+ */
+export function unexpectedFailure(provider: ProviderId, cause: unknown, answered: boolean): ImagingError {
+  if (!answered) return new ImagingError(`${provider} failed unexpectedly.`, "failed", provider, String(cause));
+  const err = new ImagingError(`${provider} answered and billed the request, then our ${provider} adapter failed on its answer.`, "failed", provider, String(cause));
+  err.dispatched = true;
+  err.origin = "adapter";
+  return err;
 }
 
 /** `envVar` is a variable name for a keyed vendor, or - for one with no key to

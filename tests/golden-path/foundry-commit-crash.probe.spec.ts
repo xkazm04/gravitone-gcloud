@@ -250,10 +250,11 @@ test("case 3: a crash between the last unlink and run.json leaves I1 and I2 inta
 test("case 4: commitRun('reject') logs each auto-rejected candidate and bumps the revision, once, through the verdict kernel", async () => {
   await reference();
   const logFile = path.join(runDir(), "verdicts.log.jsonl");
-  const lines = existsSync(logFile) ? readFileSync(logFile, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as { op: string; key: string; surface: string }) : [];
+  const lines = existsSync(logFile) ? readFileSync(logFile, "utf8").split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as { op: string; key: string; surface: string; by: string }) : [];
   const rev = readJsonFile<{ rev: number }>(path.join(runDir(), "verdicts.rev.json"), { rev: 0 }).rev;
   console.log(`[effects] auto-rejects: sc2 undecided -> ${lines.length} log line(s), rev ${rev}`);
   expect(lines.filter((l) => l.op === "set").map((l) => [l.key, l.surface])).toEqual([["sc2/haze--ref--s2", "commit"]]);
+  expect(lines.map((l) => l.by), "an auto-reject is logged as the commit's own, not a human's").toEqual(["auto"]);
   expect(rev).toBe(1);
 });
 

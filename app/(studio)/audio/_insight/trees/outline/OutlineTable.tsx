@@ -29,6 +29,7 @@ export type OutlineTableProps = {
   readonly card: TrackKey | null;
   readonly landed: string | null;
   readonly playing: string | null;
+  readonly loading?: string | null;
   readonly busy: ReadonlyMap<TrackKey, readonly string[]>;
   readonly now: number;
   readonly onFocus: (id: string) => void;
@@ -113,6 +114,7 @@ export function OutlineTable(p: OutlineTableProps) {
               dim={p.dim}
               cardOpen={p.card === t.key}
               playing={p.playing === t.key}
+              loading={p.loading === t.key}
               landed={r.id === p.landed}
               busy={p.busy.get(t.key) ?? []}
               now={p.now}
@@ -140,7 +142,7 @@ export function OutlineTable(p: OutlineTableProps) {
             {p.card === t.key && (
               <div className={s.card} role="row" aria-level={r.node.depth + 3}>
                 <div role="gridcell">
-                  <RubricCard take={t} focused={r.id === stop} dim={p.dim} playing={p.playing === t.key} busy={p.busy.get(t.key) ?? []} onFocus={() => p.onFocus(r.id)} onPlay={play} onScore={(dim, v) => p.onScore(t.key, dim, v)} />
+                  <RubricCard take={t} focused={r.id === stop} dim={p.dim} playing={p.playing === t.key} loading={p.loading === t.key} busy={p.busy.get(t.key) ?? []} onFocus={() => p.onFocus(r.id)} onPlay={play} onScore={(dim, v) => p.onScore(t.key, dim, v)} />
                 </div>
               </div>
             )}

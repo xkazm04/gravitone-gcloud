@@ -66,6 +66,8 @@
 .pc.portrait .sky0{background:linear-gradient(var(--pc-sky-0) 0%,var(--pc-sky-1) 12%,var(--pc-sky-2) 24%,var(--pc-sky-3) 33%,var(--pc-sky-4) 43%,var(--pc-sky-5) 52%,var(--pc-sky-6) 61%,var(--pc-sky-7) 66%,var(--pc-sky-7) 67%,var(--pc-ground) 67%)}
 /* only once a build has placed the scene (data-ready): a boot whose build threw keeps its dusk */
 .pc.booted[data-ready] .sky0{visibility:hidden}
+.pc .bootfail{position:absolute;left:50%;top:58%;transform:translateX(-50%);z-index:960;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:min(90%,640px);text-align:center;color:var(--cream);font:700 max(15px,calc(var(--S)*.0175))/1.35 var(--ui)}
+.pc .bootfail-retry{cursor:pointer}
 .pc:not([data-tier]) #hero{opacity:1;transform:translate(-50%,-50%) scale(1)}
 /* one build of the overview (or a world): a rebuild fades in over the last */
 .pc .stack{position:absolute;inset:0}
@@ -309,6 +311,8 @@
 .pc .cat.real::after{right:-2%;transform:rotate(34deg)}
 .pc .cat .lk{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb, var(--pc-sheet-ink) 82%, transparent);display:grid;place-items:center;color:var(--pc-bone)}
 .pc .cat .lk svg{width:15px;height:15px}
+.pc .cat.unk{outline:3px dashed var(--ltx,var(--pc-sheet-ink));outline-offset:-5px}
+.pc .cat.unk canvas.ready,.pc .cat.unk img{opacity:.55}
 .pc .locked .cat{filter:grayscale(.55) brightness(.9)}
 .pc .lockbig{position:absolute;right:calc(var(--pad)*2.4);top:calc(var(--S)*.035);width:calc(var(--S)*.07);height:calc(var(--S)*.07);color:var(--ltx,var(--pc-sheet-ink));opacity:.85}
 .pc .emptytray{position:absolute;left:50%;top:50%;width:min(62%,calc(var(--S)*.9));aspect-ratio:4/3;transform:translate(-50%,-50%)}

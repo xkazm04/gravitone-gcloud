@@ -4,6 +4,7 @@ import { errorMessage } from "@gt/domain/errors";
 import type { Actor, EventData, Subject } from "@gt/domain/event";
 import type { ResourceLane } from "@gt/domain/lane";
 
+import { scrub } from "../../imaging/log.ts";
 import type { IngestEvent, ProjectCtx } from "./types.ts";
 
 // THE PROJECTION'S VOCABULARY - the few pure rules every adapter applies the
@@ -40,6 +41,21 @@ export function instant(raw: unknown): string | null {
 }
 
 export const digest = (text: string, n = 12): string => createHash("sha256").update(text, "utf8").digest("hex").slice(0, n);
+
+/** The most characters of vendor free text one ledger event keeps. */
+export const VENDOR_TEXT_MAX = 2000;
+
+/**
+ * Vendor-originated free text as the ledger may hold it: credential-shaped
+ * spans masked (lib/imaging/log.ts scrub), then cut to VENDOR_TEXT_MAX. The
+ * ledger is append-only and hash-chained, so what lands here stays; and an
+ * event KEY is always taken from the raw text, never from this, so rows
+ * appended before the scrub existed are not re-appended under a new key.
+ */
+export function vendorText(text: string): string {
+  const s = scrub(text);
+  return s.length > VENDOR_TEXT_MAX ? `${s.slice(0, VENDOR_TEXT_MAX - 1)}…` : s;
+}
 
 /** A key segment: the id itself when it is short and has no whitespace, else its digest. */
 export function seg(id: string): string {
@@ -99,7 +115,7 @@ export function facts(source: string, ctx: ProjectCtx) {
       const id = digest(`${line.at ?? ""}\n${line.msg}`);
       const n = seen.get(id) ?? 0;
       seen.set(id, n + 1);
-      return recorded(recordId, `log.${id}.${n}`, line.at, { ...f, type: "run.log", data: { ...f.data, note: line.msg } });
+      return recorded(recordId, `log.${id}.${n}`, line.at, { ...f, type: "run.log", data: { ...f.data, note: vendorText(line.msg) } });
     });
   };
   return { recorded, observed, logged };

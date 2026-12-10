@@ -36,6 +36,11 @@ export function showToast(message: string, ledger?: ToastLedger): void {
   }, TOAST_MS);
 }
 
+/** What the announcer is told for a receipt: its words, polite, keyed by the receipt so a repeat of the same words speaks again. Null while closed. */
+export function receiptAnnouncement(r: Receipt): { readonly key: string; readonly text: string } | null {
+  return r.open && r.message !== "" ? { key: `toast:${r.seq}`, text: r.message } : null;
+}
+
 export const receipt = (): Receipt => current;
 export const noReceipt = (): Receipt => CLOSED;
 

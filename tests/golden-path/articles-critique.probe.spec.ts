@@ -61,6 +61,8 @@ import {
 import { revise } from "@/lib/articles/critiqueWriter";
 import { approveRun, createRun, defaultDeps, driveRun, getRunDetail, resumeRun, reworkRun, type EngineDeps } from "@/lib/articles/engine";
 import { buildPrompt, buildReviewPrompt, loadPromptFile, loadReviewPromptFile, type PromptTrial } from "@/lib/articles/prompt";
+import { runCheck } from "@/lib/articles/checks";
+import { diffClaims } from "@/lib/articles/critiqueWriter";
 import { runDir } from "@/lib/articles/store";
 import type { CritiqueDecisionRecord, CritiqueDetail, Review } from "@/lib/articles/types";
 
@@ -352,6 +354,32 @@ test("flow: research then rewrite — new sources keep the old numbers; a last-r
   expect(json(run.id, "critique/round-2/revised.json")).toMatchObject({ research: false });
   expect(existsSync(at(run.id, "critique/round-3"))).toBe(false);
   expect(readFileSync(at(run.id, "post/post.md"), "utf8")).toContain("revised after review round 2");
+});
+
+test("flow: a claim the critique research drops or rewords is named in researched.json and at the gate", async () => {
+  process.env.STUB_CRITIQUE_DECISIONS = "research,rewrite";
+  process.env.STUB_RESEARCH = "dropclaim";
+  const run = await toGate();
+  expect(run.status, run.error).toBe("awaiting-approval");
+  const researched = json<{ dropped: { text: string; source: number }[]; rewritten: { from: { text: string }; to: { text: string } }[] }>(run.id, "critique/round-1/researched.json");
+  expect(researched.dropped).toHaveLength(1);
+  expect(researched.dropped[0].source).toBe(2);
+  expect(researched.rewritten).toHaveLength(1);
+  expect(researched.rewritten[0].to.text).toContain("as measured today");
+  const report = await runCheck(runDir(run.id), { render: false });
+  const item = report.items.find((i) => i.id === "critique-research-claims");
+  expect(item?.value).toBe("1 dropped, 1 rewritten");
+  expect(item?.detail?.join(" | ")).toContain(researched.dropped[0].text);
+  expect(item?.detail?.join(" | ")).toContain(researched.rewritten[0].from.text);
+});
+
+test("diffClaims: a reworded claim pairs with its source; the unpaired are dropped; an identical set changes nothing", () => {
+  const a = { text: "one", source: 1 };
+  const b = { text: "two", source: 2 };
+  const c = { text: "three", source: 3 };
+  expect(diffClaims([a, b, c], [a, b, c])).toEqual({ dropped: [], rewritten: [] });
+  expect(diffClaims([a, b, c], [a, { text: "two, reworded", source: 2 }])).toEqual({ dropped: [c], rewritten: [{ from: b, to: { text: "two, reworded", source: 2 } }] });
+  expect(diffClaims([a], [a, b])).toEqual({ dropped: [], rewritten: [] });
 });
 
 test("flow: a critique research that renumbers the sources fails the step by name", async () => {

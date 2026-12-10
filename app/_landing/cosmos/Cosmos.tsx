@@ -16,7 +16,7 @@
 // the --pc tokens) and the hero wordmark, both shown by the stylesheet until the
 // engine has chosen a tier; the engine's canvases then fade in over them.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EnterButton } from "../parts";
 import type { CosmosHandle, CosmosTier } from "./engine";
@@ -38,8 +38,22 @@ const SEARCH_ICON = (
   </svg>
 );
 
+/** the engine chunk could not load or mount: the error is the line, and the one verb is retry */
+export function EngineFailure({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="bootfail" role="alert">
+      <span className="bootfail-msg">{message}</span>
+      <button type="button" className="chipx bootfail-retry" onClick={onRetry}>
+        Retry
+      </button>
+    </div>
+  );
+}
+
 export default function Cosmos() {
   const ref = useRef<HTMLDivElement>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let handle: CosmosHandle | null = null;
@@ -52,16 +66,22 @@ export default function Cosmos() {
       if (gone || !ref.current) return;
       const galaxy = window.__PC_GALAXY__ ?? data!.registryGalaxy();
       handle = mountCosmos(ref.current, galaxy, tier ? { tier } : {});
+    }).catch((e: unknown) => {
+      if (!gone) setFailure(e instanceof Error && e.message ? e.message : String(e));
     });
     return () => {
       gone = true;
       handle?.destroy();
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <div ref={ref} className={`pc ${fraunces.variable} ${dmSans.variable}`} data-world="paper-cosmos" data-lv="root">
       <div className="sky0" aria-hidden="true" />
+      {failure ? <EngineFailure message={failure} onRetry={() => {
+            setFailure(null);
+            setAttempt((n) => n + 1);
+          }} /> : null}
       <div className="stagev" id="scene" />
       <div id="veil" />
       <div id="world" />

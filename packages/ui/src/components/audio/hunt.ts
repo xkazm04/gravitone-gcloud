@@ -16,6 +16,7 @@
 // Dropped: v1's canvas geometry (huntLayout.ts: fixed-unit boxes, SVG fan edges, the marquee).
 // The map here is columns of cards in CSS, so there is no geometry to compute or test; click,
 // shift-range, toggle and the branch pill are the selection.
+import type { TakeStage, TakeVerdict } from "./takeMark.ts";
 
 export type LeafState = "idea" | "rendering" | "rendered" | "awaiting-return" | "failed";
 
@@ -51,8 +52,10 @@ export type AuditionTake = {
   readonly src: string | null;
   readonly peaks: readonly number[];
   readonly lengthS: number | null;
-  readonly verdict: string;
-  readonly stage: string | null;
+  /** Integrated loudness as ingest measured it; null when it was not measured (never guessed). */
+  readonly lufs: number | null;
+  readonly verdict: TakeVerdict;
+  readonly stage: TakeStage | null;
 };
 
 /** The hunt `?h=` opens, whole. */
@@ -290,7 +293,7 @@ export function reconcile<N extends HuntNodeView>(huntId: string, nodes: readonl
 
 /* ── the crown ─────────────────────────────────────────────────────────── */
 
-export type CrownTake = { readonly id: string; readonly verdict: string; readonly stage: string | null };
+export type CrownTake = { readonly id: string; readonly verdict: TakeVerdict; readonly stage: TakeStage | null };
 
 /**
  * May this take be crowned (on) or uncrowned (off)? A crown is a KEEP: the take lands pending on

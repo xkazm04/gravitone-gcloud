@@ -8,7 +8,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { critiqueCheckItem, readCritiqueDetail } from "./critique";
+import { critiqueCheckItem, readCritiqueDetail, roundDir } from "./critique";
 import { absent } from "./checksItems";
 import { renderedItems } from "./checksRendered";
 import { staticItems, trialItems } from "./checksStatic";
@@ -55,6 +55,34 @@ async function walk(dir: string, rel = ""): Promise<string[]> {
   return out;
 }
 
+/** The claims a critique round's research dropped or reworded, read from researched.json. The item
+ *  passes: the turn may rightly retire a claim, so the gate reader is told which, not blocked.
+ *  A run whose research changed nothing (or never ran) carries no item. */
+async function researchClaimsItem(runDir: string): Promise<CheckItem | undefined> {
+  const detail: string[] = [];
+  let dropped = 0;
+  let rewritten = 0;
+  const rounds = (await walk(path.join(runDir, "critique")))
+    .map((f) => /^round-(\d+)\/researched\.json$/.exec(f)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map(Number)
+    .sort((x, y) => x - y);
+  for (const round of rounds) {
+    const raw = (await readMaybe(path.join(runDir, ...roundDir(round).split("/"), "researched.json"))) ?? "{}";
+    const r = JSON.parse(raw) as { dropped?: Claim[]; rewritten?: { from: Claim; to: Claim }[] };
+    for (const c of r.dropped ?? []) {
+      dropped++;
+      detail.push(`round ${round} dropped [${c.source}]: ${c.text}`);
+    }
+    for (const w of r.rewritten ?? []) {
+      rewritten++;
+      detail.push(`round ${round} rewrote [${w.from.source}]: ${w.from.text} -> ${w.to.text}`);
+    }
+  }
+  if (!detail.length) return undefined;
+  return { id: "critique-research-claims", dimension: "truth", label: "Claims the critique research changed", status: "pass", value: `${dropped} dropped, ${rewritten} rewritten`, detail: detail.slice(0, 12) };
+}
+
 /** Check one run directory. `render: false` skips the browser (the static
  *  items still run); the rendered items are then `not-measured`. */
 export async function runCheck(
@@ -78,6 +106,8 @@ export async function runCheck(
   // The multi-model critique (scope amendment 1): quorum held in every round,
   // every blocker factual finding answered with a reason.
   items.push(critiqueCheckItem(await readCritiqueDetail(runDir)));
+  const researched = await researchClaimsItem(runDir);
+  if (researched) items.push(researched);
   let screenshots: string[] = [];
   if (html && opts.render !== false) {
     const r = await renderedItems(postDir, path.join(runDir, "check"), { screenshots: opts.screenshots !== false });

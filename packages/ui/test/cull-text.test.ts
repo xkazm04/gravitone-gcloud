@@ -24,7 +24,8 @@ describe("the text tile", () => {
     expect(html).toContain(">pick one: the lens or the actor<");
     expect(html).toContain(">cinematic · 02-frames<");
     expect(html).not.toMatch(/<img|<video/);
-    expect(html).toContain('role="gridcell"');
+    expect(html).toContain('aria-current="true"');
+    expect(html).not.toMatch(/role="grid(cell)?"|aria-selected/);
     expect(html).toContain('aria-label="Hold the subject still and let the camera move cinematic · 02-frames, keep"');
   });
 

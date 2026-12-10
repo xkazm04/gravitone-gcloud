@@ -13,7 +13,10 @@ import Link from "next/link";
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
+import type { PlanView } from "@gt/domain/produce";
+import type { ActionResult } from "../../app/_server/actionCore.ts";
 import { CompositionList } from "../../app/(studio)/projects/_plan/CompositionList.tsx";
+import { planQueue } from "../../app/(studio)/projects/_plan/Plan.tsx";
 import { onOpen, settledOutcome } from "../../app/(studio)/projects/_plan/receipt.tsx";
 import { clock } from "../../app/(studio)/projects/_plan/shelf.ts";
 import { titleGate } from "../../app/(studio)/projects/_plan/title.ts";
@@ -319,5 +322,62 @@ describe("the first door previews every account it can read", () => {
     const view = code("import/ImportView.tsx");
     expect(view.match(/await readAccounts\(/g) ?? []).toHaveLength(1);
     expect(view.match(/if \(!isSource\(one\)\) return one;/g) ?? []).toEqual([]);
+  });
+});
+
+describe("the Plan's write queue - a refusal does not stall the edits behind it", () => {
+  type R = ActionResult<PlanView>;
+  const view = (rev: number): PlanView => ({ project: { rev } }) as unknown as PlanView;
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+
+  function rig(answer: (partId: string, n: number) => R) {
+    const sent: string[] = [];
+    const landed: (string | null)[] = [];
+    const refused: [string, boolean][] = [];
+    const sentPatches: Record<string, unknown>[] = [];
+    const q = planQueue({
+      send: async (partId, patch) => {
+        sent.push(partId);
+        sentPatches.push({ partId, ...patch });
+        return answer(partId, sent.length);
+      },
+      landed: (_v, stuck) => void landed.push(stuck),
+      refused: (m, conflict) => void refused.push([m, conflict]),
+    });
+    return { q, sent, sentPatches, landed, refused };
+  }
+
+  it("the other parts' queued edits are still sent after one write fails, and its words stay up", async () => {
+    const t = rig((partId, n) => (n === 1 ? { ok: false, error: { error: "the store is locked", code: "unavailable" } } : { ok: true, value: view(n) }));
+    t.q.push("a", { units: 3 });
+    t.q.push("b", { units: 5 });
+    t.q.push("c", { units: 7 });
+    await flush();
+    expect(t.sent).toEqual(["a", "b", "c"]);
+    expect(t.refused).toEqual([["the store is locked", false]]);
+    // The later successes still carry the standing refusal: the line is not cleared under the user.
+    expect(t.landed).toEqual(["the store is locked", "the store is locked"]);
+  });
+
+  it("the refused patch is held, not retried alone, and goes again under the part's next edit", async () => {
+    const t = rig((_p, n) => (n === 1 ? { ok: false, error: { error: "no", code: "unavailable" } } : { ok: true, value: view(n) }));
+    t.q.push("a", { units: 3 });
+    await flush();
+    expect(t.sent).toEqual(["a"]);
+    t.q.push("a", { model: "m2" } as never);
+    await flush();
+    expect(t.sentPatches[1]).toMatchObject({ partId: "a", units: 3, model: "m2" });
+    expect(t.landed).toEqual([null]);
+  });
+
+  it("a conflict ends the drain and asks the page to re-read", async () => {
+    const t = rig(() => ({ ok: false, error: { error: "moved on", code: "conflict" } }));
+    t.q.push("a", { units: 3 });
+    t.q.push("b", { units: 4 });
+    await flush();
+    expect(t.sent).toEqual(["a"]);
+    expect(t.refused).toEqual([["moved on", true]]);
   });
 });

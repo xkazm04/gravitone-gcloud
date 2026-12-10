@@ -1,7 +1,9 @@
 // THE READ PATH: readStep, the honest read that tells a never-written key from a
-// failed read, and loadStep, the flattened read its callers use.
+// failed read.
 //
-// Split out of v1's stepStore.ts; the door is now index.ts, which re-exports both.
+// Split out of v1's stepStore.ts; the door is now index.ts, which re-exports it. v1's flattened
+// `loadStep` is gone: it returned the seeded default for a failed read as well as for a key never
+// written, so a caller that wrote after it could overwrite a stored record it had failed to read.
 
 import { STEPS_STORE } from "@/lib/studioDb";
 
@@ -30,16 +32,4 @@ export async function readStep<T = ResearchStepData>(
   );
   if (!r.ok) return r;
   return { ok: true, data: (r.value ?? seededFor(projectId, phase)) as T | undefined };
-}
-
-/** The flattened read v1's step hooks used: the stored value, or the
- *  seeded default when nothing is stored. A FAILED read also lands here as the
- *  seeded default — it is reported through `onStorageTrouble`, and a caller that
- *  needs to tell the two apart calls `readStep` instead. */
-export async function loadStep<T = ResearchStepData>(
-  projectId: string,
-  phase: string,
-): Promise<T | undefined> {
-  const r = await readStep<T>(projectId, phase);
-  return r.ok ? r.data : (seededFor(projectId, phase) as T | undefined);
 }

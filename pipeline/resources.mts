@@ -44,6 +44,14 @@ const [verb, engine, ...extra] = positionals;
 const out = (human: string, doc: unknown): void => console.log(json ? JSON.stringify(doc, null, 2) : human);
 
 async function main(): Promise<number> {
+  if (verb === "probe" || verb === "profile") {
+    const { machineTunablesRefusal } = await import("../lib/resources/probe.ts");
+    const refused = machineTunablesRefusal();
+    if (refused !== undefined) {
+      console.error(`resources: ${refused}`);
+      return 1;
+    }
+  }
   if (verb === "probe" && engine === undefined) {
     const { machineProbe, machineProfile } = await import("../lib/resources/probe.ts");
     const reading = await machineProbe().read();

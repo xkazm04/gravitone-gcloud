@@ -61,10 +61,18 @@ export function rubricMean(kind: RubricKind, ratings: Ratings | null | undefined
   return vals.length === 0 ? null : vals.reduce((a, b) => a + b, 0) / vals.length;
 }
 
-/** Kept, and its mean reaches PROVEN_MEAN. An unscored keep is kept, not proven and not failed. */
-export function isProven(t: { readonly kind: RubricKind; readonly verdict: string; readonly ratings: Ratings | null | undefined }): boolean {
-  if (t.verdict !== "kept") return false;
-  const m = rubricMean(t.kind, t.ratings);
+/**
+ * Kept, every dimension the take has scored, and the mean reaches PROVEN_MEAN. An unscored keep
+ * is kept, not proven and not failed; a PARTIAL one (one 5 over nine blanks) is partial, the
+ * same rule the song trees' `partial` Rating applies: a mean over fewer than all dimensions
+ * rates nothing above it. `loop` decides whether an effect's seam is one of its dimensions.
+ */
+export function isProven(t: { readonly kind: RubricKind; readonly loop?: boolean | null; readonly verdict: string; readonly ratings: Ratings | null | undefined }): boolean {
+  if (t.verdict !== "kept" || t.ratings === null || t.ratings === undefined) return false;
+  const ratings = t.ratings;
+  const dims = dimsFor({ kind: t.kind, loop: t.loop ?? null });
+  if (!dims.every((d) => scored(ratings[d]))) return false;
+  const m = rubricMean(t.kind, ratings);
   return m !== null && m >= PROVEN_MEAN;
 }
 
