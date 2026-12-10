@@ -1,0 +1,474 @@
+{
+  "slug": "night-clerk",
+  "title": "The Night Clerk",
+  "concepts": [
+    {
+      "id": "night-clerk",
+      "title": "The Night Clerk",
+      "premise": "Hotel Saint-Aubin, Paris, 1926, a rain night. A stranger at the desk at 2 a.m. needs to find the heiress Claire Vasseur; the night concierge guards her. Beats: arrival at the desk -> the night porter interrupts -> the telephone from room 614 rings -> the ask at dawn: does she hand over the key?",
+      "look": "Gouache and ink, 1920s poster lithography: brass, oxblood and wet-slate blue, lamplight pooling on a marble desk, rain-streaked revolving door, 35mm lens at desk height.",
+      "roles": [
+        {
+          "name": "Mireille Dufresne",
+          "card": "Mireille Dufresne, 34, night concierge of the Hotel Saint-Aubin. Slim, upright, dark hair in a low chignon, a fine scar on her left thumb. Black high-collared concierge's dress, a brass key-chain at the waist, wire spectacles she takes off to judge a face."
+        }
+      ],
+      "picked": true
+    },
+    {
+      "id": "blackout-ferry",
+      "title": "Last Crossing",
+      "premise": "A night ferry from Dover, 1958, the lights fail mid-Channel. The ship's radio officer, a woman who hears every message aboard, decides whether the player's urgent telegram goes out. Beats: the dark deck -> the captain's call -> the message she should not have read -> the ask at the harbour.",
+      "look": "Black-and-white photogravure with one sodium-orange accent, heavy film grain, fog, 50mm, low horizon.",
+      "roles": [
+        {
+          "name": "Ines Harrow",
+          "card": "Ines Harrow, 41, radio officer. Tall, cropped grey-streaked hair, navy wool duffel coat, headphones always round her neck, ink on her fingertips."
+        }
+      ]
+    },
+    {
+      "id": "wedding-planner",
+      "title": "The Second Toast",
+      "premise": "A vineyard wedding, 1974, Provence. The planner working it has ninety minutes before the toasts and one guest - the player - who keeps getting in her way. Beats: the misplaced seating plan -> the missing best man -> the storm over the tent -> the ask after the last dance.",
+      "look": "Faded Kodachrome snapshot, sun-bleached ochre and lavender, soft flare, 28mm wide, a handheld tilt.",
+      "roles": [
+        {
+          "name": "Odile Carrel",
+          "card": "Odile Carrel, 29, wedding planner. Petite, freckled, sun-gold bob, a linen trouser suit, a clipboard and a pencil behind her ear, sensible espadrilles."
+        }
+      ]
+    }
+  ],
+  "start": "s-1",
+  "flags": [
+    {
+      "name": "heart-mireille-discretion",
+      "type": "int",
+      "initial": 3,
+      "min": 0,
+      "max": 5,
+      "about": "mireille",
+      "heart": "discretion"
+    },
+    {
+      "name": "heart-mireille-curiosity",
+      "type": "int",
+      "initial": 1,
+      "min": 0,
+      "max": 5,
+      "about": "mireille",
+      "heart": "curiosity"
+    },
+    {
+      "name": "heart-mireille-loyalty",
+      "type": "int",
+      "initial": 1,
+      "min": 0,
+      "max": 5,
+      "about": "mireille",
+      "heart": "loyalty"
+    }
+  ],
+  "roles": [
+    {
+      "id": "mireille",
+      "name": "Mireille Dufresne",
+      "card": "Mireille Dufresne, 34, night concierge of the Hotel Saint-Aubin. Slim, upright, dark hair in a low chignon, a fine scar on her left thumb. Black high-collared concierge's dress, a brass key-chain at the waist, wire spectacles she takes off to judge a face. Precise, dry wit, protective of her guests; speaks a formal, French-inflected English.",
+      "heart": {
+        "wants": "To keep the Saint-Aubin's honour and her guests safe through the night, and to be trusted for her judgement, not her keys.",
+        "values": [
+          "discretion",
+          "curiosity",
+          "loyalty"
+        ],
+        "dislikes": [
+          "bribes",
+          "raised voices",
+          "people who claim authority they cannot show"
+        ],
+        "secrets": [
+          {
+            "text": "The heiress Claire Vasseur is in room 614, registered as Madame Lavelle.",
+            "secret": true,
+            "revealWhen": {
+              "all": [
+                {
+                  "flag": "heart-mireille-loyalty",
+                  "op": "gt",
+                  "value": 3
+                },
+                {
+                  "flag": "heart-mireille-curiosity",
+                  "op": "gt",
+                  "value": 2
+                }
+              ]
+            }
+          },
+          {
+            "text": "Mireille owes Claire Vasseur her job and 3000 francs.",
+            "secret": true,
+            "revealWhen": {
+              "flag": "heart-mireille-discretion",
+              "op": "lt",
+              "value": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "bastien",
+      "name": "Bastien",
+      "card": "Bastien Roux, 61, the Saint-Aubin's night porter. Stooped, white moustache, a rain-dark green porter's coat with brass buttons, a cap he holds against his chest, a lantern."
+    }
+  ],
+  "locations": [
+    {
+      "id": "front-desk",
+      "name": "The front desk",
+      "card": "The Saint-Aubin's marble front desk at night: a green-shaded brass lamp, the key board of numbered pigeonholes behind it, a brass bell, the guest register open, a revolving door streaming with rain beyond the lobby palms."
+    },
+    {
+      "id": "porters-lodge",
+      "name": "The porter's lodge",
+      "card": "A narrow wood-panelled alcove beside the desk: a stool, a row of luggage tags, a coat stand dripping, a small window onto the rainy rue."
+    },
+    {
+      "id": "switchboard",
+      "name": "The switchboard",
+      "card": "The house telephone switchboard at the end of the desk: brass jacks, cords, a row of small lamps by room number, one of them lit."
+    }
+  ],
+  "screens": [
+    {
+      "id": "s-1",
+      "title": "Two in the morning",
+      "happens": "The revolving door turns and lets in rain and the stranger. Behind the marble desk under the green lamp, Mireille looks up from the register, takes off her wire spectacles and judges a wet face. The key board behind her: one pigeonhole, 614, is empty.",
+      "locationId": "front-desk",
+      "roleIds": [
+        "mireille"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "narrator",
+          "text": "Hotel Saint-Aubin, Paris. Two in the morning, and the rain has not stopped since dusk.",
+          "takes": []
+        },
+        {
+          "id": "l2",
+          "roleId": "mireille",
+          "text": "Bonsoir. The Saint-Aubin does not, as a rule, receive callers at this hour. And yet here you are, dripping on my marble.",
+          "direction": "dry",
+          "takes": []
+        },
+        {
+          "id": "l3",
+          "roleId": "mireille",
+          "text": "How may the night desk be of use to you, monsieur?",
+          "takes": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "wait",
+          "label": "Wait at the desk while she weighs you",
+          "to": "s-2"
+        }
+      ],
+      "live": {
+        "roleId": "mireille",
+        "goal": "Learn whether the night concierge will even say if a Claire Vasseur is staying here.",
+        "turnsMax": 4,
+        "facts": [
+          {
+            "text": "The Saint-Aubin never confirms or denies who is a guest; it is the house's first rule."
+          },
+          {
+            "text": "Mireille has worked the night desk for six years and knows every guest by their footstep."
+          }
+        ]
+      },
+      "landmark": {
+        "beat": 1,
+        "withinScenes": 0
+      }
+    },
+    {
+      "id": "s-2",
+      "title": "The porter",
+      "happens": "Bastien the night porter shoulders in from the rue with a dripping lantern and a sodden telegram, and stops short when he sees the stranger at the desk. Mireille's hand rests on the key board, between him and the stranger.",
+      "locationId": "front-desk",
+      "roleIds": [
+        "mireille",
+        "bastien"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "bastien",
+          "text": "Madame Dufresne - forgive me. A boy from the Gare du Nord, with a wire. For the sixth floor, he said.",
+          "direction": "breathless",
+          "takes": []
+        },
+        {
+          "id": "l2",
+          "roleId": "mireille",
+          "text": "Thank you, Bastien. Leave it with me. Monsieur was just telling me why he came out in this weather.",
+          "direction": "cool",
+          "takes": []
+        },
+        {
+          "id": "l3",
+          "roleId": "bastien",
+          "text": "Another one asking? The man at midnight had a card from the Prefecture. Or said he had.",
+          "direction": "muttering",
+          "takes": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "stay",
+          "label": "Stay at the desk as the porter goes",
+          "to": "s-3"
+        }
+      ],
+      "live": {
+        "roleId": "mireille",
+        "goal": "Convince Mireille you are not the man with the doubtful card who asked at midnight.",
+        "turnsMax": 4,
+        "facts": [
+          {
+            "text": "At midnight a man in a camel coat claimed to be from the Prefecture and would not show his card; Mireille sent him away."
+          },
+          {
+            "text": "The telegram is addressed to Madame Lavelle."
+          }
+        ]
+      },
+      "landmark": {
+        "beat": 2,
+        "withinScenes": 2
+      }
+    },
+    {
+      "id": "s-3",
+      "title": "Six-fourteen rings",
+      "happens": "At the switchboard end of the desk a small lamp lights over 614 and the bell rings once, twice. Mireille lifts the receiver, her eyes on the stranger, and answers in French, low.",
+      "locationId": "switchboard",
+      "roleIds": [
+        "mireille"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "mireille",
+          "text": "Saint-Aubin, la reception. ... Oui, madame. Non, madame, personne. ... A moment.",
+          "direction": "low",
+          "takes": []
+        },
+        {
+          "id": "l2",
+          "roleId": "mireille",
+          "text": "She asks whether anyone has called for her tonight. I have not yet decided what to tell her.",
+          "direction": "quiet",
+          "takes": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "hold",
+          "label": "Let her finish the call",
+          "to": "s-4"
+        }
+      ],
+      "live": {
+        "roleId": "mireille",
+        "goal": "Persuade Mireille to tell the voice on the line that you are here, and why.",
+        "turnsMax": 4,
+        "facts": [
+          {
+            "text": "The voice on the line is a woman's, frightened and trying not to sound it."
+          },
+          {
+            "text": "Mireille will not put a stranger on a guest's line; she speaks for the hotel."
+          }
+        ]
+      },
+      "landmark": {
+        "beat": 3,
+        "withinScenes": 2
+      }
+    },
+    {
+      "id": "s-4",
+      "title": "Dawn at the desk",
+      "happens": "Grey dawn through the revolving door; the rain has thinned. The green lamp is still on. Mireille stands at the key board with the brass key to 614 in her scarred hand, turning it over, deciding.",
+      "locationId": "front-desk",
+      "roleIds": [
+        "mireille"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "narrator",
+          "text": "The rain thins. The first milk cart rattles past on the rue.",
+          "takes": []
+        },
+        {
+          "id": "l2",
+          "roleId": "mireille",
+          "text": "The night is over, monsieur. The day staff come at six. Whatever I do, I do now.",
+          "direction": "tired",
+          "takes": []
+        }
+      ],
+      "choices": [
+        {
+          "id": "yes",
+          "label": "She slides the key across the marble",
+          "to": "s-5"
+        },
+        {
+          "id": "no",
+          "label": "She hangs the key back on its hook",
+          "to": "s-6"
+        }
+      ],
+      "landmark": {
+        "beat": 4,
+        "withinScenes": 1
+      },
+      "ask": {
+        "roleId": "mireille",
+        "yes": {
+          "flag": "heart-mireille-loyalty",
+          "op": "gt",
+          "value": 3
+        }
+      }
+    },
+    {
+      "id": "s-5",
+      "title": "Room 614",
+      "happens": "The brass key to 614 lies on the marble between them. Mireille keeps two fingers on it a moment longer, then lets go.",
+      "locationId": "front-desk",
+      "roleIds": [
+        "mireille"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "mireille",
+          "text": "Sixth floor, at the end. Knock twice, then once. If she is not glad to see you, I will know by breakfast.",
+          "direction": "low",
+          "takes": []
+        }
+      ],
+      "choices": [],
+      "ending": {
+        "kind": "good",
+        "name": "Room 614, six o'clock, two knocks and one"
+      }
+    },
+    {
+      "id": "s-6",
+      "title": "The key goes back",
+      "happens": "Mireille hangs the brass key back in the 614 pigeonhole and puts her spectacles on again. The revolving door waits.",
+      "locationId": "front-desk",
+      "roleIds": [
+        "mireille"
+      ],
+      "lines": [
+        {
+          "id": "l1",
+          "roleId": "mireille",
+          "text": "You asked for a key, monsieur. You never once asked about her.",
+          "direction": "cool",
+          "takes": []
+        }
+      ],
+      "choices": [],
+      "ending": {
+        "kind": "bad",
+        "name": "\"You never once asked about her.\""
+      }
+    }
+  ],
+  "tests": [
+    {
+      "id": "t-key",
+      "name": "The key to 614",
+      "picks": [
+        "wait",
+        "stay",
+        "hold",
+        "yes"
+      ],
+      "expect": {
+        "screen": "s-5"
+      }
+    },
+    {
+      "id": "t-no-key",
+      "name": "The key goes back",
+      "picks": [
+        "wait",
+        "stay",
+        "hold",
+        "no"
+      ],
+      "expect": {
+        "screen": "s-6"
+      }
+    }
+  ],
+  "mechanics": {
+    "flowchart": {
+      "marks": true,
+      "playFrom": true
+    },
+    "live": {
+      "turnsMax": 4
+    },
+    "heart": {
+      "values": [
+        {
+          "id": "discretion",
+          "name": "Discretion",
+          "max": 5,
+          "what": "she keeps the hotel's confidences: the stranger has not made her say more than a concierge should"
+        },
+        {
+          "id": "curiosity",
+          "name": "Curiosity",
+          "max": 5,
+          "what": "she wants to know who the stranger is and why Claire matters to them: they tell her something true"
+        },
+        {
+          "id": "loyalty",
+          "name": "Loyalty",
+          "max": 5,
+          "what": "she believes the stranger means Claire well and would stand by them as she stands by her guests"
+        }
+      ]
+    },
+    "world": {
+      "paintsPerRun": 6
+    }
+  },
+  "world": {
+    "tone": "Paris, 1926, a rain night at a grand hotel's front desk: hushed, formal, wry; every word measured, every kindness small and exact.",
+    "limits": [
+      "no violence",
+      "no real-world politics",
+      "Mireille never leaves the desk",
+      "nothing sexual",
+      "no real people"
+    ]
+  },
+  "createdAt": "2026-12-10T10:09:09.427Z",
+  "updatedAt": "2026-12-10T10:11:15.751Z"
+}
