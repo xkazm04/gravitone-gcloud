@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Assign, Choice, Game, GameTest, Route, Screen } from "../src/game.ts";
 import type { Cond } from "../src/gameExpr.ts";
-import { exploreGame, exploring, playTest } from "../src/gameExplore.ts";
+import { exploreGame, exploring } from "../src/gameExplore.ts";
+import { playTest } from "../src/gameWalk.ts";
 import { offered, startWalk, stepsFrom, takenKey, type Step } from "../src/gamePlay.ts";
 import { CLEAN, bend, choice, plus, screen } from "./fixtures/game.clean.ts";
 

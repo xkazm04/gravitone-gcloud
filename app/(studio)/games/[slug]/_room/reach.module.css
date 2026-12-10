@@ -1,0 +1,9 @@
+/* ./ReachStrip.tsx under the ribbon's canvas, and ./ReachLines.tsx in the lines department (tiger S3). Tokens only. */
+.strip{grid-column:1;grid-row:3;position:relative;height:var(--sp-4);margin-top:var(--sp-1)}
+.canvas{position:absolute;inset:0;width:100%;height:100%}
+.stripLabel{grid-column:2;grid-row:3;align-self:end;padding:0 var(--sp-2);font:400 var(--fs-micro)/normal var(--mono);color:var(--muted);letter-spacing:.08em;white-space:nowrap}
+
+.reach{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.ends{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.unknown{font:400 var(--fs-micro)/normal var(--mono);color:var(--muted)}

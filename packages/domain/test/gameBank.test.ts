@@ -25,10 +25,10 @@ describe("rankShots", () => {
   });
 
   it("lets a picture with no time stand for a shot with one, but never two different times", () => {
-    const timed: ShotCard = { ...SHOT, time: "dawn" };
+    const timed: ShotCard = { ...SHOT, time: "day" };
     const untimed = entry({ action: SHOT.action });
     const night = entry({ action: SHOT.action, time: "night" });
-    const dawn = entry({ action: SHOT.action, time: "dawn" });
+    const dawn = entry({ action: SHOT.action, time: "day" });
     expect(canShare(timed, untimed.shot)).toBe(true);
     expect(canShare(timed, night.shot)).toBe(false);
     expect(rankShots(timed, [untimed, night, dawn]).map((r) => r.entry.id).sort()).toEqual([dawn.id, untimed.id].sort());

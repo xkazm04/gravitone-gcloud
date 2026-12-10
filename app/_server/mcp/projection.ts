@@ -58,7 +58,7 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   trees: { title: "Song trees", lead: "The music song trees: read songs and loose tracks, place a track under another, start a song, send one back, group same titles." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
   // Decision-story games (spark games): an outside agent writes the graph and prices art and lines; the owner picks and pays.
-  games: { title: "Games", lead: "Decision-story games: graph, looks, voices, receipts." },
+  games: { title: "Games", lead: "Story games." },
 };
 
 const familyName = (f: McpFamily): string => `gt_${f}`;

@@ -5,7 +5,7 @@ import { portraitFor } from "@gt/domain/gamePortrait";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 
 import { askShown, leaving, type Said } from "../date/said.ts";
-import { speakerOf, standing } from "../game.ts";
+import { recallAt, speakerOf, standing } from "../game.ts";
 import { withOdds } from "../hud/checks.ts";
 import { countersOf, mechanicsOf, trustOf } from "../hud/counters.ts";
 import { COUNTER_STRIP, Hud } from "../hud/Hud.tsx";
@@ -95,6 +95,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
   const answered = useRef<Event | null>(null);
   const byHand = useRef(false);
   const [near, setNear] = useState(0);
+  const [keyed, setKeyed] = useState(false);
   const hudLayer = useRef<HTMLDivElement>(null);
   const flow = useRef<HTMLDivElement>(null);
   /** A page a mechanic adds, open over the shell's. */
@@ -147,6 +148,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
   const portrait = face === undefined ? undefined : media(face.blobSha, "portrait");
   const drawn = useMemo(() => readableHud(hud, prefs), [hud, prefs]);
   const text = here?.line?.text;
+  const recall = recallAt(game, here, choices.length);
   const said = text !== undefined ? `${speaker === undefined ? "" : `${speaker}: `}${text}` : ended !== undefined ? ended.name : choices.map((c) => `${c.key ?? ""} ${c.label}`).join(". ");
 
   /* ── the focus ─────────────────────────────────────────────────────────── */
@@ -256,6 +258,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
     () =>
       followPads(window, (c) => {
         byHand.current = false;
+        setKeyed(false);
         latest.current(c);
       }),
     [],
@@ -271,6 +274,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
     answered.current = e.nativeEvent;
     player.wake();
     byHand.current = false;
+    setKeyed(true);
     const mine = e.repeat && !repeats(c) ? true : run(c);
     if (!mine) return;
     e.preventDefault();
@@ -293,6 +297,7 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
       onKeyUp={(e) => (e.key === " " ? e.preventDefault() : undefined)}
       onPointerDown={() => {
         byHand.current = true;
+        setKeyed(false);
         player.wake();
       }}
       onPointerMove={(e) => (e.pointerType === "mouse" && page === "play" && Date.now() - near > NEAR_MS / 4 ? setNear(Date.now()) : undefined)}
@@ -313,6 +318,8 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
             full: s.full,
             ...(portrait === undefined ? {} : { portrait }),
             choices: talking ? [] : choices,
+            ...(recall === undefined || talking ? {} : { recall }),
+            keyed,
             ...(s.timed === undefined ? {} : { timed: s.timed }),
             paused: !telling || s.bare,
             still: s.still,
@@ -362,15 +369,11 @@ export function GamePlayer<H extends HudStyle>({ player, device, hud, faces, med
       ) : (
         talking &&
         here !== undefined && (
-          <Suspense fallback={null}>
-            <LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} />
-          </Suspense>
+          <Suspense fallback={null}><LiveBox key={arrival.arrived} screen={here.screen} role={talker} live={live} turnsMax={talk.turnsMax} onOutcome={(id) => player.choose(id)} onDone={liveDone} {...(recall !== undefined && recall.speaker === talker.name ? { opener: recall.text } : {})} media={media} skin={skin} form={form} onPad={(h) => (livePad.current = h)} /></Suspense>
         )
       )}
       {mech?.world !== undefined && (world !== undefined || paint !== undefined) && (
-        <Suspense fallback={null}>
-          <World player={player} s={s} seam={world} paint={paint} onPaint={setPainted} />
-        </Suspense>
+        <Suspense fallback={null}><World player={player} s={s} seam={world} paint={paint} onPaint={setPainted} /></Suspense>
       )}
       <Engine player={player} s={s} device={device} skin={skin} tools={heart ? "left" : form === "portrait" || hud === undefined || hud.panel.position === "bottom" ? "right" : hud.panel.position === "side" ? "left" : "foot"} near={near !== 0} say={said} layer={layer} file={file} />
     </div>

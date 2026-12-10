@@ -13,11 +13,12 @@ import { useEffect, useState } from "react";
 import { warmWith } from "@gt/player/components/GamePlayer.tsx";
 import type { MediaResolver } from "@gt/player/media";
 import { Player, type PlayerOptions } from "@gt/player/player";
-import { browserStore, testStore } from "@gt/player/state/store";
+import { browserStore } from "@gt/player/state/store";
 
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Origin } from "./origin.ts";
+import { storeFor } from "./sandbox.ts";
 
 type Addresses = { readonly pictures: ReadonlyMap<string, string | undefined>; readonly real: boolean };
 /** Every drawn variant by its sha; one whose bytes are not here is held with no address, so it stays absent. */
@@ -50,17 +51,17 @@ function addressBook(first: RoomView): { readonly media: MediaResolver; readonly
     },
   };
 }
-function opened(view: RoomView, origin: Origin | undefined, runs: PlayerOptions["runs"]) {
+function opened(view: RoomView, origin: Origin | undefined, asIf: boolean, runs: PlayerOptions["runs"]) {
   const book = addressBook(view);
-  const player = new Player({ game: view.game, store: origin === undefined ? browserStore() : testStore(browserStore()), warm: warmWith(book.media), ...(origin === undefined ? {} : { from: origin.play }), ...(runs === undefined ? {} : { runs }) });
+  const player = new Player({ game: view.game, store: storeFor(origin, asIf, browserStore), warm: warmWith(book.media), ...(origin === undefined ? {} : { from: origin.play }), ...(runs === undefined ? {} : { runs }) });
   return { ...book, player };
 }
 
 export type Sheet = { readonly css?: string; readonly failed?: string };
 
 /** `runs`: a live run read back, for a save that stands on its scenes (spark dating-sim). */
-export function usePlayer(view: RoomView, origin: Origin | undefined, readShell: RoomActs["readShell"], runs?: PlayerOptions["runs"]): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
-  const [{ player, media, follow }] = useState(() => opened(view, origin, runs));
+export function usePlayer(view: RoomView, origin: Origin | undefined, readShell: RoomActs["readShell"], asIf = false, runs?: PlayerOptions["runs"]): { readonly player: Player; readonly media: MediaResolver; /** Absent while it is read. */ readonly sheet?: Sheet } {
+  const [{ player, media, follow }] = useState(() => opened(view, origin, asIf, runs));
   useEffect(() => follow(view), [follow, view]);
   useEffect(() => player.setGame(view.game), [player, view.game]);
 

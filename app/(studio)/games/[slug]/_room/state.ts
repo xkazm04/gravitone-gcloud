@@ -21,6 +21,10 @@ export type RoomState = {
   readonly rules: boolean;
   /** The Heart desk (her heart, the beats, the world, the runs and trials: mechanics heart or world) is open. */
   readonly heart: boolean;
+  /** The revisions sheet is open (tiger C2). */
+  readonly revs: boolean;
+  /** The ways desk (the owner's pen on a screen's ways, tiger C4) is open. */
+  readonly ways: boolean;
   /** The screens walked inside the page, and where on that path the page stands. */
   readonly hist: readonly string[];
   readonly hpos: number;
@@ -38,9 +42,11 @@ export type RoomAction =
   | { readonly type: "close" }
   | { readonly type: "desk"; readonly open: boolean }
   | { readonly type: "rules"; readonly open: boolean }
-  | { readonly type: "heart"; readonly open: boolean };
+  | { readonly type: "heart"; readonly open: boolean }
+  | { readonly type: "revs"; readonly open: boolean }
+  | { readonly type: "ways"; readonly open: boolean };
 
-export const initialState = (sel: string, z: number): RoomState => ({ sel, lens: "story", filter: null, z: clampZoom(z), page: false, desk: false, rules: false, heart: false, hist: [], hpos: -1 });
+export const initialState = (sel: string, z: number): RoomState => ({ sel, lens: "story", filter: null, z: clampZoom(z), page: false, desk: false, rules: false, heart: false, revs: false, ways: false, hist: [], hpos: -1 });
 
 const sameFilter = (a: Filter, b: Filter): boolean => a !== null && b !== null && a.kind === b.kind && a.id === b.id;
 
@@ -86,6 +92,10 @@ export function roomReducer(s: RoomState, a: RoomAction): RoomState {
       return { ...s, rules: a.open };
     case "heart":
       return { ...s, heart: a.open };
+    case "revs":
+      return { ...s, revs: a.open };
+    case "ways":
+      return { ...s, ways: a.open };
   }
 }
 

@@ -277,13 +277,51 @@ export type Location = {
   readonly weather?: Weather;
 };
 
+/** tiger C1: the most a pin's note holds, which is also the most its say holds. */
+export const PIN_NOTE_MAX = 160;
+
 /** A saved walk: the picks from the start, and what must hold where they end. */
 export type GameTest = {
   readonly id: string;
   readonly name: string;
   /** Choice ids in order; a route between two of them is taken by itself. */
   readonly picks: readonly string[];
-  readonly expect: { readonly screen?: string; readonly flags?: readonly Cond[] };
+  readonly expect: {
+    readonly screen?: string;
+    readonly flags?: readonly Cond[];
+    // tiger C1: a pin's expectations, judged where the walk ends: choices not offered there, choices offered, lines not spoken.
+    readonly closed?: readonly string[];
+    readonly open?: readonly string[];
+    readonly unsaid?: readonly string[];
+  };
+  // tiger C1: indexes into `picks` of checked choices that failed (a Witness's `fails`), and a pin's note in the owner's words.
+  readonly fails?: readonly number[];
+  readonly note?: string;
+};
+
+// tiger L1: what the story promises, proved by the state search over every position (./gamePromise.ts). The agent proposes, the
+// door takes a draft only if its `from` walk breaks it on the game as written, and keeping one is the owner's act.
+export const PROMISE_MAX = { says: 160, promises: 32 } as const;
+/** What a promise holds, in one of four closed forms. */
+export type PromiseRule =
+  /** At `screen` while `when` holds (absent: always): `choice` is not offered, `line` is not said, or with neither the screen is
+   *  not reached. `otherwise: "open"` adds the other side of a repair: the choice IS offered there wherever `when` does not hold. */
+  | { readonly kind: "never"; readonly screen: string; readonly choice?: string; readonly line?: string; readonly when?: Expr; readonly otherwise?: "open" }
+  /** On one walk, `choice` is taken, `line` is said, or with neither the screen is reached, at most once. */
+  | { readonly kind: "once"; readonly screen: string; readonly choice?: string; readonly line?: string }
+  /** Wherever a walk arrives at `screen`, `when` holds. */
+  | { readonly kind: "reaches"; readonly screen: string; readonly when: Expr }
+  /** At `screen`, the two choices (absent: every two) never leave the same remembered state where both are open. */
+  | { readonly kind: "matters"; readonly screen: string; readonly choices?: readonly [string, string] };
+export type GamePromise = {
+  readonly id: string;
+  /** In the owner's words, as the agent drafted them or the owner kept them. */
+  readonly says: string;
+  readonly holds: PromiseRule;
+  /** The walk that breaks it, as it was found or pinned: picks from the start and the failed rolls among them. */
+  readonly from: { readonly picks: readonly string[]; readonly fails?: readonly number[] };
+  /** The owner kept it; absent on a draft. */
+  readonly kept?: true;
 };
 
 /** Three alternative continuations the agent proposed from one screen; the owner keeps one or more. */
@@ -313,6 +351,8 @@ export type Game = {
   /** Deleted screen ids, kept by the store: a save may still name one, so the door refuses its reuse. */
   readonly retired?: readonly string[];
   readonly tests?: readonly GameTest[];
+  // tiger L1
+  readonly promises?: readonly GamePromise[];
   /** The mechanics switched on, each with its params (./gameMechanics.ts); absent = none. */
   readonly mechanics?: GameMechanics;
   /** The world live scenes are written in (mechanics `world`). */

@@ -13,6 +13,7 @@ import { useCallback, useRef, useState } from "react";
 import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useLayer } from "@gt/ui/layers/useLayer";
 
+import { playPicks } from "@gt/domain/gameExplore";
 import { hereOf } from "@gt/domain/gamePlay";
 import type { Play } from "@gt/domain/gameRun";
 
@@ -20,7 +21,9 @@ import type { RoomView } from "../../_port/types.ts";
 import type { RoomActs } from "../_room/acts.ts";
 import type { Target } from "./devices/useTarget.ts";
 import { PLAY_KEYS } from "./keys.ts";
-import { originOf, type Origin, type WalkTo } from "./origin.ts";
+import type { WalkTo } from "./origin.ts";
+import { openingOf, switchedTo, type Opening } from "./sandbox.ts";
+import type { PinActs } from "./PinBar.tsx";
 import { PlayConsole } from "./Player.tsx";
 import type { WorldActs } from "./worldSeams.ts";
 import h from "./host.module.css";
@@ -41,14 +44,17 @@ export type PlayerHostProps = {
   readonly onExit: (screenId: string) => void;
   /** (spark dating-sim) The live world's acts (./worldSeams.ts); absent = a world game plays its written screens. */
   readonly worldActs?: WorldActs | undefined;
+  /** tiger C1: the pin from play and the hatch's keep with failed rolls (../_actions/pin.ts). */
+  readonly pin?: PinActs | undefined;
+  /** tiger S1: an as-if game (an audition, a revision's flip): always a test, never the real save store (./sandbox.ts). */
+  readonly asIf?: boolean | undefined;
 };
 
-export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, worldActs }: PlayerHostProps) {
+export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live, onKept, onExit, pin, asIf = false, worldActs }: PlayerHostProps) {
   const panel = useRef<HTMLElement | null>(null);
   const at = useRef(from);
   // Read once for each opening: the game read again under a test does not move where the test began.
-  const test = (): Origin | undefined => originOf(view.game, from, walk);
-  const [mode, setMode] = useState<{ readonly whole: boolean; readonly origin: Origin | undefined }>(() => (from === view.game.start && walk === undefined ? { whole: true, origin: undefined } : { whole: false, origin: test() }));
+  const [mode, setMode] = useState<Opening>(() => openingOf(view.game, from, walk, asIf));
   const onAt = useCallback(
     (p: Play | undefined): void => {
       at.current = hereOf(p?.walk ?? [])?.screen ?? from;
@@ -56,6 +62,12 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
     [from],
   );
   const exit = (): void => onExit(at.current);
+  // A walk given (a kept one, a pin's "play there") whose pick the game no longer opens: the player stands before it.
+  const [broke] = useState(() => {
+    const played = walk === undefined ? undefined : playPicks(view.game, walk.picks, walk.to, walk.fails);
+    const screen = played === undefined ? undefined : hereOf(played.walk)?.screen;
+    return played?.closed === undefined || screen === undefined ? undefined : { ...played.closed, screen };
+  });
   useLayer(true, { kind: "sheet", mode: "gameplay", panelRef: panel, onClose: exit });
   const owner = view.readOnly === undefined ? undefined : (view.readOnly.ownerName ?? view.readOnly.owner);
   return (
@@ -83,8 +95,11 @@ export function PlayerHost({ view, from, walk, target, readShell, keepWalk, live
             worldActs={worldActs}
             onKept={onKept}
             elsewhere={owner === undefined ? "not on this device" : `drawn on ${owner}`}
-            onWhole={(whole) => setMode({ whole, origin: whole ? undefined : test() })}
+            onWhole={(whole) => setMode(switchedTo(view.game, from, walk, whole, asIf))}
+            asIf={asIf}
             onAt={onAt}
+            pin={pin}
+            broke={mode.whole ? undefined : broke}
           />
         )}
       </div>

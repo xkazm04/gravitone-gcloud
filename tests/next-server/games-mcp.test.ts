@@ -87,8 +87,8 @@ describe("the games family", () => {
     expect(registryFaults()).toEqual([]);
     const t = toolsOf("family").find((x) => x.name === "gt_games");
     expect(t?.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
-    expect(opsOf("games").map((s) => s.op)).toEqual(["inbox", "turn", "list", "read", "create", "write_concepts", "write", "remove_screens", "propose_branches", "ask_art", "ask_lines", "look_propose", "voice_search", "cast_propose", "cast_read", "check", "stage", "runs"]);
-    for (const op of ["inbox", "list", "read", "check", "runs"]) expect(opsOf("games").find((s) => s.op === op)?.annotations.readOnlyHint, op).toBe(true);
+    expect(opsOf("games").map((s) => s.op)).toEqual(["inbox", "turn", "list", "read", "create", "write_concepts", "write", "remove_screens", "propose_branches", "ask_art", "ask_lines", "look_propose", "voice_search", "cast_propose", "cast_read", "check", "propose_promise", "stage", "joins", "note", "runs"]);
+    for (const op of ["inbox", "list", "read", "check", "joins", "runs"]) expect(opsOf("games").find((s) => s.op === op)?.annotations.readOnlyHint, op).toBe(true);
     expect(opsOf("games").find((s) => s.op === "remove_screens")?.annotations.destructiveHint).toBe(true);
   });
 

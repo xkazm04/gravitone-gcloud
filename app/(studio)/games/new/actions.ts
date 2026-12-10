@@ -11,6 +11,7 @@
 import { z } from "zod";
 
 import { err, isAppError, ok, type AppErrorCode, type Result } from "@gt/domain/errors";
+import { revByActor } from "@gt/domain/gameRevision";
 
 import { MECHANIC_TEMPLATES } from "@gt/domain/gameMechanics";
 
@@ -20,6 +21,7 @@ import { createGame } from "../../../../lib/games/store.ts";
 import { FoundryError } from "../../../../lib/foundry/runStore.ts";
 import { action } from "../../../_server/action.ts";
 import type { ActionResult } from "../../../_server/actionCore.ts";
+import { actorFor } from "../[slug]/_actions/inputs.ts";
 
 // A template (@gt/domain/gameMechanics MECHANIC_TEMPLATES: Dating, Visual novel, ...) switches its mechanics on as the
 // game is made, as its preset on the room's Rules desk would (lib/games/rules.ts); absent, the game starts with none.
@@ -48,8 +50,8 @@ const create = action("games create", createInput, async (i): Promise<Result<{ r
   }
 });
 
-const pick = action("games pick concept", pickInput, async (i): Promise<Result<{ readonly slug: string }>> => {
-  const r = await pickConcept(i.slug, i.conceptId);
+const pick = action("games pick concept", pickInput, async (i, who): Promise<Result<{ readonly slug: string }>> => {
+  const r = await pickConcept(i.slug, i.conceptId, { by: revByActor(actorFor(who), "pick concept") });
   return r.ok ? ok({ slug: r.value.game.slug }) : r;
 });
 

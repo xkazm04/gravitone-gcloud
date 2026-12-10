@@ -61,11 +61,20 @@ export const FINDING_KINDS = [
   "ask-bad", // an ask on a role with no heart card, or without exactly the choices `yes` and `no`
   "world-bad", // the live world with no world, no landmark, a beat twice, or no ask it can reach
   "mechanic-off", // a check, a live screen, a shown flag, a heart card, an ask or a landmark while its mechanic is off: a warning
+  // tiger C3: what the state search reads of choices (./gameReadings.ts), never from validateGame: lib/games/check.ts adds them.
+  "re-done", // a choice open where everything it sets already holds (the letter steamed open twice)
+  "echo", // two choices on one screen that leave the same remembered state wherever both are open
+  // tiger L1: a promise the owner kept that the search broke, or that names a screen, choice or line the game no longer holds.
+  "promise-broken",
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
+/** Kinds only the state search finds (tiger C3, ./gameReadings.ts): validateGame never yields them. */
+export const SEARCH_KINDS = ["re-done", "echo", "promise-broken"] as const satisfies readonly FindingKind[];
+export type SearchKind = (typeof SEARCH_KINDS)[number];
+
 /** Kinds that leave the game playing as written, only plainer: a warning, where every other kind is a defect. */
-export const WARNING_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>(["mechanic-off"]);
+export const WARNING_KINDS: ReadonlySet<FindingKind> = new Set<FindingKind>(["mechanic-off", "re-done", "echo"]);
 
 export type Finding = {
   readonly kind: FindingKind;
@@ -89,10 +98,13 @@ const writes = (sets: readonly Assign[] | undefined): string =>
 const condition = (x: Expr | undefined): unknown =>
   x === undefined ? null : "flag" in x ? [x.flag, x.op, x.value] : "not" in x ? { not: condition(x.not) } : "all" in x ? { all: x.all.map(condition) } : { any: x.any.map(condition) };
 
+/** Two choices with one key go to one screen, change the same and open under the same condition: a `false-choice`. */
+export const choiceKey = (c: Pick<Screen["choices"][number], "to" | "sets" | "when">): string => `${c.to}#${writes(c.sets)}#${JSON.stringify(condition(c.when))}`;
+
 function falseChoices(s: Screen, emit: (f: Finding) => void): void {
   const seen = new Map<string, string>();
   for (const c of s.choices) {
-    const key = `${c.to}#${writes(c.sets)}#${JSON.stringify(condition(c.when))}`;
+    const key = choiceKey(c);
     const first = seen.get(key);
     if (first === undefined) seen.set(key, c.id);
     else emit({ kind: "false-choice", screenId: s.id, at: c.id, message: `Choices \`${first}\` and \`${c.id}\` on ${s.id} both go to ${c.to} and change the same.` });

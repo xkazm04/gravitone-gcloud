@@ -1,5 +1,5 @@
-import { GAME_MAX, type Game, type GameTest } from "./game.ts";
-import { holds, leavesOf, type Cond, type FlagState, type FlagValue } from "./gameExpr.ts";
+import { GAME_MAX } from "./game.ts";
+import { leavesOf, type FlagState, type FlagValue } from "./gameExpr.ts";
 import { choose, follow, hereOf, offered, routeOf, rulesOf, startWalk, stepsFrom, takenKey, takenOn, type PlayGame, type PlayScreen, type Step, type Taken, type Walk } from "./gamePlay.ts";
 import { gameGraph, walk as reachedBy } from "./gameValidate.graph.ts";
 import { LIVE_SCREEN_RE } from "./gameWorld.ts";
@@ -28,6 +28,10 @@ import { LIVE_SCREEN_RE } from "./gameWorld.ts";
 // AN UNFINISHED SEARCH KNOWS WHAT IT FOUND AND NOTHING ELSE. A counter on a loop has no bound, so the search stops at
 // `maxStates` and says `complete: false`. Its `stuck` and `endings` are then still true, each with the picks that lead
 // there, but `unreached` and `neverOffered` are empty because they are UNKNOWN, and an empty `stuck` is not "safe".
+//
+// ONE SEARCH, WATCHED (tiger C3): a watcher (ExploreWatch) is told each position once it is followed, with the position each
+// step from it arrives at, so ./gameReadings.ts reads re-done choices, echoes and what decides an ending from this same
+// pass instead of a second one.
 
 /** How to get to a screen: the choice ids from the start. The routes between them, and after them, are followed. `fails`
  *  holds the indices of picks whose check failed (checks on); absent when none did. */
@@ -47,16 +51,37 @@ export type Exploration = {
   readonly endings: readonly Witness[];
 };
 
-export type ExploreOptions = { readonly maxStates: number };
+/** What the search tells one watching it (./gameReadings.ts): each position once followed - its index, its screen's index,
+ *  where it stands, the steps from it (none from an ending or a stuck screen) and the position each step arrives at, a
+ *  new one or one seen before (-1 past `maxStates`). `start` hands over how to name the walk to a position. */
+export type ExploreWatch = {
+  readonly start: (witness: (screenId: string, n: number) => Witness) => void;
+  readonly at: (n: number, i: number, here: Step, steps: readonly Step[], to: readonly number[], taken: Taken) => void;
+};
+
+/** A mark a position carries once a step set it (tiger L1: "this already happened on the walk"), remembered as a spent `once`
+ *  choice is - only on screens from which `screen` can still be reached. `on: "take"` is tested on a step from `screen`,
+ *  `"arrive"` on a step onto it (and on the start). `key` holds a ":" so it is never a choice's takenKey. */
+export type ExploreMark = { readonly key: string; readonly screen: string; readonly on: "take" | "arrive"; readonly sets: (step: Step) => boolean };
+
+export type ExploreOptions = {
+  readonly maxStates: number;
+  readonly watch?: ExploreWatch;
+  /** Flags read at a screen beyond its conditions (a promise's), so no two positions that differ in them merge. */
+  readonly reads?: readonly { readonly screen: string; readonly flags: readonly string[] }[];
+  readonly marks?: readonly ExploreMark[];
+};
 
 const NONE: Taken = new Set();
+const NO_MARKS: readonly ExploreMark[] = [];
+const NO_KEYS: readonly string[] = [];
 /** Positions followed between two yields: about a millisecond. */
 const CHUNK = 500;
 
 /** Per screen, what a condition there or later can still read: flag names, and `once` choices by takenKey. */
 type Live = { readonly flags: readonly (readonly string[])[]; readonly once: readonly ReadonlySet<string>[]; readonly onceKeys: ReadonlySet<string> };
 
-function liveOf(g: PlayGame, graph: ReturnType<typeof gameGraph>): Live {
+function liveOf(g: PlayGame, graph: ReturnType<typeof gameGraph>, o: ExploreOptions): Live {
   const flagsAt = new Map<string, number[]>();
   const onceAt = new Map<string, number[]>();
   const add = (m: Map<string, number[]>, k: string, i: number): void => {
@@ -69,6 +94,8 @@ function liveOf(g: PlayGame, graph: ReturnType<typeof gameGraph>): Live {
     for (const w of [...s.choices, ...(s.next ?? [])]) for (const x of leavesOf(w.when)) add(flagsAt, x.flag, i);
     for (const c of s.choices) if (c.once === true) add(onceAt, takenKey(s.id, c.id), i);
   });
+  for (const r of o.reads ?? []) for (const f of r.flags) { const i = graph.index.get(r.screen); if (i !== undefined) add(flagsAt, f, i); }
+  for (const m of o.marks ?? []) { const i = graph.index.get(m.screen); if (i !== undefined) add(onceAt, m.key, i); }
   const flags = g.screens.map((): string[] => []);
   const once = g.screens.map(() => new Set<string>());
   for (const [name, at] of flagsAt) reachedBy(g.screens.length, at, graph.pred).forEach((hit, i) => { if (hit === 1) flags[i]?.push(name); });
@@ -108,17 +135,22 @@ export function* exploring(given: PlayGame, o: ExploreOptions): Generator<number
   const graph = gameGraph(g);
   const first = startWalk(g)?.[0];
   if (first === undefined || o.maxStates < 1) return { complete: false, states: 0, stuck: [], unreached: [], neverOffered: [], endings: [] };
-  const live = liveOf(g, graph);
+  const live = liveOf(g, graph, o);
+  const marksOn = (i: number, on: ExploreMark["on"]): readonly ExploreMark[] => (o.marks ?? []).filter((m) => m.on === on && graph.index.get(m.screen) === i);
+  const takes = g.screens.map((_, i) => marksOn(i, "take"));
+  const arrives = g.screens.map((_, i) => marksOn(i, "arrive"));
+  const begun: Taken = kept(new Set((arrives[graph.start] ?? []).filter((m) => m.sets(first)).map((m) => m.key)), live.once[graph.start]);
   const at = (id: string): number => graph.index.get(id) ?? -1;
   const find = (id: string): PlayScreen | undefined => g.screens[at(id)];
   const rules = rulesOf(g);
 
   // One entry per state. What is needed to go on from it is dropped once it has been followed; how it was reached stays.
-  const open: ({ readonly step: Step; readonly taken: Taken } | undefined)[] = [{ step: first, taken: NONE }];
+  const open: ({ readonly step: Step; readonly taken: Taken } | undefined)[] = [{ step: first, taken: begun }];
   const parent: number[] = [-1];
   const pick: (string | undefined)[] = [undefined];
   const failed = new Set<number>();
-  const seen = new Set([keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, NONE)]);
+  const seen = new Map([[keyOf(graph.start, live.flags[graph.start] ?? [], first.flags, begun), 0]]);
+  const watch = o.watch;
   const witness = (screenId: string, n: number): Witness => {
     const out: string[] = [];
     const lost: boolean[] = [];
@@ -132,6 +164,7 @@ export function* exploring(given: PlayGame, o: ExploreOptions): Generator<number
     return fails.length === 0 ? { screenId, picks: out.reverse() } : { screenId, picks: out.reverse(), fails };
   };
 
+  watch?.start(witness);
   const reached = new Uint8Array(g.screens.length);
   const stuck = new Map<string, Witness>();
   const endings = new Map<string, Witness>();
@@ -148,29 +181,40 @@ export function* exploring(given: PlayGame, o: ExploreOptions): Generator<number
     reached[i] = 1;
     if (s.ending !== undefined) {
       if (!endings.has(s.id)) endings.set(s.id, witness(s.id, n));
+      watch?.at(n, i, here.step, [], [], here.taken);
       continue;
     }
     const closed = unopened[i];
     if (closed !== undefined && closed.size > 0) for (const c of offered(s, here.step.flags, here.taken)) closed.delete(c.id);
     const steps = stepsFrom(find, here.step, here.taken, rules);
     if (steps.length === 0 && !stuck.has(s.id)) stuck.set(s.id, witness(s.id, n));
+    const to: number[] = [];
     for (const step of steps) {
       const j = at(step.screen);
       const took = step.via !== undefined && "choice" in step.via ? step.via.choice : undefined;
       const spent = took === undefined ? undefined : takenKey(s.id, took);
-      const taken = kept(spent !== undefined && live.onceKeys.has(spent) ? new Set([...here.taken, spent]) : here.taken, live.once[j]);
+      const ms = (takes[i]?.length ?? 0) + (arrives[j]?.length ?? 0) === 0 ? NO_MARKS : [...(takes[i] ?? []), ...(arrives[j] ?? [])];
+      const marked = ms.length === 0 ? NO_KEYS : ms.filter((m) => m.sets(step)).map((m) => m.key);
+      const more = spent !== undefined && live.onceKeys.has(spent) ? [spent, ...marked] : marked;
+      const taken = kept(more.length === 0 ? here.taken : new Set([...here.taken, ...more]), live.once[j]);
       const key = keyOf(j, live.flags[j] ?? [], step.flags, taken);
-      if (seen.has(key)) continue;
+      const was = seen.get(key);
+      if (was !== undefined) {
+        to.push(was);
+        continue;
+      }
       if (open.length >= o.maxStates) {
         complete = false;
         break search;
       }
-      seen.add(key);
+      seen.set(key, open.length);
+      to.push(open.length);
       if (step.via !== undefined && "roll" in step.via && step.via.roll?.ok === false) failed.add(open.length);
       open.push({ step, taken });
       parent.push(n);
       pick.push(took);
     }
+    watch?.at(n, i, here.step, steps, to, here.taken);
   }
 
   return {
@@ -191,16 +235,7 @@ export function exploreGame(g: PlayGame, o: ExploreOptions): Exploration {
   return r.value;
 }
 
-/* ── the saved walks ─────────────────────────────────────────────────────── */
-
-/** Why a saved walk does not hold: a pick not open where it was due, another screen at the end, or other flags. */
-export type WalkFault =
-  | { readonly kind: "pick-closed"; readonly pick: string; readonly index: number }
-  | { readonly kind: "screen"; readonly expected: string }
-  | { readonly kind: "flags"; readonly failed: readonly Cond[] };
-
-/** A saved walk played: where it ended, and what did not hold. `screenId` is absent for a game with no start. */
-export type WalkResult = { readonly id: string; readonly name: string; readonly pass: boolean; readonly screenId?: string; readonly faults: readonly WalkFault[] };
+/* ── picks played (a saved walk and a pin: ./gameWalk.ts) ──────────────────── */
 
 /** Routes are followed until `done` or until none is left; a loop of routes is given up after GAME_MAX.screens. */
 function along(g: PlayGame, w: Walk, done: (screen: PlayScreen, here: Step) => boolean): Walk {
@@ -237,17 +272,4 @@ export function playPicks(g: PlayGame, picks: readonly string[], to?: string, fa
     w = next;
   }
   return { walk: to === undefined ? w : along(g, w, (s) => s.id === to) };
-}
-
-/** Plays a saved walk: its picks, then the routes while an expected screen has yet to be reached. */
-export function playTest(g: Pick<Game, "flags" | "screens" | "start">, t: GameTest): WalkResult {
-  const said = { id: t.id, name: t.name };
-  const want = t.expect.screen;
-  const played = playPicks(g, t.picks, want);
-  if (played === undefined) return { ...said, pass: false, faults: [t.picks[0] === undefined ? { kind: "screen", expected: want ?? "" } : { kind: "pick-closed", pick: t.picks[0], index: 0 }] };
-  const end = hereOf(played.walk);
-  if (played.closed !== undefined) return { ...said, pass: false, ...(end === undefined ? {} : { screenId: end.screen }), faults: [{ kind: "pick-closed", ...played.closed }] };
-  const failed = (t.expect.flags ?? []).filter((c) => !holds(c, end?.flags ?? {}));
-  const faults: readonly WalkFault[] = [...(want === undefined || end?.screen === want ? [] : [{ kind: "screen", expected: want } as const]), ...(failed.length === 0 ? [] : [{ kind: "flags", failed } as const])];
-  return { ...said, pass: faults.length === 0, ...(end === undefined ? {} : { screenId: end.screen }), faults };
 }

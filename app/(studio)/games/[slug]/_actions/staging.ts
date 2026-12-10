@@ -5,11 +5,12 @@
 // lib/games/staging.ts call. None spends. The writes are the owner's alone: an act-scope token is refused, since what
 // one sets here is what no agent may move afterwards (lib/games/owned.ts). A read-only game refuses in the store's words.
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Exploration } from "@gt/domain/gameExplore";
+import type { Searched } from "@gt/domain/gameSearch";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { searchGame, settled } from "../../../../../lib/games/check.ts";
 import { readGameNow } from "../../../../../lib/games/jobs.ts";
+import { readSettled } from "../../../../../lib/games/settled.ts";
 import { dropWalk, handBack, keepWalk, stage } from "../../../../../lib/games/staging.ts";
 import type { Saved } from "../../../../../lib/games/store.ts";
 import type { Principal } from "../../../../../lib/principal.ts";
@@ -24,8 +25,12 @@ import { actorFor, dropWalkInput, gameInput, handBackInput, keepWalkInput, stage
 /** A take the owner kept on the audio desk, as a track would be made from it. */
 export type KeptTake = { readonly id: string; readonly name: string; readonly kind: SoundKind; readonly seconds?: number; readonly url?: string };
 
-/** The search's answer for the room: the game it was asked of, by its stamp, and the screens whose `may-strand` it settled. */
-export type GameChecked = Exploration & { readonly updatedAt: string; readonly cleared: readonly string[] };
+/** The search's answer for the room: the game it was asked of, by its stamp, the screens whose `may-strand` it settled, and
+ *  the readings the owner settled as written (lib/games/settled.ts). */
+export type GameChecked = Searched & { readonly updatedAt: string; readonly cleared: readonly string[]; readonly settled: readonly string[] };
+
+/** These acts refuse an agent first (`owners`), so every write here is the owner's. */
+const OWNER = (act: string) => ({ by: { kind: "owner", act } }) as const;
 
 const owners = async (who: Principal, act: () => Promise<Result<Saved>>): Promise<Result<ActDone>> => {
   if (actorFor(who).kind === "agent") return err("refused", "staging set here is the owner's; an agent stages through gt_games");
@@ -34,13 +39,13 @@ const owners = async (who: Principal, act: () => Promise<Result<Saved>>): Promis
   return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r;
 };
 
-const set = action("games stage", stageInput, (i, who) => owners(who, () => stage(i.slug, i.spot, i.value)));
-const back = action("games hand back staging", handBackInput, (i, who) => owners(who, () => handBack(i.slug, i.spot)));
-const drop = action("games drop walk", dropWalkInput, (i, who) => owners(who, () => dropWalk(i.slug, i.id)));
+const set = action("games stage", stageInput, (i, who) => owners(who, () => stage(i.slug, i.spot, i.value, OWNER("stage"))));
+const back = action("games hand back staging", handBackInput, (i, who) => owners(who, () => handBack(i.slug, i.spot, OWNER("hand back staging"))));
+const drop = action("games drop walk", dropWalkInput, (i, who) => owners(who, () => dropWalk(i.slug, i.id, OWNER("drop walk"))));
 const keep = action("games keep walk", keepWalkInput, async (i, who): Promise<Result<TrackDone>> => {
   let id = "";
   const r = await owners(who, async () => {
-    const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId });
+    const w = await keepWalk(i.slug, { name: i.name, picks: i.picks, screenId: i.screenId }, OWNER("keep walk"));
     if (w.ok) id = w.value.id;
     return w;
   });
@@ -66,8 +71,10 @@ const check = action("games check", gameInput, async (i): Promise<Result<GameChe
   // The fixture universe's game is searched as it is; the real one as its file reads now, not as the room last read it.
   const g = SIDE === "fixture" ? await serverGames().room(i.slug).then((v): Result<NonNullable<typeof v>["game"]> => (v === undefined ? err("not-found", `${i.slug} is not a game`) : ok(v.game))) : readGameNow(i.slug);
   if (!g.ok) return g;
+  const marks = SIDE === "fixture" ? ok([]) : await readSettled(g.value);
+  if (!marks.ok) return marks;
   const x = await searchGame(g.value);
-  return ok({ ...x, updatedAt: g.value.updatedAt, cleared: settled(validateGame(g.value), x).cleared });
+  return ok({ ...x, updatedAt: g.value.updatedAt, cleared: settled(g.value, validateGame(g.value), x).cleared, settled: marks.value });
 });
 
 export async function stageAction(input: StageInput): Promise<ActionResult<ActDone>> {

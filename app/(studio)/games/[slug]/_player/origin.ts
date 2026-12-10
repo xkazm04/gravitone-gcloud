@@ -11,11 +11,11 @@ export type Origin = { readonly play: Play; readonly reached: boolean; /** It st
 
 /** A walk to play to its end: the picks from the start, and the screen it stops on; "end" follows the routes as far
  *  as they go, and with none it stays where the last pick led. */
-export type WalkTo = { readonly picks: readonly string[]; readonly to?: string };
+export type WalkTo = { readonly picks: readonly string[]; readonly to?: string; /** Indexes into `picks` of checked choices that failed: the search's witness replays them as they fell. */ readonly fails?: readonly number[] };
 
 export function originOf(game: Game, from: string, walk?: WalkTo): Origin | undefined {
   // As far as it goes: a pick closed since leaves the player before it, which is where the walk breaks.
-  const played = walk === undefined ? undefined : playPicks(game, walk.picks, walk.to);
+  const played = walk === undefined ? undefined : playPicks(game, walk.picks, walk.to, walk.fails);
   if (played !== undefined) return { play: arrive(played.walk), reached: true, walked: true };
   const screen = game.screens.find((s) => s.id === from);
   if (screen === undefined) return undefined;

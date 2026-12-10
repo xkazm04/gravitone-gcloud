@@ -14,6 +14,7 @@ import { Keycaps } from "@gt/ui/components/keycaps/Keycaps.tsx";
 import { useKeys } from "@gt/ui/keymap/dispatch";
 import "@gt/ui/keymap/stagingBindings";
 import "@gt/ui/keymap/rulesBindings";
+import "@gt/ui/keymap/revisionsBindings";
 
 import type { RoomView } from "../../_port/types.ts";
 import type { RoomKeys } from "../_live/key.ts";
@@ -48,6 +49,9 @@ const StagingDesk = dynamic(() => import("./StagingDesk.tsx").then((x) => x.Stag
 const RulesDesk = dynamic(() => import("./RulesDesk.tsx").then((x) => x.RulesDesk), { ssr: false });
 // Her heart, the beats, the world, the runs and the trials (spark dating-sim WP-E), loaded when opened.
 const HeartDesk = dynamic(() => import("./HeartDesk.tsx").then((x) => x.HeartDesk), { ssr: false });
+// The owner's pen on a screen's ways (tiger C4), loaded when opened.
+const WaysDesk = dynamic(() => import("./WaysDesk.tsx").then((x) => x.WaysDesk), { ssr: false });
+const Revisions = dynamic(() => import("./Revisions.tsx").then((x) => x.Revisions), { ssr: false });
 
 const ZOOM_KEY = "gt.games.room.z";
 
@@ -203,6 +207,8 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       open: () => dispatch({ type: "open", id: s.sel }),
       stage: () => dispatch({ type: "desk", open: true }),
       rules: () => dispatch({ type: "rules", open: true }),
+      revisions: () => dispatch({ type: "revs", open: true }),
+      ways: () => dispatch({ type: "ways", open: true }),
       act: ({ index }) => (m.view.acts.some((a) => a.act === index + 1) ? jumpAct(index + 1) : false),
       lens: ({ index }) => {
         const lens = LENSES[index];
@@ -217,7 +223,7 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
       clear: () => dispatch({ type: "filter", filter: null }),
       match: ({ index }) => stepMatch(index === 0 ? -1 : 1),
     },
-    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules && !s.heart },
+    { facts: s.filter === null ? [] : ["filter"], enabled: !s.page && !s.desk && !s.rules && !s.heart && !s.revs && !s.ways },
   );
 
   const picture = useCallback((id: string) => m.room.get(id)?.picture, [m]);
@@ -256,7 +262,9 @@ export function Room({ view: viewRead, live: liveRead, keys, acts: roomActs, pla
             {s.desk && <StagingDesk />}
             {s.rules && <RulesDesk />}
             {s.heart && <HeartDesk />}
-            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} worldActs={{ world: roomActs.play?.world, paint: roomActs.play?.paint, runs: roomActs.heart?.runs }} onKept={refresh} onExit={player.exit} />}
+            {s.ways && <WaysDesk acts={roomActs.ways} onClose={() => dispatch({ type: "ways", open: false })} />}
+            {s.revs && <Revisions acts={{ read: roomActs.revisions, diff: roomActs.revisionDiff, revert: roomActs.revertRevision, ...(roomActs.revisionCut === undefined ? {} : { cut: roomActs.revisionCut }) }} onClose={() => dispatch({ type: "revs", open: false })} />}
+            {player.from !== null && <LazyPlayer view={played} from={player.from} walk={player.walk} target={target} readShell={roomActs.readShell} keepWalk={roomActs.keepWalk} live={roomActs.live} pin={roomActs.pin} worldActs={{ world: roomActs.play?.world, paint: roomActs.play?.paint, runs: roomActs.heart?.runs }} onKept={refresh} onExit={player.exit} />}
           </div>
         </div>
       </LiveProvider>

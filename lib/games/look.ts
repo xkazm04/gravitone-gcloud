@@ -70,10 +70,10 @@ export const { pickHud, pickArt, pickShell, saveTweak, dropHud } = lookActsOn(mu
 
 /** A sample onto its art style (never onto the screen, whose picture and variants are the screen's own). */
 export function landSample(slug: string, artId: string, sample: { readonly screenId?: string; readonly sha: string; readonly dry: boolean }, seed?: GameLook): Promise<Result<Saved>> {
-  return mutateGame(slug, (g) => landSampleIn(g, lookIn(g, seed), artId, sample));
+  return mutateGame(slug, (g) => landSampleIn(g, lookIn(g, seed), artId, sample), { by: { kind: "job", act: "land art sample" } });
 }
 
 /** One ornament onto its HUD (a proposal or a tuned copy). */
 export function landOrnament(slug: string, hudId: string, slot: HudOrnamentSlot, ornament: HudOrnament, seed?: GameLook): Promise<Result<Saved>> {
-  return mutateGame(slug, (g) => landOrnamentIn(g, lookIn(g, seed), hudId, slot, ornament));
+  return mutateGame(slug, (g) => landOrnamentIn(g, lookIn(g, seed), hudId, slot, ornament), { by: { kind: "job", act: "land ornament" } });
 }

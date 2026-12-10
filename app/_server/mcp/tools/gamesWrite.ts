@@ -9,6 +9,8 @@ import { POSES } from "@gt/domain/gameStaging";
 import { validateGame } from "@gt/domain/gameValidate";
 
 import { askArt, askLines, type GameAsk } from "../../../../lib/games/jobs.ts";
+import { auditionAll } from "../../../../lib/games/audition.ts";
+import { keptPromises } from "../../../../lib/games/promises.ts";
 import { mutateGame, type Saved } from "../../../../lib/games/store.ts";
 import { DESTROYS, defineOp, WRITES, type McpToolSpec, type Obj } from "../op.ts";
 import { agentLocations, agentRoles, agentScreens, gameView, GAMES_OPS_FAMILY, mergeScreens, mergeTests, screenIdArg, slugArg } from "./gamesShape.ts";
@@ -31,7 +33,15 @@ const SCREENS_MAX = 200;
 const BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz";
 const mintProposalId = (nowMs: number): string => `bp-${nowMs.toString(36)}-${[...randomBytes(4)].map((b) => BASE36[b % 36] ?? "0").join("")}`;
 
-const saved = (s: Saved, extra: Obj = {}): Obj => ({ slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...extra, view: gameView(s.game.slug) });
+/** Every write here is the agent's op, kept on its history row (lib/games/history.ts). */
+const AGENT = (act: string) => ({ by: { kind: "agent", act } }) as const;
+
+/** Every write answers what the owner holds the story to (tiger L1: the kept promises, lib/games/promises.ts), so a fix that
+ *  would break one is seen before the next check proves it. */
+const saved = (s: Saved, extra: Obj = {}): Obj => {
+  const promises = keptPromises(s.game);
+  return { slug: s.game.slug, stage: gameStageOf(s.game), findings: s.findings, ...(s.back === undefined ? {} : { keptForOwner: s.back }), ...(promises.length === 0 ? {} : { promises }), ...extra, view: gameView(s.game.slug) };
+};
 
 /** The outline and the screens wait on the owner's pick of a concept. */
 function picked(g: Game): Result<GameConcept> {
@@ -84,7 +94,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
       const w = await mutateGame(slug, (g) => {
         const done = g.concepts.find((c) => c.picked === true);
         return done === undefined ? ok({ ...g, concepts: out }) : err("refused", `${slug}: the owner picked ${done.id} (${done.title}); the concepts are settled`);
-      });
+      }, AGENT("concepts"));
       return w.ok ? ok(saved(w.value, { concepts: out.map((c) => c.id) })) : w;
     },
   }),
@@ -126,6 +136,8 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         if (!ls.ok) return ls;
         const sc = screensOf(raws.value);
         if (!sc.ok) return sc;
+        const ts = tests === undefined ? ok(undefined) : mergeTests(g, tests);
+        if (!ts.ok) return ts;
         const { mechanics: _held, world: _heldWorld, ...rest } = g;
         const mech = mechanics === undefined ? g.mechanics : mechanics === null || Object.keys(mechanics).length === 0 ? undefined : mechanics;
         const wld = world === undefined ? g.world : (world ?? undefined);
@@ -137,10 +149,10 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
           ...(flags === undefined ? {} : { flags }),
           ...(rs.value === undefined ? {} : { roles: rs.value }),
           ...(ls.value === undefined ? {} : { locations: ls.value }),
-          ...(tests === undefined ? {} : { tests: mergeTests(g, tests) }),
+          ...(ts.value === undefined ? {} : { tests: ts.value }),
           screens: mergeScreens(g.screens, sc.value),
         });
-      });
+      }, AGENT("write"));
       return w.ok ? ok(saved(w.value, { written })) : w;
     },
   }),
@@ -163,7 +175,7 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
           if (s.lines.some((l) => l.takes.length > 0)) return err("refused", `${id} has recorded takes; removing it is the owner's`);
         }
         return ok({ ...g, screens: g.screens.filter((s) => !drop.has(s.id)) });
-      });
+      }, AGENT("remove_screens"));
       return w.ok ? ok(saved(w.value, { removed: ids })) : w;
     },
   }),
@@ -171,11 +183,11 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "propose_branches",
     title: "Propose three branches",
-    description: "Propose three alternative continuations from one screen (options: 3 lists of 1..12 screens). Each option's findings, as if kept, come back; keeping one or more is the owner's.",
-    input: z.object({ slug: slugArg, from: screenIdArg, options: z.array(z.array(z.unknown()).min(1).max(12)).length(OPTIONS) }).strict(),
+    description: "Propose three continuations from one screen (options: 3 lists of 1..12 screens). Answers each option's findings and search delta; pairs: true adds every pair's (or Keep's conflict). Keeping is the owner's.",
+    input: z.object({ slug: slugArg, from: screenIdArg, options: z.array(z.array(z.unknown()).min(1).max(12)).length(OPTIONS), pairs: z.boolean().optional() }).strict(),
     annotations: WRITES,
     writes: true,
-    run: async ({ slug, from, options }) => {
+    run: async ({ slug, from, options, pairs }) => {
       const proposalId = mintProposalId(Date.now());
       const w = await mutateGame(slug, (g) => {
         const p = picked(g);
@@ -192,12 +204,15 @@ export const GAMES_WRITE_OPS: readonly McpToolSpec[] = [
         const back = bp.ok ? bp.value.options.flat().find((s) => g.retired?.includes(s.id) === true) : undefined;
         if (back !== undefined) return err("invalid", `${back.id} was removed from ${slug}, and a removed screen's id is not used again`);
         return bp.ok ? ok({ ...g, proposals: [...(g.proposals ?? []), bp.value] }) : bp;
-      });
+      }, AGENT("propose_branches"));
       if (!w.ok) return w;
       const bp = w.value.game.proposals?.find((x) => x.id === proposalId);
       if (bp === undefined) return err("internal", `${slug} was saved without the proposal ${proposalId}`);
       const asIfKept = bp.options.map((o) => ({ screens: o.map((s) => s.id), findings: validateGame({ ...w.value.game, screens: mergeScreens(w.value.game.screens, o) }) }));
-      return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept }));
+      // tiger S1: each option, and the pairs asked for or touching one choice, as Keep would write them (lib/games/audition.ts).
+      const heard = await auditionAll(w.value.game, bp.id, pairs === true ? { pairs: true } : {});
+      const auditions = heard.ok ? heard.value.map(({ kept, ...a }) => ({ options: kept.map((k) => k + 1), ...a })) : [];
+      return ok(saved(w.value, { proposalId: bp.id, from, options: asIfKept, auditions }));
     },
   }),
   defineOp({

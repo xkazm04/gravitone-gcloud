@@ -20,6 +20,7 @@
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { GameSay } from "@gt/domain/game.schema";
 import type { ShellStyle } from "@gt/domain/gameLook";
+import { revByActor } from "@gt/domain/gameRevision";
 
 import { dropBranch, editLine, keepBranch, pickVariant, setActiveTake } from "../../../../../lib/games/acts.ts";
 import { lookActsOn, type LookOptions } from "../../../../../lib/games/look.ts";
@@ -27,6 +28,7 @@ import { mutateGame } from "../../../../../lib/games/store.ts";
 import { appendGameSay } from "../../../../../lib/games/relay.ts";
 import type { Saved } from "../../../../../lib/games/store.ts";
 import { kernel } from "../../../../../lib/kernelStore.ts";
+import type { Principal } from "../../../../../lib/principal.ts";
 import { action } from "../../../../_server/action.ts";
 import { fixtureMutate } from "../../_port/fixture.ts";
 import { shownLook } from "../../_port/look.ts";
@@ -60,29 +62,32 @@ import {
 
 const done = (r: Result<Saved>): Result<ActDone> => (r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length }) : r);
 
-const edit = action("games edit line", editInput, async (i) =>
-  done(await editLine(i.slug, i.screenId, i.lineId, { ...(i.text === undefined ? {} : { text: i.text }), ...(i.direction === undefined ? {} : { direction: i.direction }) }, i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt })),
+const by = (who: Principal, act: string) => ({ by: revByActor(actorFor(who), act) });
+// A line edited here is the owner's from then on (lib/games/acts.ts editLine marks it), so an agent's token is refused: the
+// agent writes lines through gt_games write, and never makes a mark of the owner's.
+const edit = action("games edit line", editInput, async (i, who) =>
+  actorFor(who).kind === "agent" ? err("refused", "a line edited here is the owner's; an agent writes lines through gt_games write") : done(await editLine(i.slug, i.screenId, i.lineId, { ...(i.text === undefined ? {} : { text: i.text }), ...(i.direction === undefined ? {} : { direction: i.direction }) }, { ...by(who, "edit line"), ...(i.expectUpdatedAt === undefined ? {} : { expectUpdatedAt: i.expectUpdatedAt }) })),
 );
-const take = action("games active take", takeInput, async (i) => done(await setActiveTake(i.slug, i.screenId, i.lineId, i.takeId)));
-const variant = action("games pick variant", variantInput, async (i) => done(await pickVariant(i.slug, i.screenId, i.variantId)));
-const keep = action("games keep branch", keepInput, async (i) => done(await keepBranch(i.slug, i.proposalId, i.kept)));
-const drop = action("games drop branch", dropInput, async (i) => done(await dropBranch(i.slug, i.proposalId)));
+const take = action("games active take", takeInput, async (i, who) => done(await setActiveTake(i.slug, i.screenId, i.lineId, i.takeId, by(who, "active take"))));
+const variant = action("games pick variant", variantInput, async (i, who) => done(await pickVariant(i.slug, i.screenId, i.variantId, by(who, "pick variant"))));
+const keep = action("games keep branch", keepInput, async (i, who) => done(await keepBranch(i.slug, i.proposalId, i.kept, by(who, "keep branch"))));
+const drop = action("games drop branch", dropInput, async (i, who) => done(await dropBranch(i.slug, i.proposalId, by(who, "drop branch"))));
 const look = () => lookActsOn(SIDE === "fixture" ? fixtureMutate : mutateGame);
-const lookOpts = (expectUpdatedAt: string | undefined): LookOptions => ({ shown: (g) => shownLook(g).look, ...(expectUpdatedAt === undefined ? {} : { expectUpdatedAt }) });
-const pickHud = action("games pick HUD", pickLookInput, async (i) => done(await look().pickHud(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
-const pickArt = action("games pick art style", pickLookInput, async (i) => done(await look().pickArt(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
+const lookOpts = (expectUpdatedAt: string | undefined, who: Principal, act: string): LookOptions => ({ shown: (g) => shownLook(g).look, ...by(who, act), ...(expectUpdatedAt === undefined ? {} : { expectUpdatedAt }) });
+const pickHud = action("games pick HUD", pickLookInput, async (i, who) => done(await look().pickHud(i.slug, i.id, lookOpts(i.expectUpdatedAt, who, "pick HUD"))));
+const pickArt = action("games pick art style", pickLookInput, async (i, who) => done(await look().pickArt(i.slug, i.id, lookOpts(i.expectUpdatedAt, who, "pick art style"))));
 const pickShell = action("games pick shell", pickLookInput, async (i, who) =>
-  actorFor(who).kind === "agent" ? err("refused", "a game's shell is picked by its owner, never by an agent") : done(await look().pickShell(i.slug, i.id, lookOpts(i.expectUpdatedAt))),
+  actorFor(who).kind === "agent" ? err("refused", "a game's shell is picked by its owner, never by an agent") : done(await look().pickShell(i.slug, i.id, lookOpts(i.expectUpdatedAt, who, "pick shell"))),
 );
 const readShell = action("games read shell", readShellInput, async (i): Promise<Result<ShellStyle>> => {
   const s = await serverGames().shell(i.slug, i.id);
   return s === undefined ? err("not-found", `${i.slug} has no shell ${i.id}`) : ok(s);
 });
-const keepTweak = action("games keep HUD tweak", saveTweakInput, async (i): Promise<Result<TweakDone>> => {
-  const r = await look().saveTweak(i.slug, i.parentId, i.hud, lookOpts(i.expectUpdatedAt));
+const keepTweak = action("games keep HUD tweak", saveTweakInput, async (i, who): Promise<Result<TweakDone>> => {
+  const r = await look().saveTweak(i.slug, i.parentId, i.hud, lookOpts(i.expectUpdatedAt, who, "keep HUD tweak"));
   return r.ok ? ok({ updatedAt: r.value.game.updatedAt, findings: r.value.findings.length, id: r.value.id }) : r;
 });
-const dropTuned = action("games drop tuned HUD", dropHudInput, async (i) => done(await look().dropHud(i.slug, i.id, lookOpts(i.expectUpdatedAt))));
+const dropTuned = action("games drop tuned HUD", dropHudInput, async (i, who) => done(await look().dropHud(i.slug, i.id, lookOpts(i.expectUpdatedAt, who, "drop tuned HUD"))));
 const say = action("games say", sayInput, (i, who): Result<GameSay> => {
   const k = kernel();
   if (!k.ok) return k;

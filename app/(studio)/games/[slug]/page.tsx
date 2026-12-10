@@ -18,6 +18,12 @@ import { serverGames } from "../_port/port.ts";
 import type { RoomView } from "../_port/types.ts";
 import { dropBranchAction, dropHudAction, editLineAction, keepBranchAction, pickArtAction, pickHudAction, pickShellAction, pickVariantAction, readShellAction, saveTweakAction, sayAction, setActiveTakeAction } from "./_actions/acts.ts";
 import { askArtAction, askArtSampleAction, askLineAction, askOrnamentsAction, askUncoveredAction, confirmAskAction, pickVoiceAction } from "./_actions/asks.ts";
+import { keepWalkAtAction, pinAction } from "./_actions/pin.ts";
+import { dropPromiseAction, keepPromiseAction } from "./_actions/promises.ts";
+import { settleReadingAction } from "./_actions/readings.ts";
+import { handBackPenAction, keepWayAction, wayAsIfAction } from "./_actions/ways.ts";
+import { auditionAction, keepAuditionedAction, revisionCutAction } from "./_actions/audition.ts";
+import { revertRevisionAction, revisionDiffAction, revisionsAction } from "./_actions/revisions.ts";
 import { castingAction, markVoiceAction, pickSlateAction, recordSlateAction } from "./_actions/cast.ts";
 import { heartFlagsAction, roleHeartAction, worldAction } from "./_actions/heart.ts";
 import { liveAction } from "./_actions/live.ts";
@@ -40,6 +46,17 @@ const ACTS: RoomActs = {
   live: liveAction,
   play: { world: nextSceneAction, paint: paintAction },
   heart: { roleHeart: roleHeartAction, world: worldAction, heartFlags: heartFlagsAction, runs: runsAction, keepRun: keepRunAction, trials: trialsAction },
+  pin: { pin: pinAction, keepAt: keepWalkAtAction },
+  settleReading: settleReadingAction,
+  keepPromise: keepPromiseAction,
+  dropPromise: dropPromiseAction,
+  revisions: revisionsAction,
+  revisionDiff: revisionDiffAction,
+  revertRevision: revertRevisionAction,
+  audition: auditionAction,
+  keepAuditioned: keepAuditionedAction,
+  revisionCut: revisionCutAction,
+  ways: { keep: keepWayAction, asIf: wayAsIfAction, handBack: handBackPenAction },
   editLine: editLineAction,
   setActiveTake: setActiveTakeAction,
   pickVariant: pickVariantAction,

@@ -31,6 +31,10 @@ export type FrameView<H extends HudStyle = HudStyle> = {
   /** The speaker's framed portrait in the line's pose. */
   readonly portrait?: string;
   readonly choices: readonly OpenChoice[];
+  /** While the choices are up: the screen's last line, so the player sees what they answer. */
+  readonly recall?: { readonly speaker?: string; readonly text: string };
+  /** The last hand on the player was a keyboard: a choice's number key is worth showing. */
+  readonly keyed: boolean;
   /** Seconds the choices stay up; `paused` stops the count where it is. */
   readonly timed?: number;
   readonly paused: boolean;

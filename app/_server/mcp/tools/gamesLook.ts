@@ -67,7 +67,7 @@ export const GAMES_LOOK_OPS: readonly McpToolSpec[] = [
           done = p.value;
           return ok(p.value.game);
         },
-        expectUpdatedAt === undefined ? {} : { expectUpdatedAt },
+        { by: { kind: "agent", act: "look_propose" }, ...(expectUpdatedAt === undefined ? {} : { expectUpdatedAt }) },
       );
       if (!w.ok) return w;
       const p = done as LookProposed | undefined;

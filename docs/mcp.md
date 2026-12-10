@@ -452,6 +452,8 @@ the ops are `gt_games_<op>`.
 | games | `look_propose` | `slug`, `kind` (`hud`, `art` or `shell`), `items` (exactly 3), `replying?` (a say's turnId), `expectUpdatedAt?` | yes |
 | games | `check` | `slug`, `maxStates?` (1..2,000,000, default 1,000,000), `endingPicks?` (each ending with the picks that reach it) | |
 | games | `stage` | `slug`, `screens?` (1..200: `id`, `enter?`, `motion?`, `mood?`, `weather?`, `music?`, `sfx?`, `lines?` of `id`, `pose?`, `beat?`, `sfx?`), `locations?` (`id`, `music?`, `weather?`) | yes |
+| games | `joins` | `slug`, `from?`, `limit?` (1..25, default 10), `screenIds?`: screens differently worded choices enter whose lines never vary, with the notes standing on each way | |
+| games | `note` | `slug`, `screenId`, `way` (`s-21/lie`; `:fail` for a check's fail), `verdict` (`fits`, `misses`), `quote` (the game's own words), `reason` (<= 140) | yes |
 | games | `runs` | `slug`, `trials?` (`true`: the trial reports instead), `limit?` (1..100; default 20 runs, 10 trials) | |
 
 - **The relay** (`lib/games/relay.ts`, after the song lab's). The owner's words are a `games.say` (key
@@ -499,8 +501,21 @@ the ops are `gt_games_<op>`.
   `location/<id>/<field>`. Handing a field back is the owner's, in the room.
 - **`check` searches what the validator cannot** (`app/_server/mcp/tools/gamesCheck.ts`, `@gt/domain/gameExplore`):
   every (screen, flags, spent `once` choices) a player can be in, then the saved walks. On request, never on a
-  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, counts, findings, cleared,
-  updatedAt, view}`.
+  save; read-only; it yields to the event loop while it runs. Answers `{slug, search, tests, counts, readings, findings,
+  cleared, updatedAt, view}`.
+  - `readings` (tiger C3, `@gt/domain/gameReadings`): `redone` (`{screenId, choiceId, positions, open, picks}`: open where
+    all it sets holds, at `positions` of the `open` positions it is offered), `echoes` (`{screenId, choiceId, sibling,
+    positions, picks}`: the same remembered state wherever both are open), and while the search is complete `decides`
+    (`<screen>/<choice>` that changes which endings stay reachable) with `weighed` (choices ever open beside another).
+    Lists cut like `stuck`. Re-done and echo are also `findings` of the warning kinds `re-done` and `echo`, but for
+    the ones the owner settled as written (`<slug>/settled.json`, `lib/games/settled.ts`), which carry `settled: true`.
+  - `promises` (tiger L1, `@gt/domain/gamePromiseSearch`; present when the game holds any): `{id, says, kept?, state,
+    met, otherwise?, picks?, at?, fails?, gap?}`, `state` one of `holds`, `broken` (with the walk that breaks it),
+    `never-exercised`, `unknown`. A kept promise broken is also a `promise-broken` finding.
+- **`propose_promise`** `{slug, says, holds, from: {picks, fails?}, id?}` drafts what the story promises for the owner
+  (`lib/games/promises.ts`), written without `kept`. Refused unless the `from` walk breaks it on the game as written,
+  and when it names a screen, choice or line the game lacks. Keeping and dropping are the owner's
+  (`_actions/promises.ts`). Every agent write answers the kept promises as `promises: [{id, says}]`.
   - `counts` are the engine's levers the game pulls (spark game-mechanics; `lib/games/mechanics.ts`, the room's Checks
     department counts the same): `{locked, timed, once, checks, live, conditionalLines}` - choices shown locked with a
     `closedNote`, screens with a `timer`, `once` choices, choices with a `check`, `live` screens, lines with a `when`.

@@ -1,8 +1,10 @@
 import { err, ok, type Result } from "@gt/domain/errors";
 import { isCast, NARRATOR, type Game, type Line, type Role, type Screen } from "@gt/domain/game";
+import { mergeKept } from "@gt/domain/gameAsIf";
+import { penKey } from "@gt/domain/gamePen";
 import type { VoiceFacts } from "@gt/domain/voiceCast";
 
-import { mutateGame, type MutateOptions, type Saved } from "./store.ts";
+import { handedOwn, mutateGame, type MutateOptions, type Saved } from "./store.ts";
 
 // THE OWNER'S ACTS ON A GAME (spark games S2 WP4): what the Production Room's buttons do. Each is one `mutateGame` - the
 // read and the write under the game's lock, through the door, answered with the validator's findings - and each refuses
@@ -34,38 +36,6 @@ export function pickConcept(slug: string, conceptId: string, o: MutateOptions = 
     },
     o,
   );
-}
-
-/**
- * Screens of several kept options merged by id, as the agent's "as if kept" findings read them (an option may restate
- * the `from` screen with its new choice). A screen two kept options both restate keeps the first's fields and gains the
- * other's choices; two choices with one id and different content are a conflict, not a silent pick.
- */
-function mergeKept(held: readonly Screen[], options: readonly (readonly Screen[])[]): Result<readonly Screen[]> {
-  const next = [...held];
-  const at = new Map(next.map((s, i) => [s.id, i]));
-  const restated = new Set<string>();
-  for (const option of options) {
-    for (const s of option) {
-      const i = at.get(s.id);
-      if (i === undefined) {
-        at.set(s.id, next.length);
-        next.push(s);
-      } else if (!restated.has(s.id)) next[i] = s;
-      else {
-        const first = next[i] as Screen;
-        const choices = [...first.choices];
-        for (const c of s.choices) {
-          const same = choices.find((x) => x.id === c.id);
-          if (same === undefined) choices.push(c);
-          else if (JSON.stringify(same) !== JSON.stringify(c)) return err("conflict", `two kept options give ${s.id} a different choice ${c.id}; keep one of them`);
-        }
-        next[i] = { ...first, choices };
-      }
-      restated.add(s.id);
-    }
-  }
-  return ok(next);
 }
 
 /** The owner keeps one or more of a proposal's three options: their screens join the game, and `kept` records which. */
@@ -135,8 +105,11 @@ export function setActiveTake(slug: string, screenId: string, lineId: string, ta
   );
 }
 
-/** A line's new words or direction (`direction: ""` clears it). Its takes stay; one that no longer matches reads stale. */
+/** A line's new words or direction (`direction: ""` clears it). Its takes stay; one that no longer matches reads stale. Each
+ *  field edited is the owner's from now on (@gt/domain/gamePen): an agent rewrite of the screen, even from a read made before
+ *  the edit, leaves it as the owner wrote it and hears `keptForOwner`, until it is handed back (./ways.ts handBackPen). */
 export function editLine(slug: string, screenId: string, lineId: string, edit: { readonly text?: string; readonly direction?: string }, o: MutateOptions = {}): Promise<Result<Saved>> {
+  const mark = (["text", "direction"] as const).filter((f) => edit[f] !== undefined).map((field) => penKey({ on: "line", screenId, id: lineId, field }));
   return mutateGame(
     slug,
     (g) => {
@@ -150,7 +123,7 @@ export function editLine(slug: string, screenId: string, lineId: string, edit: {
       const next: Line = { ...bare, ...(edit.text === undefined ? {} : { text: edit.text.trim() }), ...(direction === undefined ? {} : { direction }) };
       return ok(withScreen(g, withLine(s.value, next)));
     },
-    o,
+    { ...o, own: () => { const was = handedOwn(o.own); return { ...was, mark: [...(was.mark ?? []), ...mark] }; } },
   );
 }
 

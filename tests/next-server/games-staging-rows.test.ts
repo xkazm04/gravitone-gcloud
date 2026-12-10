@@ -74,6 +74,17 @@ describe("the walk", () => {
     const stays = originOf(game, "s-2", { picks: ["a"] });
     expect(stays && hereOf(stays.play.walk)?.screen).toBe("s-2");
   });
+  it("replays a witness through a failed roll to the screen the search found it on", () => {
+    const dice: Game = {
+      ...game,
+      mechanics: { checks: { dice: "2d6", odds: "words", bands: [{ upTo: 0.5, word: "risky" }, { upTo: 1, word: "likely" }] } },
+      screens: [screen("s-1", { choices: [{ id: "a", label: "Leap", to: "s-2", check: { target: 7, fail: { to: "s-3" } } }] }), screen("s-2", { ending: { kind: "good", name: "Over" } }), screen("s-3", { ending: { kind: "bad", name: "Fell" } })],
+    };
+    const failed = originOf(dice, "s-3", { picks: ["a"], to: "end", fails: [0] });
+    expect(failed && hereOf(failed.play.walk)?.screen).toBe("s-3");
+    const made = originOf(dice, "s-2", { picks: ["a"], to: "end" });
+    expect(made && hereOf(made.play.walk)?.screen).toBe("s-2");
+  });
   it("counts a route as a step of the story", () => {
     const beats = gameBeats(game);
     expect(beats.longest).toBe(3);

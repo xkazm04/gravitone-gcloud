@@ -10,6 +10,7 @@ import { defineOp, READS, WRITES, type McpToolSpec, type ToolCtx } from "../op.t
 import { gameView, GAMES_OPS_FAMILY, guard, lookRead, outlineOf, screenIdArg, screensRead, shellRead, slugArg } from "./gamesShape.ts";
 import { GAMES_CAST_OPS } from "./gamesCast.ts";
 import { GAMES_CHECK_OPS } from "./gamesCheck.ts";
+import { GAMES_JOINS_OPS } from "./gamesJoins.ts";
 import { GAMES_LOOK_OPS } from "./gamesLook.ts";
 import { GAMES_RUNS_OPS } from "./gamesRuns.ts";
 import { GAMES_STAGE_OPS } from "./gamesStage.ts";
@@ -46,7 +47,7 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
     family: GAMES_OPS_FAMILY,
     op: "inbox",
     title: "Games inbox (long-poll)",
-    description: "Wait up to waitS (0..25) s for the owner's words on one game (slug) or any, newer than after (none given: the unanswered ones). Answers says {slug, turnId, text, focus?} and next (pass it back as after).",
+    description: "Wait up to waitS (0..25) s for the owner's words on one game (slug) or any, newer than after (none given: the unanswered ones). Answers says {slug, turnId, text, focus?, walk?} (walk: replay it first) and next (pass it back as after).",
     input: z.object({ slug: slugArg.optional(), after: z.string().regex(/^\d{1,15}$/).optional(), waitS: z.number().int().min(0).max(25).optional() }).strict(),
     annotations: READS,
     writes: false,
@@ -174,4 +175,4 @@ const GAMES_READ_OPS: readonly McpToolSpec[] = [
 ];
 
 /** Every `games` op, in the order the family tool names them. */
-export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS, ...GAMES_RUNS_OPS];
+export const GAMES_OPS: readonly McpToolSpec[] = [...GAMES_READ_OPS, ...GAMES_WRITE_OPS, ...GAMES_LOOK_OPS, ...GAMES_CAST_OPS, ...GAMES_CHECK_OPS, ...GAMES_STAGE_OPS, ...GAMES_JOINS_OPS, ...GAMES_RUNS_OPS];

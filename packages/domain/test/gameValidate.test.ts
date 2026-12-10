@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FINDING_KINDS, WARNING_KINDS, validateGame, type FindingKind } from "../src/gameValidate.ts";
+import { FINDING_KINDS, SEARCH_KINDS, WARNING_KINDS, validateGame, type FindingKind, type SearchKind } from "../src/gameValidate.ts";
 import { parseGame } from "../src/game.schema.ts";
 import type { Game } from "../src/game.ts";
 import { DEFAULT_BANDS } from "../src/gameMechanics.ts";
@@ -24,8 +24,9 @@ const liveOn = (roleId: string, extra: Partial<Game["screens"][number]> = {}, on
   });
 const TRUST = { ...CLEAN, mechanics: { trust: { notices: true } } };
 
-const RULED = FINDING_KINDS;
-const DEFECTS: Readonly<Record<FindingKind, Game>> = {
+// The search's kinds are not validateGame's: ./gameReadings.test.ts plants theirs.
+const RULED = FINDING_KINDS.filter((k): k is Exclude<FindingKind, SearchKind> => !(SEARCH_KINDS as readonly string[]).includes(k));
+const DEFECTS: Readonly<Record<Exclude<FindingKind, SearchKind>, Game>> = {
   orphan: plus(screen("s-8", [choice("c80", "s-5")])),
   "ending-unreachable": plus(screen("s-9", [], { ending: { kind: "good", name: "Never" } })),
   "leads-nowhere": bend("s-4", (s) => ({ ...s, choices: [...s.choices, choice("c10", "s-10")] }), plus(screen("s-10", [choice("c100", "s-10")]))),
@@ -98,7 +99,7 @@ describe("the mechanics' rules beyond one bent fixture", () => {
     expect(all(withFlag({ name: "coins", type: "int", initial: 0, show: { label: "Coins", as: "count" } }))).toEqual(["mechanic-off"]);
     expect(all(withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5, about: "ada", show: { label: "Ada", as: "lamps" } }))).toEqual(["mechanic-off"]);
     expect(all(withFlag({ name: "coins", type: "int", initial: 0, min: 0, max: 5, about: "ada", show: { label: "Ada", as: "lamps" } }, TRUST))).toEqual([]);
-    expect([...WARNING_KINDS]).toEqual(["mechanic-off"]);
+    expect([...WARNING_KINDS]).toEqual(["mechanic-off", "re-done", "echo"]);
   });
   it("an undeclared stat is a bad stat; a stat read keeps its flag off write-unread", () => {
     expect(all(checkOn({ stat: "luck", target: 7, fail: { to: "s-5" } }))).toEqual(["check-bad-stat"]);

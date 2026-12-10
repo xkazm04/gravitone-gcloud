@@ -18,12 +18,35 @@ import type { PaintInput } from "../_actions/paint.ts";
 import type { NextInput } from "../_actions/world.ts";
 import type { PaintAnswer } from "../../../../../lib/games/paint.ts";
 import type { NextScene } from "../../../../../lib/games/world.ts";
+import type { DropPromiseInput, KeepPromiseInput } from "../_actions/promises.ts";
+import type { SettleInput } from "../_actions/readings.ts";
+import type { AuditionActs } from "./Audition.tsx";
+import type { RevisionsActs } from "./Revisions.tsx";
+import type { WaysActs } from "./waysActs.ts";
+import type { PinActs } from "../_player/PinBar.tsx";
 import type { GameChecked, KeptTake } from "../_actions/staging.ts";
 import type { ActDone, AddTrackInput, ArtInput, CastingInput, ConfirmInput, OrnamentsInput, SampleInput, DropHudInput, DropInput, DropTrackInput, DropWalkInput, EditInput, GameInput, HandBackInput, KeepInput, KeepWalkInput, LineInput, MarkVoiceInput, PickInput, PickLookInput, PickSlateInput, ReadShellInput, RecordSlateInput, SaveTweakInput, SayInput, SetMechanicsInput, StageInput, TakeInput, TrackDone, TweakDone, UncoveredInput, VariantInput } from "../_actions/inputs.ts";
 
 type Act<I, T> = (input: I) => Promise<ActionResult<T>>;
 
 export type RoomActs = {
+  /** Pin a fault in play (tiger C1). */
+  readonly pin?: PinActs;
+  /** Settle a search reading as written (tiger C3). */
+  readonly settleReading: Act<SettleInput, readonly string[]>;
+  /** Keep or drop a promise the agent proposed (tiger L1). */
+  readonly keepPromise: Act<KeepPromiseInput, string>;
+  readonly dropPromise: Act<DropPromiseInput, string>;
+  /** The game's revisions, one in story words, and its revert (tiger C2). */
+  readonly revisions: RevisionsActs["read"];
+  readonly revisionDiff: RevisionsActs["diff"];
+  readonly revertRevision: RevisionsActs["revert"];
+  /** Audition a proposal, keep what was auditioned, and play a revision as a cut (tiger S1). */
+  readonly audition?: AuditionActs["audition"];
+  readonly keepAuditioned?: AuditionActs["keepAuditioned"];
+  readonly revisionCut?: RevisionsActs["cut"];
+  /** The owner's pen on a way (../_actions/ways.ts, tiger C4). */
+  readonly ways: WaysActs;
   readonly editLine: Act<EditInput, ActDone>;
   readonly setActiveTake: Act<TakeInput, ActDone>;
   readonly pickVariant: Act<VariantInput, ActDone>;

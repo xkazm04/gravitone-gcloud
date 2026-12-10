@@ -17,6 +17,7 @@
 // With the Look department's menus up, the composer's words go with the menus on the monitor named after them
 // (../_look/menus/source.ts): a say holds a screen and nothing else, and "darker" is said of what is looked at.
 // The app never calls a model.
+import dynamic from "next/dynamic";
 import { memo, useState } from "react";
 
 import type { BranchProposal } from "@gt/domain/game";
@@ -32,9 +33,13 @@ import { Toggle } from "@gt/ui/components/toggle/Toggle.tsx";
 import { sayRoom, sayWith, type OnMonitor } from "../_look/menus/source.ts";
 import type { RoomPresence } from "../_live/types.ts";
 import { Direct, Locked } from "./Direct.tsx";
+import type { AuditionActs } from "./Audition.tsx";
 import { useLive, useRoom } from "./RoomContext.tsx";
 import { fmt } from "./words.ts";
 import a from "./agent.module.css";
+
+// tiger S1: the audition loads on its press; until the page hands the room its acts, the press is not drawn.
+const Audition = dynamic(() => import("./Audition.tsx").then((x) => x.Audition), { ssr: false });
 
 const PRESENCE: Readonly<Record<RoomPresence, PresenceState>> = { listening: "listening", idle: "idle", none: "nobody" };
 const LISTENER = "/game-agent";
@@ -47,6 +52,8 @@ function Proposal({ p }: { readonly p: BranchProposal }) {
   const [kept, setKept] = useState<readonly number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [hearing, setHearing] = useState(false);
+  const aud = acts as typeof acts & Partial<AuditionActs>;
   const words = `${p.options.length} branches from ${p.from}`;
   const run = async (fn: () => ReturnType<typeof acts.dropBranch>): Promise<void> => {
     if (busy) return;
@@ -86,14 +93,18 @@ function Proposal({ p }: { readonly p: BranchProposal }) {
           <Button label={kept.length === 0 ? "Keep" : `Keep ${picked}`} tone="cyan" solid size="sm" disabled={off || kept.length === 0} pending={busy} onPress={() => void run(() => acts.keepBranch({ slug, proposalId: p.id, kept: [...kept] }))} />
         </span>
       )}
+      {p.kept === undefined && aud.audition !== undefined && <Button label="Audition" size="sm" disabled={busy} onPress={() => setHearing(true)} />}
       {error !== undefined && <ErrorLine message={error} live />}
+      {hearing && aud.audition !== undefined && aud.keepAuditioned !== undefined && <Audition p={p} acts={{ audition: aud.audition, keepAuditioned: aud.keepAuditioned }} onClose={() => setHearing(false)} onKept={refresh} />}
     </ProposalFrame>
   );
 }
 
 export const AgentBar = memo(function AgentBar({ on }: { readonly on?: OnMonitor | undefined }) {
-  const { m, s, dispatch, acts, refresh, locked } = useRoom();
+  const { m, s, dispatch, acts, refresh, locked, play } = useRoom();
   const live = useLive();
+  // tiger C1: the turn answers a say from play - the same walk, on the game as it is now.
+  const there = live.turn?.there;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -120,6 +131,7 @@ export const AgentBar = memo(function AgentBar({ on }: { readonly on?: OnMonitor
         <div className={a.status}>
           <Chip label="agent" tone="violet" dot casing="lower" />
           <LastTurn text={live.turn?.text ?? null} waiting={live.waiting ? (live.say?.text ?? "") : null} />
+          {there !== undefined && <Button label="play there" size="sm" tone="cyan" onPress={() => play(there.focus, { picks: there.walk.picks, to: there.focus, ...(there.walk.fails === undefined ? {} : { fails: there.walk.fails }) })} />}
           <Locked />
         </div>
         {props.length + suggestions.length > 0 && (

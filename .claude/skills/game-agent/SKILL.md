@@ -55,6 +55,17 @@ the door `game.schema.ts`, the validator `gameValidate.ts` (`FINDING_KINDS`).
 
 The owner's `focus` on a say is the screen they had open: start there.
 
+### pins - a say from play carries its walk (tiger C1)
+
+A say the owner pinned while playing carries `walk: {picks, fails?, choiceId?, lineId?}`: the choices from the start to
+`focus`, the indexes of the checks among them that failed, and the choice or line they pressed there (neither: the screen).
+**Replay it before anything else**: the fault is in the flags that walk holds at `focus`, not in the screen alone (a choice
+wrong only after a letter was opened earlier). The same walk is kept in `tests` as a pin with the owner's words as its
+`note`: a pressed choice that was open there is expected closed (`expect.closed`), one shown shut is expected open
+(`expect.open`), a pressed line is expected unsaid (`expect.unsaid`). It **fails until you fix the story**; then `check`
+answers it passing. Fix the story, never the pin. In your turn name the screens you changed: the owner presses "play
+there", which plays the same walk on the new game, and a pick your write closed shows as `pick N, <id>, is not open`.
+
 ## The stages (`gameStageOf`; the first gap names the stage)
 
 ### concepts - write three, never pick
@@ -154,6 +165,29 @@ hold. Run it when a branch is finished, not after every write (a few seconds on 
   story, do not rewrite the walk. Save one for each ending you author (`check` with
   `endingPicks: true` gives the picks): `write {tests: [{id, name, picks, expect:
   {screen}}]}`.
+- `readings` (tiger C3) are what the search reads of the choices, each with the `picks` to where it shows:
+  `redone` - a choice open where everything it sets already holds (the letter steamed open a second time): close it
+  there with a `when`, or let it write something new; `echoes` - two choices on one screen that leave the player in
+  the same remembered state wherever both are open: make one write a value something later reads, or say in the turn
+  why the flavour is the point; `decides` - the choices that change which endings stay reachable (absent: unknown).
+  Re-done and echo are also warnings in `findings`. One with `settled: true` the owner kept as written: leave it.
+  Settling is the owner's, never yours.
+- **Promises** (tiger L1) are what the story holds to, proved on every state. When the owner pins a fault, replay the
+  pin's walk first, then draft ONE promise in the owner's words: `propose_promise {slug, says, holds, from: {picks,
+  fails?}}`, `holds` one of `never {screen, choice|line, when, otherwise?: "open"}`, `once {screen, choice|line}`,
+  `reaches {screen, when}`, `matters {screen, choices}`. `from` is the pin's walk; the door refuses a draft that walk
+  does not break, so a refusal means your wording missed what the owner saw - re-aim it. Then fix the story and show
+  `check`'s `promises` saying `holds`. Keeping is the owner's. Every write answers the kept `promises`; a kept one
+  `broken` after your write (a `promise-broken` finding) is a promise you broke: fix the story, never the promise.
+
+### joins - read a branch's joins before you call it done
+
+A join is a screen that differently worded choices lead into and whose lines never vary: one reply to players who said
+different things. `gt_games {op: "joins", slug, screenIds?}` gives each with its first lines and, per way in, the screen,
+the label and its last line (paged: `from`, `limit`, `next`). Read the joins of every screen your branch touches, and for
+each way write one `note`: `{screenId, way, verdict: "fits" | "misses", quote, reason}`. `quote` is the line that does or
+does not answer, verbatim from the target or the way; `reason` is up to 140 characters. A `misses` is the owner's to settle
+(as written, a word to you, or a split); a note drops by itself when the target's or the way's words change.
 
 ### mechanics - propose, the owner switches
 
@@ -320,6 +354,15 @@ options: [[...], [...], [...]]}`, exactly three options of 1 to 12 screens each.
 directions (a different consequence, a different flag written, a different ending reached), not three
 wordings. The answer gives each option's findings as if it were kept: fix and propose again before you
 answer if an option would break the graph. Keeping is the owner's; there is no keep op.
+
+The answer also carries `auditions`: one row per option, `{options: [n], delta, findings}`, where `delta`
+is the search as if that option were kept, against the game as it is - `states: [before, after]`,
+`complete`, `endings: {gained, lost}`, `stuck: {added, removed}` (an added one carries the `picks` that
+strand a player there), `unreached` and `neverOffered` `{added, removed}`, and `walks: {broken, fixed}`
+(kept walks by id). A pair, `{options: [n, m], ...}`, is read only when you pass `pairs: true` (each pair
+costs a search of its own, seconds on a large game) or when its two options both write a choice of one
+id on one screen; a pair Keep would refuse answers `{options, conflict}` with Keep's sentence and nothing
+else. An option that strands a player or loses an ending: fix it before you answer, as for findings.
 
 ### art, cast, lines - price, never confirm
 

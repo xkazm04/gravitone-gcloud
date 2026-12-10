@@ -9,6 +9,8 @@ import {
   FLAG_TYPES,
   GAME_MAX,
   GAME_SLUG_RE,
+  PIN_NOTE_MAX,
+  PROMISE_MAX,
   type BranchProposal,
   type Game,
   type GameConcept,
@@ -184,12 +186,44 @@ const track = z.strictObject({
   gainDb: z.number().finite().min(-40).max(12).optional(),
   takeId: z.string().min(1).max(128).optional(),
 });
+// tiger C1: a walk's failed rolls (indexes into its picks), shared by a kept walk and a say's walk.
+const WALK_PICKS = 500;
+const walkFails = z.array(z.number().int().min(0).max(WALK_PICKS - 1)).min(1).max(WALK_PICKS);
 const walkTest = z.strictObject({
   id,
   name: words(GAME_MAX.title),
-  picks: z.array(id).max(500),
-  expect: z.strictObject({ screen: screenId.optional(), flags: z.array(cond).max(16).optional() }),
+  picks: z.array(id).max(WALK_PICKS),
+  expect: z.strictObject({
+    screen: screenId.optional(),
+    flags: z.array(cond).max(16).optional(),
+    // tiger C1
+    closed: z.array(id).min(1).max(GAME_MAX.choicesPerScreen).optional(),
+    open: z.array(id).min(1).max(GAME_MAX.choicesPerScreen).optional(),
+    unsaid: z.array(id).min(1).max(GAME_MAX.linesPerScreen).optional(),
+  }),
+  // tiger C1
+  fails: walkFails.optional(),
+  note: words(PIN_NOTE_MAX).optional(),
 });
+
+// tiger L1: a promise in one of its four closed forms, with the walk that breaks it (./gamePromise.ts proves it).
+const promiseRule = z.discriminatedUnion("kind", [
+  z
+    .strictObject({ kind: z.literal("never"), screen: screenId, choice: id.optional(), line: id.optional(), when: exprSchema.optional(), otherwise: z.literal("open").optional() })
+    .refine((r) => r.choice === undefined || r.line === undefined, { message: "a promise names a choice or a line, not both" })
+    .refine((r) => r.otherwise === undefined || (r.choice !== undefined && r.when !== undefined), { message: "otherwise: open needs a choice and a when" }),
+  z.strictObject({ kind: z.literal("once"), screen: screenId, choice: id.optional(), line: id.optional() }).refine((r) => r.choice === undefined || r.line === undefined, { message: "a promise names a choice or a line, not both" }),
+  z.strictObject({ kind: z.literal("reaches"), screen: screenId, when: exprSchema }),
+  z.strictObject({ kind: z.literal("matters"), screen: screenId, choices: z.tuple([id, id]).refine(([a, b]) => a !== b, { message: "two different choices" }).optional() }),
+]);
+const gamePromise = z.strictObject({
+  id,
+  says: words(PROMISE_MAX.says),
+  holds: promiseRule,
+  from: z.strictObject({ picks: z.array(id).max(WALK_PICKS), fails: walkFails.optional() }),
+  kept: z.literal(true).optional(),
+});
+export const promiseSchema = gamePromise;
 
 export const gameSchema = z.strictObject({
   slug: z.string().regex(GAME_SLUG_RE),
@@ -241,6 +275,12 @@ export const gameSchema = z.strictObject({
     .optional(),
   retired: z.array(screenId).max(10_000).optional(),
   tests: z.array(walkTest).max(GAME_MAX.tests).optional(),
+  // tiger L1
+  promises: z
+    .array(gamePromise)
+    .max(PROMISE_MAX.promises)
+    .refine((ps) => new Set(ps.map((p) => p.id)).size === ps.length, { message: "two promises share one id" })
+    .optional(),
   mechanics: gameMechanicsSchema.optional(),
   world: z.strictObject({ tone: words(WORLD_MAX.tone), limits: z.array(words(WORLD_MAX.limit)).max(WORLD_MAX.limits) }).optional(),
   readOnly: z.strictObject({ owner: z.string().min(1).max(80), ownerName: z.string().min(1).max(80).optional(), at }).optional(),
@@ -276,9 +316,16 @@ export const gameSaySchema = z.strictObject({
   text: words(2000),
   /** The screen the owner had open, if any. */
   focus: screenId.optional(),
+  // tiger C1: the walk the owner played to `focus` (picks from the start, failed rolls), and the choice or line pressed there.
+  // Named `walk`: `at` is the say's time.
+  walk: z
+    .strictObject({ picks: z.array(id).max(WALK_PICKS), fails: walkFails.optional(), lineId: id.optional(), choiceId: id.optional() })
+    .optional(),
   at,
 });
 export type GameSay = z.infer<typeof gameSaySchema>;
+/** tiger C1: a say's walk. */
+export type SayWalk = NonNullable<GameSay["walk"]>;
 
 export const gameTurnSchema = z.strictObject({
   slug: z.string().regex(GAME_SLUG_RE),

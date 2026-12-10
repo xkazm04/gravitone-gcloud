@@ -54,7 +54,7 @@ export const GAMES_STAGE_OPS: readonly McpToolSpec[] = [
         const lost = all.find((m) => !hasSpot(g, m.spot));
         if (lost !== undefined) return err("not-found", `${slug} has no ${missing(lost.spot)}`);
         return ok(all.reduce((at, m) => withStaged(at, m.spot, m.value ?? undefined), g));
-      });
+      }, { by: { kind: "agent", act: "stage" } });
       if (!w.ok) return w;
       const { game, findings, back } = w.value;
       return ok({ slug, stage: gameStageOf(game), moved: all.length - (back?.length ?? 0), findings, ...(back === undefined ? {} : { keptForOwner: back }), view: gameView(slug) });

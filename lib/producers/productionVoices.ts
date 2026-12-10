@@ -213,7 +213,7 @@ export function productionVoicesProducer(o: { readonly store?: () => Result<Stor
       if (!made.ok) throw made.error;
       if (req.owner !== undefined) {
         // A game's role: the voice goes onto the role in game.json, under the game's lock (lib/games/acts.ts castRole).
-        const cast = await castRole(req.owner.slug, req.owner.roleId, { voiceId: made.value.voiceId, dry: made.value.dry, ...(req.voice === undefined ? {} : { voice: req.voice }) });
+        const cast = await castRole(req.owner.slug, req.owner.roleId, { voiceId: made.value.voiceId, dry: made.value.dry, ...(req.voice === undefined ? {} : { voice: req.voice }) }, { by: { kind: "job", act: "cast voice" } });
         if (!cast.ok) throw cast.error;
         return;
       }
