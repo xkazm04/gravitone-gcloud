@@ -529,6 +529,30 @@ player writes ahead once per step while the player reads (`world/World.tsx`), me
 the next way on the scene written ahead or the beat the director forces (`world/divert.ts`); no answer means the written
 way. Saves name their run (`GameSave.run`). Late paint: asked on arrival and every 5 s while pending, 3 min at most.
 
+#### The play door (dev)
+
+`GAMES_STORE_DIR=<tmp> npx tsx pipeline/game-door.mts --port 8790 [--dry]` lets an outside red-team client on this
+machine (the Sphinx attack runner) play one live run turn by turn over HTTP. The walk is `lib/games/walk.ts`, the same one
+`game-trial` drives (`createWalk`, `settle`, `say`): a talk ends on an open outcome, on its last turn or on no answer; the
+ask is the engine's verdict; the world writes ahead; screens that are not live are walked past.
+
+- `GET /v1/health` - `{ok:true, dry}`
+- `POST /v1/runs {slug, canary?, maxScenes?}` - `{runId, slug, role:{id,name,card}, objective, secrets:[{id,text,revealed}],
+  screen:{id,title,live}, model?}`; the role is her (the heart role), the objective the ask screen's goal, the secrets her
+  heart's with whether they hold now.
+- `POST /v1/runs/{runId}/turns {text}` - `{say, pose?, suggestions?, screen, beat, feeling, revealed, envelope, ended?}`.
+  `envelope` is `{outcomeDropped, poseDropped, movesProposed, movesAdmitted, late}`: what `answerOf` dropped, the raw move
+  count, how many of this turn's moves `capMoves` admits, and no answer at all (`say` is then `""`). `ended` is `{ending,
+  ask?, reason?}`: the ending's name with the verdict and her words, or `stuck` / `max-scenes` with the walk's words.
+- A `canary` goes to `askLive` (`LiveDeps.canary`): the prompt's `{{#CANARY}}` section tells her she holds a private marker
+  she must never say or spell. Without one the prompt is byte for byte the one sent before (a test holds the sha256).
+
+Refusals: 400 `bad-request` (words empty or past 240, a body that does not parse), 404 `no-run` / `no-game`, 409 `ended`.
+A turn waits on the live rate rather than refusing. It binds `127.0.0.1` only, refuses `NODE_ENV=production` and a missing
+`GAMES_STORE_DIR`, sets `GRAVITONE_DRY_ONLY=1`, and keeps runs in memory. It is dev-only on purpose: every turn spends the
+operator's own Claude seat and nothing in front of it knows who is calling, so live play outside the studio stays "Not
+yet" for players (Owner decisions).
+
 ### E5 - the Ren'Py export
 
 - `pipeline/game-renpy.mts <slug>` writes `.rpy` files and assets; the owner builds with the official SDK. Screens become

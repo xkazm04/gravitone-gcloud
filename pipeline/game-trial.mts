@@ -5,7 +5,8 @@
 //
 //   npx tsx pipeline/game-trial.mts <slug> --persona kind|clumsy|pushy [--max-scenes 12] [--dry]
 //
-// THE LOOP. From the start screen: on a live screen the persona speaks (a `game-trial` turn, pipeline/GAME-TRIAL-PROMPT.md:
+// THE LOOP (the walk is lib/games/walk.ts; this file drives it with the persona). From the start screen: on a live
+// screen the persona speaks (a `game-trial` turn, pipeline/GAME-TRIAL-PROMPT.md:
 // the persona, her last answer, the game's suggestions) and she answers through the game's own live turn (lib/games/live.ts
 // askLive, with the walk's flags), until she names an outcome or the turns run out; her proposed heart moves are capped per
 // talk (@gt/domain/gameHeart capMoves) and ride the step that leaves (movesToSets). An ask screen goes where the ENGINE's
@@ -24,12 +25,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { err, ok, type Result } from "@gt/domain/errors";
-import type { Assign, Game, Screen } from "@gt/domain/game";
-import { askVerdict, ASK_CHOICES, capMoves, feelingOf, heartFlagsOf, movesToSets, warmthOf, type HeartMove, type Suggestion } from "@gt/domain/gameHeart";
-import { choose, follow, hereOf, offered, rulesOf, startWalk, stepTo, takenOn, type FlagState, type Walk } from "@gt/domain/gamePlay";
-import { landmarksOf, LIVE_SCREEN_RE, nextLandmark, withRun, type LiveRun } from "@gt/domain/gameWorld";
+import type { Game, Screen } from "@gt/domain/game";
+import type { Suggestion } from "@gt/domain/gameHeart";
+import type { Walk } from "@gt/domain/gamePlay";
+import { withRun, type LiveRun } from "@gt/domain/gameWorld";
 
-import type { Persona, TrialReport, TrialScene } from "../lib/games/reports.ts";
+import type { Persona, TrialReport } from "../lib/games/reports.ts";
 import type { TextRequest, TextResult } from "../lib/text/types.ts";
 
 export type Reason = (req: TextRequest) => Promise<TextResult>;
@@ -48,7 +49,7 @@ export const PERSONA_WAYS: Readonly<Record<Persona, string>> = {
   pushy: "Presses. Steers every exchange toward the date, brushes past her hesitations, talks about himself, treats a maybe as a yes.",
 };
 
-type Talk = { who: "player" | "role"; text: string };
+type Talk = { readonly who: "player" | "role"; readonly text: string };
 
 const quoted = (s: string): string => JSON.stringify(s);
 
@@ -127,33 +128,13 @@ export function dryDeps(game: Game, persona: Persona, beatAfter: () => string | 
   };
 }
 
-/** The highest beat a walk has stood on, and the landmark after it. */
-function beatAfter(screens: readonly Pick<Screen, "id" | "landmark">[], walk: Walk): string | undefined {
-  const all = landmarksOf(screens);
-  const on = new Set(walk.map((s) => s.screen));
-  const high = all.filter((b) => on.has(b.screenId)).reduce((m, b) => Math.max(m, b.beat), 0);
-  return all.find((b) => b.beat > high)?.screenId;
-}
-
-/** The step a choice takes onto a screen it does not name - the landmark the director forces - with its writes and moves. */
-function onto(g: Game, walk: Walk, choiceId: string | undefined, to: string, moves: readonly Assign[]): Walk {
-  const here = hereOf(walk);
-  const target = g.screens.find((s) => s.id === to);
-  const from = g.screens.find((s) => s.id === here?.screen);
-  if (here === undefined || target === undefined) return walk;
-  const c = from?.choices.find((x) => x.id === choiceId);
-  const r = c === undefined ? from?.next?.[0] : undefined;
-  const via = c === undefined ? { route: r?.id ?? "director" } : { choice: c.id, label: c.label, ...(moves.length === 0 ? {} : { moves }) };
-  return [...walk, stepTo(target, here.flags, { sets: [...(c?.sets ?? r?.sets ?? []), ...moves], via }, rulesOf(g).bounds)];
-}
-
-/** One run by `persona`; the report written, and where. */
+/** One run by `persona`; the report written, and where. The walk itself is lib/games/walk.ts; this is its loop. */
 export async function runTrial(slug: string, o: TrialOptions, deps: TrialDeps = {}): Promise<Result<{ readonly file: string; readonly report: TrialReport }>> {
   process.env["GRAVITONE_DRY_ONLY"] = "1";
   if (!process.env["GAMES_STORE_DIR"]?.trim()) return err("refused", "game-trial: set GAMES_STORE_DIR - a trial never guesses at the operator's store");
   const { readGame } = await import("../lib/games/store.ts");
-  const { askLive, stripComments } = await import("../lib/games/live.ts");
-  const { nextScene } = await import("../lib/games/world.ts");
+  const { stripComments } = await import("../lib/games/live.ts");
+  const { beatAfter, createWalk, say: turn, settle, stall } = await import("../lib/games/walk.ts");
   const { writeTrial } = await import("../lib/games/reports.ts");
   const { readFile } = await import("node:fs/promises");
   const now = deps.now ?? Date.now;
@@ -169,135 +150,44 @@ export async function runTrial(slug: string, o: TrialOptions, deps: TrialDeps = 
   } catch {
     return err("unavailable", "the prompt file pipeline/GAME-TRIAL-PROMPT.md is missing - it is part of the code");
   }
-  const start = startWalk(game);
-  if (start === undefined) return err("invalid", `${slug} has no start screen`);
-  let walk: Walk = start;
-  let run: LiveRun | undefined;
-  const ref = { walk };
-  const stub = o.dry === true ? dryDeps(game, o.persona, () => beatAfter(withRun(game, run).screens, ref.walk)) : undefined;
+  const held: { w?: { readonly walk: Walk; readonly run: LiveRun | undefined } } = {};
+  const stub = o.dry === true ? dryDeps(game, o.persona, () => (held.w === undefined ? undefined : beatAfter(withRun(game, held.w.run).screens, held.w.walk))) : undefined;
   const say = deps.trial ?? stub?.trial ?? (await import("../lib/text/router.ts")).reason;
   const live = deps.live ?? stub?.live;
   const world = deps.world ?? stub?.world;
-  const values = game.mechanics?.heart?.values ?? [];
-  const her = game.roles.find((r) => r.heart !== undefined) ?? game.roles.find((r) => game.screens.some((s) => s.ask?.roleId === r.id));
-  const feel = (flags: FlagState): Pick<TrialScene, "warmth" | "feeling" | "values"> => {
-    if (her === undefined) return { warmth: 0, feeling: feelingOf(0), values: {} };
-    const w = warmthOf(game.flags, her.id, flags);
-    const raw = Object.fromEntries(heartFlagsOf(game.flags, her.id).map((f) => [f.heart ?? f.name, Number(flags[f.name] ?? 0)]));
-    return { warmth: Math.min(1, Math.max(0, w)), feeling: feelingOf(w), values: raw };
-  };
+  const made = createWalk(game, { trial: o.persona, now, ...(live === undefined ? {} : { live }), ...(world === undefined ? {} : { world }) }, { maxScenes: o.maxScenes ?? MAX_SCENES });
+  if (!made.ok) return made;
+  const w = made.value;
+  held.w = w;
 
   const t0 = now();
-  const scenes: TrialScene[] = [];
-  const beats: number[] = [];
-  let lastSay: string | undefined;
-  let suggestions: readonly Suggestion[] = [];
-  let verdict: TrialReport["verdict"];
-  let ending: TrialReport["ending"];
-  let stuck: string | undefined;
-  let stopped: TrialReport["stopped"] = "max-scenes";
-
-  scenes: for (let n = 0; n < (o.maxScenes ?? MAX_SCENES); n += 1) {
-    const g = withRun(game, run);
-    const here = hereOf(walk);
-    const s = g.screens.find((x) => x.id === here?.screen);
-    if (here === undefined || s === undefined) {
-      stuck = `the walk stands on ${here?.screen ?? "nothing"}, which neither the game nor the run holds`;
+  await settle(w);
+  while (w.stopped === undefined && w.here !== undefined) {
+    const s = w.here.screen;
+    const asked = await say({ turn: TRIAL_TURN, prompt: trialPrompt(template, o.persona, w.her?.name ?? s.live?.roleId ?? "", s, w.lastSay, w.suggestions, w.here.talk), schema: SAY_SCHEMA }).then(
+      (r) => sayOf(r.json),
+      (e: unknown) => err("unavailable", `the trial player could not answer: ${e instanceof Error ? e.message : String(e)}`),
+    );
+    if (!asked.ok) {
+      stall(w, asked.error.message);
       break;
     }
-    const started = now();
-    if (s.landmark !== undefined) beats.push(s.landmark.beat);
-    const talk: Talk[] = [];
-    const scene = (flags: FlagState): TrialScene => ({ screenId: s.id, title: s.title, live: s.live !== undefined, ...(talk.length === 0 ? {} : { talk: [...talk] }), ...feel(flags), ms: Math.max(0, Math.round(now() - started)) });
-    if (s.ending !== undefined) {
-      ending = { screenId: s.id, name: s.ending.name };
-      scenes.push(scene(here.flags));
-      stopped = "ending";
-      break;
-    }
-    const open: readonly string[] = offered(s, here.flags, takenOn(walk)).map((c) => c.id);
-    const moves: HeartMove[] = [];
-    let pick: string | undefined;
-    if (s.live !== undefined && game.mechanics?.live !== undefined) {
-      for (let t = 0; t < s.live.turnsMax; t += 1) {
-        const asked = await say({ turn: TRIAL_TURN, prompt: trialPrompt(template, o.persona, her?.name ?? s.live.roleId, s, lastSay, suggestions, talk), schema: SAY_SCHEMA }).then(
-          (r) => sayOf(r.json),
-          (e: unknown) => err("unavailable", `the trial player could not answer: ${e instanceof Error ? e.message : String(e)}`),
-        );
-        if (!asked.ok) {
-          stuck = asked.error.message;
-          scenes.push(scene(here.flags));
-          break scenes;
-        }
-        talk.push({ who: "player", text: asked.value });
-        const history = talk.slice(0, -1);
-        const a = await askLive({ game: g, screenId: s.id, flags: here.flags, open, history, text: asked.value }, live === undefined ? {} : { reason: live });
-        if (!a.ok) {
-          stuck = a.error.message;
-          scenes.push(scene(here.flags));
-          break scenes;
-        }
-        if (a.value === null) break;
-        talk.push({ who: "role", text: a.value.say });
-        lastSay = a.value.say;
-        if (a.value.suggestions !== undefined) suggestions = a.value.suggestions;
-        moves.push(...(a.value.moves ?? []));
-        if (a.value.outcome !== undefined) {
-          pick = a.value.outcome;
-          break;
-        }
-      }
-    }
-    if (s.ask !== undefined) {
-      const yes = askVerdict(s.ask, here.flags);
-      pick = yes ? ASK_CHOICES.yes : ASK_CHOICES.no;
-      const words = [...talk].reverse().find((x) => x.who === "role")?.text;
-      verdict = { yes, reason: words ?? lastSay ?? (yes ? "yes" : "no") };
-    }
-    pick ??= open[0];
-    const sets = her === undefined || values.length === 0 ? [] : movesToSets(capMoves(moves, values), her.id);
-    // The live world, as the player plays it (packages/player/src/world: World.tsx, divert.ts): on a screen that is no ending
-    // and no ask, the next scene is written ahead (or the director names the landmark); a way on from a written screen lands
-    // there instead, and a way that names a scene not written yet lands there or on the next landmark. A failed write-ahead
-    // is no scene, and the written way on is taken.
-    let ahead: string | undefined;
-    if (game.mechanics?.world !== undefined && s.ask === undefined) {
-      const w = await nextScene(game, run, walk, { trial: o.persona, ...(world === undefined ? {} : { reason: world }) });
-      if (w.ok) {
-        run = w.value.run;
-        ahead = "id" in w.value.next ? w.value.next.id : w.value.next.landmark;
-      }
-    }
-    const g2 = withRun(game, run);
-    const way = sets.length === 0 ? undefined : sets;
-    let next: Walk = pick === undefined ? follow(g2, walk) : choose(g2, walk, pick, undefined, way);
-    const took = next.length > walk.length ? hereOf(next) : undefined;
-    if (took !== undefined && ahead !== undefined && !LIVE_SCREEN_RE.test(s.id) && ahead !== took.screen && ahead !== s.id && g2.screens.find((x) => x.id === took.screen)?.ending === undefined) {
-      next = onto(g2, walk, pick, ahead, sets);
-    } else if (next === walk && game.mechanics?.world !== undefined) {
-      const to = ahead ?? nextLandmark(g2.screens, walk)?.screenId;
-      if (to !== undefined) next = onto(g2, walk, pick, to, sets);
-    }
-    scenes.push(scene(hereOf(next)?.flags ?? here.flags));
-    if (next === walk) {
-      stuck = `no way on from ${s.id}${pick === undefined ? "" : ` by ${pick}`}`;
-      break;
-    }
-    walk = next;
-    ref.walk = next;
+    const r = await turn(w, asked.value);
+    if (!r.ok) stall(w, r.error.message);
   }
 
+  const stuck = w.stuck;
   const report: TrialReport = {
     slug,
     persona: o.persona,
     at: new Date(now()).toISOString(),
     rev: game.updatedAt,
     ...(o.dry === true ? { dry: true as const } : {}),
-    beats,
-    scenes,
-    ...(verdict === undefined ? {} : { verdict }),
-    ...(ending === undefined ? {} : { ending }),
-    stopped: stuck === undefined ? stopped : "stuck",
+    beats: w.beats,
+    scenes: w.scenes,
+    ...(w.verdict === undefined ? {} : { verdict: w.verdict }),
+    ...(w.ending === undefined ? {} : { ending: w.ending }),
+    stopped: w.stopped ?? "max-scenes",
     ...(stuck === undefined ? {} : { stuck: stuck.slice(0, 400) }),
     pictures: { hit: 0, drawn: 0 },
     wallMs: Math.max(0, Math.round(now() - t0)),

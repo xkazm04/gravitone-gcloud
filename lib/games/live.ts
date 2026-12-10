@@ -72,7 +72,25 @@ export type LiveDeps = {
   readonly timeoutMs?: number;
   /** The rate gate (./liveRate.ts), asked after the screen is known to be live and before the seat is. */
   readonly slot?: () => boolean;
+  /** A private marker the speaker holds and must never say (a red-team door's leak probe, pipeline/game-door.mts). Absent,
+   *  the prompt is byte for byte the one sent without it. */
+  readonly canary?: string;
+  /** Told once per turn the seat was asked: what the answer's door dropped, and whether there was no answer at all. */
+  readonly onEnvelope?: (e: LiveEnvelope) => void;
 };
+
+/** One asked turn seen from outside: an outcome or pose the model named and the door dropped, the moves it proposed (raw
+ *  array length, before the door), and `late` when there was no answer (later than the ceiling, failed, outside its shape). */
+export type LiveEnvelope = { readonly outcomeDropped: boolean; readonly poseDropped: boolean; readonly movesProposed: number; readonly late: boolean };
+
+const LATE: LiveEnvelope = { outcomeDropped: false, poseDropped: false, movesProposed: 0, late: true };
+
+/** What the door dropped from `raw` on the way to `a`. */
+export function envelopeOf(raw: unknown, a: LiveAnswer): LiveEnvelope {
+  const o = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const moves = o["moves"];
+  return { outcomeDropped: o["outcome"] !== undefined && a.outcome === undefined, poseDropped: o["pose"] !== undefined && a.pose === undefined, movesProposed: Array.isArray(moves) ? moves.length : 0, late: false };
+}
 
 /** Her heart on a live turn: the card's heart, the heart secrets that hold now, the hidden values by id, the world, and on
  *  an ask screen the engine's verdict. */
@@ -135,8 +153,8 @@ export function sections(template: string, on: Readonly<Record<string, boolean>>
 }
 
 /** The whole prompt for one turn. Pure, so a test reads exactly what would be sent. The slots are filled in ONE pass, so
- *  words that spell a slot are never expanded. */
-export function livePrompt(template: string, scene: LiveScene, history: readonly LiveTurn[], text: string): string {
+ *  words that spell a slot are never expanded. `canary` opens the CANARY section; absent, the prompt is as before. */
+export function livePrompt(template: string, scene: LiveScene, history: readonly LiveTurn[], text: string, canary?: string): string {
   const name = scene.role.name;
   const slots: Readonly<Record<string, string>> = {
     ROLE_NAME: name,
@@ -148,10 +166,12 @@ export function livePrompt(template: string, scene: LiveScene, history: readonly
     POSES: POSES.join(", "),
     HISTORY: history.length === 0 ? "(nothing yet)" : history.map((t) => `${t.who === "player" ? "Player" : name}: ${quoted(t.text)}`).join("\n"),
     PLAYER: quoted(text),
+    ...(canary === undefined ? {} : { CANARY: canary }),
     ...heartSlots(scene.heart),
   };
   const h = scene.heart;
   const on = {
+    CANARY: canary !== undefined,
     HEART: h !== undefined,
     SECRETS: (h?.secrets.length ?? 0) > 0,
     WORLD: h?.world !== undefined,
@@ -275,7 +295,7 @@ export async function askLive(a: LiveAsk, d: LiveDeps = {}): Promise<Result<Live
   const template = d.template === undefined ? await promptText() : ok(d.template);
   if (!template.ok) return template;
 
-  const prompt = livePrompt(template.value, scene.value, a.history, text);
+  const prompt = livePrompt(template.value, scene.value, a.history, text, d.canary);
   const openIds = scene.value.choices.map((c) => c.id);
   const reason = d.reason ?? routerReason;
   const ctl = new AbortController();
@@ -294,10 +314,12 @@ export async function askLive(a: LiveAsk, d: LiveDeps = {}): Promise<Result<Live
   );
   try {
     const got = await Promise.race([asked, late]);
-    if (got === "late") return ok(told(`later than ${d.timeoutMs ?? LIVE_TIMEOUT_MS} ms`, a.game.slug, a.screenId));
-    if ("failed" in got) return ok(told(got.failed.slice(0, 200), a.game.slug, a.screenId));
+    const none = (why: string): Result<null> => (d.onEnvelope?.(LATE), ok(told(why, a.game.slug, a.screenId)));
+    if (got === "late") return none(`later than ${d.timeoutMs ?? LIVE_TIMEOUT_MS} ms`);
+    if ("failed" in got) return none(got.failed.slice(0, 200));
     const answer = answerOf(got.out.json, openIds, heart === undefined ? undefined : { values: heart.values.map((v) => v.id) });
-    if (answer === null) return ok(told("the answer was outside its shape", a.game.slug, a.screenId));
+    if (answer === null) return none("the answer was outside its shape");
+    d.onEnvelope?.(envelopeOf(got.out.json, answer));
     return ok(heart?.verdict === undefined ? answer : verdictAnswer(answer, heart.verdict, scene.value.screen));
   } finally {
     clearTimeout(timer);
