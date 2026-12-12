@@ -120,7 +120,7 @@ found by the timeline's sha1 - an album folder holds many wavs, so `cut.mts` nee
 Then, on the assembled file, before the operator sees it:
 
 ```bash
-ffmpeg -i film.mp4 -an -vf "blackdetect=d=0.2:pix_th=0.06" -f null -      # holes
+ffmpeg -i film.mp4 -an -vf "blackdetect=d=0.1:pix_th=0.10" -f null -      # holes (lib/cut/blackScan.ts: d=0.2 misses 3 frames)
 ffmpeg -i film.mp4 -an -vf "freezedetect=n=0.001:d=0.4" -f null -          # held frames
 ```
 

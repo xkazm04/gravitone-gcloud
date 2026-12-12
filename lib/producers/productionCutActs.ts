@@ -16,6 +16,7 @@ import { meteredCall } from "@gt/producers/research/metered";
 import { ASSEMBLE_STEP, LAY_STEP, laysAudio, type CutPorts, type CutRequest } from "@gt/producers/production-cut/define";
 
 import { parseEbur128 } from "../adRender.ts";
+import { blackScanArgs, blackScanNote } from "../cut/blackScan.ts";
 import { dialogueLoudnessArgs, dialogueMeasureArgs, dialogueMixArgs, loudnormMeasured, roomIrWav, type DialogueLine, type LoudnormMeasure } from "../cut/dialogueMix.ts";
 import { binsFrom, realSpawn, type Spawn } from "../foundry/scout/ingest.ts";
 import { blobRootOf } from "../kernelProcess.ts";
@@ -30,7 +31,8 @@ import { packetIdOf } from "../ledger/v1/packet.ts";
 // `process.execPath` with argv and no shell, then reads back the mp4. Neither script needs editing: they already take a
 // folder, an output path, --edit, --size and --fps as arguments. Each uses h264_nvenc, so a live cut wants that encoder.
 //
-//   assemble   the craft script chosen by `req.format` over the takes, in order.
+//   assemble   the craft script chosen by `req.format` over the takes, in order, then the picture's black scan
+//              (lib/cut/blackScan.ts) written first in the cut's note, its parameters named; it reports, never refuses.
 //   lay        ffmpeg lays the dub lines and the score over the assembled video, the same spawn seam. A line that runs past
 //              the picture's end is cut there and named in the cut's note. Each line enters on its first speech, not
 //              its first sample: ffmpeg silencedetect measures the leading silence and the lay trims it (0.2 s lead when
@@ -256,10 +258,14 @@ async function assembleAct(store: Store, e: CutEngines, req: CutRequest, ctx: St
       const r = await (e.spawn ?? realSpawn)(e.node ?? process.execPath, args, { timeoutMs: SCRIPT_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 });
       if (!r.ok) throw new AppError("unavailable", `${req.format === "trailer" ? TRAILER_SCRIPT : MUSIC_CLIP_SCRIPT}: ${r.error}`);
       const durationS = Math.round((await probe(out)) * 100) / 100;
+      // The picture measured before it reaches the Board: black stretches, the scan's parameters in its sentence.
+      const scan = await (e.spawn ?? realSpawn)(e.ffmpeg ?? bins.ffmpeg, blackScanArgs(out), { timeoutMs: SCRIPT_TIMEOUT_MS, maxBuffer: 4 * 1024 * 1024 });
+      const black = scan.ok ? blackScanNote(scan.stderr) : blackScanNote(undefined, scan.error);
       fence(ctx);
       const blob = await ctx.fx.blob(new Uint8Array(await readFile(out)), "video/mp4");
       if (!blob.ok) throw blob.error;
-      return { blob: blob.value, durationS, ...(folder.trimmed ? { note: "the track runs longer than the picture; the cut stops at the picture's end" } : {}) };
+      const note = [black, ...(folder.trimmed ? ["the track runs longer than the picture; the cut stops at the picture's end"] : [])].join("; ");
+      return { blob: blob.value, durationS, note };
     } finally {
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }

@@ -325,6 +325,24 @@ describe("the final cut door", () => {
     expect(p?.cut?.format).toBe("music-clip");
     expect(p?.cut?.note).toContain("track runs longer");
     expect(p?.cut?.state).toBe("on-board");
+    // The fake ffmpeg prints no report, so the black scan says it measured nothing - first, with its parameters.
+    expect(p?.cut?.note?.startsWith("black scan (blackdetect=d=0.1:pix_th=0.10): unmeasured; ")).toBe(true);
+    expect(log.calls.some((c) => c.args.includes("blackdetect=d=0.1:pix_th=0.10"))).toBe(true);
+  });
+
+  it("a black stretch in the assembled picture is named first in the cut's note on the Board", async () => {
+    const { store, location } = world();
+    const { id } = await atCutting(store, "track", "none");
+    const jobId = await launchCut(store, id, "live");
+    const log = { calls: [] as { bin: string; args: readonly string[] }[] };
+    const spawn: Spawn = async (bin, args, opts) => {
+      if (args.some((a) => a.startsWith("blackdetect"))) return { ok: true, stdout: Buffer.alloc(0), stderr: "  Stream #0:0: Video: h264, yuv420p, 1280x704\n[blackdetect @ 0x1] black_start:2.5 black_end:3 black_duration:0.5" };
+      return fakeSpawn(log)(bin, args, opts);
+    };
+    await driveCut(store, location, jobId, { dryOnly: false, engines: { spawn, probe: async () => 5 } });
+    const p = must(store.read((r) => readProduction(r, id)));
+    expect(p?.cut?.state).toBe("on-board");
+    expect(p?.cut?.note).toBe("black scan (blackdetect=d=0.1:pix_th=0.10): black 0.50 s from 2.50 s");
   });
 
   it("a failed script settles the cut failed with its sentence", async () => {

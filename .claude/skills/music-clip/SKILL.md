@@ -410,8 +410,9 @@ image turns; no video model, no local model. The whole method, with the builder 
 4. **One builder per world, the motion-test agents resumed** (`SendMessage` keeps their engine in context), each
    writing only `film/<world>/` and its `film/segments/<id>.mp4`. One reference sheet of each lead in `film/refs/`,
    passed on every image turn.
-5. **`worlds.mts assemble`, then measure the assembled file** (blackdetect, freezedetect, a sheet of the frames
-   either side of every join) before the operator watches.
+5. **`worlds.mts assemble`, then measure the assembled file** (`blackdetect=d=0.1:pix_th=0.10`, freezedetect, a
+   sheet of the frames either side of every join) before the operator watches. Named bare, blackdetect waits for 2 s
+   of black and missed a planted 1.0 s and 0.5 s insert; the parameters are `lib/cut/blackScan.ts`'s.
 6. **Note rounds on the page**: one card per segment with its clip, the builder's named weak shots and a slip;
    your own measured defects on the whole-cut card. Notes go to builders verbatim; kept segments are not restaged.
 7. **Joins composed with handle frames** once the segments are kept: the guest world's own frames inside a prop
