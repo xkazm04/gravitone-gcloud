@@ -46,7 +46,7 @@ import { mutateNight, readNight, resolveInNight, withCandidate } from "../../lib
 import type { Candidate, Night, NightCommit, PieceCandidate, SceneClip, StoryboardCandidate } from "../../lib/foundry/scout/types.ts";
 import { producers } from "../../lib/producers/registry.ts";
 import { drivePiece, pieceClipSeed, pieceClipsOf } from "../../lib/producers/scoutPiece.ts";
-import { cutArgs, ffmpegCut } from "../../lib/producers/scoutPieceActs.ts";
+import { cutArgs, cutMismatch, ffmpegCut } from "../../lib/producers/scoutPieceActs.ts";
 
 const guardedRunCli = guardOrphans(runCli);
 
@@ -317,6 +317,17 @@ describe("the cut", () => {
       "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
       "out.mp4",
     ]);
+  });
+
+  // join-measured-against-its-parts: the Front Row Job's 12 parts of 5.166688 s cut to 62.000 s of picture and
+  // 62.004 s of sound (Lynx 2026-12-12); a stream-copied 32 + 48 kHz part ran 23.290 s against 20.667 s of picture.
+  it("measures the cut's picture and sound against the parts' summed lengths, and refuses a miss or an unmeasured stream", () => {
+    const streams = (video?: string, audio?: string): string => JSON.stringify({ streams: [{ codec_type: "video", ...(video === undefined ? {} : { duration: video }) }, { codec_type: "audio", ...(audio === undefined ? {} : { duration: audio }) }] });
+    const frj = Array.from({ length: 12 }, () => 5.166688);
+    expect(cutMismatch(frj, streams("62.000000", "62.004021"))).toBeNull();
+    expect(cutMismatch([23.289813], streams("20.666667", "9.753833"))).toBe("the cut's video runs 20.667 s against 23.290 s of parts (1 part(s), tolerance 0.063 s)");
+    expect(cutMismatch(frj, streams("62.000000", "58.000000"))).toBe("the cut's audio runs 58.000 s against 62.000 s of parts (12 part(s), tolerance 0.292 s)");
+    expect(cutMismatch(frj, streams("62.000000"))).toBe("the cut's audio length could not be measured");
   });
 
   const bins = binsFrom(process.env);

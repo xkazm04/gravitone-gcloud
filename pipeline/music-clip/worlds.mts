@@ -10,10 +10,15 @@
 // assemble  refuses a segment whose frame count is not the plan's, stream-copies the pictures in order and encodes
 //           the sound ONCE from the master over the whole film (per-segment audio leaves a seam on every cut). The
 //           master is the lossless file whose sha1 the timeline was measured on: an album folder holds many.
+//           A copy is allowed only when every part's probed stream (codec, profile, size, pixel format, rate, time
+//           base, parameter sets) agrees: otherwise the parts are scaled to the plan's size and encoded once. The
+//           joined film is then measured against the plan - frames, picture length, sound length, size - and refused
+//           on a miss (a copy join of a 1280x704 part into an 832x448 film exits 0 with 248 frames at the wrong size).
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 type Timeline = { fps: number; beats: { t: number; downbeat: boolean }[]; intensity: number[]; tempo: { bpmGlobal: number }; track: { durationS: number; sha1: string } };
 type SegmentSpec = { id: string; world: string; bars: [number, number | "end"]; in: string; out: string };
@@ -129,18 +134,47 @@ function assemble(folder: string, outFile: string, allowMissing: boolean): void 
   if (problems.length) fail(problems.join("\n"));
   const list = path.join(tmp, "list.txt");
   fs.writeFileSync(list, parts.map((f) => `file '${f.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`).join("\n"));
-  // a card is x264 and the renders are NVENC: a mixed join is re-encoded, a clean one is copied
-  const mixed = parts.some((f) => f.endsWith(".card.mp4"));
-  const video = mixed ? ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p"] : ["-c:v", "copy"];
-  run("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-i", path.join(folder, masters[0] as string), "-map", "0:v", "-map", "1:a", ...video, "-c:a", "aac", "-b:a", "384k", "-t", String(p.durationS), "-movflags", "+faststart", path.resolve(outFile)]);
-  console.log(run("ffprobe", ["-v", "error", "-show_entries", "format=duration,size:stream=codec_name,nb_frames", "-of", "default=nw=1", path.resolve(outFile)]));
+  // a copy join writes every part under the first part's stream description: it is allowed only when the probes agree
+  // (a card is x264 and the renders are NVENC, so a card always differs); otherwise conform and encode once
+  const shape = (f: string): string => run("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_data_hash", "sha256", "-show_entries", "stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,time_base,extradata_hash", "-of", "csv=p=0", f]);
+  const shapes = parts.map(shape);
+  const mixed = parts.some((f) => f.endsWith(".card.mp4")) || new Set(shapes).size > 1;
+  if (mixed && !parts.some((f) => f.endsWith(".card.mp4"))) console.log(`parts differ, encoding once:\n  ${[...new Set(shapes)].join("\n  ")}`);
+  const conform = `scale=${p.width}:${p.height}:force_original_aspect_ratio=decrease,pad=${p.width}:${p.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${p.fps}`;
+  const video = mixed ? ["-vf", conform, "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", String(p.fps)] : ["-c:v", "copy"];
+  const out = path.resolve(outFile);
+  run("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-i", path.join(folder, masters[0] as string), "-map", "0:v", "-map", "1:a", ...video, "-c:a", "aac", "-b:a", "384k", "-t", String(p.durationS), "-movflags", "+faststart", out]);
+  console.log(run("ffprobe", ["-v", "error", "-show_entries", "format=duration,size:stream=codec_name,nb_frames", "-of", "default=nw=1", out]));
+  const miss = filmMismatch(p, run("ffprobe", ["-v", "error", "-count_packets", "-show_entries", "stream=codec_type,width,height,duration,nb_read_packets", "-of", "json", out]));
+  if (miss.length) fail(`${out} does not match its plan:\n${miss.join("\n")}`);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-const [verb, folder, arg, flag] = process.argv.slice(2);
-if (verb === "plan" && folder && arg) plan(path.resolve(folder), path.resolve(arg));
-else if (verb === "assemble" && folder && arg) assemble(path.resolve(folder), arg, flag === "--allow-missing");
-else {
-  console.error("usage: worlds.mts plan <folder> <worlds.json> | assemble <folder> <out.mp4> [--allow-missing]");
-  process.exit(2);
+/** The joined film against its plan, from ffprobe's JSON: frames exact, picture and sound each within one frame, one size. */
+export function filmMismatch(p: Pick<Plan, "fps" | "width" | "height" | "durationS" | "totalFrames">, json: string): string[] {
+  type S = { codec_type?: string; width?: number; height?: number; duration?: string; nb_read_packets?: string };
+  const streams = (JSON.parse(json) as { streams?: S[] }).streams ?? [];
+  const v = streams.find((s) => s.codec_type === "video"), a = streams.find((s) => s.codec_type === "audio");
+  const frame = 1 / p.fps, miss: string[] = [];
+  const len = (s: S | undefined, what: string): void => {
+    const d = Number(s?.duration);
+    if (!Number.isFinite(d)) miss.push(`${what} length unmeasured`);
+    else if (Math.abs(d - p.durationS) > frame) miss.push(`${what} runs ${d.toFixed(3)} s, the plan ${p.durationS.toFixed(3)} s`);
+  };
+  const n = Number(v?.nb_read_packets);
+  if (n !== p.totalFrames) miss.push(`picture holds ${Number.isFinite(n) ? n : "unmeasured"} frames, the plan ${p.totalFrames}`);
+  len(v, "picture");
+  len(a, "sound");
+  if (v?.width !== p.width || v?.height !== p.height) miss.push(`picture is ${v?.width}x${v?.height}, the plan ${p.width}x${p.height}`);
+  return miss;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const [verb, folder, arg, flag] = process.argv.slice(2);
+  if (verb === "plan" && folder && arg) plan(path.resolve(folder), path.resolve(arg));
+  else if (verb === "assemble" && folder && arg) assemble(path.resolve(folder), arg, flag === "--allow-missing");
+  else {
+    console.error("usage: worlds.mts plan <folder> <worlds.json> | assemble <folder> <out.mp4> [--allow-missing]");
+    process.exit(2);
+  }
 }

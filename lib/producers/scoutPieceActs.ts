@@ -244,6 +244,28 @@ export function probeFacts(file: string, json: string): ClipFacts & { readonly w
 
 const even = (x: number): number => Math.max(2, Math.floor(x / 2) * 2);
 
+/** The cut's own streams: each stream's length, read from the file itself (a container reports only its longest). */
+export const streamArgs = (file: string): string[] => ["-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", file];
+
+/**
+ * The cut measured against its parts (registry: join-measured-against-its-parts). A join that exits 0 can still run
+ * its sound longer than its picture (a 32 kHz part read as 48 kHz ran 13.86 s of audio over 9.25 s of picture), so
+ * the picture and the sound must EACH be within the tolerance of the parts' summed lengths. Each part's picture is
+ * put on the fps grid on its own, so it may round by half a frame; the tolerance is half a frame per part plus one.
+ * A stream that cannot be measured is a failure, not a pass. Returns the sentence that refuses the cut, or null.
+ */
+export function cutMismatch(partsS: readonly number[], json: string, fps = PIECE_FPS): string | null {
+  const want = partsS.reduce((a, b) => a + b, 0);
+  const tol = (partsS.length / 2 + 1) / fps;
+  const streams = (JSON.parse(json) as { streams?: { codec_type?: string; duration?: string }[] }).streams ?? [];
+  for (const kind of ["video", "audio"] as const) {
+    const got = Number(streams.find((s) => s.codec_type === kind)?.duration);
+    if (!Number.isFinite(got)) return `the cut's ${kind} length could not be measured`;
+    if (Math.abs(got - want) > tol) return `the cut's ${kind} runs ${got.toFixed(3)} s against ${want.toFixed(3)} s of parts (${partsS.length} part(s), tolerance ${tol.toFixed(3)} s)`;
+  }
+  return null;
+}
+
 /** The cut on this box's ffmpeg (ingest.ts's bounded spawn and FFMPEG/FFPROBE): probe, cut, probe the cut's length. */
 export function ffmpegCut(deps: { readonly spawn?: Spawn; readonly bins?: Bins } = {}): NonNullable<PieceEngines["cut"]> {
   const spawn = deps.spawn ?? realSpawn;
@@ -260,6 +282,9 @@ export function ffmpegCut(deps: { readonly spawn?: Spawn; readonly bins?: Bins }
     if (first === undefined) throw new AppError("invalid", "a cut needs at least one clip");
     const r = await spawn(bins.ffmpeg, cutArgs(facts, out, { width: even(first.width), height: even(first.height) }), { timeoutMs: 600_000, maxBuffer: 16 * 1024 * 1024 });
     if (!r.ok) throw new AppError("unavailable", `ffmpeg: ${r.error}`);
+    const m = await spawn(bins.ffprobe, streamArgs(out), { timeoutMs: 30_000, maxBuffer: 1024 * 1024 });
+    const miss = m.ok ? cutMismatch(facts.map((f) => f.durationS), m.stdout.toString("utf8")) : `the cut could not be measured: ${m.error}`;
+    if (miss !== null) throw new AppError("invalid", miss);
     return { durationS: Math.round((await probe(out)).durationS * 100) / 100 };
   };
 }
