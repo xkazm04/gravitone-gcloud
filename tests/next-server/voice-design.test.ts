@@ -29,6 +29,7 @@ import { openKernel, type Kernel } from "@gt/kernel/kernel";
 import type { Store } from "@gt/kernel/store";
 
 import type { Spawn } from "../../lib/foundry/scout/ingest.ts";
+import { speechSeed } from "../../lib/music/outputFormat.ts";
 import { auditionRefusal, castVoiceIdOf, designVoices, fakeAuditionWriter, speakWithVoice, writeAudition } from "../../lib/music/voiceDesign.ts";
 import { effectsFor } from "../../lib/producers/extract.ts";
 import { createdVoiceOf, pickVoice, productionVoicesProducer, requestVoiceRound, voiceRoundOf, type VoicesEngines } from "../../lib/producers/productionVoices.ts";
@@ -423,7 +424,7 @@ describe("the vendor door", () => {
     expect(r.sentText).toBe("[whispered] [tense] Stay down.");
     expect(r.credits).toEqual({ used: 62, read: "character-cost-header" });
     const speech = calls.find((c) => c.url.includes("/v1/text-to-speech/abcdefghij"));
-    expect(speech?.body).toEqual({ text: "[whispered] [tense] Stay down.", model_id: "eleven_v3" });
+    expect(speech?.body).toEqual({ text: "[whispered] [tense] Stay down.", model_id: "eleven_v3", seed: speechSeed("abcdefghij", "[whispered] [tense] Stay down.") });
     expect(castVoiceIdOf({ id: "a", name: "A", brief: "b" }).ok).toBe(false);
     expect(must(castVoiceIdOf({ id: "a", name: "A", brief: "b", cast: { characterId: "chr:01ABCDEFGHJKMNPQRSTVWXYZ01" as never, voiceId: "voice9999", roundId: "r", pickedAt: HEARD, pickedBy: "op" } }))).toBe("voice9999");
   });

@@ -35,6 +35,7 @@ import { askLines, confirmAsk, readGameNow } from "../../lib/games/jobs.ts";
 import { readGame } from "../../lib/games/store.ts";
 import { takeIsStale } from "../../lib/games/takes.ts";
 import { blobRootOf } from "../../lib/kernelProcess.ts";
+import { speechSeed } from "../../lib/music/outputFormat.ts";
 import { billedChars, driveLines, voiceFor } from "../../lib/producers/gameLines.ts";
 
 const AT = "2026-11-22T10:00:00.000Z";
@@ -191,7 +192,7 @@ describe("live over a fake fetch (a stand-in, not a vendor call)", () => {
     expect(report.outcome, report.reason ?? report.job?.error?.message).toBe("done");
     expect(posts).toHaveLength(1);
     expect(posts[0]?.url).toContain(`/v1/text-to-speech/${MARA_VOICE}?`);
-    expect(posts[0]?.body).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3" });
+    expect(posts[0]?.body).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3", seed: speechSeed(MARA_VOICE, "[whispering] Then we wait.") });
     const take = (await readGame("ferry-live")).screens[0]?.lines[1]?.takes[0];
     expect(take).toMatchObject({ voiceId: MARA_VOICE, chars: 26 });
     if (take === undefined) throw new Error("no take");
@@ -221,9 +222,9 @@ describe("live over a fake fetch (a stand-in, not a vendor call)", () => {
     if (c.kind !== "launched") throw new Error("stale");
     expect(must(await driveLines(store, c.jobIds[0] as string, { dryOnly: false })).outcome).toBe("done");
     const settings = { stability: 0.45, similarity_boost: 0.8 };
-    expect(sent.get("NarratorVoice001")).toEqual({ text: "The last ferry left an hour ago.", model_id: "eleven_v4", voice_settings: settings });
-    expect(sent.get("TomVoice00000001")).toEqual({ text: "Not here we don't.", model_id: "eleven_v4", voice_settings: settings });
-    expect(sent.get(MARA_VOICE)).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3" });
+    expect(sent.get("NarratorVoice001")).toEqual({ text: "The last ferry left an hour ago.", model_id: "eleven_v4", voice_settings: settings, seed: speechSeed("NarratorVoice001", "The last ferry left an hour ago.") });
+    expect(sent.get("TomVoice00000001")).toEqual({ text: "Not here we don't.", model_id: "eleven_v4", voice_settings: settings, seed: speechSeed("TomVoice00000001", "Not here we don't.") });
+    expect(sent.get(MARA_VOICE)).toEqual({ text: "[whispering] Then we wait.", model_id: "eleven_v3", seed: speechSeed(MARA_VOICE, "[whispering] Then we wait.") });
     const takes = (await readGame("ferry-engines")).screens[0]?.lines.map((l) => l.takes[0]);
     expect(takes?.map((t) => [t?.voiceId, t?.model, t?.settings])).toEqual([["NarratorVoice001", "eleven_v4", V4.settings], [MARA_VOICE, "eleven_v3", undefined], ["TomVoice00000001", "eleven_v4", V4.settings]]);
   });

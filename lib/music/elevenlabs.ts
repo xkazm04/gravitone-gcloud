@@ -17,6 +17,7 @@ import { errorMessage } from "@gt/domain/errors";
 import { releaseMusic, reserveMusic, settleMusic } from "./budget";
 import { BILLED_KINDS, MusicError } from "./errors";
 import { logCall } from "./log";
+import { mimeOfFormat, processOutputFormat, speechSeed, type ElevenFormat, type ElevenMime } from "./outputFormat";
 import { priceCall, type MusicOp } from "./pricing";
 import { releaseTts, reserveTts, settleTts } from "./ttsBudget";
 import type {
@@ -37,7 +38,10 @@ const MODEL_ID = "music_v2";
  *  ledger and the log all key on it — a model id typed twice is a row that
  *  eventually prices the wrong call. */
 const SFX_MODEL_ID = "eleven_text_to_sound_v2";
+/** Music's, in the body as before: ./outputFormat.ts says why the tier ladder is not wired to music. */
 const OUTPUT_FORMAT = "mp3_44100_128";
+/** The account's plan, balance and voice slots: the one subscription read (./outputFormat.ts, ./voiceDesign.ts). */
+const SUBSCRIPTION_ENDPOINT = "https://api.elevenlabs.io/v1/user/subscription";
 /** Music generation is slow; give the vendor room but not forever. */
 const TIMEOUT_MS = 240_000;
 
@@ -343,6 +347,9 @@ export async function vendorFetch<T>(url: string, body: unknown, read: (res: Res
   }
 }
 
+/** GET /v1/user/subscription, parsed: the one read the tier (./outputFormat.ts) and the balance (./voiceDesign.ts) share. */
+export const readSubscription = (): Promise<unknown> => vendorFetch(SUBSCRIPTION_ENDPOINT, undefined, (res) => res.json() as Promise<unknown>);
+
 /** Draft a composition plan from a prompt — COSTS NO CREDITS, which makes it
  *  the iteration surface: shape the structure for free, spend on renders. */
 export async function draftPlan(req: {
@@ -528,7 +535,9 @@ async function generateSfxCall(req: {
   promptInfluence?: number;
   loop?: boolean;
 }): Promise<SfxResult> {
-  const bytes = await vendorFetch(SFX_ENDPOINT, {
+  // The vendor's default (mp3_44100_128) is left unnamed, so a seat below Creator sends the request it always sent.
+  const format = await processOutputFormat("sfx", readSubscription);
+  const bytes = await vendorFetch(format === "mp3_44100_128" ? SFX_ENDPOINT : `${SFX_ENDPOINT}?output_format=${format}`, {
     text: req.text,
     model_id: SFX_MODEL_ID,
     ...(req.durationSeconds !== undefined ? { duration_seconds: req.durationSeconds } : {}),
@@ -538,7 +547,7 @@ async function generateSfxCall(req: {
   if (bytes.length < 500)
     throw new MusicError("bad-response", `The vendor returned ${bytes.length} bytes — not audio.`);
   return {
-    audio: { b64: bytes.toString("base64"), mime: "audio/mpeg" },
+    audio: { b64: bytes.toString("base64"), mime: mimeOfFormat(format) },
     requestedSeconds: req.durationSeconds ?? null,
   };
 }
@@ -549,9 +558,9 @@ async function generateSfxCall(req: {
  *   POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=<fmt>
  *   auth: `xi-api-key` header; body: { text, model_id } (model default eleven_multilingual_v2)
  *   response: the encoded audio itself; output_format default mp3_44100_128
- * mp3_44100_128 is asked for by name: it is the documented default, and community reports say
- * 44.1 kHz PCM is refused below the Pro tier - a format some plans refuse is a take that fails on
- * the operator's plan and not on ours.
+ * The format is the best the seat's plan allows (./outputFormat.ts, the tier read once per process):
+ * a format some plans refuse is a take that fails on the operator's plan and not on ours, so an
+ * unread tier asks for today's mp3_44100_128. The body pins `seed` (voice + text) - best-effort.
  *
  * BILLING (elevenlabs.io/pricing/api, read 2026-10-24): "Text to Speech is billed per character",
  * in US dollars, $0.08 per 1K characters for v2 Multilingual. So the metered quantity is the
@@ -562,7 +571,6 @@ async function generateSfxCall(req: {
  */
 
 const TTS_ENDPOINT = "https://api.elevenlabs.io/v1/text-to-speech";
-const TTS_OUTPUT_FORMAT = "mp3_44100_128";
 /** A voice id is a path segment: anything but its alphabet is refused rather than sent. */
 export const VOICE_ID_RE = /^[A-Za-z0-9]{8,64}$/;
 
@@ -571,7 +579,9 @@ export const ttsCharacters = (text: string): number => [...text].length;
 
 export type SpokenLine = {
   readonly bytes: Uint8Array;
-  readonly mime: "audio/mpeg";
+  readonly mime: ElevenMime;
+  /** What was asked for; absent on a take a test's fake spoke (its size is then read as mp3_44100_128). */
+  readonly format?: ElevenFormat;
   readonly characters: number;
   /** The price row's estimate; absent when the row reached no money (`unpriced` says why). */
   readonly usd?: number;
@@ -602,20 +612,21 @@ async function meteredTts<T>(characters: number, model: string, voice: string, r
   }
 }
 
-/** One line of narration, spoken in `voiceId` by `modelId`: MP3 bytes, its characters and their price. */
+/** One line of narration, spoken in `voiceId` by `modelId`: its bytes (WAV or MP3), its characters and their price. */
 export async function speak(text: string, opts: { readonly voiceId: string; readonly modelId: string }): Promise<SpokenLine> {
   if (text.trim() === "") throw new MusicError("bad-request", "A line to speak needs words.");
   if (!VOICE_ID_RE.test(opts.voiceId)) throw new MusicError("bad-request", `"${opts.voiceId.slice(0, 80)}" is not an ElevenLabs voice id.`);
   if (opts.modelId.trim() === "") throw new MusicError("bad-request", "A line to speak needs a model id.");
   const characters = ttsCharacters(text);
   const started = Date.now();
-  const bytes = await meteredTts(characters, opts.modelId, opts.voiceId, () =>
-    vendorFetch(`${TTS_ENDPOINT}/${opts.voiceId}?output_format=${TTS_OUTPUT_FORMAT}`, { text, model_id: opts.modelId }, async (res) => {
+  const { bytes, format } = await meteredTts(characters, opts.modelId, opts.voiceId, async () => {
+    const f = await processOutputFormat("tts", readSubscription);
+    return vendorFetch(`${TTS_ENDPOINT}/${opts.voiceId}?output_format=${f}`, { text, model_id: opts.modelId, seed: speechSeed(opts.voiceId, text) }, async (res) => {
       const b = new Uint8Array(await res.arrayBuffer());
       if (b.byteLength < 500) throw new MusicError("bad-response", `The vendor returned ${b.byteLength} bytes — not speech.`);
-      return b;
-    }),
-  );
+      return { bytes: b, format: f };
+    });
+  });
   const quote = priceCall({ op: "tts", model: opts.modelId, seconds: 0, characters });
-  return { bytes, mime: "audio/mpeg", characters, costBasis: quote.basis === "estimated" ? "estimated" : "unpriced", ...(quote.usd === undefined ? { unpriced: quote.note } : { usd: quote.usd }), ms: Date.now() - started };
+  return { bytes, mime: mimeOfFormat(format), format, characters, costBasis: quote.basis === "estimated" ? "estimated" : "unpriced", ...(quote.usd === undefined ? { unpriced: quote.note } : { usd: quote.usd }), ms: Date.now() - started };
 }

@@ -24,6 +24,7 @@ import { recordAcceptance } from "@/lib/audio/acceptLedger";
 import { applyChain, measureFile } from "@/lib/audio/sidecar";
 import { linesOf, spokenS, type ExplainerCard } from "@/lib/cut/explainer";
 import { speak, ttsCharacters, type SpokenLine } from "@/lib/music/elevenlabs";
+import { secondsOfTake } from "@/lib/music/outputFormat";
 
 import { asData, blobRootOf, field, partFactsIn, priceOf, stepKernel, text, textFailure, written, type DriveHooks, type PartFacts } from "./research.ts";
 import { musicFailure } from "./score.ts";
@@ -133,8 +134,6 @@ export function voiceUnits(_s: unknown, f: PartFacts, ask: Pick<ActAsk, "act" | 
 export const STAND_IN_UNMEASURED = "a dry stand-in is silence, not narration: not measured";
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
-/** An mp3_44100_128 take's length from its size: constant 128 kbit/s, so 16,000 bytes a second. */
-const mp3Seconds = (bytes: number): number => round1(bytes / 16_000);
 
 /** The bytes through the sidecar, from a temp file named for their type (the sidecar reads a path). */
 async function measureBytes(eng: VoiceEngines, bytes: Uint8Array, mime: string): Promise<Result<AudioMeasureFull>> {
@@ -177,7 +176,8 @@ async function performLine(ctx: StepContext, unit: ActPlan["units"][number], eng
   // nobody spoke, and the Ledger would teach that narration fails (lib/sound/sfxJob.ts keeps its
   // stand-ins out of the ledger for the same reason). So it is not measured and gets no row.
   const m = spoken === null ? err<AudioMeasureFull>("unavailable", STAND_IN_UNMEASURED) : await measureBytes(eng, bytes, mime);
-  const seconds = spoken === null ? spokenS(line) : m.ok ? round1(m.value.durationS) : mp3Seconds(bytes.byteLength);
+  // Unmeasured, a live take is sized from its bytes as what they are: a WAV by its header, an MP3 by its bit rate.
+  const seconds = spoken === null ? spokenS(line) : round1(m.ok ? m.value.durationS : secondsOfTake(bytes, mime, spoken.format));
   const engine =
     spoken === null
       ? { provider: provider === SPEAKS ? "elevenlabs" : provider, model, ...(voiceId === undefined ? {} : { voiceId }), mode: "dry", usd: null, unpricedReason: "dry run", seconds: 0 }

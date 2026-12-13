@@ -43,6 +43,7 @@ import { quote } from "@gt/kernel/pricing/quote";
 
 import { explainerCut } from "../../lib/cut/explainer.ts";
 import { formatCall } from "../../lib/music/log.ts";
+import { speechSeed } from "../../lib/music/outputFormat.ts";
 import { priceCall } from "../../lib/music/pricing.ts";
 import { __resetTtsBudget, ttsBudgetStats } from "../../lib/music/ttsBudget.ts";
 import { effectsOf, launchPartAct, partActReceipt } from "../../lib/producers/research.ts";
@@ -267,7 +268,7 @@ describe("the LIVE voice path, against a fake fetch", () => {
     // The spoken bytes are measured as what they are: an MP3 file.
     expect(seen).toEqual(["take.mp3", "take.mp3", "take.mp3"]);
     expect(calls.map((c) => c.url)).toEqual(Array(3).fill("https://api.elevenlabs.io/v1/text-to-speech/JBFqnCBsd6RMkjVDRZzb?output_format=mp3_44100_128"));
-    expect(calls.map((c) => c.body)).toEqual(CAPTIONS.map((text) => ({ text, model_id: "eleven_multilingual_v2" })));
+    expect(calls.map((c) => c.body)).toEqual(CAPTIONS.map((text) => ({ text, model_id: "eleven_multilingual_v2", seed: speechSeed("JBFqnCBsd6RMkjVDRZzb", text) })));
     expect(calls.every((c) => c.key === "test-key-not-a-real-one")).toBe(true);
     expect(must(list(store))[0]?.spend.usd).toBeCloseTo(chars * RATE, 6);
     // The TTS quote is the price table's figure: it books as an estimate, never as money the vendor billed.

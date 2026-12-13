@@ -6,8 +6,9 @@
 //   POST /v1/text-to-voice/design  { voice_description, model_id, text, auto_generate_text:false }
 //     previews[].{ audio_base_64, generated_voice_id, duration_secs }; at most 3 per call
 //   POST /v1/text-to-voice         { voice_name, voice_description, generated_voice_id } -> { voice_id }
-//   POST /v1/text-to-speech/{id}   { text, model_id, voice_settings? } -> audio bytes
-//   GET  /v1/user/subscription     { character_count, voice_slots_used, voice_limit, ... }
+//   POST /v1/text-to-speech/{id}   { text, model_id, voice_settings?, seed } -> audio bytes
+//   GET  /v1/user/subscription     { tier, character_count, voice_slots_used, voice_limit, ... } (elevenlabs.ts readSubscription)
+// output_format is the best the plan allows (./outputFormat.ts): WAV for speech on Pro and above, never for design.
 // Called live 2026-12-08 (spark game-engine WP-V): eleven_v4 takes `stability` and `similarity_boost` and no other setting,
 // and answers a `character-cost` header; a design on eleven_ttv_v3 takes `guidance_scale`, refuses `quality`, answers no header.
 //
@@ -26,17 +27,16 @@ import type { CreditRead, ProductionRole } from "@gt/domain/production";
 import { speechOf, SPEECH_V3, SPEECH_V4, type Speech, type VoiceSettings } from "@gt/domain/voiceCast";
 
 import type { Spawn } from "../foundry/scout/ingest";
-import { VOICE_ID_RE, vendorFetch } from "./elevenlabs";
+import { readSubscription, VOICE_ID_RE, vendorFetch } from "./elevenlabs";
 import { MusicError, toAppError } from "./errors";
 import { logCall } from "./log";
+import { mimeOfFormat, processOutputFormat, speechSeed, type ElevenMime } from "./outputFormat";
 import { priceCall, type MusicOp } from "./pricing";
 
 const API = "https://api.elevenlabs.io";
 const DESIGN_ENDPOINT = `${API}/v1/text-to-voice/design`;
 const CREATE_ENDPOINT = `${API}/v1/text-to-voice`;
-const SUBSCRIPTION_ENDPOINT = `${API}/v1/user/subscription`;
 const SPEECH_ENDPOINT = `${API}/v1/text-to-speech`;
-const OUTPUT_FORMAT = "mp3_44100_128";
 
 /** The speech model of a cast that names none (@gt/domain/voiceCast speechOf). A new cast names its own. */
 export const SPEECH_MODEL = SPEECH_V3;
@@ -100,7 +100,7 @@ function headerCredits(res: Response): number | undefined {
 /** The account's used characters, or the sentence saying why they could not be read. */
 async function balance(): Promise<number | string> {
   try {
-    const json = await vendorFetch(SUBSCRIPTION_ENDPOINT, undefined, (res) => res.json() as Promise<{ character_count?: unknown }>);
+    const json = (await readSubscription()) as { character_count?: unknown };
     return typeof json.character_count === "number" ? json.character_count : "the subscription carried no character_count";
   } catch (e) {
     return `the subscription could not be read: ${errorMessage(e)}`;
@@ -202,13 +202,16 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
   const script = request.script.trim();
   const model = request.model ?? DESIGN_MODEL;
   try {
+    // No wav on this endpoint (./outputFormat.ts). No `seed` either: a round sends one body per call, and a pinned seed
+    // would make call 2 repeat call 1's voices, and a round asked again repeat the last one.
+    const format = await processOutputFormat("design", readSubscription);
     const previews: DesignedPreview[] = [];
     const calls: CreditReading[] = [];
     for (let k = 1; k <= designCallsFor(request.count); k += 1) {
       const want = previewsOfCall(request.count, k);
       const r = await credited(deps, (hear) =>
         vendorFetch(
-          `${DESIGN_ENDPOINT}?output_format=${OUTPUT_FORMAT}`,
+          `${DESIGN_ENDPOINT}?output_format=${format}`,
           { voice_description: describe(request.brief), model_id: model, text: script, auto_generate_text: false, ...(model === SLATE_DESIGN_MODEL ? { guidance_scale: SLATE_GUIDANCE } : {}) },
           async (res) => {
             hear(res);
@@ -231,7 +234,7 @@ export async function designVoices(request: VoiceDesignRequest, deps: VoiceDeps 
 /** The account's voice slots, read free. */
 export async function voiceSlots(): Promise<Result<{ readonly used: number; readonly limit: number }>> {
   try {
-    const json = await vendorFetch(SUBSCRIPTION_ENDPOINT, undefined, (res) => res.json() as Promise<{ voice_slots_used?: unknown; voice_limit?: unknown }>);
+    const json = (await readSubscription()) as { voice_slots_used?: unknown; voice_limit?: unknown };
     if (typeof json.voice_slots_used !== "number" || typeof json.voice_limit !== "number") return err("unavailable", "voice: the account's voice slots could not be read, so no voice was created");
     return ok({ used: json.voice_slots_used, limit: json.voice_limit });
   } catch (e) {
@@ -272,7 +275,7 @@ export function castSpeechOf(role: ProductionRole): Result<Speech> {
   return c === undefined ? err("refused", `voice: role ${role.id} has no cast voice yet`) : ok(speechOf({ voiceId: c.voiceId, ...(c.voice === undefined ? {} : { voice: c.voice }) }));
 }
 
-export type SpokenWithVoice = { readonly bytes: Uint8Array; readonly mime: "audio/mpeg"; readonly sentText: string; readonly credits: CreditReading };
+export type SpokenWithVoice = { readonly bytes: Uint8Array; readonly mime: ElevenMime; readonly sentText: string; readonly credits: CreditReading };
 
 /** One line in `voiceId`. `direction` becomes audio tags; a model that would speak them aloud is refused. */
 export async function speakWithVoice(text: string, opts: { readonly voiceId: string; readonly direction?: string; readonly model?: string; readonly settings?: VoiceSettings }, deps: VoiceDeps = {}): Promise<Result<SpokenWithVoice>> {
@@ -285,10 +288,11 @@ export async function speakWithVoice(text: string, opts: { readonly voiceId: str
   if (!VOICE_ID_RE.test(opts.voiceId)) return err("invalid", `voice: "${opts.voiceId.slice(0, 80)}" is not an ElevenLabs voice id`);
   const started = Date.now();
   const s = opts.settings;
-  const body = { text: sentText, model_id: model, ...(s === undefined ? {} : { voice_settings: { stability: s.stability, similarity_boost: s.similarity } }) };
+  const body = { text: sentText, model_id: model, ...(s === undefined ? {} : { voice_settings: { stability: s.stability, similarity_boost: s.similarity } }), seed: speechSeed(opts.voiceId, sentText) };
   try {
+    const format = await processOutputFormat("tts", readSubscription);
     const r = await credited(deps, (hear) =>
-      vendorFetch(`${SPEECH_ENDPOINT}/${opts.voiceId}?output_format=${OUTPUT_FORMAT}`, body, async (res) => {
+      vendorFetch(`${SPEECH_ENDPOINT}/${opts.voiceId}?output_format=${format}`, body, async (res) => {
         hear(res);
         const bytes = new Uint8Array(await res.arrayBuffer());
         if (bytes.byteLength < 500) throw new MusicError("bad-response", `The vendor returned ${bytes.byteLength} bytes: not speech.`);
@@ -296,7 +300,7 @@ export async function speakWithVoice(text: string, opts: { readonly voiceId: str
       }),
     );
     served("tts", started, model, [...sentText].length);
-    return ok({ bytes: r.value, mime: "audio/mpeg", sentText, credits: r.credits });
+    return ok({ bytes: r.value, mime: mimeOfFormat(format), sentText, credits: r.credits });
   } catch (e) {
     return failure("tts", started, e);
   }

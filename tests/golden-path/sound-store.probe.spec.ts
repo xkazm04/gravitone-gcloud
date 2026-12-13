@@ -102,7 +102,8 @@ test.beforeEach(() => {
     } catch {
       body = init?.body ?? null;
     }
-    calls.push({ url, body });
+    // The tier read (lib/music/outputFormat.ts, once per process) is not a render: the calls are the renders.
+    if (!url.endsWith("/v1/user/subscription")) calls.push({ url, body });
     const r = respond(url, body);
     if (!r) throw new Error(`probe: unexpected network call to ${url}`);
     return r;

@@ -36,6 +36,7 @@ import type { Spawn } from "../../lib/foundry/scout/ingest.ts";
 import { gameSlate, markGameVoice, pickGameSlate, proposeGameSlate, requestGameSlate } from "../../lib/games/cast.ts";
 import { appendGameSay } from "../../lib/games/relay.ts";
 import { readGame } from "../../lib/games/store.ts";
+import { speechSeed } from "../../lib/music/outputFormat.ts";
 import { __resetTtsBudget } from "../../lib/music/ttsBudget.ts";
 import { effectsFor } from "../../lib/producers/extract.ts";
 import { productionVoicesProducer } from "../../lib/producers/productionVoices.ts";
@@ -229,7 +230,7 @@ describe("a recorded round", () => {
 
     must(await run(confirm("marrow", "live")));
     expect(spoken()).toHaveLength(9);
-    expect(spoken()[0]?.body).toEqual({ text: LINES[0]?.text, model_id: "eleven_v4", voice_settings: { stability: 0.45, similarity_boost: 0.8 } });
+    expect(spoken()[0]?.body).toEqual({ text: LINES[0]?.text, model_id: "eleven_v4", voice_settings: { stability: 0.45, similarity_boost: 0.8 }, seed: speechSeed(/text-to-speech\/(\w+)/.exec(spoken()[0]?.url ?? "")?.[1] ?? "", LINES[0]?.text ?? "") });
     const d = calls.find((c) => c.url.includes("/text-to-voice/design"))?.body;
     expect(d).toMatchObject({ model_id: "eleven_ttv_v3", guidance_scale: 4 });
     expect(String(d?.["text"])).not.toContain("[");
