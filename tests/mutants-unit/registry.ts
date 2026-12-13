@@ -3670,7 +3670,7 @@ export const MUTANTS: UnitMutant[] = [
   {
     id: "tts-hold-never-released",
     test: "tests/next-server/producer-step-voice.test.ts",
-    file: "lib/music/elevenlabs.ts",
+    file: "lib/music/elevenSpeech.ts",
     find: "    await releaseTts(hold);",
     replace: "    void releaseTts;",
     why: "A refused or failed speech call keeps its characters held, so a 401 loop fills the speech ceiling with nothing billed.",
@@ -3694,7 +3694,7 @@ export const MUTANTS: UnitMutant[] = [
   {
     id: "eleven-tts-seed-dropped",
     test: "tests/next-server/eleven-format.test.ts",
-    file: "lib/music/elevenlabs.ts",
+    file: "lib/music/elevenSpeech.ts",
     find: "seed: speechSeed(opts.voiceId, text) }",
     replace: "}",
     why: "A narration line asked again is a different reading: the take is not pinned to its voice and text.",
