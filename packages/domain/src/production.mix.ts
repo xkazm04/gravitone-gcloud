@@ -74,7 +74,7 @@ export type MixPlanClip = {
   readonly kind: MixClipKind;
   /** The role's name, or the effect's prompt. */
   readonly name: string;
-  /** A served address (/api/blob/<sha>?type=<mime>) the browser plays. */
+  /** A served address the browser plays: /api/blob/<sha>?type=<mime> for a line, the sound store's /api/sound/takes/<id>/file for an effect. */
   readonly href: string;
   /** Where its first sound lands on the cut clock, offsetMs included. */
   readonly startS: number;

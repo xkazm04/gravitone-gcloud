@@ -7,6 +7,7 @@ import { estimateSchema } from "@gt/domain/estimate";
 import type { Job } from "@gt/domain/job";
 import type { ResourceLane } from "@gt/domain/lane";
 import { CUT_FORMATS, PRODUCTION_ASPECTS } from "@gt/domain/production";
+import { MIX_LIMITS, MIX_PRESETS, mixBusSchema } from "@gt/domain/production.mix";
 import type { Ending, MissingStep, Outputs, Producer, StepContext, StepOutcome } from "@gt/kernel/job-core";
 
 // A PRODUCTION'S FINAL CUT (spark concept-casting-stages S5) - one kernel job on box.render, priced on a receipt before it
@@ -14,10 +15,14 @@ import type { Ending, MissingStep, Outputs, Producer, StepContext, StepOutcome }
 //
 //   assemble  the trailer script (pipeline/trailer/cut.mts) or the music-clip script (pipeline/music-clip/assemble.mts) over
 //             the takes, spawned without a shell, its output kept as a blob.
-//   lay       the dub lines and the score over the assembled video, only when there are lines or a bed to lay.
+//   lay       the dub lines, the placed effects and the score over the assembled video, only when there is anything to lay.
 //   land      the video reaches the record and, unless the job was dry, the Board.
 //
 // The launch records the request (each take's bytes, each line's bytes) beside the enqueue, so a resumed job needs nothing else.
+//
+// A REMIX (spark audio-control) carries `assembled`: the picture an earlier cut already assembled, re-laid with the
+// production's current mix. It has no assemble step - only the sound moves, $0, about the lay's time. Each line's and each
+// effect's mix keys ride on the request (absent: arm d), so the job lays what the receipt priced even if the mix moves on.
 
 export const PRODUCTION_CUT = "production-cut";
 /** The event that carries a cut job's request (subject: the job). */
@@ -31,7 +36,19 @@ const id = z.string().min(1).max(200);
 
 const cutTakeSchema = z.object({ takeId: id, video: blobRefSchema, durationS: z.number().positive() }).strict();
 /** x: the speaker's horizontal centre, 0..1 of frame width (absent: centre); direction: the line's read ("quietly"), which sets its level. */
-const cutLineSchema = z.object({ roleId: id, name: z.string().min(1).max(60), line: z.string().min(1).max(1000), audio: blobRefSchema, x: z.number().min(0).max(1).optional(), direction: z.string().min(1).max(60).optional() }).strict();
+const L = MIX_LIMITS;
+/** The mix's keys a clip may carry onto the request (@gt/domain/production.mix); each absent key is automatic. */
+const mixKeys = {
+  gainDb: z.number().min(L.gainDb.min).max(L.gainDb.max).optional(),
+  pan: z.number().min(L.pan.min).max(L.pan.max).optional(),
+  mute: z.boolean().optional(),
+  preset: z.enum(MIX_PRESETS).optional(),
+};
+const cutLineSchema = z.object({ roleId: id, name: z.string().min(1).max(60), line: z.string().min(1).max(1000), audio: blobRefSchema, x: z.number().min(0).max(1).optional(), direction: z.string().min(1).max(60).optional(), offsetMs: z.number().int().min(L.offsetMs.min).max(L.offsetMs.max).optional(), ...mixKeys }).strict();
+/** A placed sound-store effect, its bytes copied into the blob store at launch. */
+export const cutSfxSchema = z.object({ clipId: id, takeId: id, name: z.string().min(1).max(200), audio: blobRefSchema, startS: z.number().min(L.startS.min).max(L.startS.max), ...mixKeys }).strict();
+/** A remix's base: an earlier cut's assembled picture. */
+const cutAssembledSchema = z.object({ video: blobRefSchema, durationS: z.number().positive(), cutId: id }).strict();
 
 export const cutRequestSchema = z
   .object({
@@ -47,6 +64,12 @@ export const cutRequestSchema = z
     bed: blobRefSchema.optional(),
     /** A native-sound trailer keeps the clips' own sound; `none` silences it. */
     silence: z.boolean(),
+    /** Placed effects. Optional, not defaulted: a request is history, and one recorded before effects existed has no key. */
+    sfx: z.array(cutSfxSchema).max(24).optional(),
+    /** The mix's bus; absent keys are the dub lay's own. */
+    bus: mixBusSchema.optional(),
+    /** A remix's base picture: no assemble step. */
+    assembled: cutAssembledSchema.optional(),
     estimates: z.object({ assemble: estimateSchema, lay: estimateSchema }).strict(),
     by: id,
   })
@@ -55,12 +78,12 @@ export type CutRequest = Parsed<z.output<typeof cutRequestSchema>>;
 
 export const parseCutRequest = (raw: unknown): Result<CutRequest> => parseAt("cut request", cutRequestSchema, raw);
 
-/** Lines or a bed to lay mean a `lay` step; a music-clip's track is already under its picture. */
-export const laysAudio = (req: Pick<CutRequest, "lines" | "bed">): boolean => req.lines.length > 0 || req.bed !== undefined;
+/** Lines, effects or a bed to lay mean a `lay` step, and a remix always lays; a music-clip's track is already under its picture. */
+export const laysAudio = (req: Pick<CutRequest, "lines" | "bed"> & Partial<Pick<CutRequest, "sfx" | "assembled">>): boolean => req.lines.length > 0 || req.bed !== undefined || (req.sfx?.length ?? 0) > 0 || req.assembled !== undefined;
 
-/** What is still missing, in order: assemble, lay (when there is anything to lay), land. Pure. */
+/** What is still missing, in order: assemble (not for a remix), lay (when there is anything to lay), land. Pure. */
 export function cutPlan(req: CutRequest, outputs: Outputs): MissingStep[] {
-  const steps: MissingStep[] = [{ name: ASSEMBLE_STEP, estimate: req.estimates.assemble }];
+  const steps: MissingStep[] = req.assembled === undefined ? [{ name: ASSEMBLE_STEP, estimate: req.estimates.assemble }] : [];
   if (laysAudio(req)) steps.push({ name: LAY_STEP, estimate: req.estimates.lay });
   steps.push({ name: LAND_STEP, estimate: { seconds: 1, usd: 0 } });
   return steps.filter((s) => !outputs.has(s.name));

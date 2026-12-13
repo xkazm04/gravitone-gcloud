@@ -37,6 +37,24 @@ describe("the cut plan", () => {
     expect(cutPlan(r, booked(ASSEMBLE_STEP, LAY_STEP)).map((s) => s.name)).toEqual([LAND_STEP]);
   });
 
+  it("a remix has no assemble step: it lays over an earlier cut's picture and lands", () => {
+    const r = request({ assembled: { video: blob, durationS: 5, cutId: "cut-1" }, cutId: "cut-2" });
+    expect(laysAudio(r)).toBe(true);
+    expect(cutPlan(r, booked()).map((s) => s.name)).toEqual([LAY_STEP, LAND_STEP]);
+    expect(cutPlan(r, booked(LAY_STEP)).map((s) => s.name)).toEqual([LAND_STEP]);
+  });
+
+  it("a placed effect alone lays; a request recorded before effects parses with no sfx key; mix keys are held to their bounds", () => {
+    const fx = { clipId: "sfx:1", takeId: "st_1", name: "door slam", audio, startS: 1 };
+    expect(cutPlan(request({ sfx: [fx] }), booked()).map((s) => s.name)).toEqual([ASSEMBLE_STEP, LAY_STEP, LAND_STEP]);
+    expect("sfx" in request()).toBe(false);
+    expect(request({ lines: [{ roleId: "r1", name: "Lead", line: "hello", audio, gainDb: -3, pan: 0.5, offsetMs: 120, mute: false, preset: "radio" }], bus: { bedDb: -18 } }).lines[0]?.preset).toBe("radio");
+    const bad = (over: Record<string, unknown>) => parseCutRequest({ productionId: "prdn:x", cutId: "cut-1", format: "trailer", aspect: "16:9", takes: [{ takeId: "take-1", video: blob, durationS: 5 }], lines: [], silence: false, estimates: { assemble: est, lay: est }, by: "op", ...over }).ok;
+    expect(bad({ sfx: [{ ...fx, gainDb: 40 }] })).toBe(false);
+    expect(bad({ lines: [{ roleId: "r1", name: "Lead", line: "hello", audio, preset: "loud" }] })).toBe(false);
+    expect(bad({ bus: { bedDb: 3 } })).toBe(false);
+  });
+
   it("refuses a request with no take", () => {
     expect(parseCutRequest({ productionId: "prdn:x", cutId: "cut-1", format: "trailer", aspect: "16:9", takes: [], lines: [], silence: false, estimates: { assemble: est, lay: est }, by: "op" }).ok).toBe(false);
   });

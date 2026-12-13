@@ -2795,6 +2795,14 @@ export const MUTANTS: UnitMutant[] = [
     why: "A bare trailer gets a lay step with nothing to lay: ffmpeg re-encodes a cut for no reason and a dub-free production fails on its empty line list.",
   },
   {
+    id: "production-cut-plan-remix-assembles",
+    test: "packages/producers/test/production-cut-define.test.ts",
+    file: "packages/producers/src/production-cut/define.ts",
+    find: "const steps: MissingStep[] = req.assembled === undefined ? [{ name: ASSEMBLE_STEP, estimate: req.estimates.assemble }] : [];",
+    replace: "const steps: MissingStep[] = [{ name: ASSEMBLE_STEP, estimate: req.estimates.assemble }];",
+    why: "A remix re-assembles the takes it was meant to re-lay: the $0 lay-only remix pays the NVENC assembly again and its picture is not the base the operator judged.",
+  },
+  {
     id: "production-voices-plan-rebuys-design",
     test: "packages/producers/test/production-voices-define.test.ts",
     file: "packages/producers/src/production-voices/define.ts",

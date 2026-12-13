@@ -23,10 +23,23 @@
 // re-stamps its timestamps (asetpts=N/SR/TB): afir's output timestamps run ahead of its samples, and without it the
 // replica's first render cut the bus 0.98 s early.
 //
-// THE TAP. `tap` ends the same graph at the voice bus or the ducked bed (before loudness), so a test renders the stem it
-// measures, as narrationMix.ts's does.
+// THE TAP. `tap` ends the same graph at the voice bus, the ducked bed or the effects bus (before loudness), so a test
+// renders the stem it measures, as narrationMix.ts's does.
+//
+// THE MIX (spark audio-control, @gt/domain/production.mix). A production's mix reaches this graph as optional keys, and
+// an ABSENT key is arm d exactly: with no mix the argv is byte-identical to the graph above (tests/next-server/
+// production-mix.test.ts holds the bytes). A line's `gainDb` is added to its automatic gain (alone when its loudness was
+// not measured), `pan` replaces the speaker's side, `mute` drops it from the graph (every line muted: the voice bus is
+// silence of the picture's length, so the duck key and the loudness pass still have a bus), `preset` picks its cleanup
+// (scene = arm d; dry = no room; distant = arm d's off-screen reading; radio = a 300-3400 Hz band, no room; deessed =
+// scene with ffmpeg's deesser after the tone; natural = no tone, no room). The caller applies `offsetMs` to `startS`.
+// Placed EFFECTS keep their own channels, are brought to SFX_TARGET_LUFS then their gainDb, balanced on the L/R pair,
+// get a room only as scene or distant, and join on their own bus AFTER the duck and BEFORE loudness: an effect never
+// ducks the bed. The bus's duck and loudness come from narrationMix.ts's builders, whose no-argument output is today's.
 
-import { DUCK_FILTER, EXPORT_LOUDNORM } from "./narrationMix";
+import type { MixPreset } from "@gt/domain/production.mix";
+
+import { duckFilter, loudnormFilter } from "./narrationMix";
 
 export const SR = 48000;
 /** Every line is first brought here, then offset by its direction (dB). */
@@ -40,8 +53,10 @@ export const ROOM_WET_OFFSCREEN_DB = -11;
 /** An ambience bed's level (arm d's rain). A score or a music master is not an ambience: the caller sets its gain. */
 export const AMBIENCE_TARGET_LUFS = -32;
 const FADE_OUT_S = 0.03;
+/** A placed effect's level before its clip's gainDb (integrated LUFS). */
+export const SFX_TARGET_LUFS = -20;
 
-export type DialogueTap = "mix" | "voice" | "bed";
+export type DialogueTap = "mix" | "voice" | "bed" | "fx";
 
 export interface DialogueLine {
   readonly file: string;
@@ -55,8 +70,25 @@ export interface DialogueLine {
   readonly x?: number;
   readonly off?: boolean;
   readonly direction?: string;
-  /** The segment's integrated loudness (dialogueLoudnessArgs). Absent: no gain stage. */
+  /** The segment's integrated loudness (dialogueLoudnessArgs). Absent: no automatic gain stage. */
   readonly lufs?: number;
+  /** The mix's hand (spark audio-control); each absent key is arm d. */
+  readonly gainDb?: number;
+  readonly pan?: number;
+  readonly mute?: boolean;
+  readonly preset?: MixPreset;
+}
+
+/** A placed sound effect: its own channels, its start on the cut clock. */
+export interface DialogueSfx {
+  readonly file: string;
+  readonly startS: number;
+  readonly durS?: number;
+  readonly lufs?: number;
+  readonly gainDb?: number;
+  readonly pan?: number;
+  readonly mute?: boolean;
+  readonly preset?: MixPreset;
 }
 
 export interface DialogueMixInput {
@@ -67,6 +99,10 @@ export interface DialogueMixInput {
   readonly bed?: { readonly file: string; readonly gainDb: number };
   readonly totalS: number;
   readonly out: string;
+  readonly sfx?: readonly DialogueSfx[];
+  /** The bus's own duck and loudness target; absent: DUCK_FILTER and EXPORT_LOUDNORM. */
+  readonly duck?: { readonly ratio: number; readonly attackMs: number; readonly releaseMs: number };
+  readonly loudness?: { readonly lufs: number; readonly tpDb: number };
 }
 
 /** loudnorm's first-pass report, as print_format=json writes it. */
@@ -105,10 +141,85 @@ export function trimStage(l: Pick<DialogueLine, "trimS" | "durS" | "startS">, to
   return parts;
 }
 export const monoIn = () => `aresample=${SR},aformat=sample_fmts=fltp:channel_layouts=mono`;
-export const loudPass1 = () => `${EXPORT_LOUDNORM}:print_format=json`;
-export const loudPass2 = (m: LoudnormMeasure) => `${EXPORT_LOUDNORM}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=json,aresample=${SR}`;
+export const loudPass1 = (l?: DialogueMixInput["loudness"]) => `${loudnormFilter(l)}:print_format=json`;
+export const loudPass2 = (m: LoudnormMeasure, l?: DialogueMixInput["loudness"]) => `${loudnormFilter(l)}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true:print_format=json,aresample=${SR}`;
 /** The ambience gain that brings a bed measured at `lufs` to AMBIENCE_TARGET_LUFS. */
 export const ambienceGainDb = (lufs: number) => AMBIENCE_TARGET_LUFS - lufs;
+
+/* ── the mix's stages (spark audio-control) ───────────────────────────────── */
+
+export const radioStage = () => "highpass=f=300,lowpass=f=3400";
+export const deesserStage = () => "deesser";
+/** A stereo effect in at the graph's rate, its channels kept. */
+export const stereoIn = () => `aresample=${SR},aformat=channel_layouts=stereo`;
+/** Constant-power balance on an L/R pair: each side keeps its own channel. */
+export const balanceStage = (p: number) => {
+  const { gL, gR } = panGains(p);
+  return `pan=stereo|c0=${fx(gL, 6)}*c0|c1=${fx(gR, 6)}*c1`;
+};
+
+type Voicing = { readonly tone: readonly string[]; readonly wetDb?: number; readonly off: boolean };
+
+/** A line's cleanup: its preset, or (absent) arm d with the line's own `off`. Pure. */
+export function lineVoicing(l: Pick<DialogueLine, "preset" | "off">): Voicing {
+  switch (l.preset) {
+    case undefined:
+      return { tone: [toneStage()], wetDb: l.off === true ? ROOM_WET_OFFSCREEN_DB : ROOM_WET_DB, off: l.off === true };
+    case "scene":
+      return { tone: [toneStage()], wetDb: ROOM_WET_DB, off: false };
+    case "dry":
+      return { tone: [toneStage()], off: false };
+    case "distant":
+      return { tone: [toneStage()], wetDb: ROOM_WET_OFFSCREEN_DB, off: true };
+    case "radio":
+      return { tone: [radioStage()], off: false };
+    case "deessed":
+      return { tone: [toneStage(), deesserStage()], wetDb: ROOM_WET_DB, off: false };
+    case "natural":
+      return { tone: [], off: false };
+  }
+}
+
+/** An effect's cleanup. The dialogue tone is a voice's, so an effect never takes it: scene and distant give it the room
+ *  (distant also OFFSCREEN_DB), radio the band, deessed the deesser; natural (the default) and dry leave it as it is. */
+export function sfxVoicing(preset: MixPreset = "natural"): { readonly stages: readonly string[]; readonly wetDb?: number; readonly offsetDb: number } {
+  if (preset === "scene") return { stages: [], wetDb: ROOM_WET_DB, offsetDb: 0 };
+  if (preset === "distant") return { stages: [], wetDb: ROOM_WET_OFFSCREEN_DB, offsetDb: OFFSCREEN_DB };
+  if (preset === "radio") return { stages: [radioStage()], offsetDb: 0 };
+  if (preset === "deessed") return { stages: [deesserStage()], offsetDb: 0 };
+  return { stages: [], offsetDb: 0 };
+}
+
+/** A line's gain: the automatic stage plus its clip's gainDb; the gainDb alone when the loudness was not measured. */
+export function lineGainDb(l: Pick<DialogueLine, "lufs" | "direction" | "gainDb">, off: boolean): number | undefined {
+  if (l.lufs === undefined) return l.gainDb;
+  const auto = gainDb(l.lufs, l.direction, off);
+  return l.gainDb === undefined ? auto : auto + l.gainDb;
+}
+
+/** An effect's gain: to SFX_TARGET_LUFS plus its gainDb (gainDb alone unmeasured), plus the preset's offset. */
+export function sfxGainDb(s: Pick<DialogueSfx, "lufs" | "gainDb" | "preset">): number | undefined {
+  const { offsetDb } = sfxVoicing(s.preset);
+  const base = s.lufs === undefined ? s.gainDb : SFX_TARGET_LUFS - s.lufs + (s.gainDb ?? 0);
+  return base === undefined ? (offsetDb === 0 ? undefined : offsetDb) : base + offsetDb;
+}
+
+/** The effects' chains from ffmpeg input `first`, ending at `[fxbus]` (the picture's length). Pure. */
+export function fxChains(sfx: readonly DialogueSfx[], first: number, totalS: number): string[] {
+  const g: string[] = [];
+  sfx.forEach((s, j) => {
+    const v = sfxVoicing(s.preset);
+    const gain = sfxGainDb(s);
+    g.push(`[${first + j}:a]${[stereoIn(), ...trimStage(s, totalS), ...(gain === undefined ? [] : [gainStage(gain)]), ...v.stages, ...(s.pan === undefined ? [] : [balanceStage(s.pan)])].join(",")}[q${j}]`);
+    if (v.wetDb === undefined) g.push(`[q${j}]${placeStage(s.startS)}[f${j}]`);
+    else g.push(...roomStage(`q${j}`, `irf${j}`, `s${j}`, v.wetDb), `[s${j}]${placeStage(s.startS)}[f${j}]`);
+  });
+  g.push(`${sfx.map((_, j) => `[f${j}]`).join("")}amix=inputs=${sfx.length}:duration=longest:normalize=0,asetpts=N/SR/TB,apad,atrim=end=${fx(totalS, 5)}[fxbus]`);
+  return g;
+}
+
+/** The room labels an effects bus draws from the impulse. */
+export const fxRooms = (sfx: readonly DialogueSfx[]): string[] => sfx.flatMap((s, j) => (sfxVoicing(s.preset).wetDb === undefined ? [] : [`[irf${j}]`]));
 
 /* ── the room's impulse response (generated, never committed) ────────────── */
 
@@ -167,28 +278,41 @@ export function roomIrWav(): Uint8Array {
 
 /* ── the graph ────────────────────────────────────────────────────────────── */
 
-/** Inputs and chains up to `[pre]` (the mix before loudness), or `[a]` for a voice or bed tap. */
+/** Inputs and chains up to `[pre]` (the mix before loudness), or `[a]` for a voice, bed or effects tap. */
 export function dialogueGraph(input: Omit<DialogueMixInput, "out">, tap: DialogueTap = "mix"): { inputArgs: string[]; graph: string[] } {
-  const { lines, totalS } = input;
-  if (lines.length === 0) throw new Error("a dialogue mix needs at least one line");
+  const { totalS } = input;
+  if (input.lines.length === 0) throw new Error("a dialogue mix needs at least one line");
   if (tap === "bed" && input.bed === undefined) throw new Error("a bed tap needs a bed");
+  const lines = input.lines.filter((l) => l.mute !== true);
+  const sfx = (input.sfx ?? []).filter((s) => s.mute !== true);
+  if (tap === "fx" && sfx.length === 0) throw new Error("an effects tap needs an effect");
   const total = fx(totalS, 5);
-  const inputArgs = ["-i", input.video, ...lines.flatMap((l) => ["-i", l.file]), "-i", input.ir, ...(input.bed === undefined ? [] : ["-i", input.bed.file])];
+  const inputArgs = ["-i", input.video, ...lines.flatMap((l) => ["-i", l.file]), "-i", input.ir, ...(input.bed === undefined ? [] : ["-i", input.bed.file]), ...sfx.flatMap((s) => ["-i", s.file])];
   const irIdx = lines.length + 1;
-  const g = [`[${irIdx}:a]aresample=${SR},asplit=${lines.length}${lines.map((_, i) => `[ir${i}]`).join("")}`];
+  const withVoice = tap !== "fx";
+  const withFx = sfx.length > 0 && (tap === "mix" || tap === "fx");
+  const voiced = lines.map((l) => lineVoicing(l));
+  const rooms = [...(withVoice ? voiced.flatMap((v, i) => (v.wetDb === undefined ? [] : [`[ir${i}]`])) : []), ...(withFx ? fxRooms(sfx) : [])];
+  const g = rooms.length === 0 ? [] : [`[${irIdx}:a]aresample=${SR},asplit=${rooms.length}${rooms.join("")}`];
+  const fxFirst = irIdx + 1 + (input.bed === undefined ? 0 : 1);
+  if (tap === "fx") return { inputArgs, graph: [...g, ...fxChains(sfx, fxFirst, totalS), "[fxbus]anull[a]"] };
   lines.forEach((l, i) => {
-    const gain = l.lufs === undefined ? [] : [gainStage(gainDb(l.lufs, l.direction, l.off))];
-    g.push(`[${i + 1}:a]${[monoIn(), ...trimStage(l, totalS), ...gain, toneStage(), panStage(panOf(l.x, l.off))].join(",")}[p${i}]`);
-    g.push(...roomStage(`p${i}`, `ir${i}`, `r${i}`, l.off === true ? ROOM_WET_OFFSCREEN_DB : ROOM_WET_DB));
-    g.push(`[r${i}]${placeStage(l.startS)}[l${i}]`);
+    const v = voiced[i] ?? lineVoicing(l);
+    const gain = lineGainDb(l, v.off);
+    g.push(`[${i + 1}:a]${[monoIn(), ...trimStage(l, totalS), ...(gain === undefined ? [] : [gainStage(gain)]), ...v.tone, panStage(l.pan ?? panOf(l.x, v.off))].join(",")}[p${i}]`);
+    if (v.wetDb === undefined) g.push(`[p${i}]${placeStage(l.startS)}[l${i}]`);
+    else g.push(...roomStage(`p${i}`, `ir${i}`, `r${i}`, v.wetDb), `[r${i}]${placeStage(l.startS)}[l${i}]`);
   });
-  g.push(`${lines.map((_, i) => `[l${i}]`).join("")}amix=inputs=${lines.length}:duration=longest:normalize=0,asetpts=N/SR/TB,apad,atrim=end=${total}[vbus]`);
+  // Every line muted: silence of the picture's length stands in, so the duck has a key and loudness a bus.
+  if (lines.length === 0) g.push(`anullsrc=r=${SR}:cl=stereo,atrim=end=${total}[vbus]`);
+  else g.push(`${lines.map((_, i) => `[l${i}]`).join("")}amix=inputs=${lines.length}:duration=longest:normalize=0,asetpts=N/SR/TB,apad,atrim=end=${total}[vbus]`);
+  if (withFx) g.push(...fxChains(sfx, fxFirst, totalS));
   if (tap === "voice") g.push("[vbus]anull[a]");
-  else if (input.bed === undefined) g.push("[vbus]anull[pre]");
+  else if (input.bed === undefined) g.push(withFx ? "[vbus][fxbus]amix=inputs=2:normalize=0:duration=first[pre]" : "[vbus]anull[pre]");
   else {
     g.push(`[${irIdx + 1}:a]aresample=${SR},aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${fx(input.bed.gainDb, 2)}dB,apad,atrim=end=${total}[bed]`);
-    g.push("[vbus]asplit=2[vkey][vmix]", `[bed][vkey]${DUCK_FILTER}[ducked]`);
-    g.push(tap === "bed" ? "[ducked]anull[a]" : "[ducked][vmix]amix=inputs=2:normalize=0:duration=first[pre]");
+    g.push("[vbus]asplit=2[vkey][vmix]", `[bed][vkey]${duckFilter(input.duck)}[ducked]`);
+    g.push(tap === "bed" ? "[ducked]anull[a]" : withFx ? "[ducked][vmix][fxbus]amix=inputs=3:normalize=0:duration=first[pre]" : "[ducked][vmix]amix=inputs=2:normalize=0:duration=first[pre]");
   }
   return { inputArgs, graph: g };
 }
@@ -196,17 +320,17 @@ export function dialogueGraph(input: Omit<DialogueMixInput, "out">, tap: Dialogu
 /** Pass 1: the mix measured to null; loudnorm's JSON on stderr (loudnormMeasured). No shell. Pure. */
 export function dialogueMeasureArgs(input: DialogueMixInput): string[] {
   const { inputArgs, graph } = dialogueGraph(input);
-  return ["-hide_banner", "-nostats", "-y", ...inputArgs, "-filter_complex", [...graph, `[pre]${loudPass1()}[a]`].join(";"), "-map", "[a]", "-f", "null", "-"];
+  return ["-hide_banner", "-nostats", "-y", ...inputArgs, "-filter_complex", [...graph, `[pre]${loudPass1(input.loudness)}[a]`].join(";"), "-map", "[a]", "-f", "null", "-"];
 }
 
 /** Pass 2: the picture with the dialogue mix and no native sound. Without a measure, the single-pass EXPORT_LOUDNORM. Pure. */
 export function dialogueMixArgs(input: DialogueMixInput, measured?: LoudnormMeasure): string[] {
   const { inputArgs, graph } = dialogueGraph(input);
-  const loud = measured === undefined ? `${EXPORT_LOUDNORM},aresample=${SR}` : loudPass2(measured);
+  const loud = measured === undefined ? `${loudnormFilter(input.loudness)},aresample=${SR}` : loudPass2(measured, input.loudness);
   return ["-v", "error", "-y", ...inputArgs, "-filter_complex", [...graph, `[pre]${loud}[a]`].join(";"), "-map", "0:v", "-map", "[a]", "-t", fx(input.totalS, 3), "-c:v", "copy", "-c:a", "aac", "-b:a", "384k", "-ar", String(SR), "-movflags", "+faststart", input.out];
 }
 
-/** A stem (the voice bus or the ducked bed) as a float WAV, for a measurement. Pure. */
+/** A stem (the voice bus, the ducked bed or the effects bus) as a float WAV, for a measurement. Pure. */
 export function dialogueStemArgs(input: DialogueMixInput, tap: Exclude<DialogueTap, "mix">): string[] {
   const { inputArgs, graph } = dialogueGraph(input, tap);
   return ["-v", "error", "-y", ...inputArgs, "-filter_complex", graph.join(";"), "-map", "[a]", "-c:a", "pcm_f32le", "-ar", String(SR), input.out];
@@ -222,7 +346,8 @@ export function loudnormMeasured(stderr: string): (LoudnormMeasure & { readonly 
   try {
     const m = JSON.parse(all[all.length - 1] ?? "") as Partial<LoudnormMeasure> & { readonly normalization_type?: string };
     const keys = ["input_i", "input_tp", "input_lra", "input_thresh", "target_offset"] as const;
-    return keys.every((k) => typeof m[k] === "string") ? (m as LoudnormMeasure & { readonly normalization_type?: string }) : undefined;
+    // A finite number each: loudnorm over pure silence reports -inf, which pass 2 cannot take (one pass runs instead).
+    return keys.every((k) => typeof m[k] === "string" && Number.isFinite(Number(m[k]))) ? (m as LoudnormMeasure & { readonly normalization_type?: string }) : undefined;
   } catch {
     return undefined;
   }

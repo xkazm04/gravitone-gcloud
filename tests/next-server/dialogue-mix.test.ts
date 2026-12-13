@@ -7,7 +7,9 @@
 //   and, rendered on signals ffmpeg lavfi makes here:
 //   4. a panned line's L-R within 0.1 dB of 20·log10(gL/gR);
 //   5. the room's wet copy within 1 dB of arm d's measured -12.25 dB under the dry on a speech-like input;
-//   6. the two-pass lay lands within 0.5 LU of -14 LUFS with no native sound under it.
+//   6. the two-pass lay lands within 0.5 LU of -14 LUFS with no native sound under it;
+//   and the mix's hand (spark audio-control): each key moves exactly its stage, and an effect placed at 1.0 s is heard on
+//   the effects bus from 1.0 s, its graphs accepted by ffmpeg with lines muted, presets and the room.
 // No ffmpeg on PATH: the rendered cases skip locally and fail under CI.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -18,7 +20,9 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { parseEbur128 } from "../../lib/adRender.ts";
-import { dialogueGraph, dialogueLoudnessArgs, dialogueMeasureArgs, dialogueMixArgs, gainDb, gainStage, loudnormMeasured, monoIn, panGains, panOf, panStage, roomIr, roomIrWav, roomStage, toneStage } from "../../lib/cut/dialogueMix.ts";
+import { balanceStage, dialogueGraph, dialogueLoudnessArgs, dialogueMeasureArgs, dialogueMixArgs, dialogueStemArgs, gainDb, gainStage, loudnormMeasured, monoIn, panGains, panOf, panStage, roomIr, roomIrWav, roomStage, toneStage, type DialogueLine, type DialogueSfx } from "../../lib/cut/dialogueMix.ts";
+import { BUS_DEFAULTS } from "../../lib/cut/mixPlan.ts";
+import { DUCK_FILTER, duckFilter, EXPORT_LOUDNORM, loudnormFilter } from "../../lib/cut/narrationMix.ts";
 
 function onPath(bin: string): boolean {
   try {
@@ -128,6 +132,93 @@ describe("the graph", () => {
   });
 });
 
+describe("the mix's hand on the graph (spark audio-control)", () => {
+  const A: DialogueLine = { file: "/a.wav", startS: 0.98, x: 0.27, direction: "low and urgent", lufs: -15.6 };
+  const B: DialogueLine = { file: "/b.wav", startS: 3.04, lufs: -19.7 };
+  const base = { video: "/in.mp4", ir: "/room.wav", totalS: 4.4 };
+  const lineOf = (l: DialogueLine) => dialogueGraph({ ...base, lines: [l] }).graph.find((c) => c.startsWith("[1:a]")) ?? "";
+  const tone = toneStage();
+
+  it("the bus builders with nothing set are today's filters, and BUS_DEFAULTS names them", () => {
+    expect(duckFilter()).toBe(DUCK_FILTER);
+    expect(loudnormFilter()).toBe(EXPORT_LOUDNORM);
+    expect(duckFilter(BUS_DEFAULTS.duck)).toBe(DUCK_FILTER);
+    expect(loudnormFilter(BUS_DEFAULTS.loudness)).toBe(EXPORT_LOUDNORM);
+  });
+
+  it("gainDb adds to the automatic gain, and stands alone when the loudness was not measured", () => {
+    expect(lineOf({ ...A, gainDb: 3 })).toContain("volume=-4.40dB,");
+    expect(lineOf({ ...A, gainDb: 0 })).toContain("volume=-7.40dB,");
+    expect(lineOf({ file: "/a.wav", startS: 0, gainDb: -2 })).toContain("mono,volume=-2.00dB,highpass");
+    expect(lineOf({ file: "/a.wav", startS: 0 })).not.toContain("volume=");
+  });
+
+  it("pan replaces the speaker's side", () => {
+    expect(lineOf({ ...A, pan: 0.5 })).toContain(panStage(0.5));
+    expect(lineOf({ ...A, pan: 0.5 })).not.toContain(panStage(panOf(0.27)));
+  });
+
+  it("a muted line leaves the graph; every line muted leaves silence on the voice bus", () => {
+    const one = dialogueGraph({ ...base, lines: [{ ...A, mute: true }, B], bed: { file: "/bed.mp3", gainDb: -14 } });
+    expect(one.inputArgs).toEqual(["-i", "/in.mp4", "-i", "/b.wav", "-i", "/room.wav", "-i", "/bed.mp3"]);
+    expect(one.graph[0]).toBe("[2:a]aresample=48000,asplit=1[ir0]");
+    expect(one.graph).toContain("[l0]amix=inputs=1:duration=longest:normalize=0,asetpts=N/SR/TB,apad,atrim=end=4.40000[vbus]");
+    const none = dialogueGraph({ ...base, lines: [{ ...A, mute: true }], bed: { file: "/bed.mp3", gainDb: -14 } });
+    expect(none.inputArgs).toEqual(["-i", "/in.mp4", "-i", "/room.wav", "-i", "/bed.mp3"]);
+    expect(none.graph[0]).toBe("anullsrc=r=48000:cl=stereo,atrim=end=4.40000[vbus]");
+    expect(none.graph).toContain("[2:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=-14.00dB,apad,atrim=end=4.40000[bed]");
+  });
+
+  it("each preset is its own chain: scene is arm d, the others as the design names them", () => {
+    const room = (g: string[]) => g.find((c) => c.includes("afir"));
+    const of = (preset: DialogueLine["preset"]) => dialogueGraph({ ...base, lines: [{ ...A, ...(preset === undefined ? {} : { preset }) }] }).graph;
+    expect(of("scene")).toEqual(of(undefined));
+    expect(lineOf({ ...A, preset: "dry" })).toContain(`${tone},pan=`);
+    expect(room(of("dry"))).toBeUndefined();
+    expect(of("dry")).toContain("[p0]adelay=delays=980:all=1[l0]");
+    expect(lineOf({ ...A, preset: "distant" })).toContain(`volume=-9.40dB,${tone},${panStage(0)}`);
+    expect(room(of("distant"))).toContain("volume=-11dB");
+    expect(lineOf({ ...A, preset: "radio" })).toContain("volume=-7.40dB,highpass=f=300,lowpass=f=3400,pan=");
+    expect(lineOf({ ...A, preset: "radio" })).not.toContain(tone);
+    expect(room(of("radio"))).toBeUndefined();
+    expect(lineOf({ ...A, preset: "deessed" })).toContain(`${tone},deesser,pan=`);
+    expect(room(of("deessed"))).toContain("volume=-14dB");
+    expect(lineOf({ ...A, preset: "natural" })).toContain("volume=-7.40dB,pan=");
+    expect(room(of("natural"))).toBeUndefined();
+    // A room only for the lines that keep one: the impulse is split to them alone.
+    expect(dialogueGraph({ ...base, lines: [{ ...A, preset: "natural" }, B] }).graph[0]).toBe("[3:a]aresample=48000,asplit=1[ir1]");
+  });
+
+  it("the duck and the loudness target come from the bus, in both passes and the one-pass fallback", () => {
+    const input = { ...base, out: "/o.mp4", lines: [A], bed: { file: "/bed.mp3", gainDb: -14 }, duck: { ratio: 4, attackMs: 10, releaseMs: 500 }, loudness: { lufs: -16, tpDb: -1 } };
+    expect(dialogueGraph(input).graph).toContain("[bed][vkey]sidechaincompress=threshold=0.02:ratio=4:attack=10:release=500:makeup=1[ducked]");
+    expect(dialogueMeasureArgs(input).join(" ")).toContain("[pre]loudnorm=I=-16:TP=-1:LRA=11:print_format=json[a]");
+    expect(dialogueMixArgs(input).join(" ")).toContain("[pre]loudnorm=I=-16:TP=-1:LRA=11,aresample=48000[a]");
+    const m = { input_i: "-26.47", input_tp: "-10.79", input_lra: "2.90", input_thresh: "-36.9", target_offset: "0.1" };
+    expect(dialogueMixArgs(input, m).join(" ")).toContain("[pre]loudnorm=I=-16:TP=-1:LRA=11:measured_I=-26.47");
+    expect(loudnormMeasured('{ "input_i": "-inf", "input_tp": "-inf", "input_lra": "0.00", "input_thresh": "-inf", "target_offset": "inf" }')).toBeUndefined();
+  });
+
+  it("an effect at its start: its own channels, to -20 LUFS plus its gain, balanced, joined after the duck and before loudness", () => {
+    const fx: DialogueSfx = { file: "/fx.wav", startS: 1, durS: 0.5, lufs: -30, gainDb: -2, pan: -0.5 };
+    const g = dialogueGraph({ ...base, lines: [A], bed: { file: "/bed.mp3", gainDb: -14 }, sfx: [fx] });
+    expect(g.inputArgs.slice(-2)).toEqual(["-i", "/fx.wav"]);
+    expect(g.graph).toContain(`[4:a]aresample=48000,aformat=channel_layouts=stereo,volume=8.00dB,${balanceStage(-0.5)}[q0]`);
+    expect(balanceStage(-0.5)).toMatch(/^pan=stereo\|c0=[\d.]+\*c0\|c1=[\d.]+\*c1$/);
+    expect(g.graph).toContain("[q0]adelay=delays=1000:all=1[f0]");
+    expect(g.graph).toContain("[f0]amix=inputs=1:duration=longest:normalize=0,asetpts=N/SR/TB,apad,atrim=end=4.40000[fxbus]");
+    expect(g.graph).toContain(`[bed][vkey]${DUCK_FILTER}[ducked]`);
+    expect(g.graph.at(-1)).toBe("[ducked][vmix][fxbus]amix=inputs=3:normalize=0:duration=first[pre]");
+    // Unmeasured, its gainDb alone; as scene it takes the room from the impulse's split; muted it is gone.
+    const scene = dialogueGraph({ ...base, lines: [A], sfx: [{ file: "/fx.wav", startS: 1, gainDb: 1, preset: "scene" }] });
+    expect(scene.graph[0]).toBe("[2:a]aresample=48000,asplit=2[ir0][irf0]");
+    expect(scene.graph).toContain("[3:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.00dB[q0]");
+    expect(scene.graph).toContain("[q0w][irf0]afir=irnorm=2:irlink=1,volume=-14dB[q0x]");
+    expect(scene.graph.at(-1)).toBe("[vbus][fxbus]amix=inputs=2:normalize=0:duration=first[pre]");
+    expect(dialogueGraph({ ...base, lines: [A], sfx: [{ ...fx, mute: true }] })).toEqual(dialogueGraph({ ...base, lines: [A] }));
+  });
+});
+
 describe.skipIf(!HAVE_FFMPEG)("the dialogue mix, measured", { timeout: 120_000 }, () => {
   it("a line at x 0.8 measures the L-R its pan gains promise, within 0.1 dB", () => {
     const src = at("pan.wav");
@@ -176,5 +267,44 @@ describe.skipIf(!HAVE_FFMPEG)("the dialogue mix, measured", { timeout: 120_000 }
     expect(Math.abs((r?.integratedLufs ?? 0) - -14)).toBeLessThan(0.5);
     const streams = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", out], { encoding: "utf8" }).stdout.trim().split(/\s+/);
     expect(streams).toEqual(["video", "audio"]);
+  });
+});
+
+describe.skipIf(!HAVE_FFMPEG)("the mix's effects, rendered (spark audio-control)", { timeout: 120_000 }, () => {
+  it("an effect placed at 1.0 s on a 3 s cut: the effects bus is silent before it and carries it from ~1.0 s", () => {
+    const video = at("fx-in.mp4"), line = at("fx-line.wav"), hit = at("fx-hit.wav"), ir = at("fx-room.wav"), stem = at("fx-stem.wav");
+    ff(["-f", "lavfi", "-i", "color=c=black:s=64x64:r=24:d=3", "-f", "lavfi", "-i", "sine=f=3000:d=3", "-c:v", "mpeg4", "-c:a", "aac", "-shortest", video]);
+    speech(line, 1);
+    ff(["-f", "lavfi", "-i", "sine=f=1000:d=0.6", "-ac", "2", hit]);
+    writeFileSync(ir, roomIrWav());
+    execFileSync("ffmpeg", dialogueStemArgs({ video, ir, lines: [{ file: line, startS: 0.2 }], sfx: [{ file: hit, startS: 1, durS: 0.6 }], totalS: 3, out: stem }, "fx"));
+    const s = pcm(stem, 2);
+    const first = s.findIndex((v) => Math.abs(v) > 0.01) / 2 / 48000;
+    expect(Math.abs(first - 1)).toBeLessThan(0.02);
+    expect(rmsDb(s.slice(0, 2 * 48000 * 0.9))).toBeLessThan(-90);
+    // lavfi's sine is 1/8 full scale: about -21 dBFS RMS per channel, nothing quiet about it next to the silence before.
+    expect(rmsDb(s.slice(2 * 48000 * 1.1, 2 * 48000 * 1.5))).toBeGreaterThan(-30);
+  });
+
+  it("ffmpeg takes every new graph: a muted line, presets with and without the room, an effect in the room, every line muted", () => {
+    const video = at("g-in.mp4"), a = at("g-a.wav"), b = at("g-b.wav"), hit = at("g-hit.wav"), bed = at("g-bed.wav"), ir = at("g-room.wav");
+    ff(["-f", "lavfi", "-i", "color=c=black:s=64x64:r=24:d=3", "-f", "lavfi", "-i", "sine=f=3000:d=3", "-c:v", "mpeg4", "-c:a", "aac", "-shortest", video]);
+    speech(a, 1);
+    speech(b, 1);
+    ff(["-f", "lavfi", "-i", "sine=f=1000:d=0.4", "-ac", "2", hit]);
+    ff(["-f", "lavfi", "-i", "anoisesrc=color=brown:amplitude=0.05:d=3:seed=3", "-ac", "2", bed]);
+    writeFileSync(ir, roomIrWav());
+    const common = { video, ir, totalS: 3, bed: { file: bed, gainDb: -14 }, duck: { ratio: 4, attackMs: 10, releaseMs: 500 }, loudness: { lufs: -16, tpDb: -1 } };
+    const cases: { lines: DialogueLine[]; sfx: DialogueSfx[] }[] = [
+      { lines: [{ file: a, startS: 0.2, preset: "radio", gainDb: 2, pan: -0.4 }, { file: b, startS: 1.6, mute: true }], sfx: [{ file: hit, startS: 1, preset: "scene", pan: 0.3 }, { file: hit, startS: 2.8, durS: 0.4, preset: "distant" }] },
+      { lines: [{ file: a, startS: 0.2, preset: "deessed" }, { file: b, startS: 1.6, preset: "natural" }], sfx: [{ file: hit, startS: 0.5, preset: "radio" }] },
+      { lines: [{ file: a, startS: 0.2, mute: true }], sfx: [{ file: hit, startS: 0.5 }] },
+    ];
+    for (const [i, c] of cases.entries()) {
+      const out = at(`g-out-${i}.mp4`);
+      const r = spawnSync("ffmpeg", dialogueMixArgs({ ...common, ...c, out }), { encoding: "utf8" });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+    }
   });
 });

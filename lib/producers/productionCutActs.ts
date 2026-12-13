@@ -10,6 +10,8 @@ import { blobStore } from "@gt/kernel/blob";
 import type { Ending, StepContext, StepOutcome } from "@gt/kernel/job-core";
 import { assertFence } from "@gt/kernel/lease";
 import { landCutIn } from "@gt/kernel/productions/audio";
+import { supersedeCutIn } from "@gt/kernel/productions/mix";
+import { cutsOf } from "@gt/kernel/productions/store";
 import type { Store } from "@gt/kernel/store";
 import { madePaid } from "@gt/producers/research/partAct";
 import { meteredCall } from "@gt/producers/research/metered";
@@ -17,7 +19,8 @@ import { ASSEMBLE_STEP, LAY_STEP, laysAudio, type CutPorts, type CutRequest } fr
 
 import { parseEbur128 } from "../adRender.ts";
 import { blackScanArgs, blackScanNote } from "../cut/blackScan.ts";
-import { dialogueLoudnessArgs, dialogueMeasureArgs, dialogueMixArgs, loudnormMeasured, roomIrWav, type DialogueLine, type LoudnormMeasure } from "../cut/dialogueMix.ts";
+import { dialogueLoudnessArgs, loudnormMeasured, roomIrWav, type DialogueLine, type DialogueSfx } from "../cut/dialogueMix.ts";
+import { layArgs, layMeasureArgs, lineStarts, nudged } from "../cut/mixPlan.ts";
 import { binsFrom, realSpawn, type Spawn } from "../foundry/scout/ingest.ts";
 import { blobRootOf } from "../kernelProcess.ts";
 import { blobRoute } from "../library/media.ts";
@@ -40,6 +43,10 @@ import { packetIdOf } from "../ledger/v1/packet.ts";
 //              line (its measured loudness to a per-direction level, tone, side, room), ducks the score under the voice
 //              and sets the loudness in two passes; a bed with no lines keeps the native sound under it.
 //   land       the video reaches the record and the Board; a dry job only rehearses (no packet, no video).
+//
+// A REMIX (spark audio-control) has no assemble: `lay` reads the base picture the request names from the blob store and
+// lays the production's mix over it, and `land` supersedes the cut it replaces on the Board in the same transaction.
+// Each line's start is nudged by its clip's offsetMs; each placed effect is written from its blob and measured.
 //
 // A dry job asks no script and no ffmpeg: each is a declared stand-in. Every write is fenced against the job's slot.
 
@@ -142,17 +149,12 @@ const probeWith = (e: CutEngines, bins: ReturnType<typeof binsFrom>) => async (f
   return d;
 };
 
-/** The lead a line is laid with when its first speech could not be measured: a guess at its leading silence. */
-export const FALLBACK_LEAD_S = 0.2;
 /** Quieter than this is silence; a pause shorter than the minimum is speech. */
 const ONSET_NOISE = "-40dB";
 const ONSET_MIN_S = 0.05;
 /** A silence that starts this close to the head is still the leading one: a take may open on a few ms of click before
  *  its breath (C1-adrian, el-dub-r2: 3.15 ms, then silence to 0.119 s, read as 0 under a 1 ms window, laid ~110 ms late). */
 const ONSET_HEAD_S = 0.01;
-/** A score or music master under dub lines: today's static level, now ducked under the voice. */
-export const SCORE_BED_DB = -14;
-
 /** The ffmpeg argv that reports a line's silences on stderr. No shell. Pure. */
 export const onsetArgs = (file: string): readonly string[] => ["-hide_banner", "-nostats", "-i", file, "-af", `silencedetect=noise=${ONSET_NOISE}:d=${ONSET_MIN_S}`, "-f", "null", "-"];
 
@@ -180,48 +182,14 @@ const loudnessWith = (e: CutEngines, bins: ReturnType<typeof binsFrom>) => async
   return r.ok ? parseEbur128(r.stderr)?.integratedLufs : undefined;
 };
 
-/**
- * Each line's start, in order, on the next take's opening. One scene carries one line; lines beyond the scenes stack on
- * the last. A line whose leading silence was measured (`silences[i]`) is laid from its first speech, which lands on the
- * opening (layArgs trims the silence); an unmeasured one is laid from its first sample, FALLBACK_LEAD_S in.
- */
-export function lineStarts(takes: readonly { readonly durationS: number }[], lines: number, silences: readonly (number | undefined)[] = []): readonly number[] {
-  const starts: number[] = [];
-  let at = 0;
-  for (let i = 0; i < lines; i++) {
-    starts.push(Math.round((at + (silences[i] === undefined ? FALLBACK_LEAD_S : 0)) * 1000) / 1000);
-    at += takes[Math.min(i, takes.length - 1)]?.durationS ?? 0;
-  }
-  return starts;
+/** The pure lay (lib/cut/mixPlan.ts), re-exported where the cut's tests and callers have always read it. */
+export { FALLBACK_LEAD_S, layArgs, layMeasureArgs, lineStarts, SCORE_BED_DB } from "../cut/mixPlan.ts";
+
+/** The measuring engines a lay uses, for the mix plan to measure with the same ones (lib/producers/productionMix.ts). */
+export function measureEngines(e: CutEngines): { readonly probe: (file: string) => Promise<number>; readonly onset: (file: string) => Promise<number | undefined>; readonly loudness: (file: string, trimS: number) => Promise<number | undefined> } {
+  const bins = binsFrom(process.env);
+  return { probe: probeWith(e, bins), onset: onsetWith(e, bins), loudness: loudnessWith(e, bins) };
 }
-
-type LayInput = { readonly video: string; readonly lines: readonly DialogueLine[]; readonly bed?: string; readonly ir?: string; readonly totalS: number; readonly out: string };
-
-/**
- * The ffmpeg lay. With lines: the dialogue mix (lib/cut/dialogueMix.ts) over the picture, no native sound, the bed at
- * SCORE_BED_DB ducked under the voice, loudness from pass 1's measure (one pass without it). A bed alone: the native sound
- * at -5 dB under it, the result limited. No shell. Pure.
- */
-export function layArgs(input: LayInput, measured?: LoudnormMeasure): readonly string[] {
-  if (input.lines.length > 0) return dialogueMixArgs(dialogueInput(input), measured);
-  const inputs = ["-i", input.video, ...(input.bed === undefined ? [] : ["-i", input.bed])];
-  const chain = [`[0:a]aresample=48000,aformat=channel_layouts=stereo,${input.bed === undefined ? "" : "volume=-5dB,"}apad[nat]`];
-  const mixed = ["[nat]"];
-  if (input.bed !== undefined) {
-    chain.push(`[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=${SCORE_BED_DB}dB[bed]`);
-    mixed.push("[bed]");
-  }
-  chain.push(`${mixed.join("")}amix=inputs=${mixed.length}:duration=first:normalize=0,alimiter=limit=0.89[a]`);
-  return ["-v", "error", "-y", ...inputs, "-filter_complex", chain.join(";"), "-map", "0:v", "-map", "[a]", "-t", input.totalS.toFixed(3), "-c:v", "copy", "-c:a", "aac", "-b:a", "384k", "-ar", "48000", "-movflags", "+faststart", input.out];
-}
-
-function dialogueInput(input: LayInput): Parameters<typeof dialogueMixArgs>[0] {
-  if (input.ir === undefined) throw new AppError("internal", "a dialogue lay needs its room impulse");
-  return { video: input.video, lines: input.lines, ir: input.ir, ...(input.bed === undefined ? {} : { bed: { file: input.bed, gainDb: SCORE_BED_DB } }), totalS: input.totalS, out: input.out };
-}
-
-/** Pass 1 of a dialogue lay: its loudness measured to null (loudnormMeasured reads the stderr). No shell. Pure. */
-export const layMeasureArgs = (input: LayInput): readonly string[] => dialogueMeasureArgs(dialogueInput(input));
 
 /* ── the acts ─────────────────────────────────────────────────────────────── */
 
@@ -281,19 +249,29 @@ async function assembleAct(store: Store, e: CutEngines, req: CutRequest, ctx: St
   }
 }
 
+/** A dry remix's lay: the would-call recorded, a stand-in for the picture. */
+async function dryRemix(req: CutRequest, base: NonNullable<CutRequest["assembled"]>, ctx: StepContext): Promise<StepOutcome> {
+  const put = await ctx.fx.blob(DRY_CUT, "video/mp4");
+  if (!put.ok) throw put.error;
+  const stand = (): StepOut => ({ blob: put.value, durationS: base.durationS, dry: true });
+  const got = await meteredCall<StepOut>(ctx, { provider: "ffmpeg", model: "lay", payload: { cut: req.cutId, remixOf: base.cutId, picture: base.video.sha256 }, estimate: req.estimates.lay, stand, live: async () => ({ value: stand(), unpriced: "free: a local tool" }) });
+  return madePaid(data(got), ctx);
+}
+
 async function layAct(store: Store, e: CutEngines, req: CutRequest, ctx: StepContext): Promise<StepOutcome> {
-  const assembled = stepOut(ctx, ASSEMBLE_STEP);
+  const base = req.assembled;
+  if (base !== undefined && dryRun(ctx)) return dryRemix(req, base, ctx);
+  const assembled: StepOut | undefined = base === undefined ? stepOut(ctx, ASSEMBLE_STEP) : { blob: base.video, durationS: base.durationS };
   if (assembled === undefined) return fatal("internal", "the lay step has no assembled cut");
   if (assembled.dry === true) return madePaid(data({ ...assembled }), ctx);
   const dir = await mkdtemp(path.join(tmpdir(), "gt-final-lay-"));
   try {
     const blobRoot = blobRootOf(store);
     const video = path.join(dir, "in.mp4");
-    await writeFile(video, await bytesOf(blobRoot, assembled.blob));
-    const bins = binsFrom(process.env);
-    const probe = probeWith(e, bins);
-    const onset = onsetWith(e, bins);
-    const loudness = loudnessWith(e, bins);
+    const picture = await blobStore(blobRoot).read(assembled.blob);
+    if (!picture.ok) return fatal("unavailable", base === undefined ? `the assembled picture is not in the blob store: ${picture.error.message}` : `the remix's base picture, ${base.cutId}'s, is not in the blob store: ${picture.error.message}`);
+    await writeFile(video, picture.value);
+    const { probe, onset, loudness } = measureEngines(e);
     const files: string[] = [];
     const silences: (number | undefined)[] = [];
     for (const [i, l] of req.lines.entries()) {
@@ -303,23 +281,24 @@ async function layAct(store: Store, e: CutEngines, req: CutRequest, ctx: StepCon
       silences.push(await onset(f));
     }
     const starts = lineStarts(req.takes, req.lines.length, silences);
-    const lines = req.lines.map((l, i) => ({ file: files[i] ?? "", startS: starts[i] ?? 0, name: l.name, ...(silences[i] === undefined ? {} : { trimS: silences[i] }), ...(l.x === undefined ? {} : { x: l.x }), ...(l.direction === undefined ? {} : { direction: l.direction }) }));
+    const lines = req.lines.map((l, i) => ({ file: files[i] ?? "", startS: nudged(starts[i] ?? 0, l.offsetMs), name: l.name, ...(silences[i] === undefined ? {} : { trimS: silences[i] }), ...(l.x === undefined ? {} : { x: l.x }), ...(l.direction === undefined ? {} : { direction: l.direction }), ...(l.gainDb === undefined ? {} : { gainDb: l.gainDb }), ...(l.pan === undefined ? {} : { pan: l.pan }), ...(l.mute === undefined ? {} : { mute: l.mute }), ...(l.preset === undefined ? {} : { preset: l.preset }) }));
     const bed = req.bed === undefined ? undefined : path.join(dir, `bed.${trackExt(req.bed.mime)}`);
     if (req.bed !== undefined && bed !== undefined) await writeFile(bed, await bytesOf(blobRoot, req.bed));
     const over: string[] = [];
     const placed: DialogueLine[] = [];
     for (const l of lines) {
       const durS = await probe(l.file);
-      if (l.startS + durS - (l.trimS ?? 0) > assembled.durationS) over.push(l.name);
+      if (l.mute !== true && l.startS + durS - (l.trimS ?? 0) > assembled.durationS) over.push(l.name);
       const lufs = await loudness(l.file, l.trimS ?? 0);
       placed.push({ ...l, durS, ...(lufs === undefined ? {} : { lufs }) });
     }
+    const fx = await effectsOf(req, dir, blobRoot, assembled.durationS, probe, loudness);
     const ir = path.join(dir, "room.wav");
-    if (placed.length > 0) await writeFile(ir, roomIrWav());
+    if (placed.length > 0 || fx.sfx.length > 0) await writeFile(ir, roomIrWav());
     const out = path.join(dir, "laid.mp4");
-    const input = { video, lines: placed, ...(bed === undefined ? {} : { bed }), ir, totalS: assembled.durationS, out };
+    const input = { video, lines: placed, ...(bed === undefined ? {} : { bed }), ir, totalS: assembled.durationS, out, sfx: fx.sfx, ...(req.bus === undefined ? {} : { bus: req.bus }) };
     const spawn = e.spawn ?? realSpawn;
-    const ffmpeg = e.ffmpeg ?? bins.ffmpeg;
+    const ffmpeg = e.ffmpeg ?? binsFrom(process.env).ffmpeg;
     const opts = { timeoutMs: SCRIPT_TIMEOUT_MS, maxBuffer: 16 * 1024 * 1024 };
     const pass1 = placed.length === 0 ? undefined : await spawn(ffmpeg, layMeasureArgs(input), opts);
     const measured = pass1?.ok === true ? loudnormMeasured(pass1.stderr) : undefined;
@@ -329,7 +308,7 @@ async function layAct(store: Store, e: CutEngines, req: CutRequest, ctx: StepCon
     const blob = await ctx.fx.blob(new Uint8Array(await readFile(out)), "video/mp4");
     if (!blob.ok) throw blob.error;
     const once = placed.length > 0 && measured === undefined ? ["the dialogue's loudness could not be measured; one loudnorm pass set it"] : [];
-    const note = [...(assembled.note === undefined ? [] : [assembled.note]), ...(over.length === 0 ? [] : [`${over.join(", ")}'s line runs past the picture's end and was cut there`]), ...once].join("; ");
+    const note = [...(assembled.note === undefined ? [] : [assembled.note]), ...(over.length === 0 ? [] : [`${over.join(", ")}'s line runs past the picture's end and was cut there`]), ...fx.notes, ...once].join("; ");
     return madePaid(data({ blob: blob.value, durationS: assembled.durationS, ...(note === "" ? {} : { note }) } satisfies StepOut), ctx);
   } catch (x) {
     if (isAppError(x) && x.code === "conflict") throw x;
@@ -339,15 +318,41 @@ async function layAct(store: Store, e: CutEngines, req: CutRequest, ctx: StepCon
   }
 }
 
+/** The placed effects written from their blobs and measured; one that starts after the picture is left out, one that
+ *  runs past its end is cut there, each named in the note. */
+async function effectsOf(req: CutRequest, dir: string, blobRoot: string, totalS: number, probe: (f: string) => Promise<number>, loudness: (f: string, trimS: number) => Promise<number | undefined>): Promise<{ readonly sfx: readonly DialogueSfx[]; readonly notes: readonly string[] }> {
+  const sfx: DialogueSfx[] = [];
+  const past: string[] = [];
+  const after: string[] = [];
+  for (const [j, s] of (req.sfx ?? []).entries()) {
+    if (s.mute !== true && s.startS >= totalS) {
+      after.push(s.name);
+      continue;
+    }
+    const f = path.join(dir, `sfx-${j}.${trackExt(s.audio.mime)}`);
+    await writeFile(f, await bytesOf(blobRoot, s.audio));
+    const durS = await probe(f);
+    if (s.mute !== true && s.startS + durS > totalS) past.push(s.name);
+    const lufs = s.mute === true ? undefined : await loudness(f, 0);
+    sfx.push({ file: f, startS: s.startS, durS, ...(lufs === undefined ? {} : { lufs }), ...(s.gainDb === undefined ? {} : { gainDb: s.gainDb }), ...(s.pan === undefined ? {} : { pan: s.pan }), ...(s.mute === undefined ? {} : { mute: s.mute }), ...(s.preset === undefined ? {} : { preset: s.preset }) });
+  }
+  const notes = [...past.map((n) => `${n}'s effect runs past the picture's end and was cut there`), ...after.map((n) => `${n}'s effect starts after the picture's end and was left out`)];
+  return { sfx, notes };
+}
+
 function landAct(store: Store, req: CutRequest, ctx: StepContext): StepOutcome {
   const final = stepOut(ctx, laysAudio(req) ? LAY_STEP : ASSEMBLE_STEP);
   if (final === undefined) return fatal("internal", "the land step has no cut to land");
   fence(ctx);
   const actor = { kind: "machine", id: ctx.job.id } as const;
   const packetId = packetIdOf("final", `${req.productionId}/${req.cutId}`);
-  const out = ctx.fx.tx("production.cut", (t) =>
-    landCutIn(t, req.productionId, req.cutId, final.dry === true ? { state: "rehearsed", durationS: final.durationS, ...(final.note === undefined ? {} : { note: final.note }) } : { state: "on-board", video: served(final.blob), packetId, durationS: final.durationS, ...(final.note === undefined ? {} : { note: final.note }) }, actor),
-  );
+  const out = ctx.fx.tx("production.cut", (t) => {
+    const landed = landCutIn(t, req.productionId, req.cutId, final.dry === true ? { state: "rehearsed", durationS: final.durationS, ...(final.note === undefined ? {} : { note: final.note }) } : { state: "on-board", video: served(final.blob), packetId, durationS: final.durationS, ...(final.note === undefined ? {} : { note: final.note }) }, actor);
+    // A remix that reached the Board replaces the cut waiting there: its base, and any other cut still on the Board (a
+    // remix whose base was a failed re-lay leaves the on-board cut behind it), so one cut of a production waits at a time.
+    if (req.assembled !== undefined && landed.state === "on-board") for (const c of cutsOf(t, req.productionId)) if (c.state === "on-board" && c.id !== req.cutId) supersedeCutIn(t, req.productionId, c.id, req.cutId, actor);
+    return landed;
+  });
   if (!out.ok) throw out.error;
   return { kind: "produced", output: data({ state: out.value.state, ...(final.dry === true ? {} : { packetId }) }), costUsd: 0 };
 }

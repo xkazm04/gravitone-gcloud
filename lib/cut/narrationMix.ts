@@ -64,6 +64,15 @@ export const DUCK = { threshold: 0.02, ratio: 8, attackMs: 20, releaseMs: 300, m
 
 export const DUCK_FILTER = `sidechaincompress=threshold=${DUCK.threshold}:ratio=${DUCK.ratio}:attack=${DUCK.attackMs}:release=${DUCK.releaseMs}:makeup=${DUCK.makeup}`;
 
+/** A production's own duck (spark audio-control, @gt/domain/production.mix `bus.duck`): ratio, attack and release are the
+ *  operator's; the threshold and makeup stay the header's. No argument: exactly DUCK_FILTER. */
+export const duckFilter = (d?: { readonly ratio: number; readonly attackMs: number; readonly releaseMs: number }): string =>
+  d === undefined ? DUCK_FILTER : `sidechaincompress=threshold=${DUCK.threshold}:ratio=${d.ratio}:attack=${d.attackMs}:release=${d.releaseMs}:makeup=${DUCK.makeup}`;
+
+/** A production's own loudness target (`bus.loudness`): integrated LUFS and the true-peak ceiling; LRA stays 11. No
+ *  argument: exactly EXPORT_LOUDNORM. */
+export const loudnormFilter = (l?: { readonly lufs: number; readonly tpDb: number }): string => (l === undefined ? EXPORT_LOUDNORM : `loudnorm=I=${l.lufs}:TP=${l.tpDb}:LRA=11`);
+
 /** Where the graph ends: the delivered soundtrack, the voice bus, or the ducked music bus. */
 export type AudioTap = "mix" | "voice" | "music";
 
