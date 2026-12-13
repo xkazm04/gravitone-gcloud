@@ -90,13 +90,22 @@ export function decideAudioIn(t: Tx, id: string, input: AudioInput, actor: Actor
 
 /* ── The cut ──────────────────────────────────────────────────────────────── */
 
-export type NewCut = { readonly format: CutFormat; readonly takes: readonly string[]; readonly receipt: string; readonly jobId: string; readonly dry: boolean };
+/** A new cut. `remixOf` names the cut whose assembled picture a remix re-lays (spark audio-control): only the sound moves. */
+export type NewCut = { readonly format: CutFormat; readonly takes: readonly string[]; readonly receipt: string; readonly jobId: string; readonly dry: boolean; readonly remixOf?: string };
 
 const OPEN_CUT_STATES: ReadonlySet<ProductionCut["state"]> = new Set(["assembling", "on-board"]);
 
-/** Why a new cut may not be launched; undefined when it may. */
-export function refusalOfCut(p: Production): string | undefined {
-  if (p.stage !== "cutting") return `production: a final cut is launched at cutting, not ${p.stage}`;
+/**
+ * Why a new cut may not be launched; undefined when it may. A remix re-lays a cut that exists, so it may run over one
+ * waiting on the Board (it supersedes it when it lands) or one already judged, failed or rehearsed - never while a cut is
+ * still assembling. Whether its base is dry is the producer's to say (the kernel cannot see a job's outputs).
+ */
+export function refusalOfCut(p: Production, o?: { readonly remix?: true }): string | undefined {
+  if (p.stage !== "cutting") return `production: a ${o?.remix === true ? "remix" : "final cut"} is launched at cutting, not ${p.stage}`;
+  if (o?.remix === true) {
+    if (p.cut === undefined) return "production: a remix re-lays a cut; there is none yet";
+    return p.cut.state === "assembling" ? `production: ${p.cut.id} is still assembling; it lands before a remix` : undefined;
+  }
   if (p.audio === undefined) return "production: the audio decision comes before the final cut";
   if (p.cut !== undefined && OPEN_CUT_STATES.has(p.cut.state)) return `production: ${p.cut.id} is ${p.cut.state === "assembling" ? "still assembling" : "on the Board"}; it is judged before the next`;
   return undefined;
@@ -108,12 +117,13 @@ export const nextCutId = (r: Reader, id: string): string => `cut-${1 + Number((r
 /** Opens a cut, assembling, beside its job. Emits `production.cut`. */
 export function openCutIn(t: Tx, id: string, cut: NewCut, actor: Actor): ProductionCut {
   const p = mustHave(t, id);
-  const why = refusalOfCut(p);
+  const why = refusalOfCut(p, cut.remixOf === undefined ? undefined : { remix: true });
   if (why !== undefined) throw new AppError("refused", why);
+  if (cut.remixOf !== undefined && readCut(t, id, cut.remixOf) === undefined) throw new AppError("not-found", `production: ${id} has no ${cut.remixOf} to remix`);
   const cutId = nextCutId(t, id);
   const n = Number(cutId.slice("cut-".length));
-  t.run("INSERT INTO production_cuts (production_id, id, n, format, state, takes, receipt, job_id, dry, at) VALUES (?, ?, ?, ?, 'assembling', ?, ?, ?, ?, ?)", id, cutId, n, cut.format, JSON.stringify(cut.takes), cut.receipt, cut.jobId, cut.dry ? 1 : 0, t.at);
-  append(t, { actor, type: PRODUCTION_EVENTS.cut, subject: { kind: "production", id }, data: { cut: cutId, state: "assembling", format: cut.format, jobId: cut.jobId, dry: cut.dry } });
+  t.run("INSERT INTO production_cuts (production_id, id, n, format, state, takes, receipt, job_id, dry, at, remix_of) VALUES (?, ?, ?, ?, 'assembling', ?, ?, ?, ?, ?, ?)", id, cutId, n, cut.format, JSON.stringify(cut.takes), cut.receipt, cut.jobId, cut.dry ? 1 : 0, t.at, cut.remixOf ?? null);
+  append(t, { actor, type: PRODUCTION_EVENTS.cut, subject: { kind: "production", id }, data: { cut: cutId, state: "assembling", format: cut.format, jobId: cut.jobId, dry: cut.dry, ...(cut.remixOf === undefined ? {} : { remixOf: cut.remixOf }) } });
   const out = readCut(t, id, cutId);
   if (out === undefined) throw new AppError("internal", `production: ${cutId} did not land on ${id}`);
   return out;

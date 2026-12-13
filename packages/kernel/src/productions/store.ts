@@ -11,6 +11,7 @@ import { z } from "zod";
 import { parseAt, parseJsonAt } from "@gt/domain/door";
 import { AppError, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
+import { productionMixSchema, type ProductionMix } from "@gt/domain/production.mix";
 import {
   PRODUCTION_EVENTS,
   PRODUCTION_ID_RE,
@@ -81,6 +82,7 @@ function toCut(row: Row): ProductionCut {
     ...(c.dry === 1 ? { dry: true as const } : {}),
     ...(c.duration_s === null ? {} : { durationS: c.duration_s }),
     ...(c.note === null ? {} : { note: c.note }),
+    ...(c.remix_of === null ? {} : { remixOf: c.remix_of }),
     at: c.at,
   };
 }
@@ -111,6 +113,8 @@ export function cutsOnBoard(r: Reader): readonly { readonly productionId: string
   });
 }
 
+const mixOf = (h: { readonly id: string; readonly mix: string | null }): ProductionMix | undefined => (h.mix === null ? undefined : must(parseJsonAt(`production ${h.id} mix`, productionMixSchema, h.mix)));
+
 const audioOf = (h: { readonly id: string; readonly audio: string | null }): ProductionAudio | undefined => (h.audio === null ? undefined : must(parseJsonAt(`production ${h.id} audio`, productionAudioSchema, h.audio)));
 
 function takesOf(r: Reader, id: string): ProductionTake[] {
@@ -119,6 +123,7 @@ function takesOf(r: Reader, id: string): ProductionTake[] {
 
 function toProduction(r: Reader, row: Row): Production {
   const h = must(parseAt("production row", headRowSchema, row));
+  const mix = mixOf(h);
   return must(
     parseAt("production", productionSchema, {
       id: h.id,
@@ -131,6 +136,7 @@ function toProduction(r: Reader, row: Row): Production {
       ...(audioOf(h) === undefined ? {} : { audio: audioOf(h) }),
       ...(latestCut(r, h.id) === undefined ? {} : { cut: latestCut(r, h.id) }),
       ...(h.venture_id === null ? {} : { ventureId: h.venture_id }),
+      ...(mix === undefined ? {} : { mix }),
       startedAt: h.started_at,
       startedBy: h.started_by,
     }),

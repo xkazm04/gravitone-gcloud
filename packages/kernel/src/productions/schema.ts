@@ -200,6 +200,49 @@ CREATE TRIGGER production_lessons_never_deleted BEFORE DELETE ON production_less
 BEGIN SELECT RAISE(ABORT, 'a lesson is never deleted'); END;
 CREATE INDEX production_lessons_accepted ON production_lessons (accepted_at) WHERE state = 'accepted';`,
     },
+    // The mix and the remix (spark audio-control WP1): `mix` is the operator's or an agent's hand on the sound, rewritten in
+    // place (./mix.ts; the `production.mix` events are its history). A cut may be `superseded` by a remix of it, which
+    // names its base in `remix_of`. A CHECK cannot be altered, so `production_cuts` is rebuilt the way decisions v2 was
+    // (../decision/schema.ts): a `_new` table, every row copied, the old dropped, the new renamed, its triggers recreated.
+    // Nothing REFERENCES production_cuts, so no foreign key is deferred; dropping a table fires none of its triggers.
+    {
+      version: 5,
+      sql: `
+ALTER TABLE productions ADD COLUMN mix TEXT CHECK (mix IS NULL OR (json_valid(mix) AND json_type(mix) = 'object'));
+CREATE TABLE production_cuts_new (
+  production_id TEXT NOT NULL REFERENCES productions (id),
+  id TEXT NOT NULL CHECK (length(id) > 0),
+  n INTEGER NOT NULL CHECK (n > 0),
+  format TEXT NOT NULL CHECK (format IN ('trailer', 'music-clip')),
+  state TEXT NOT NULL CHECK (state IN ('assembling', 'on-board', 'approved', 'returned', 'failed', 'rehearsed', 'superseded')),
+  takes TEXT NOT NULL CHECK (json_valid(takes) AND json_type(takes) = 'array'),
+  receipt TEXT,
+  job_id TEXT NOT NULL CHECK (length(job_id) > 0),
+  dry INTEGER NOT NULL DEFAULT 0 CHECK (dry IN (0, 1)),
+  packet_id TEXT,
+  video TEXT,
+  error TEXT,
+  duration_s REAL CHECK (duration_s IS NULL OR duration_s >= 0),
+  note TEXT,
+  at TEXT NOT NULL,
+  judged_at TEXT,
+  judged_by TEXT,
+  remix_of TEXT CHECK (remix_of IS NULL OR remix_of GLOB 'cut-?*'),
+  PRIMARY KEY (production_id, id),
+  UNIQUE (production_id, n),
+  CHECK (state <> 'failed' OR error IS NOT NULL),
+  CHECK (state <> 'on-board' OR (video IS NOT NULL AND packet_id IS NOT NULL)),
+  CHECK (state <> 'superseded' OR (video IS NOT NULL AND packet_id IS NOT NULL))
+);
+INSERT INTO production_cuts_new (production_id, id, n, format, state, takes, receipt, job_id, dry, packet_id, video, error, duration_s, note, at, judged_at, judged_by)
+  SELECT production_id, id, n, format, state, takes, receipt, job_id, dry, packet_id, video, error, duration_s, note, at, judged_at, judged_by FROM production_cuts ORDER BY production_id, n;
+DROP TABLE production_cuts;
+ALTER TABLE production_cuts_new RENAME TO production_cuts;
+CREATE TRIGGER production_cuts_fixed BEFORE UPDATE OF production_id, id, n, format, takes, job_id, dry, at, remix_of ON production_cuts
+BEGIN SELECT RAISE(ABORT, 'a cut is fixed when it is launched; only its outcome and verdict are written'); END;
+CREATE TRIGGER production_cuts_never_deleted BEFORE DELETE ON production_cuts
+BEGIN SELECT RAISE(ABORT, 'a cut is never deleted'); END;`,
+    },
   ],
 };
 
@@ -207,9 +250,9 @@ CREATE INDEX production_lessons_accepted ON production_lessons (accepted_at) WHE
 
 export const startInputSchema = z.object({ source: productionSourceSchema, title: z.string().trim().min(1), board: productionBoardSchema }).strict();
 
-export const HEAD_COLUMNS = "id, title, source_kind, source_ref, stage, board, started_at, started_by_kind, started_by, roles, cast_jobs, audio, venture_id";
+export const HEAD_COLUMNS = "id, title, source_kind, source_ref, stage, board, started_at, started_by_kind, started_by, roles, cast_jobs, audio, venture_id, mix";
 export const TAKE_COLUMNS = "production_id, id, n, kind, state, beats, frames, prompt, seed, engine, job_id, dry, at, video, poster, error, duration_s, gpu_seconds, proven_at, proven_by, stale, speaking";
-export const CUT_COLUMNS = "production_id, id, n, format, state, takes, receipt, job_id, dry, packet_id, video, error, duration_s, note, at, judged_at, judged_by";
+export const CUT_COLUMNS = "production_id, id, n, format, state, takes, receipt, job_id, dry, packet_id, video, error, duration_s, note, at, judged_at, judged_by, remix_of";
 
 const opt = z.string().nullable();
 
@@ -227,6 +270,7 @@ export const headRowSchema = z.object({
   cast_jobs: z.string(),
   audio: z.string().nullable(),
   venture_id: z.string().nullable(),
+  mix: z.string().nullable(),
 });
 
 export const takeRowSchema = z.object({
@@ -272,6 +316,7 @@ export const cutRowSchema = z.object({
   at: z.string(),
   judged_at: opt,
   judged_by: opt,
+  remix_of: opt,
 });
 
 export const LESSON_COLUMNS = "production_id, id, dimension, state, text, proposed_text, drawn_from, dry, proposed_at, accepted_at, accepted_by";
