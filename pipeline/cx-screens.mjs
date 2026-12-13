@@ -155,6 +155,10 @@ export const SCREENS = {
   // (scout-muse, the muse wing's graph, retired with the wing - spark scout-vision S3: the archive's nodes are in `scout`.)
   // scout-runs   the Runs tab: every scout night and seed batch on the rail, the newest open one on the Board desk.
   "scout-runs": { url: "/scout/runs" },
+  // scout-production-mix  the mix lane (spark audio-control) on the fixture side: Sigil Run's final-cut panel - the ruler, the
+  //               muted picture, two lines, one effect, the bed, the bus, the transport and Render mix. The lane sits below the
+  //               inspector's fold, so a voice block on the ruler (a span, no act) is clicked to centre the lane in view.
+  "scout-production-mix": { url: "/scout/productions?from=prdn%3Asigil-run", follow: { selector: "[data-mix-lane] [data-clip='line:harbourmaster']", nav: "click" } },
   // reels          the reel studio's overview (spark reel-studio) on the fixture side: eleven reels, one per film stage,
   //                in each of the three views behind its switch (filmstrip rows, poster grid, stage board).
   // reels-review   one reel at its film stop: the two linked players, the strip, the verdict bar, a past round.

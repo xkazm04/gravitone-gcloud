@@ -9,8 +9,8 @@ import { familyAnnotations, opsOf, REGISTRY } from "./registry.ts";
 
 // THE PROJECTION - how the one registry (./registry.ts) is published (catalog-projection-modes).
 //
-//   family     nine routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`,
-//              `gt_games`, `gt_trees`, each taking
+//   family     ten routing tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`,
+//              `gt_games`, `gt_trees`, `gt_mix`, each taking
 //              `{op, ...args}`; its inputSchema is the ops' doors as one JSON-Schema `oneOf`
 //              discriminated by `op`, its annotations the most severe of its ops'. The default:
 //              a model choosing among five tools reads five descriptions.
@@ -59,6 +59,8 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
   // Decision-story games (spark games): an outside agent writes the graph and prices art and lines; the owner picks and pays.
   games: { title: "Games", lead: "Story games." },
+  // A /scout production's mix (spark audio-control): lines, effects, bus; a lay-only remix over the last cut. Never spends.
+  mix: { title: "Production mix", lead: "A /scout production's mix, $0: read the plan and placeable effects, write levels, pan, nudges, presets and the bus, place an effect, remix over the last cut." },
 };
 
 const familyName = (f: McpFamily): string => `gt_${f}`;

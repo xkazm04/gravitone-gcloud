@@ -6,9 +6,11 @@ import "server-only";
 import { err, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
 import type { ProductionId, ProductionSource, ProductionStage } from "@gt/domain/production";
+import type { MixPatch, MixPlan } from "@gt/domain/production.mix";
 
-import type { AudioDecisionInput, CastLaunchInput, CastLaunchView, CutLaunchInput, CutLaunchView, ProductionsView, RoleEditInput, TakeLaunchView, TakeRequestInput, VentureWordsInput, VoiceMarkInput } from "./contract.ts";
+import type { AudioDecisionInput, CastLaunchInput, CastLaunchView, CutLaunchInput, CutLaunchView, ProductionsView, RemixLaunchInput, RoleEditInput, SfxCandidate, TakeLaunchView, TakeRequestInput, VentureWordsInput, VoiceMarkInput } from "./contract.ts";
 import { fixtureProductions } from "./fixture.ts";
+import { fixtureMixPlan, fixtureSfx } from "./fixtureMix.ts";
 import { realProductions } from "./real.ts";
 
 export type ServerProductions = {
@@ -32,6 +34,11 @@ export type ServerProductions = {
   readonly acceptLesson: (id: ProductionId, lessonId: string, text: string | undefined, who: Actor) => Promise<Result<ProductionsView>>;
   readonly joinVenture: (id: ProductionId, ventureId: string, who: Actor) => Promise<Result<ProductionsView>>;
   readonly startVenture: (id: ProductionId, words: VentureWordsInput, who: Actor) => Promise<Result<ProductionsView>>;
+  readonly mixPlan: (id: ProductionId) => Promise<Result<MixPlan>>;
+  readonly sfxCandidates: () => Promise<Result<readonly SfxCandidate[]>>;
+  readonly mixSet: (id: ProductionId, patch: MixPatch, who: Actor) => Promise<Result<MixPlan>>;
+  readonly sfxPlace: (id: ProductionId, input: { readonly takeId: string; readonly startS: number }, who: Actor) => Promise<Result<MixPlan>>;
+  readonly remixLaunch: (input: RemixLaunchInput, who: Actor) => Promise<Result<CutLaunchView>>;
 };
 
 const SCRIPTED = "the fixture side has no record to act on (GRAVITONE_PRODUCE_SIDE=fixture)";
@@ -57,6 +64,11 @@ const fixtureSide: ServerProductions = {
   acceptLesson: async () => err("refused", SCRIPTED),
   joinVenture: async () => err("refused", SCRIPTED),
   startVenture: async () => err("refused", SCRIPTED),
+  mixPlan: async (id) => fixtureMixPlan(id),
+  sfxCandidates: async () => ok(fixtureSfx()),
+  mixSet: async () => err("refused", SCRIPTED),
+  sfxPlace: async () => err("refused", SCRIPTED),
+  remixLaunch: async () => err("refused", SCRIPTED),
 };
 
 function unwrap(r: Result<ProductionsView>): ProductionsView {

@@ -25,6 +25,7 @@ import type { StatusEntry } from "@gt/ui/components/status/status.ts";
 import { boardFor } from "../../../_shell/links.ts";
 import type { ActionResult } from "../../../../_server/actionCore.ts";
 import type { CutLaunchInput, ProductionEntry, ProductionsPort, ProductionsView } from "../_port/contract.ts";
+import { MixLane } from "./MixLane.tsx";
 import s from "./productions.module.css";
 
 type Act = (run: () => Promise<ActionResult<ProductionsView>>) => Promise<string | undefined>;
@@ -233,6 +234,7 @@ export function CutPanel({ entry, port, act, onView }: { readonly entry: Product
           )}
         </>
       )}
+      {p.audio !== undefined && <MixLane key={p.id} entry={entry} port={port} onView={onView} />}
       {cut === undefined ? (
         !launchable && <Empty label="no cut assembled yet" />
       ) : (

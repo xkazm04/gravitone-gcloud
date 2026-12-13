@@ -8,6 +8,7 @@ import "server-only";
 
 import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
+import type { Receipt } from "@gt/domain/produce";
 import { dryOnlyFrom } from "@gt/kernel/dryrun";
 import type { Store } from "@gt/kernel/store";
 import { listProductions } from "@gt/kernel/productions/store";
@@ -23,6 +24,7 @@ import { castJobsView, castRoundView, markHeard, pickCast, recastRole, requestAu
 import { decideAudio, productionVoiceRoute, requestSpeakingTake } from "../../../../../lib/producers/productionAudio.ts";
 import { markProductionVoice, productionSlates, requestSlate, requestSlateVoices } from "../../../../../lib/producers/productionSlate.ts";
 import { jobOfCut, requestCut } from "../../../../../lib/producers/productionCut.ts";
+import { placeSfx, requestRemix, resolveMixPlan, sfxCandidates, writeMix } from "../../../../../lib/producers/productionMix.ts";
 import { acceptLesson, editLesson, requestLessons } from "../../../../../lib/producers/productionLessons.ts";
 import type { CastRound } from "@gt/domain/production";
 import { kernel } from "../../../../../lib/kernelStore.ts";
@@ -165,7 +167,39 @@ export const realProductions: ServerProductions = {
     if (!r.ok) return r;
     const v = await view();
     if (!v.ok) return v;
-    const launch: CutLaunchView["launch"] = r.value.kind === "launched" ? { kind: "launched", jobId: r.value.jobId } : r.value.kind === "stale" ? { kind: "stale", receipt: r.value.fresh } : { kind: "receipt", receipt: r.value.receipt };
-    return ok({ view: v.value, launch });
+    return ok({ view: v.value, launch: cutLaunchOf(r.value) });
+  },
+  // The mix (spark audio-control): every write answers the plan resolved again, so the lane draws what the cut would lay.
+  mixPlan: async (id) => {
+    const s = storeOf();
+    return s.ok ? resolveMixPlan(s.value, id) : s;
+  },
+  sfxCandidates: async () => sfxCandidates(),
+  mixSet: async (id, patch, who) => {
+    const s = storeOf();
+    if (!s.ok) return s;
+    const w = await writeMix(s.value, id, patch, who);
+    return w.ok ? resolveMixPlan(s.value, id) : w;
+  },
+  sfxPlace: async (id, input, who) => {
+    const s = storeOf();
+    if (!s.ok) return s;
+    const w = await placeSfx(s.value, id, input, who);
+    return w.ok ? resolveMixPlan(s.value, id) : w;
+  },
+  remixLaunch: async (input, who) => {
+    const s = storeOf();
+    if (!s.ok) return s;
+    const r = await requestRemix(s.value, { id: input.id, mode: input.mode, by: who.id, actor: who, dryOnly: dryOnlyFrom(process.env), ...(input.token === undefined ? {} : { token: input.token }) });
+    if (!r.ok) return r;
+    const v = await view();
+    if (!v.ok) return v;
+    return ok({ view: v.value, launch: cutLaunchOf(r.value) });
   },
 };
+
+/** A launch as the screen reads it: a cut's, a remix's or a speaking take's (each answers its job id). */
+type AnyLaunch = { readonly kind: "launched"; readonly jobId: string } | { readonly kind: "stale"; readonly fresh: Receipt } | { readonly kind: "receipt"; readonly receipt: Receipt };
+function cutLaunchOf(l: AnyLaunch): CutLaunchView["launch"] {
+  return l.kind === "launched" ? { kind: "launched", jobId: l.jobId } : l.kind === "stale" ? { kind: "stale", receipt: l.fresh } : { kind: "receipt", receipt: l.receipt };
+}

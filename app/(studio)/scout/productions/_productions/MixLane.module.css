@@ -1,0 +1,47 @@
+/* The mix lane: one ruler, rows picture > voice > sfx > music, each a head and a track where blocks sit to scale; the bus
+   under them, then the transport and the render. A muted block is a dashed outline, not a faded one. Tokens only. */
+.lane{width:100%;min-width:0;display:flex;flex-direction:column;gap:var(--sp-4)}
+.grid{width:100%;display:grid;grid-template-columns:var(--w-detail) minmax(0,1fr);border:1px solid var(--hair);border-radius:var(--r-tile);overflow:hidden}
+.head{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;padding:var(--sp-2) var(--sp-4);background:var(--ink-2);border-top:1px solid var(--hair)}
+.track{position:relative;min-width:0;min-height:var(--h-lib-row-l);background:var(--ink-1);border-top:1px solid var(--hair);border-left:1px solid var(--hair)}
+.first{border-top:none}
+.picture{min-height:var(--h-lib-audio)}
+.top{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.name{flex:1;min-width:0;font:600 var(--fs-ui)/1.25 var(--sans);color:var(--ink-bright);overflow-wrap:anywhere}
+.ctl{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);min-width:0}
+.cap{flex:none;min-width:var(--w-line-no);font:500 var(--fs-micro)/1.3 var(--sans);color:var(--muted)}
+.val{flex:none;min-width:var(--w-timecode);font:600 var(--fs-micro)/1.3 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;text-align:right}
+/* the nudge row: four steps, the value and its snap to zero on one line */
+.nudge{flex-wrap:nowrap;gap:var(--sp-1)}
+.nudge .val{min-width:0;margin-left:auto}
+
+/* blocks on the ruler */
+.block{position:absolute;top:50%;height:var(--h-control-sm);transform:translateY(-50%);display:flex;align-items:center;min-width:var(--sp-2);padding:0 var(--sp-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:1px solid var(--hair-3);border-radius:var(--r-xs);font:500 var(--fs-micro)/1.2 var(--mono);color:var(--ink-bright)}
+.voice{background:var(--cyan-a);border-color:var(--cyan)}
+.sfx{background:var(--amber-a);border-color:var(--amber)}
+.music{background:var(--violet-a);border-color:var(--violet)}
+.take{background:var(--emerald-a);border-color:var(--emerald)}
+.block[data-muted="true"]{background:transparent;border-style:dashed;color:var(--muted)}
+.film{position:absolute;top:var(--sp-2);bottom:var(--sp-2);left:0;overflow:hidden;border-radius:var(--r-xs);border:1px solid var(--emerald);background:var(--ink)}
+.film video{display:block;width:100%;height:100%;object-fit:cover}
+.unplaced{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-3)}
+.playhead{position:absolute;top:0;bottom:0;width:var(--stroke-bar);background:var(--ink-bright);pointer-events:none;transform:translateX(-50%)}
+
+/* the ruler */
+.ruler{display:flex;flex-direction:column;justify-content:center;gap:var(--sp-1);min-width:0;padding:var(--sp-2) var(--sp-4);background:var(--ink-1);border-left:1px solid var(--hair)}
+.ticks{position:relative;height:var(--h-axis)}
+.tick{position:absolute;top:0;transform:translateX(-50%);font:500 var(--fs-micro)/1.3 var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.tick[data-edge="start"]{transform:none}
+.tick[data-edge="end"]{transform:translateX(-100%)}
+
+/* the bus */
+.bus{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3) var(--sp-6);padding:var(--sp-4);border:1px solid var(--hair);border-radius:var(--r-tile);background:var(--ink-2)}
+.knob{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.foot{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3)}
+.foot > *{min-width:0}
+
+@media (max-width:1099px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .track,.ruler{border-left:none}
+  .bus{grid-template-columns:minmax(0,1fr)}
+}

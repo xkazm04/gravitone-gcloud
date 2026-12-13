@@ -123,7 +123,7 @@ const SLATE: readonly Raw[] = [
     poster: `${PICS}/panel-5.webp`,
   },
   {
-    production: { ...base("sigil-run", "Sigil Run", { kind: "codex-board", ref: "2026-11-07/t3-S2-04" }, "cutting"), takes: [rough("t-1", 1, { provenAt: NOW, provenBy: BY })], roles: [{ ...ROLE_ARCHER, cast: { characterId: CHR(2), voiceId: "el-voice-scripted-2", roundId: "round-sigil", pickedAt: NOW, pickedBy: BY } }], audio: { voice: "dub", music: "score", decidedAt: NOW, decidedBy: BY }, cut: { id: "cut-1", takes: ["t-1"], format: "trailer", state: "on-board", receipt: "rcpt-sigil-01", packetId: "pkt:production:sigil-run", at: NOW } },
+    production: { ...base("sigil-run", "Sigil Run", { kind: "codex-board", ref: "2026-11-07/t3-S2-04" }, "cutting"), takes: [rough("t-1", 1, { provenAt: NOW, provenBy: BY })], roles: [{ ...ROLE_ARCHER, cast: { characterId: CHR(2), voiceId: "el-voice-scripted-2", roundId: "round-sigil", pickedAt: NOW, pickedBy: BY } }, { ...ROLE_HARBOURMASTER, cast: { characterId: CHR(1), voiceId: "el-voice-scripted-4", roundId: "round-sigil-harbour", pickedAt: NOW, pickedBy: BY } }], audio: { voice: "dub", music: "score", decidedAt: NOW, decidedBy: BY }, cut: { id: "cut-1", takes: ["t-1"], format: "trailer", state: "on-board", receipt: "rcpt-sigil-01", packetId: "pkt:production:sigil-run", at: NOW } },
     logline: "A courier carries a mark she cannot read.",
     poster: `${PICS}/panel-4.webp`,
   },

@@ -36,6 +36,9 @@ export const EXEMPT: Record<string, string> = {
   // EventSource (liveFeed openFeed) and applies view ops to a mounted CanvasStore; its folding rules are the door's
   // (tests/next-server/mcp-canvas*.test.ts) and the view ops' are tests/next-server/scout-canvas-chat.test.ts.
   "app/(studio)/scout/canvas/_canvas/ui/chat/useThread.ts": "opens an EventSource on the ledger stream and drives a mounted CanvasStore through Server Actions, which this DOM-less lane has none of",
+  // spark audio-control WP3: the mix lane's preview. Its patch and plan arithmetic is the pure MixLaneModel.ts, tested with every lane state in
+  // tests/next-server/production-mix-lane.test.ts.
+  "app/(studio)/scout/productions/_productions/useMixPreview.ts": "schedules decoded audio on a Web Audio AudioContext against a mounted <video>, which this DOM-less lane has none of",
   // WP-C (2026-11-22): the shared chat's thread client, lifted from the canvas's, and /reels/new's over it. Their pure
   // rules (waiting, merge, answers) and the relay are tests/next-server/chat-relay.test.ts; the reel's door and card are
   // tests/next-server/reel-chat.test.ts.

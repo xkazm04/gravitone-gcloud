@@ -9,11 +9,12 @@ import { z } from "zod";
 import type { Actor } from "@gt/domain/event";
 import { RECEIPT_MODES } from "@gt/domain/produce";
 import { VENTURE_ID_RE } from "@gt/domain/genre";
+import { MIX_LIMITS, mixPatchSchema, type MixPatch } from "@gt/domain/production.mix";
 import { MUSIC_ROUTES, PRODUCTION_SOURCE_KINDS, SOUND_ROUTES, TAKE_KINDS, VOICE_ROUTES, productionIdSchema, productionStageSchema, type ProductionId, type ProductionSource } from "@gt/domain/production";
 
 import { action } from "../../../../_server/action.ts";
 import { actorOf, type Principal } from "../../../../../lib/principal.ts";
-import type { AudioDecisionInput, CastLaunchInput, CutLaunchInput, ProductionsPort, RoleEditInput, TakeRequestInput, VentureWordsInput } from "./contract.ts";
+import type { AudioDecisionInput, CastLaunchInput, CutLaunchInput, ProductionsPort, RemixLaunchInput, RoleEditInput, TakeRequestInput, VentureWordsInput } from "./contract.ts";
 import { serverProductions } from "./port.ts";
 
 const sourceInput = z.object({ source: z.object({ kind: z.enum(PRODUCTION_SOURCE_KINDS), ref: z.string().min(1).max(200) }) });
@@ -63,6 +64,16 @@ const decideAudioAction = action("production audio", audioInput, (i, who) => ser
 const cutKinds = ["cut", "speak"] as const;
 const cutLaunchInput = z.object({ kind: z.enum(cutKinds), id: productionIdSchema, takes: z.array(z.string().min(1).max(40)).max(20).optional(), roleId: z.string().min(1).max(80).optional(), mode: z.enum(RECEIPT_MODES), token: z.string().min(1).optional() });
 const cutLaunchAction = action("cut launch", cutLaunchInput, (i, who) => serverProductions().cutLaunch(i as unknown as CutLaunchInput, actorOf(who)));
+
+// The mix (spark audio-control): the operator's hand on the lane, debounced writes of the MixPatch the MCP door also takes.
+const mixPlanAction = action("mix plan", idInput, (i) => serverProductions().mixPlan(i.id as ProductionId));
+const sfxCandidatesAction = action("mix sfx candidates", z.object({}).strict(), () => serverProductions().sfxCandidates());
+const mixSetInput = z.object({ id: productionIdSchema, patch: mixPatchSchema });
+const mixSetAction = action("mix set", mixSetInput, (i, who) => serverProductions().mixSet(i.id as ProductionId, i.patch as MixPatch, actorOf(who)));
+const sfxPlaceInput = z.object({ id: productionIdSchema, takeId: z.string().min(1).max(80), startS: z.number().min(MIX_LIMITS.startS.min).max(MIX_LIMITS.startS.max) });
+const sfxPlaceAction = action("mix place sfx", sfxPlaceInput, (i, who) => serverProductions().sfxPlace(i.id as ProductionId, { takeId: i.takeId, startS: i.startS }, actorOf(who)));
+const remixInput = z.object({ id: productionIdSchema, mode: z.enum(RECEIPT_MODES), token: z.string().min(1).optional() });
+const remixAction = action("mix remix", remixInput, (i, who) => serverProductions().remixLaunch(i as unknown as RemixLaunchInput, actorOf(who)));
 
 const lessonText = z.string().trim().min(1).max(4000);
 const lessonId = z.string().min(1).max(60);
@@ -155,4 +166,24 @@ export async function retryCreateAction_(input: In<"retryCreate">): Out<"retryCr
 
 export async function refreshProductionsAction(): Out<"refresh"> {
   return viewAction({});
+}
+
+export async function mixPlanAction_(input: In<"mixPlan">): Out<"mixPlan"> {
+  return mixPlanAction(input);
+}
+
+export async function sfxCandidatesAction_(): Out<"sfxCandidates"> {
+  return sfxCandidatesAction({});
+}
+
+export async function mixSetAction_(input: In<"mixSet">): Out<"mixSet"> {
+  return mixSetAction(input);
+}
+
+export async function sfxPlaceAction_(input: In<"sfxPlace">): Out<"sfxPlace"> {
+  return sfxPlaceAction(input);
+}
+
+export async function remixLaunchAction_(input: In<"remixLaunch">): Out<"remixLaunch"> {
+  return remixAction(input);
 }

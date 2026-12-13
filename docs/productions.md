@@ -218,6 +218,25 @@ A live cut lands as `pkt:final:<production>/<cut>`, a kernel-native packet sourc
 `liveNow`, as the proofs' and spend's are), so `runs-live` and `ledger-reconcile` have no row for it. Keep approves (`done`); reject
 must name a reason and returns the cut, the production staying at `cutting`. `done` is only ever reached through that approval.
 
+## Mix (spark audio-control)
+
+**The data.** `productions.mix` (kernel migration 5, `@gt/domain/production.mix`): one record per production, written by
+`setMixIn` at `audio` or `cutting` by the operator or an agent, one `production.mix` ledger event per write. Each cast role's
+line is a clip `line:<roleId>`; a placed sound-store effect is `sfx:<n>` with its `takeId` and `startS`. A clip carries only
+what was set: `gainDb` (relative to the automatic level), `pan`, `offsetMs`, `mute`, `preset` (`scene`, `dry`, `distant`,
+`radio`, `deessed`, `natural`). The bus carries `duck`, `bedDb` and `loudness` (LUFS, dBTP). An omitted key is automatic,
+today's sound: a production with no mix cuts byte-identically to one before the mix existed. The mix applies to every cut.
+
+**The remix.** A lay-only cut over the latest non-dry cut's assembled picture: no re-assemble, $0, operator or agent. It is
+refused while a cut assembles and over a dry base, with the door's sentence. It lands on the Board as its own cut
+(`remixOf: cut-N`); the cut that waited there becomes `superseded` and leaves the pile.
+
+**Where it is written.** The mix lane in the final-cut panel (`_productions/MixLane*.tsx`): one ruler, rows picture, voice,
+sfx, music, each block to scale; per row mute, solo, level, pan, a nudge in ms with a snap to 0, the preset; the bus; an
+effect placed at the playhead; a browser preview against the muted picture (an approximation: no loudnorm, a stepped duck);
+`Render mix` through the cut's receipt flow. The agent door's `gt_mix` (`docs/mcp.md`) and
+`node pipeline/production-mix.mts` write the same record.
+
 ## Ventures (S6)
 
 Ventures unify what `project` used to mean three ways: a kernel venture (`channel`, `album`, `game`; `packages/domain/src/genre.ts`) is the

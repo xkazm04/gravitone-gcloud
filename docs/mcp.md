@@ -96,7 +96,7 @@ screen shows the thing, the value carries `view`, a deep-link path: `/projects/<
 
 `GRAVITONE_MCP_PROJECTION` is read once when the server starts. It is server-only.
 
-- `family` (default): nine tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, `gt_games` and `gt_trees`. Each takes
+- `family` (default): ten tools, `gt_read`, `gt_launch`, `gt_job`, `gt_spend`, `gt_songlab`, `gt_release`, `gt_canvas`, `gt_games`, `gt_trees` and `gt_mix`. Each takes
   `{op, ...args}`. Its `inputSchema` is a JSON-Schema `oneOf` over its ops, discriminated by `op`. Its
   annotations are the most severe of its ops'.
 - `operation`: one tool per op, `gt_<family>_<op>`.
@@ -308,6 +308,33 @@ release store (`lib/release/store.ts`), which writes the kernel's `releases` tab
   1.32.2, a devDependency imported only there) completes initialize, lists the tools and calls
   `gt_read projects`. It reaches the route's own `POST` through a fetch shim that answers any other
   method 405.
+
+## A production's mix (spark audio-control)
+
+A /scout production's sound on the agent door: `gt_mix`, or `gt_mix_<op>` in the operation projection. The ops are the
+lib functions the mix lane's Server Actions call (`lib/producers/productionMix.ts`: `resolveMixPlan`, `sfxCandidates`,
+`writeMix`, `placeSfx`, `requestRemix`) with the token's actor, so an agent's write is one `production.mix` event, held to
+the bounds of `MIX_LIMITS` (`@gt/domain/production.mix`), exactly as the operator's is. Nothing here spends: a remix is
+local ffmpeg, $0, and it lands as a cut waiting for the operator's Board verdict, superseding the cut that waited there.
+The CLI twin is `node pipeline/production-mix.mts` (`read`, `set --json`, `place`, `remix [--confirm]`, as the operator
+`cli`; the store from `--store` or `GRAVITONE_STORE_PATH`).
+
+| Family | Op | Args | Writes |
+| --- | --- | --- | --- |
+| mix | `read` | `productionId` | |
+| mix | `set` | `productionId`, `clips?`, `reset?`, `remove?`, `bus?`, `resetBus?` (the `MixPatch`) | yes |
+| mix | `place` | `productionId`, `takeId`, `startS`, `gainDb?`, `pan?`, `preset?` | yes |
+| mix | `remix` | `productionId`, `token?`, `mode?` (default `live`) | yes |
+
+- `read` answers `{ plan, sfx }`: every line and placed effect with its start on the cut clock (measured onset plus
+  `offsetMs`), length, automatic level beside its own `gainDb`, pan, mute and preset; the bus resolved (duck, bed dB,
+  loudness as LUFS and dBTP); the picture a remix re-lays, or `remixRefusal`; and the newest 40 sound-store effects.
+- An omitted key is automatic (today's sound); `set` returns a key to automatic only through `reset` / `resetBus`.
+- `remix` without `token` answers the receipt (`totals.usd` 0); with its token, `{ jobId, cutId, receipt }`. A stale
+  token answers the fresh receipt with `stale: true`. A refusal (the stage, an assembling cut, a dry base, the live
+  rule for this actor) is the door's sentence.
+- Tests: `tests/next-server/mcp-mix.test.ts` (each op through the JSON-RPC layer on a temp kernel and sound store; the
+  door's bounds; a remix receipt over a landed cut's picture, and a remix refused with nothing to re-lay).
 
 ## The scout canvas (spark canvas-agent)
 

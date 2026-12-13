@@ -3,6 +3,7 @@
 
 import type { ReceiptMode, Receipt } from "@gt/domain/produce";
 import type { CastJob, CastRound, MusicRoute, Production, ProductionId, ProductionLesson, ProductionSource, ProductionStage, SoundRoute, TakeKind, VoiceProof, VoiceRoute } from "@gt/domain/production";
+import type { MixPatch, MixPlan } from "@gt/domain/production.mix";
 import type { SlateMark, SlateRoundView } from "@gt/domain/voiceSlate";
 
 import type { ActionResult } from "../../../../_server/actionCore.ts";
@@ -74,6 +75,15 @@ export type AudioDecisionInput = { readonly id: ProductionId; readonly voice: Vo
 export type CutLaunchInput = { readonly kind: "cut" | "speak"; readonly id: ProductionId; readonly takes?: readonly string[]; readonly roleId?: string; readonly mode: ReceiptMode; readonly token?: string };
 export type CutLaunchView = { readonly view: ProductionsView; readonly launch: { readonly kind: "receipt" | "stale"; readonly receipt: Receipt } | { readonly kind: "launched"; readonly jobId: string } };
 
+/** A sound-store effect the mix lane may place (lib/producers/productionMix.ts SfxCandidate, re-declared client-safe). */
+export type SfxCandidate = { readonly takeId: string; readonly prompt: string; readonly durS?: number; readonly href: string; readonly at: string };
+/** A write to the production's mix (spark audio-control): the patch as @gt/domain/production.mix states it. */
+export type MixSetInput = { readonly id: ProductionId; readonly patch: MixPatch };
+/** A sound-store effect placed on the cut clock as a new `sfx:<n>` clip. */
+export type SfxPlaceInput = { readonly id: ProductionId; readonly takeId: string; readonly startS: number };
+/** A lay-only remix over the latest non-dry cut's picture: its receipt, then its launch with the token. */
+export type RemixLaunchInput = { readonly id: ProductionId; readonly mode: ReceiptMode; readonly token?: string };
+
 export type ProductionsPort = {
   readonly start: (input: { readonly source: ProductionSource }) => Promise<ActionResult<ProductionsView>>;
   readonly launch: (input: TakeRequestInput) => Promise<ActionResult<TakeLaunchView>>;
@@ -95,4 +105,9 @@ export type ProductionsPort = {
   readonly acceptLesson: (input: { readonly id: ProductionId; readonly lessonId: string; readonly text?: string }) => Promise<ActionResult<ProductionsView>>;
   readonly joinVenture: (input: { readonly id: ProductionId; readonly ventureId: string }) => Promise<ActionResult<ProductionsView>>;
   readonly startVenture: (input: { readonly id: ProductionId; readonly words: VentureWordsInput }) => Promise<ActionResult<ProductionsView>>;
+  readonly mixPlan: (input: { readonly id: ProductionId }) => Promise<ActionResult<MixPlan>>;
+  readonly sfxCandidates: () => Promise<ActionResult<readonly SfxCandidate[]>>;
+  readonly mixSet: (input: MixSetInput) => Promise<ActionResult<MixPlan>>;
+  readonly sfxPlace: (input: SfxPlaceInput) => Promise<ActionResult<MixPlan>>;
+  readonly remixLaunch: (input: RemixLaunchInput) => Promise<ActionResult<CutLaunchView>>;
 };
