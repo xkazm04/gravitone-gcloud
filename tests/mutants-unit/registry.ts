@@ -3670,14 +3670,6 @@ export const MUTANTS: UnitMutant[] = [
   {
     id: "tts-pro-tier-format",
     test: "tests/next-server/producer-step-voice.test.ts",
-    file: "lib/music/elevenlabs.ts",
-    find: "seed: speechSeed(opts.voiceId, text) }",
-    replace: "}",
-    why: "A narration line asked again is a different reading: the take is not pinned to its voice and text.",
-  },
-  {
-    id: "batch-newest-is-oldest",
-    test: "tests/next-server/audio-batch-newest.test.ts",
     file: "lib/music/outputFormat.ts",
     find: "  return \"mp3_44100_128\";",
     replace: "  return \"wav_48000\";",
@@ -3694,6 +3686,14 @@ export const MUTANTS: UnitMutant[] = [
   {
     id: "eleven-tts-seed-dropped",
     test: "tests/next-server/eleven-format.test.ts",
+    file: "lib/music/elevenlabs.ts",
+    find: "seed: speechSeed(opts.voiceId, text) }",
+    replace: "}",
+    why: "A narration line asked again is a different reading: the take is not pinned to its voice and text.",
+  },
+  {
+    id: "batch-newest-is-oldest",
+    test: "tests/next-server/audio-batch-newest.test.ts",
     file: "lib/sound/batchList.ts",
     find: "if (best === null || (at ?? 0) > (best.at ?? 0)) best = { batch, words: b.words, units: b.units, at };",
     replace: "if (best === null || (at ?? 0) < (best.at ?? 0)) best = { batch, words: b.words, units: b.units, at };",
