@@ -190,6 +190,10 @@
     "mark div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]",
     "text div.chat-module__laiUoa__line > div.conversation-module__ngtroW__bar > form.Composer-module__0J4QUW__composer > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm.Button-module__jSUhYG__cyan[aria-disabled=true]"
   ],
+  "scout-production-mix": [
+    "mark div.productions-module__JZQLRq__block > div.MixLane-module___nmxma__lane > div.Transport-module__EWfAaG__row > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm[aria-disabled=true]",
+    "text div.productions-module__JZQLRq__block > div.MixLane-module___nmxma__lane > div.Transport-module__EWfAaG__row > button.Button-module__jSUhYG__btn.Button-module__jSUhYG__sm[aria-disabled=true]"
+  ],
   "studio-cut": [],
   "studio-frames": [],
   "studio-motion": [],
