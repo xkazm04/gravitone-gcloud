@@ -175,6 +175,26 @@ See `.claude/perfect/config.md` `## Repo law` verbatim, plus:
   `lib/producers/`); a prompt change is a code change and its regression control
   (`pipeline/*-regression.mts`) runs.
 
+- **A new MCP family is wired by the Director in WP-0, all of it (promoted 2026-12-13, audio-control - the third bite after
+  2026-11-17 and 2026-11-21):** append it to `MCP_FAMILIES` (`packages/domain/src/mcp.ts`, a closed set), give it its
+  `FAMILY_WORDS` lead (`app/_server/mcp/projection.ts`), and add its tool to the expected lists in
+  `tests/next-server/mcp-door.test.ts` and `tests/golden-path/mcp-conformance.probe.spec.ts`. A builder handed only the family
+  name stops at the closed set (audio-control's WP3 did).
+- **A value a client component imports from `@gt/domain` comes from a zod-free module (promoted 2026-12-13, client-closure's
+  second bite after 2026-11-17):** a new wire's closed sets and bounds go in `<name>.machine.ts` in WP-0, re-exported by the zod
+  file; screens take only `import type` from the zod file. audio-control put MIX_PRESETS beside its schemas and the lane dragged
+  zod into /scout/productions' client chunk.
+- **A file several parallel packages append to (`tests/mutants-unit/registry.ts`, an MCP registry) is never staged by hunks
+  (promoted 2026-12-13, the second bite after device-metadata-sync 2026-11-20):** `git apply --cached --unidiff-zero` of a
+  filtered -U0 diff landed three ElevenLabs mutants with each other's `file`/`find` lines (791f5fec, repaired c41060ba). Stage the
+  whole working file at the last package commit that touches it, or write the blob as the working file minus the other packages'
+  entries (`git hash-object -w` + `update-index --cacheinfo`) and read every staged entry's id+file pair back before committing.
+- **Every builder brief states the swallowed-catch form verbatim (promoted 2026-12-13, its second bite after robot-repertory):**
+  `check-errors` counts `.catch(() => undefined)` and a trailing `// drop:`; only `.catch(() => { /* drop: why */ })` passes.
+- **A new client surface mounted on an existing route ships behind `next/dynamic` unless it renders on first paint**
+  (audio-control 2026-12-13: the mix lane was +11 KB gzip on /scout/productions, 5.5% over budget, found at the end by
+  `check:bundle`; `LazyCover.tsx` is the precedent). Decide it in the brief, not at the bundle gate.
+
 ## Wave defaults
 
 One AskUserQuestion call of up to 4 questions per wave.
@@ -224,6 +244,8 @@ One AskUserQuestion call of up to 4 questions per wave.
 - 2026-11-18 (reel-studio): picks went against the recommendation where the operator sees a learning loop or a simpler artefact - phone sound as the SAME bed sped 2x (over trim+fade), a manual Suno upload whose prompt is recorded "so we can learn through time and automate one day" (over an app-side create), all three overview variants prototyped (over one), and everything in one build (over two phases). Offer "manual now, recorded for automation later" as a first-class option on any vendor step. An unticked box that leaves a dead end (author without render) was one synthesis question, answered Recommended.
 
 - 2026-11-21 (suno-backfill follow-ups): twice the operator answered "Other" with a doctrine - the surface is the CANVAS (a nested level + right-click detail modal, not a Library row or a new list), and a prompt study's goal is a ONE-SHOT HIT (genre-native recipes, not a technique ablation). Offer the canvas as an option for any per-item edit, and ask "what does success sound like" before offering ablation axes.
+- 2026-12-13 (audio-control): licence is not one stance across media. For reels the operator takes the risk (2026-11-24); for RELEASED music masters they chose the licence-clean vendor output (Suno's own stems, credits) over locally separated stems, while keeping local separation for diagnosis. Ask licence per medium; do not carry a ruling from one to another. Every other pick was the recommendation, including a mid-build kernel semantic (remix supersedes the Board cut) - ask such a semantic once, at the gate wave, with the condition in the option text.
+
 ## Skill improvement log
 
 - 2026-11-28 (h3-forged-path, 24 h unattended lab, 158 takes) · A research track that is meant to steer experiments gets a deadline and writes an interim file: the reference-video agent reported at hour 22, six hours after the path it pointed to was found by hand. · A tool that assembles media prints the MEASURED length of its output, not the planned one: two trims past a take's end shortened the film by 1 s unnoticed until ffprobe. · A metric is not evidence of a fault until a control shares the fault's absence: 'cropped starts are soft' came from a sharpness number that tracked framing.
@@ -306,3 +328,4 @@ One AskUserQuestion call of up to 4 questions per wave.
 - 2026-11-21 (suno-backfill follow-ups: 3 ideas, 3 builders + Director WP-0/B1, 6 commits) · The target landed on main MID-DIALOG: the lanes prototype the wave-1 split was designed around (a foreign worktree with uncommitted canvas files) merged as ccf8131a between wave 1 and wave 2, and its worktree vanished. Re-run `git log --oneline -5 -- <target paths>` and `git worktree list` before EVERY wave that asks about a collision, not only in Phase 0 - the collision answer was moot by wave 2. Also: a compound invocation (three ideas) ran cleanly as three idea notes sharing waves of mixed questions (A/B/C headers), one gate question per idea.
 - 2026-12-06 (robot-repertory): a builder rules file said a trailing `// drop:` comment satisfies `check-errors`; the checker counts the catch unless the marker is INSIDE the handler (`.catch(() => { /* drop: why */ })`). Two of four builders tripped. State the inside-the-handler form in every builder brief.
 - 2026-12-06 (robot-repertory): two packages specified apart contradicted each other (a freeze gate at 0.4 s and a stage whose held pose moves 3.6 px); every package was green alone and only the end-to-end run on a temp root showed it. For a new lane, the Director runs the whole chain on the fixture BEFORE the last package commit, and a brief that defines a detector names the motion it must see in the sibling package.
+- 2026-12-13 (audio-control, 4 builders + Director WP-0, 9 commits) · (1) The deep scout of the TARGET's real path changed the design: the production cut runs only dialogueMix (narrationMix was a near-miss), line x/direction were never filled, SFX never reached the video - scout the consumer's actual call chain before wave 2, not the module names. (2) A SQL CHECK that enumerates a domain enum (production_cuts.state) means a table rebuild migration for one new state; grep the schema for the enum's literal list in WP-0 and brief the rebuild. (3) `calendar.live.spec.ts:64` is date-dependent: it failed on the base too on 2026-12-13 (two gridcells for one day); a live-lane diff must rerun a "new" failure on the base before blaming the spark. (4) Repo-wide gates were deferred to the end because four builders' half-written files were in the tree; the bundle gate was the only red and the dynamic-import rule above would have prevented it.
