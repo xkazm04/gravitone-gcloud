@@ -11,6 +11,7 @@
 import { z } from "zod";
 
 import { blobRefSchema } from "./blob.ts";
+import { productionMixSchema } from "./production.mix.ts";
 import { VENTURE_ID_RE } from "./genre.ts";
 import {
   CAST_CANDIDATE_STATES,
@@ -277,6 +278,8 @@ export const productionCutSchema = z.object({
   durationS: z.number().nonnegative().optional(),
   /** What the door could not hold whole (a line cut at the picture's end, a track trimmed). */
   note: text.optional(),
+  /** A remix's base: the cut whose assembled picture it re-laid (`cut-N`). */
+  remixOf: text.optional(),
   at,
 });
 export type ProductionCut = z.output<typeof productionCutSchema>;
@@ -337,6 +340,8 @@ export const productionSchema = z.object({
   roles: z.array(productionRoleSchema),
   audio: productionAudioSchema.optional(),
   cut: productionCutSchema.optional(),
+  /** The operator's or an agent's mix (./production.mix.ts); omitted until the first write: every value automatic. */
+  mix: productionMixSchema.optional(),
   /** `vn-...`; omitted until it starts or joins a venture. */
   ventureId: z.string().regex(VENTURE_ID_RE).optional(),
   startedAt: at,

@@ -73,7 +73,8 @@ export const CUT_FORMATS = ["trailer", "music-clip"] as const;
 export type CutFormat = (typeof CUT_FORMATS)[number];
 /** A song track under the picture is the music-clip craft (the track carries the timeline); anything else is the trailer's, the picture's own sound and an optional bed. */
 export const cutFormatOf = (music: MusicRoute): CutFormat => (music === "track" ? "music-clip" : "trailer");
-export const CUT_STATES = ["assembling", "on-board", "approved", "returned", "failed", "rehearsed"] as const;
+/** `superseded`: a remix (spark audio-control) replaced this cut while it waited on the Board; its packet leaves the pile. */
+export const CUT_STATES = ["assembling", "on-board", "approved", "returned", "failed", "rehearsed", "superseded"] as const;
 export type CutState = (typeof CUT_STATES)[number];
 
 /** Every pool a character may enter the library from. Parody-cast is not one: its references are fan-site images. */
@@ -120,6 +121,7 @@ export const PRODUCTION_EVENTS = {
   characterUsed: "character.used",
   audio: "production.audio",
   cut: "production.cut",
+  mix: "production.mix",
   voiceProof: "production.voice-proof",
   lessonProposed: "production.lesson-proposed",
   lessonAccepted: "production.lesson-accepted",

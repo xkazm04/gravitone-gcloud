@@ -150,6 +150,7 @@ const CUT_PILL: Readonly<Record<ProductionCut["state"], StatusEntry>> = {
   returned: { look: "idle", label: "returned" },
   failed: { look: "failed", label: "failed" },
   rehearsed: { look: "idle", label: "dry rehearsal" },
+  superseded: { look: "idle", label: "superseded by a remix" },
 };
 
 export function CutPanel({ entry, port, act, onView }: { readonly entry: ProductionEntry; readonly port: ProductionsPort; readonly act: Act; readonly onView: (v: ProductionsView) => void }) {
