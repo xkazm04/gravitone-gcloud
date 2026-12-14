@@ -42,6 +42,10 @@ export type LayerView = {
   readonly factId?: string;
   /** A figure that cites no fact: a number nobody checked (v1's amber ●). */
   readonly unsourced: boolean;
+  /** A bound figure's card as Research holds it NOW (lib/research/standing `citationOf`): `out` -
+   *  descoped, broken or gone; `low` - graded low, so the figure out-draws it. Absent: sound, or
+   *  not a bound figure. */
+  readonly standing?: "out" | "low";
 };
 
 export type PlateState = "empty" | "generating" | "ready" | "refused" | "rejected";
@@ -51,7 +55,7 @@ export type PlateView = {
   /** The pixels: /api/blob/<sha> for a kernel blob, a public path for a dry stand-in, else null. */
   readonly url: string | null;
   readonly subject: string;
-  /** Ready, but its subject moved since it was rendered (lib/frames/frames.ts isStalePlate). */
+  /** Ready, but its subject moved since it was rendered, or Script rewrote its line (lib/frames/frames.ts plateBehind). */
   readonly stale: boolean;
   readonly model?: string;
   readonly usd?: number;
@@ -99,7 +103,8 @@ export type UnitView = {
   readonly proposal?: ProposalRow;
 };
 
-export type FactOption = { readonly id: string; readonly title: string; readonly confidence?: "high" | "medium" | "low" };
+/** `scope`: the card's standing in Research now; a card that is not `in` cannot be bound. */
+export type FactOption = { readonly id: string; readonly title: string; readonly confidence?: "high" | "medium" | "low"; readonly scope: "in" | "out" };
 
 export type FramesTally = { readonly total: number; readonly composed: number; readonly stale: number; readonly rejected: number; readonly unsourced: number; readonly clips: number };
 

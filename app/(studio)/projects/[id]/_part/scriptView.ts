@@ -7,7 +7,9 @@ import { ledgerFor } from "@/lib/script/constraints";
 import { runGate, type GateReport } from "@/lib/script/gate";
 import { ATTRIBUTION_OF } from "@/lib/script/impact";
 import type { Beat } from "@/lib/script/types";
-import { KIND_LABEL, NOTE_KINDS, overrideLineOf, usageIn, type Version } from "@/lib/script/versions";
+import { blockingFindings, KIND_LABEL, NOTE_KINDS, overrideLineOf, usageIn, type Version } from "@/lib/script/versions";
+import { revisionCompare } from "./scriptCompare.ts";
+import { chainsThrough } from "@/lib/script/effective";
 import { energyPoints } from "@/lib/script/trailer/cut";
 import { derive, edited } from "@/lib/script/trailer/ops";
 import { runStructureCheck, ADVISORY_RULES } from "@/lib/script/trailer/structure";
@@ -19,6 +21,7 @@ import type { Ctx } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { cardsOf } from "./fixtureResearch.ts";
 import { baselineOf, rollupOf, type ScriptRec } from "./fixtureScript.ts";
+import { candidateExtras, lineageField } from "./deriveView.ts";
 
 // The script record and the v1 checks over it, drawn as the view (`ScriptData`). Gate findings,
 // ledger rows and structure findings cross as the WORK's sentences: a structure finding's
@@ -26,10 +29,9 @@ import { baselineOf, rollupOf, type ScriptRec } from "./fixtureScript.ts";
 // identifier such as `magnitudeOf`, a file path) is developer text and is dropped from its
 // detail - INVENTORY §2 "prose to delete", which named exactly those lines on screen in v1.
 
-/** The chains a version speaks: its own beats where the edit plan wrote some, else each candidate's. */
-export function chainsOf(s: ScriptRec, v: Version): Record<string, Beat[]> {
-  return Object.fromEntries(s.candidates.map((c) => [c.id, v.beats?.[c.id] ?? c.beats]));
-}
+/** The chains a version speaks: its own beats where the edit plan wrote some, else each
+ *  candidate's (lib/script/effective, the rule Frames and its producer read too). */
+export const chainsOf = (s: ScriptRec, v: Version): Record<string, Beat[]> => chainsThrough(s.candidates, v);
 
 const DEV = /`[^`]+`|\b[\w./-]+\.(?:md|ts|tsx|json|mts)\b|registry:/;
 /** Keep the work's sentences; drop the ones that address a developer. */
@@ -68,7 +70,8 @@ function beatsWithSeconds(beats: readonly Beat[], durationS: number, attribution
 
 const versionView = (v: Version): VersionView => {
   const line = overrideLineOf(v);
-  return { id: v.id, label: v.label, basedOn: v.basedOn, at: new Date(v.createdAt).toISOString(), notes: v.notes.length, ...(line === null ? {} : { override: line }) };
+  const waived = v.override?.waived?.length;
+  return { id: v.id, label: v.label, basedOn: v.basedOn, at: new Date(v.createdAt).toISOString(), notes: v.notes.length, ...(line === null ? {} : { override: line }), ...(waived === undefined ? {} : { waived }) };
 };
 
 function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
@@ -98,12 +101,19 @@ function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
         const u = usageIn(base, c.id, card.id);
         return { cardId: card.id, title: card.title, use: u.kind, seconds: u.seconds, beats: u.beats, ...(u.why === undefined ? {} : { why: u.why }) };
       }),
+      ...candidateExtras(ctx.research().lineage, s, c, base),
     };
   });
   const counts = dealt === null ? null : countsOf(dealt.source.notebook);
   const staged = s.staged === null ? undefined : (() => {
     const g = rollupOf(ctx, s, s.staged);
-    return { ...versionView(s.staged), gate: { blocked: g.blocked, blocking: g.blocking }, refusals: s.staged.refusals.map((r) => `${title.get(r.cardId) ?? r.cardId} · ${KIND_LABEL[r.kind]} — ${r.why}`) };
+    return {
+      ...versionView(s.staged),
+      gate: { blocked: g.blocked, blocking: g.blocking },
+      refusals: s.staged.refusals.map((r) => `${title.get(r.cardId) ?? r.cardId} · ${KIND_LABEL[r.kind]} — ${r.why}`),
+      findings: blockingFindings(g).map((f) => ({ ...findingOf({ ...f, verdict: "violation" }), renderId: f.renderId })),
+      compare: revisionCompare(s, base, s.staged),
+    };
   })();
   return {
     face: "document",
@@ -127,6 +137,7 @@ function documentData(ctx: Ctx, s: ScriptRec): ScriptData {
       const spokenBy = card === undefined ? [] : stillSpoken(base, card, scope, optIn).map((x) => ({ candidateId: x.renderId, seconds: x.seconds }));
       return { cardId: id, title: title.get(id) ?? id, spokenBy };
     }),
+    ...lineageField(ctx.research().lineage),
   };
 }
 

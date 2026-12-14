@@ -4,6 +4,7 @@ import type { Notebook } from "@/lib/notebook/types";
 import { sourceOf, type NotebookSource } from "@/lib/notebook/source";
 import type { AdBrief, AdIdea } from "@/lib/ads/types";
 import type { BeatSlot } from "@/lib/research/beats";
+import type { Lineage } from "@/lib/script/derive";
 
 import { emptyBrief } from "./fixtureAds.ts";
 import type { ResearchRec } from "./fixtureResearch.ts";
@@ -34,6 +35,7 @@ export function researchOf(project: { readonly title: string }, recs: Recs): Res
   const engine = obj(nb?.["engine"]);
   const adsEngine = obj(ideas?.["engine"]);
   const digest = str(scope?.["digest"]);
+  const lineage = recs.get("research-lineage");
   return {
     choice: beats?.["mode"] === "facts" ? "notebook" : "beats",
     topic: str(recs.get("research")?.["topic"]) ?? str(nb?.["topic"]) ?? project.title,
@@ -52,6 +54,7 @@ export function researchOf(project: { readonly title: string }, recs: Recs): Res
     ideasDigest: str(ideas?.["briefDigest"]) ?? null,
     picked: str(ideas?.["pickedId"]) ?? null,
     ...(adsEngine === undefined ? {} : { adsEngine: written<NonNullable<ResearchRec["adsEngine"]>>(adsEngine) }),
+    ...(lineage === undefined ? {} : { lineage: written<Lineage>(lineage) }),
   };
 }
 
@@ -71,5 +74,6 @@ export function researchRecords(r: ResearchRec): Record<string, Obj> {
     "research-beats": { mode: r.choice === "notebook" ? "facts" : "beats", picks: r.picks, confirmed: r.spine, slots: r.slots },
     "ads-brief": { brief: r.brief },
     "ads-ideas": { briefDigest: r.ideasDigest, options: r.ideas, pickedId: r.picked, engine: r.adsEngine ?? null },
+    ...(r.lineage === undefined ? {} : { "research-lineage": { ...r.lineage } }),
   };
 }

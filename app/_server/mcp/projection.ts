@@ -56,6 +56,8 @@ const FAMILY_WORDS: { readonly [F in McpFamily]: { readonly title: string; reado
   canvas: { title: "Scout canvas", lead: "The scout canvas conversation: read the person's turns and the map, answer with places, media, tallies and proposals they accept." },
   // The music rubric's song trees (2026-11-23): read, place, start, send back, group same titles.
   trees: { title: "Song trees", lead: "The music song trees: read songs and loose tracks, place a track under another, start a song, send one back, group same titles." },
+  // A part's view and its op log (tiger S2): the editors' own ops, at a rev, under the token's name.
+  edit: { title: "Edit a part", lead: "A part's view and its op log: read it, edit it at a rev, undo this token's own op, read a cut's credentials. Nothing here spends." },
   songlab: { title: "Song lab", lead: "YuE2 song lab, $0: render, list scored takes, post-chain, queue blind pairs, draw a knockout, answer the owner's directions." },
   // Decision-story games (spark games): an outside agent writes the graph and prices art and lines; the owner picks and pays.
   games: { title: "Games", lead: "Story games." },

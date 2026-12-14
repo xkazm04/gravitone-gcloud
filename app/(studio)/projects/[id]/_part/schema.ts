@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { PART_ACTS } from "@gt/domain/partView";
+import { CONTRACT_RULES, PART_ACTS } from "@gt/domain/partView";
 
 // THE DOOR every part edit passes before it reaches a side: the `PartOp` union of
 // @gt/domain/partView as zod, strict (an extra field is a refusal, not a silent drop). The domain
@@ -36,13 +36,14 @@ export const scriptOpSchema = z.discriminatedUnion("op", [
   o({ op: z.literal("note-add"), cardId: id, kind: note, text: text(500).optional() }),
   o({ op: z.literal("note-remove"), noteId: id }),
   o({ op: z.literal("accept"), versionId: id }),
-  o({ op: z.literal("accept-over-gate"), versionId: id }),
+  o({ op: z.literal("accept-over-gate"), versionId: id, waived: z.array(o({ rule: text(80), subject: text(200), at: text(40).optional(), renderId: id.optional() })).max(50) }),
   o({ op: z.literal("discard-staged"), versionId: id }),
   o({ op: z.literal("restore-version"), versionId: id }),
   o({ op: z.literal("patch-beat"), beatId: id, label: text(200).optional(), text: text(2000).optional() }),
   o({ op: z.literal("set-connector"), beatId: id, connector: z.enum(["BUT", "THEREFORE", "AND THEN"]) }),
   o({ op: z.literal("reset-beat"), beatId: id }),
   o({ op: z.literal("pick-scenario"), scenarioId: id }),
+  o({ op: z.literal("decide-check"), rule: z.enum(CONTRACT_RULES), verdict: z.enum(["pass", "fail"]) }),
 ]);
 
 /* L39 - frames and motion (@gt/domain/partView.frames.ts) */

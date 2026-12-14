@@ -212,16 +212,25 @@ function canonical(v: unknown): unknown {
   return v;
 }
 
+/** Any value's one serialisation: keys sorted at every depth, undefined dropped. */
+export function canonicalJson(v: unknown): string {
+  return JSON.stringify(canonical(v));
+}
+
 /** The document's one serialisation: keys sorted at every depth. */
 export function cutDocumentJson(doc: CutDocument): string {
-  return JSON.stringify(canonical(doc));
+  return canonicalJson(doc);
 }
 
 /** Two FNV-1a lanes over the canonical form, 64 bits of hex. An identity for
  *  diffing and for the sidecar, not a security boundary: it has to run in the
  *  browser and in Node, synchronously, with no dependency. */
 export function cutDocumentHash(doc: CutDocument): string {
-  const text = cutDocumentJson(doc);
+  return textHash(cutDocumentJson(doc));
+}
+
+/** The same two lanes over any text (lib/cut/credentials.ts digests its JSON with it). */
+export function textHash(text: string): string {
   let a = 0x811c9dc5;
   let b = 0x01000193 ^ 0x5bd1e995;
   for (let i = 0; i < text.length; i++) {

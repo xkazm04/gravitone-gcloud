@@ -9,14 +9,16 @@
 
 import { useState } from "react";
 
-import type { PartTab, PartVerdict } from "@gt/domain/partView";
+import type { BeatCompareRow, PartDiff, PartLogLine, PartTab, PartVerdict } from "@gt/domain/partView";
 import { Button } from "@gt/ui/components/button/Button.tsx";
+import { BeatCompare } from "@gt/ui/components/beatcompare/BeatCompare.tsx";
 import { Chip } from "@gt/ui/components/chip/Chip.tsx";
 import { FrameCanvas, layerKey, type CanvasLayer } from "@gt/ui/components/part/FrameCanvas.tsx";
 import { PartTabs } from "@gt/ui/components/part/PartTabs.tsx";
 import { PartWorkspace } from "@gt/ui/components/part/PartWorkspace.tsx";
 import { RailList } from "@gt/ui/components/part/RailList.tsx";
 import { VerdictChip } from "@gt/ui/components/part/VerdictChip.tsx";
+import { Trail, type TrailOpen } from "@gt/ui/components/trail/Trail.tsx";
 
 import { inert } from "./ContractHooks.tsx";
 import { Row, Section, Spec } from "./Spec.tsx";
@@ -49,6 +51,71 @@ const LAYERS: readonly CanvasLayer[] = [
   { id: "t2", layer: "text", role: "figure", label: "21M", x: 54, y: 26, hidden: false, unsourced: true },
   { id: "t3", layer: "text", role: "caption", label: "a cap nobody votes on", x: 54, y: 48, hidden: false, unsourced: false },
 ];
+// A frames part's log as the trail draws it: two dry plate landings, an operator's edit, an agent's
+// binding undone, the Board's cull of the first pass, the seed (tiger C1/L2).
+const line = (n: number, act: PartLogLine["act"], label: string, by: string, actor: PartLogLine["actor"], extra: Partial<PartLogLine> = {}): PartLogLine => ({ n, act, label, by, actor, at: `2026-11-22T14:${String(10 + n).padStart(2, "0")}:00Z`, undone: false, gate: false, ...extra });
+const DRY = { mode: "dry", usd: 0, provider: "codex", model: "codex-image-gen" } as const;
+const LINES: readonly PartLogLine[] = [
+  line(7, "op", "subject u3", "operator", "operator"),
+  line(6, "land", "render-plate u2", "job:part:kit/frames:render-plate:u2:2", "machine", { job: DRY }),
+  line(5, "undo", "undo bind t2", "operator", "operator"),
+  line(4, "op", "bind t2", "athena", "agent", { undone: true }),
+  line(3, "land", "render-plate u2", "job:part:kit/frames:render-plate:u2:1", "machine", { job: DRY }),
+  line(2, "land", "gate pkt:step:kit:gate:frames", "board", "machine", { gate: true }),
+  line(1, "land", "render plates", "job:part:kit/frames", "machine", { job: { ...DRY, mode: "live", usd: 0.42 } }),
+];
+const DIFF: PartDiff = {
+  n: 6,
+  against: null,
+  changes: [
+    { path: ["units", "u2", "plate", "state"], before: "empty", after: "ready" },
+    { path: ["units", "u2", "plate", "url"], before: null, after: "/clips/presets/blueprint.jpg" },
+    { path: ["units", "u2", "layers", "t9"], before: "caption", after: null },
+  ],
+  more: 0,
+  groups: [
+    { id: "plate:u2", unitId: "u2", kind: "plate", state: "restorable" },
+    { id: "layer:u2:t9", unitId: "u2", kind: "layer", state: "moved", by: "operator: subject u2" },
+  ],
+};
+
+function TrailSpecimen() {
+  const [open, setOpen] = useState<TrailOpen | null>({ n: 6, diff: DIFF });
+  return (
+    <Spec names={["Trail"]} source="trail/Trail.tsx · new: tiger C1 (P06, P16, P20)" wide>
+      <Trail label="kit trail" lines={LINES} open={open} onOpen={(n, against) => setOpen({ n, ...(against === undefined ? {} : { against }), diff: { ...DIFF, n, against: against ?? null } })} onClose={() => setOpen(null)} onRevert={inert} onRestore={inert} />
+    </Spec>
+  );
+}
+
+// A model revision of the quiet tariff's chain: one line rewritten, one beat moved, one cut, one
+// card re-attributed, one added; and the weights a simulated revision moved.
+const COMPARE: readonly BeatCompareRow[] = [
+  { key: "hook", change: "kept", before: { at: "0:00", text: "In 2025 a twelve-dollar parcel from overseas started costing more." }, after: { at: "0:00", text: "In 2025 a twelve-dollar parcel from overseas started costing more." }, cardsBefore: [], cardsAfter: [] },
+  { key: "answer", change: "rewritten", before: { at: "0:14", text: "An exemption ended. That door closed." }, after: { at: "0:14", text: "An exemption ended: under $800 a parcel skipped the duty, and in August that stopped." }, cardsBefore: ["f-threshold"], cardsAfter: ["f-threshold", "f-global-end"] },
+  { key: "door", change: "retimed", before: { at: "0:26", text: "More than a billion parcels a year came through it." }, after: { at: "0:30", text: "More than a billion parcels a year came through it." }, cardsBefore: ["f-volume"], cardsAfter: ["f-volume"] },
+  { key: "steelman", change: "kept", before: { at: "0:58", text: "Customs could not see inside a billion parcels." }, after: { at: "0:58", text: "Customs could not see inside a billion parcels." }, cardsBefore: ["steel-man"], cardsAfter: ["f-volume"] },
+  { key: "turn-2", change: "cut", before: { at: "1:12", text: "It reached every sender: postal services stopped sending most parcels." }, cardsBefore: ["f-postal"], cardsAfter: [] },
+  { key: "close", change: "added", after: { at: "1:32", text: "How much of it you pay is still being counted." }, cardsBefore: [], cardsAfter: ["u-who-pays"] },
+];
+const WEIGHTS = [
+  { cardId: "f-volume", before: 14, after: 22 },
+  { cardId: "f-share", before: 6, after: 0 },
+];
+
+function CompareSpecimen() {
+  return (
+    <Spec names={["BeatCompare"]} source="beatcompare/BeatCompare.tsx · lib/script/compare.ts">
+      <Row label="model">
+        <BeatCompare label="Version 2 against Version 1" rows={COMPARE} />
+      </Row>
+      <Row label="simulated">
+        <BeatCompare label="Version 3 weights" weights={WEIGHTS} />
+      </Row>
+    </Spec>
+  );
+}
+
 const PLAN_TABS: readonly PartTab[] = [tab("plan", "Plan", "research", "ready"), tab("runs", "Runs", "script", "working")];
 
 function CanvasSpecimen() {
@@ -127,6 +194,8 @@ export function PartSection() {
         </Row>
       </Spec>
       <CanvasSpecimen />
+      <TrailSpecimen />
+      <CompareSpecimen />
       <Spec names={["VerdictChip"]} source="part/VerdictChip.tsx · part.ts VERDICT_LOOK">
         <div className={k.col}>
           {VERDICTS.map((v) => (

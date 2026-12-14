@@ -14,8 +14,11 @@ import { NOT_CHECKED, reviewShotList } from "@/lib/frames/shotReview";
 import { blobRouteUrl } from "@/lib/parts/gates";
 import { partVerdict } from "@/lib/parts/verdict";
 
-import { cardsOf } from "./fixtureResearch.ts";
-import { chainOf, dryPreset, subjectOf, unitsOf, type FramesRec, type UnitRec } from "./fixtureFrames.ts";
+import { cardsOf, standingIn } from "./fixtureResearch.ts";
+import { researchRecords } from "./realResearch.ts";
+import { citationOf, type CardStanding } from "@/lib/research/standing";
+import { dryPreset, subjectOf, type FramesRec, type UnitRec } from "./fixtureFrames.ts";
+import { chainOf, sourceMoved, stampOf, unitsOf } from "./framesChain.ts";
 import type { KCtx, Obj } from "./kinds.ts";
 
 // What the frames editor DRAWS, from the working record (./fixtureFrames.ts) and the v1 functions
@@ -67,11 +70,19 @@ export function stepRecords(ctx: KCtx, f: FramesRec, extra: Readonly<Record<stri
   const s = ctx.rec("script");
   const stamp = (key: keyof typeof STEP_RECORDS, data: Obj): [string, Obj] => [key, { ...data, v: STEP_RECORDS[key].version }];
   return new Map([
-    stamp("frames", { units: unitsOf(ctx, f), renderId: f.renderId ?? chainOf(ctx)?.id ?? "" }),
+    stamp("frames", { units: unitsOf(ctx, f), renderId: stampOf(ctx, f).renderId ?? "" }),
     stamp("ads-scenarios", { ideaId: s.scenariosIdea, options: s.scenarios, pickedId: s.picked }),
     stamp("ads-shots", { scenarioId: f.adsScenario, shots: f.adsShots }),
+    // The research a figure's citation is read against (lib/research/standing), as the real side
+    // holds it: the same mapping its store writes (./realResearch.ts).
+    ...researchSteps(ctx).map(([k, v]) => stamp(k, v)),
     ...Object.entries(extra).map(([k, v]) => stamp(k as keyof typeof STEP_RECORDS, v)),
   ]);
+}
+
+function researchSteps(ctx: KCtx): [keyof typeof STEP_RECORDS, Obj][] {
+  const r = researchRecords(ctx.rec("research"));
+  return (["research-notebook", "research-scope"] as const).flatMap((k) => (r[k] === undefined ? [] : [[k, r[k]] as [keyof typeof STEP_RECORDS, Obj]]));
 }
 
 export function verdictInputOf(ctx: KCtx, records: Map<string, Obj>) {
@@ -82,7 +93,15 @@ export const framesVerdict = (ctx: KCtx, f: FramesRec): PartVerdict => partVerdi
 
 /* ── the board ────────────────────────────────────────────────────────────── */
 
-function layersOf(u: UnitRec): LayerView[] {
+type Standing = ReadonlyMap<string, CardStanding> | null;
+/** A bound figure's standing now, drawn on its layer; a sound one draws as it always did. */
+const standingFor = (st: Standing, role: string, factId: string | undefined): Pick<LayerView, "standing"> => {
+  if (st === null || role !== "figure" || factId === undefined) return {};
+  const c = citationOf(st, factId);
+  return c === "sound" ? {} : { standing: c };
+};
+
+function layersOf(u: UnitRec, st: Standing): LayerView[] {
   const els: LayerView[] = u.elements.map((e) => ({
     id: e.id,
     layer: "element",
@@ -109,6 +128,7 @@ function layersOf(u: UnitRec): LayerView[] {
     by: t.by ?? "seed",
     ...(t.factId === undefined ? {} : { factId: t.factId }),
     unsourced: t.role === "figure" && t.factId === undefined,
+    ...standingFor(st, t.role, t.factId),
   }));
   return [...els, ...txs];
 }
@@ -127,9 +147,9 @@ function proposalRow(f: FramesRec, u: UnitRec): ProposalRow | undefined {
   };
 }
 
-function unitView(ctx: KCtx, f: FramesRec, u: UnitRec, motion: string | undefined): UnitView {
+function unitView(ctx: KCtx, f: FramesRec, u: UnitRec, motion: string | undefined, st: Standing): UnitView {
   const alts = f.alts[u.id];
-  const layers = layersOf(u);
+  const layers = layersOf(u, st);
   const p = proposalRow(f, u);
   return {
     id: u.id,
@@ -168,8 +188,10 @@ function shotReview(ctx: KCtx): ShotReviewView | undefined {
   return { checks: report.checks.length, violations: count("violation"), unmeasured: count("unmeasured"), notEngaged: count("not-engaged"), findings, notChecked: NOT_CHECKED };
 }
 
-function facts(ctx: KCtx): FactOption[] {
-  return (cardsOf(ctx.rec("research"))?.cards ?? []).filter((c) => c.kind === "fact").map((c) => ({ id: c.id, title: c.title, ...(c.confidence === undefined ? {} : { confidence: c.confidence }) }));
+function facts(ctx: KCtx, st: Standing): FactOption[] {
+  return (cardsOf(ctx.rec("research"))?.cards ?? [])
+    .filter((c) => c.kind === "fact")
+    .map((c) => ({ id: c.id, title: c.title, ...(c.confidence === undefined ? {} : { confidence: c.confidence }), scope: st !== null && citationOf(st, c.id) === "out" ? "out" : "in" }));
 }
 
 function adsTakes(ctx: KCtx, f: FramesRec): FramesData {
@@ -196,13 +218,14 @@ export function framesData(ctx: KCtx, f: FramesRec): FramesData {
   const chain = chainOf(ctx);
   const all = unitsOf(ctx, f);
   const accepted = ctx.rec("motion").accepted;
-  const units = all.map((u) => unitView(ctx, f, u, accepted[u.id]));
+  const st = standingIn(ctx.rec("research"));
+  const units = all.map((u) => unitView(ctx, f, u, accepted[u.id], st));
   const trailer = chain?.lane === "trailer" || all.some((u) => u.kind === "shot");
   const review = trailer ? shotReview(ctx) : undefined;
   return {
     face: trailer ? "shots" : "assembly",
     source: chain === null ? null : { id: chain.id, title: chain.title },
-    sourceMoved: chain !== null && f.renderId !== null && f.renderId !== chain.id,
+    sourceMoved: sourceMoved(chain, f),
     units,
     tally: {
       total: all.length,
@@ -215,7 +238,7 @@ export function framesData(ctx: KCtx, f: FramesRec): FramesData {
     // The project's look (the frames producer draws in the same one): its style and the
     // references it sends, or the named default and the miss it covers.
     style: { name: ctx.look.name, fallback: ctx.look.miss !== undefined, refs: ctx.look.refs.length, ...(ctx.look.miss === undefined ? {} : { miss: ctx.look.miss }) },
-    facts: facts(ctx),
+    facts: facts(ctx, st),
     proposal:
       f.proposal === null
         ? null

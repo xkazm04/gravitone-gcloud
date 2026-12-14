@@ -366,6 +366,8 @@ export function parseDraft(raw: string, ctx: ComposeContext): ComposeOutcome {
       const at = mmss(clock);
       clock += Math.max(1, Math.round(b.seconds));
       const beat: Beat = {
+        // Minted here, at compose: the beat's identity from now on, whatever its timecode becomes.
+        beatId: `b${bi + 1}`,
         at,
         kind: b.kind as BeatKind,
         // Carried as written — an AND THEN, or a word that is no connector at

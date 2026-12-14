@@ -3,7 +3,7 @@ import "server-only";
 import { ok, type Result } from "@gt/domain/errors";
 import type { PartActKind, PartActResult, PartReceipt } from "@gt/domain/partView";
 
-import { actBasis, landAct, nextJobId, type ActBasis } from "./fixture.ts";
+import { actBasis, kctxOf, landAct, nextJobId, type ActBasis } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { isLaterKind, later, targetToken } from "./kinds.ts";
 
@@ -35,8 +35,11 @@ export function receiptOf(b: ActBasis, act: PartActKind): PartReceipt {
   const end = new Date(now + seconds * 1000).toISOString();
   const unpricedReason = usd === null ? (o?.unpricedReason ?? "no price for this route") : undefined;
   const src = o?.src ?? "illustrative";
+  // The upstream the act is priced against (frames: Script's chain now): an accept that moves it
+  // makes this receipt stale, as the producer's ActPlan `basis` does on the real side.
+  const basis = isLaterKind(b.kind) ? later(b.kind).basis(kctxOf(b.ctx)) : undefined;
   return {
-    token: targetToken(digest({ part: b.part.id, rev: b.rev, act, option: o?.key ?? null, units: b.units }), b.target),
+    token: targetToken(digest({ part: b.part.id, rev: b.rev, act, option: o?.key ?? null, units: b.units, ...(basis === undefined ? {} : { basis }) }), b.target),
     subject: { kind: "part", projectId: b.ctx.project.id, partId: b.part.id, rev: b.rev, act },
     mode: "dry",
     lines: [

@@ -1,0 +1,24 @@
+{
+  "id": "2026-11-22-part-editor",
+  "area": [
+    "app/(studio)/projects",
+    "packages/ui/src/components/part"
+  ],
+  "head": "242e862189b090f88f228c1eb33f672f25142a2e",
+  "created": "2026-11-22T10:50:06.342Z",
+  "rounds": {
+    "1": {
+      "started": "2026-11-22T10:54:17.112Z",
+      "seats": {},
+      "finished": "2026-11-22T11:06:17.460Z",
+      "stray_changes": 0
+    },
+    "2": {
+      "started": "2026-11-22T11:06:31.822Z",
+      "seats": {},
+      "finished": "2026-11-22T11:14:06.975Z",
+      "stray_changes": 0
+    }
+  },
+  "seats": "codex:gpt-6.1-sol@xhigh,claude:claude-opus-5-5@xhigh,agy:gemini-3.8-flash@high"
+}

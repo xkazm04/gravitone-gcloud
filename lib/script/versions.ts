@@ -141,10 +141,51 @@ export interface GateOverride {
   /** How much of the gate could execute at all, on the weakest render — the
    *  number that says how much the overridden verdict was worth. */
   enforced: number;
+  /** EACH FINDING THE PERSON WAIVED, BY NAME (registry quality-gates
+   *  `waiver-names-its-finding`: the default reach of an unnamed waiver is
+   *  everything). Absent on an override written before waivers were named. */
+  waived?: WaivedFinding[];
 }
 
-export function overrideFrom(g: GateRollup, at: number): GateOverride {
-  return { at, violations: g.violations, blocking: [...g.blocking], enforced: g.enforced };
+/** A blocking finding as a waiver names it: rule, subject, where, on which render. */
+export interface WaivedFinding {
+  renderId: string;
+  rule: string;
+  subject: string;
+  at?: string;
+}
+
+export function overrideFrom(g: GateRollup, at: number, waived?: WaivedFinding[]): GateOverride {
+  return { at, violations: g.violations, blocking: [...g.blocking], enforced: g.enforced, ...(waived === undefined ? {} : { waived }) };
+}
+
+/** Every finding that blocks the gate: the violations of each blocking render. */
+export function blockingFindings(g: GateRollup): (WaivedFinding & { detail: string; quote?: string })[] {
+  return g.blocking.flatMap((renderId) =>
+    (g.byRender[renderId]?.findings ?? [])
+      .filter((f) => f.verdict === "violation")
+      .map((f) => ({ renderId, rule: f.rule, subject: f.subject, ...(f.at === undefined ? {} : { at: f.at }), detail: f.detail, ...(f.quote === undefined ? {} : { quote: f.quote }) })),
+  );
+}
+
+/** A waiver as the person states it: the render is optional (one finding on two renders is one
+ *  statement only when the person says so by leaving it out). */
+export type Waiver = { rule: string; subject: string; at?: string; renderId?: string };
+
+const covers = (w: Waiver, f: WaivedFinding): boolean =>
+  w.rule === f.rule && w.subject === f.subject && (w.at ?? f.at) === f.at && (w.renderId === undefined || w.renderId === f.renderId);
+
+/** THE WAIVERS, READ: every blocking finding must be named, and a waiver that names no blocking
+ *  finding is ineffective and REFUSED, never silently dropped (absent-guard-is-loud). The answer
+ *  is either the findings waived or the sentence saying what is missing or unmatched. */
+export function readWaivers(g: GateRollup, waived: readonly Waiver[]): { ok: true; waived: WaivedFinding[] } | { ok: false; why: string } {
+  const findings = blockingFindings(g);
+  const named = (f: WaivedFinding) => `${f.rule} · ${f.subject}${f.at === undefined ? "" : ` · ${f.at}`}`;
+  const stray = waived.filter((w) => !findings.some((f) => covers(w, f)));
+  if (stray.length > 0) return { ok: false, why: `${stray.length === 1 ? "a waiver names" : `${stray.length} waivers name`} no blocking finding: ${stray.map((w) => named({ renderId: "", ...w })).join(", ")}` };
+  const open = findings.filter((f) => !waived.some((w) => covers(w, f)));
+  if (open.length > 0) return { ok: false, why: `${open.length} blocking finding${open.length === 1 ? "" : "s"} not waived: ${open.map(named).join(", ")}` };
+  return { ok: true, waived: findings.map(({ renderId, rule, subject, at }) => ({ renderId, rule, subject, ...(at === undefined ? {} : { at }) })) };
 }
 
 /** UTC and fixed-width, not localised. A receipt is read months later by

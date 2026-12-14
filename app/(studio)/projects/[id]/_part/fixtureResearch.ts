@@ -2,12 +2,14 @@ import "server-only";
 
 import type { AdBrief, AdIdea, AdTemplateId } from "@/lib/ads/types";
 import { BRIEF_CAPS } from "@/lib/ads/validate";
-import { fixtureSource, sourceOf, type NotebookSource } from "@/lib/notebook/source";
+import { fixtureSource, type NotebookSource } from "@/lib/notebook/source";
 import { spineComplete, type BeatSlot } from "@/lib/research/beats";
-import { buildCards, optInIds, scopeDiffs, scopeSummary, stateOf, type Card, type Scope } from "@/lib/research/scope";
+import { optInIds, scopeDiffs, scopeSummary, stateOf, type Card, type Scope } from "@/lib/research/scope";
+import { activeSource as activeOf, dealtCards, standingFrom } from "@/lib/research/standing";
 import { GLASS_HARBOR_CUE, GLASS_HARBOR_SLOTS } from "@/lib/studio/trailerFixtures";
 import { resultFor, suggestedReason, type FollowUpResult } from "@/lib/research/followup";
-import { decide, reviseNotebook, type NotebookRevision } from "@/lib/research/revisions";
+import { decide, type NotebookRevision } from "@/lib/research/revisions";
+import type { Lineage } from "@/lib/script/derive";
 import { err, ok, type Result } from "@gt/domain/errors";
 import { researchFaceOf, type AdBriefField, type EngineView, type PartActKind, type PartActView, type PartVerdict, type ResearchData, type ResearchOp } from "@gt/domain/partView";
 
@@ -15,8 +17,11 @@ import { RAINSHELL, emptyBrief, ideasStandIn } from "./fixtureAds.ts";
 import type { Ctx } from "./fixture.ts";
 import { digest } from "./hash.ts";
 import { researchData as dataOf } from "./researchView.ts";
+import { lineageView } from "./deriveView.ts";
 import { BEAT_BOARDS } from "./fixtureWorld/trailer.ts";
 import { tariffSource } from "./fixtureWorld/tariff.ts";
+import { usesIn } from "./claimUses.ts";
+import type { KCtx } from "./kinds.ts";
 
 // RESEARCH, as the fixture side computes it - every number on the board is the v1 function's:
 // `scopeSummary` (cut vs not-taken, wounds, required), `woundsOf` through it, `scopeDiffs` for what
@@ -48,6 +53,8 @@ export type ResearchRec = {
   readonly ideasDigest: string | null;
   readonly picked: string | null;
   readonly adsEngine?: EngineView;
+  /** A derived Short's parent, pinned at derivation (tiger S3, ./deriveView.ts). */
+  readonly lineage?: Lineage;
 };
 
 /** The notebooks a dry research run can stand in with: only a project's OWN transcribed run.
@@ -92,18 +99,13 @@ function seed(ctx: Ctx): ResearchRec {
   };
 }
 
-/** The notebook dealt now: the base with every applied revision laid over it. */
-export function activeSource(r: ResearchRec): NotebookSource | null {
-  if (r.base === null) return null;
-  if (r.revisions.length === 0) return r.base;
-  const { notebook } = reviseNotebook(r.base.notebook, r.revisions);
-  return sourceOf(notebook, { kind: r.base.kind, conclusions: r.base.conclusions, dimensions: r.base.dimensions, tags: r.base.tags });
-}
+/** The notebook dealt now: the base with every applied revision laid over it (lib/research/standing). */
+export const activeSource = (r: ResearchRec): NotebookSource | null => activeOf(r.base, r.revisions);
 
-export function cardsOf(r: ResearchRec): { source: NotebookSource; cards: Card[] } | null {
-  const source = activeSource(r);
-  return source === null ? null : { source, cards: buildCards(source) };
-}
+export const cardsOf = (r: ResearchRec): { source: NotebookSource; cards: Card[] } | null => dealtCards(r.base, r.revisions);
+
+/** Every card's standing now (lib/research/standing), the one rule every downstream reader asks. */
+export const standingIn = (r: ResearchRec) => standingFrom(r.base, r.revisions, r.scope);
 
 function summary(r: ResearchRec) {
   const dealt = cardsOf(r);
@@ -285,11 +287,19 @@ function setBrief(r: ResearchRec, field: AdBriefField, value: string | readonly 
   return value === r.brief[field] ? no(`${field} unchanged`) : ok({ ...r, brief: { ...r.brief, [field]: value } });
 }
 
-export const RESEARCH = { seed, apply, verdict, acts, units, land, data: (ctx: Ctx, r: ResearchRec): ResearchData => researchData(ctx, r) };
+export const RESEARCH = { seed, apply, verdict, acts, units, land, data: (ctx: KCtx, r: ResearchRec): ResearchData => researchData(ctx, r) };
 
-function researchData(ctx: Ctx, r: ResearchRec): ResearchData {
+function researchData(ctx: KCtx, r: ResearchRec): ResearchData {
+  const d = boardOf(ctx, r);
+  return d.face === "notebook" && r.lineage !== undefined ? { ...d, lineage: lineageView(r.lineage) } : d;
+}
+
+function boardOf(ctx: KCtx, r: ResearchRec): ResearchData {
   const orphan = orphanOf(r);
-  return dataOf(r, face(ctx, r), ctx.project.discipline === "free", summary(r), {
+  const f = face(ctx, r);
+  return dataOf(r, f, ctx.project.discipline === "free", summary(r), {
+    // Each card's footprint (S1): only the notebook face draws cards.
+    ...(f === "notebook" ? { uses: usesIn(ctx) } : {}),
     ...(orphan === undefined ? {} : { orphan }),
     missing: missingOf(r.brief),
     briefChanged: r.ideasDigest !== null && r.ideasDigest !== digest(r.brief),

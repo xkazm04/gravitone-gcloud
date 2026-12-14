@@ -17,7 +17,7 @@ import { AD_NATIVE_ASPECT, type AdScenario } from "@/lib/ads/types";
 import { addDirectionSpend } from "@/lib/frames/direction";
 import { planFromSpecs } from "@/lib/frames/directionPlan";
 import { landDirection } from "@/lib/frames/direction";
-import { explainerRender, subjectFor, type Frame, type Plate } from "@/lib/frames/frames";
+import { explainerRender, plateBehind, subjectFor, type Frame, type Plate } from "@/lib/frames/frames";
 import { frameOfUnit, framesFromUnits, trailerChain, unitsFromRender, type PictureUnit } from "@/lib/frames/picture/unit";
 import { actionOfUnit } from "@/lib/frames/shotPrompt";
 import { SCENE_SCHEMA } from "@/lib/frames/sceneSpec";
@@ -26,7 +26,7 @@ import { ImagingError } from "@/lib/imaging/errors";
 import { generate, recognize } from "@/lib/imaging/router";
 import type { GenerateRequest, GeneratedImages, ImageRef } from "@/lib/imaging/types";
 import type { Fact } from "@/lib/notebook/types";
-import type { ScriptRender } from "@/lib/script/types";
+import { effectiveChainOf, type EffectiveChain } from "@/lib/script/effective";
 import type { TrailerCut } from "@/lib/script/trailer/types";
 import { compilePrompt, NEGATIVE_PROMPT } from "@/lib/stylePrompt";
 import type { TextRequest } from "@/lib/text/types";
@@ -130,12 +130,9 @@ const DRY = { provider: "dry", model: "stand-in" };
 /** A direction turn bills the text seat or a reported cost after it - never priced before. */
 const TURN_PRICE: UnitPrice = { seconds: 60, usd: null, unpricedReason: TEXT_SEAT, credit: TEXT_SEAT };
 
-/** The adopted explainer candidate, when the script part has one. */
-function adoptedOf(s: PartSnapshot): ScriptRender | undefined {
-  const id = text(recOf(s, "script-adopted")["renderId"]);
-  const cands = recOf(s, "script-versions")["candidates"];
-  return id === undefined || !Array.isArray(cands) ? undefined : written<ScriptRender[]>(cands).find((c) => c.id === id);
-}
+/** The adopted explainer candidate, read through its accepted version (lib/script/effective: the
+ *  rule the script view and the fixture's frames chain read), when the script part has one. */
+const adoptedOf = (s: PartSnapshot): EffectiveChain | null => effectiveChainOf(s.records);
 
 const isTrailerFace = (s: PartSnapshot, f: PartFacts): boolean => scriptFaceOf(f.discipline, recOf(s, "research-beats")["mode"] === "facts" ? "notebook" : "beats") === "trailer";
 
@@ -151,15 +148,19 @@ function trailerUnitsOf(s: PartSnapshot, f: PartFacts): { units: PictureUnit[]; 
 /** The picture units: the record's, else derived from the chain Script adopted - a trailer's
  *  composed spine (its shots), or the adopted explainer candidate (v1 useFrames derived them on
  *  load). `f` is the project's facts; without it only the explainer chain can be derived. */
-export function unitsOf(s: PartSnapshot, f?: PartFacts): { units: PictureUnit[]; renderId: string } | null {
+export function unitsOf(s: PartSnapshot, f?: PartFacts): { units: PictureUnit[]; renderId: string; sourceDigest?: string } | null {
   const rec = s.records.get("frames");
-  if (rec !== undefined && Array.isArray(rec["units"])) return { units: written<PictureUnit[]>(rec["units"]), renderId: text(rec["renderId"]) ?? "" };
+  if (rec !== undefined && Array.isArray(rec["units"])) {
+    const sourceDigest = text(rec["sourceDigest"]);
+    return { units: written<PictureUnit[]>(rec["units"]), renderId: text(rec["renderId"]) ?? "", ...(sourceDigest === undefined ? {} : { sourceDigest }) };
+  }
   if (f !== undefined && isTrailerFace(s, f)) return trailerUnitsOf(s, f);
-  const adopted = adoptedOf(s);
-  return adopted === undefined ? null : { units: unitsFromRender(explainerRender(adopted), adopted), renderId: adopted.id };
+  const chain = adoptedOf(s);
+  return chain === null ? null : { units: unitsFromRender(explainerRender(chain.render), chain.render), renderId: chain.renderId, sourceDigest: chain.digest };
 }
 
-const isStale = (p: Plate): boolean => p.state === "ready" && p.renderedSubject !== undefined && p.subject !== undefined && p.subject.trim() !== p.renderedSubject.trim();
+/** The frames record's chain fields as a landing writes them. */
+const chainFields = (u: { readonly renderId: string; readonly sourceDigest?: string }) => ({ renderId: u.renderId, ...(u.sourceDigest === undefined ? {} : { sourceDigest: u.sourceDigest }) });
 
 export function pickedScenario(s: PartSnapshot): AdScenario | undefined {
   const sc = recOf(s, "ads-scenarios");
@@ -180,15 +181,17 @@ export function framesView(s: PartSnapshot, f: PartFacts): FramesView {
     return { face: "ads", units: [], shots: (sc?.shots ?? []).map((x) => ({ id: x.id, takes: Array.isArray(shots[x.id]?.["imageTakes"]) ? (shots[x.id]?.["imageTakes"] as unknown[]).length : 0 })) };
   }
   const u = unitsOf(s, f);
-  return { face: "picture", units: (u?.units ?? []).map((x) => ({ id: x.id, plate: x.plate.state, stale: isStale(x.plate) })), shots: [] };
+  return { face: "picture", units: (u?.units ?? []).map((x) => ({ id: x.id, plate: x.plate.state, stale: plateBehind(x.plate, x.line) })), shots: [] };
 }
 
 function framesUnitsOf(s: PartSnapshot, f: PartFacts, ask: Pick<ActAsk, "act" | "target">): Result<ActPlan> {
   // The direction pass reads BEAT units; a trailer's shot units (derived by `unitsOf`) are not its input.
   if (ask.act === "direct-cut" && f.discipline !== "ads" && !(unitsOf(s, f)?.units ?? []).some((x) => x.kind === "beat")) return err("refused", "direct the cut needs picture units");
   const plan = framesPlan(framesView(s, f), { act: ask.act, ...(ask.target === undefined ? {} : { target: ask.target }) }, { image: priceOf(f.option), turn: TURN_PRICE });
-  // Every frames act is drawn (or directed) under the project's look: the receipt names it.
-  return plan.ok ? ok({ ...plan.value, about: lookWords(f.look) }) : plan;
+  // Every frames act is drawn (or directed) under the project's look: the receipt names it. The
+  // chain Script speaks now is its basis: an accept that moves it makes a receipt priced before it stale.
+  const basis = f.discipline === "ads" ? undefined : adoptedOf(s)?.digest;
+  return plan.ok ? ok({ ...plan.value, about: lookWords(f.look), ...(basis === undefined ? {} : { basis }) }) : plan;
 }
 
 /** A frames act's units, for its receipt and its job's plan step (one function). */
@@ -296,10 +299,10 @@ function landFrames(plan: ActPlan, made: ReadonlyMap<string, EventData>, s: Part
     try {
       const landing = landDirection(String(m["raw"] ?? ""), frames, factsOf(s));
       const rejected = Object.entries(landing.rejections).map(([beatAt, reason]) => ({ beatAt, reason }));
-      return ok({ frames: { ...rec, units: u.units, renderId: u.renderId, direction, proposal: asData(planFromSpecs(frames, landing.specs, rejected, at)), ...(landing.notice === null ? {} : { notice: landing.notice }) } });
+      return ok({ frames: { ...rec, units: u.units, ...chainFields(u), direction, proposal: asData(planFromSpecs(frames, landing.specs, rejected, at)), ...(landing.notice === null ? {} : { notice: landing.notice }) } });
     } catch (e) {
       // The engine's answer could not be used at all: the spend lands, the sentence with it.
-      return ok({ frames: { ...rec, units: u.units, renderId: u.renderId, direction, notice: `The engine returned direction this app cannot use: ${errorMessage(e)} Nothing was changed.` } });
+      return ok({ frames: { ...rec, units: u.units, ...chainFields(u), direction, notice: `The engine returned direction this app cannot use: ${errorMessage(e)} Nothing was changed.` } });
     }
   }
   if (plan.act === "render-alternative") {
@@ -321,9 +324,9 @@ function landFrames(plan: ActPlan, made: ReadonlyMap<string, EventData>, s: Part
     if (m === undefined) return x;
     if (m["state"] === "refused") return { ...x, plate: { ...x.plate, state: "refused", ...(text(m["note"]) === undefined ? {} : { note: text(m["note"]) }) } };
     const { src: _src, receipt: _receipt, note: _note, ...plate } = x.plate;
-    return { ...x, plate: written<Plate>({ ...plate, state: "ready", blob: m["blob"], subject: m["subject"], renderedSubject: m["subject"], model: m["model"], ...(m["costUsd"] === undefined ? {} : { costUsd: m["costUsd"] }) }) };
+    return { ...x, plate: written<Plate>({ ...plate, state: "ready", blob: m["blob"], subject: m["subject"], renderedSubject: m["subject"], renderedLine: x.line, model: m["model"], ...(m["costUsd"] === undefined ? {} : { costUsd: m["costUsd"] }) }) };
   });
-  return ok({ frames: { ...rec, units: asData({ u: units })["u"], renderId: u.renderId } });
+  return ok({ frames: { ...rec, units: asData({ u: units })["u"], ...chainFields(u) } });
 }
 
 /** `blobs`: where the look's references are read (default: the blobs of the store the job runs on, opened lazily). */

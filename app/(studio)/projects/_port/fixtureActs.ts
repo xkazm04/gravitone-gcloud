@@ -9,7 +9,7 @@ import type { ComposeInput, ComposerInput, LaunchedProject, LaunchedRun, ModelOp
 
 import type { ActOutcome, Confirmed, RerouteResult } from "./contract.ts";
 import { CANDIDATE_STYLES, KEPT_TAKES, PROVEN_STYLES, SUBJECTS, SWEEP_PLATES_PER_STYLE, SWEEP_STYLES, TOPICS } from "./fixtureData.ts";
-import { isWorkKind, optionOf, optionsOf, partJobId, partsOf, placeAll, tokenOf, type FxJob, type FxProject, type Universe } from "./fixture.ts";
+import { isWorkKind, optionOf, optionsOf, partJobId, partsOf, placeAll, tokenOf, unlaunchedOf, type FxJob, type FxProject, type Universe } from "./fixture.ts";
 import { costOf } from "./fixtureRead.ts";
 import { firstSentence, slug } from "./names.ts";
 import { lineOf, receiptOf, type Item } from "./schedule.ts";
@@ -127,6 +127,7 @@ export function compose(u: Universe, input: ComposeInput, now: number): Result<{
     ...(recipe.family !== "album" && input.styleId !== undefined ? { styleId: input.styleId } : {}),
     ...(recipe.family === "album" && take !== undefined ? { takeId: take.id, runtimeS: take.durationS } : {}),
     ...(topical && input.topic !== undefined ? { topic: input.topic } : {}),
+    ...(input.from === undefined ? {} : { runtimeS: input.from.targetS }),
     createdAt: now,
     launched: false,
     parts: partsOf(id, recipe, input.units ?? {}),
@@ -179,10 +180,12 @@ export function discard(u: Universe, id: string, rev: number): Result<{ readonly
 export function planReceipt(u: Universe, id: string, now: number, ceilingUsd?: number): Result<Receipt> {
   const p = u.projects.get(id);
   if (p === undefined) return err("not-found", `no project ${id}`);
-  if (p.launched) return err("refused", `${p.title} is already launched`);
+  // A launched plan is bought again only for its parts with no job (a derived Short's recorded research is not).
+  const open = unlaunchedOf(u, p);
+  if (p.launched && open.size === 0) return err("refused", `${p.title} is already launched`);
   const placed = placeAll(u, now, { preview: p.id });
   const lines = p.parts.flatMap((part) => {
-    if (!isWorkKind(part.kind)) return [];
+    if (!isWorkKind(part.kind) || (p.launched && !open.has(part.id))) return [];
     const option = optionOf(part.kind, part.option);
     return option === undefined ? [] : [lineOf({ key: part.id, label: part.kind, option, units: part.units }, placed.get(part.id), now)];
   });
@@ -198,8 +201,9 @@ export function launchPlan(u: Universe, id: string, rev: number, token: string, 
   if (p === undefined) return err("not-found", `no project ${id}`);
   if (fresh.value.token !== token || p.rev !== rev) return ok({ kind: "stale", fresh: fresh.value });
   const jobIds: string[] = [];
+  const open = unlaunchedOf(u, p);
   for (const part of p.parts) {
-    if (!isWorkKind(part.kind)) continue;
+    if (!isWorkKind(part.kind) || (p.launched && !open.has(part.id))) continue;
     const option = optionOf(part.kind, part.option);
     if (option === undefined) continue;
     const jobId = partJobId(part.id);
@@ -207,7 +211,7 @@ export function launchPlan(u: Universe, id: string, rev: number, token: string, 
     jobIds.push(jobId);
   }
   p.launched = true;
-  p.launchedAt = now;
+  p.launchedAt ??= now;
   touch(p, now);
   return ok({ kind: "launched", projectId: p.id, rev: p.rev, jobIds });
 }

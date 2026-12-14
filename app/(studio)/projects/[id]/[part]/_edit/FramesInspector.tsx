@@ -23,6 +23,7 @@ import { cx } from "@gt/ui/components/cx.ts";
 
 import { Findings } from "./Findings.tsx";
 import type { EditorProps } from "./PartEditor.tsx";
+import { cardHref } from "./doors.tsx";
 import s from "./Frames.module.css";
 
 /** An alternative tile's width hint for a blob's grid-size variant (the browser measures the real one). */
@@ -63,7 +64,7 @@ function Commit({ value, label, area = false, onCommit }: { readonly value: stri
   );
 }
 
-function UnitFields({ data: d, unit: u, layerSel, onLayer, send, act, busy }: P) {
+function UnitFields({ view, data: d, unit: u, layerSel, onLayer, send, act, busy }: P) {
   const p = u.plate;
   const texts = u.layers.filter((l) => l.layer === "text");
   return (
@@ -129,9 +130,10 @@ function UnitFields({ data: d, unit: u, layerSel, onLayer, send, act, busy }: P)
             >
               <option value="">— unsourced —</option>
               {d.facts.map((f) => (
-                <option key={f.id} value={f.id}>{`${f.id} · ${f.confidence ?? "?"} · ${f.title.slice(0, 48)}`}</option>
+                <option key={f.id} value={f.id} disabled={f.scope === "out"}>{`${f.id} · ${f.scope === "out" ? "out" : (f.confidence ?? "?")} · ${f.title.slice(0, 48)}`}</option>
               ))}
             </select>
+            {t.factId !== undefined && <Citation view={view} factId={t.factId} standing={t.standing} />}
           </div>
         ))}
         <div className={s.acts}>
@@ -216,6 +218,13 @@ function Review({ data: d }: P) {
       ))}
     </div>
   );
+}
+
+/** A figure's citation, as its card stands now (C2), and a door to that card in Research (S1). */
+function Citation({ view, factId, standing }: { readonly view: P["view"]; readonly factId: string; readonly standing: "out" | "low" | undefined }) {
+  const href = cardHref(view, factId);
+  const said = standing === "out" ? "descoped" : standing === "low" ? "graded low" : "in scope";
+  return <Chip label={standing === "out" ? "descoped" : standing === "low" ? "low" : factId} casing="lower" tone={standing === "out" ? "rose" : standing === "low" ? "amber" : "neutral"} name={`${factId} ${said}`} {...(href === null ? {} : { href })} />;
 }
 
 export function FramesInspector(p: P) {
