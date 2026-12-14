@@ -1,12 +1,17 @@
 import "server-only";
 
 import type { Result } from "@gt/domain/errors";
+import type { PartActResult, PartOpResult, PartView } from "@gt/domain/partView";
 
 import type { Who } from "../../_port/port.ts";
 import type { PartPort } from "./contract.ts";
-import { loadPart, opPart, undoPart } from "./fixture.ts";
+import { loadPart, opPart, partRec, partRecs, undoPart } from "./fixture.ts";
+import { withCredentials } from "./cutCredentials.ts";
+import { fixtureInputs } from "./fixtureHistory.ts";
+import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
 import { realPart } from "./real.ts";
 import { actReceipt, confirmAct } from "./fixtureActs.ts";
+import { diffPart, restorePart, revertPart } from "./fixtureTrail.ts";
 
 // THE SEAM: which part side the editors answer from. ONE switch, `SIDE`, the produce port's shape
 // (../../_port/port.ts). Wave C builds every editor against the fixture (./fixture.ts and its
@@ -32,12 +37,34 @@ const now = (): number => Date.now();
 /** The clock a page reads once, outside render, for the times it draws. */
 export const partNow = now;
 
+// A derived Short's lineage reads `moved` against its parent as the parent is now (./deriveView.ts).
+const parentNow = (parentId: string): ParentNow => {
+  const p = partRecs(parentId, now());
+  return p.ok ? parentNowOf(p.value.research.data, p.value.script.data) : null;
+};
+// A cut's credentials read every part's log (./cutCredentials.ts), attached after the view.
+const credentialed = (v: PartView): PartView => {
+  if (v.kind !== "cut") return v;
+  const p = partRec(v.projectId, v.key, now());
+  return p.ok ? withCredentials(v, p.value.ctx, () => fixtureInputs(v.projectId, p.value.ctx.plan)) : v;
+};
+const shown = (v: PartView): PartView => markMoved(credentialed(v), parentNow);
+const view = (r: Result<PartView>): Result<PartView> => (r.ok ? { ok: true, value: shown(r.value) } : r);
+const outcome = (r: Result<PartOpResult>): Result<PartOpResult> => (r.ok ? { ok: true, value: r.value.kind === "applied" ? { ...r.value, view: shown(r.value.view) } : { ...r.value, current: shown(r.value.current) } } : r);
+const launched = (r: Result<PartActResult>): Result<PartActResult> => (r.ok && r.value.kind === "launched" ? { ok: true, value: { ...r.value, view: shown(r.value.view) } } : r);
+
+/** Who acts on the fixture's log, as the real side names them (./realScene.ts `actorOfWho`). */
+const as = (w: Who | undefined) => ({ kind: w?.kind ?? "operator", id: w?.who ?? "operator" });
+
 const fixture: ServerPart = {
-  loadPart: ({ projectId, key }) => loadPart(projectId, key, now()),
-  opPart: ({ projectId, key, baseRev, op }) => opPart(projectId, key, baseRev, op, now()),
-  undoPart: ({ projectId, key, baseRev }) => undoPart(projectId, key, baseRev, now()),
+  loadPart: ({ projectId, key }) => view(loadPart(projectId, key, now())),
+  opPart: ({ projectId, key, baseRev, op }, who) => outcome(opPart(projectId, key, baseRev, op, now(), as(who))),
+  undoPart: ({ projectId, key, baseRev }, who) => outcome(undoPart(projectId, key, baseRev, now(), as(who))),
+  diffPart: ({ projectId, key, n, against }) => diffPart(projectId, key, n, now(), against),
+  revertPart: ({ projectId, key, baseRev, n }, who) => outcome(revertPart(projectId, key, baseRev, n, now(), as(who))),
+  restorePart: ({ projectId, key, baseRev, n, groups }, who) => outcome(restorePart(projectId, key, baseRev, n, groups, now(), as(who))),
   actReceipt: ({ projectId, key, act, target }) => actReceipt(projectId, key, act, now(), target),
-  act: ({ projectId, key, act, token, target }) => confirmAct(projectId, key, act, token, now(), target),
+  act: ({ projectId, key, act, token, target }) => launched(confirmAct(projectId, key, act, token, now(), target)),
 };
 
 export function serverPart(): ServerPart {

@@ -2,7 +2,7 @@ import "server-only";
 
 import { kernel } from "@/lib/kernelStore";
 import { LIVE_GATES, openReadyGates, type GateDeps } from "@/lib/parts/gates";
-import { undoPart, writePartIn } from "@gt/kernel/parts/driver";
+import { projectRecords, revertPart, undoPart, writePartIn, type PartOutcome } from "@gt/kernel/parts/driver";
 import type { Reader, Store } from "@gt/kernel/store";
 import { driveStep, launchPartAct, partActReceipt, researchProducer, researchUnits, withRecords, type StepFactory, type StepReceipt, type UnitsFn } from "@/lib/producers/research";
 import { scriptProducer, scriptUnits } from "@/lib/producers/script";
@@ -16,12 +16,18 @@ import { err, errorMessage, ok, type Result } from "@gt/domain/errors";
 import type { Actor } from "@gt/domain/event";
 import { dryOnlyFrom } from "@gt/kernel/dryrun";
 import { isMusicConfigured } from "@/lib/music/elevenlabs";
-import type { EditorKind, PartActKind, PartOp, PartReceipt, PartView } from "@gt/domain/partView";
+import type { EditorKind, PartActKind, PartOp, PartOpResult, PartReceipt, PartView } from "@gt/domain/partView";
 
 import type { ServerPart } from "./port.ts";
 import { actModeOf } from "./actMode.ts";
 import { isLaterKind, later } from "./kinds.ts";
 import { actorOfWho, opPlan, sceneOf, unwrap, viewOf, type OpPlan, type Scene } from "./realScene.ts";
+import { markMoved, parentNowOf, type ParentNow } from "./deriveView.ts";
+import { researchOf } from "./realResearch.ts";
+import { scriptOf } from "./realScript.ts";
+import { diffIn, restoreIn } from "./realTrail.ts";
+import { withCredentials } from "./cutCredentials.ts";
+import { credentialInputsIn } from "@/lib/parts/credentialsRead";
 
 // THE REAL PART SIDE (L36) - the PartPort over the kernel's `parts` module: the part's records
 // are rows under their v1 keys, every edit is a row in an append-only op log, undo appends the
@@ -84,6 +90,13 @@ export function unboundActs(v: PartView): PartView {
   return { ...v, acts: v.acts.map((a) => (a.needs.includes(NO_PRODUCER) ? a : { ...a, needs: [...a.needs, NO_PRODUCER] })) };
 }
 
+/** A derived Short's parent as it is now, in the same reader (./deriveView.ts); gone reads null. */
+function parentNowIn(r: Reader, parentId: string): ParentNow {
+  if (r.get("SELECT 1 AS x FROM projects WHERE id = ?", parentId) === undefined) return null;
+  const recs = projectRecords(r, parentId).records;
+  return parentNowOf(researchOf({ title: parentId }, recs), scriptOf(recs));
+}
+
 export function makeRealPart(deps: RealDeps): ServerPart {
   const withStore = <T,>(fn: (s: Store) => Result<T>): Result<T> => {
     const k = deps.store();
@@ -103,7 +116,9 @@ export function makeRealPart(deps: RealDeps): ServerPart {
     unwrap(
       store.read((r) => {
         const s = sceneOf(r, projectId, key, deps.now());
-        return s.ok ? ok(unboundActs(viewOf(r, s.value))) : s;
+        if (!s.ok) return s;
+        const v = withCredentials(viewOf(r, s.value), s.value.ctx, () => credentialInputsIn(r, projectId, s.value.read.plan.parts));
+        return ok(markMoved(unboundActs(v), (parentId) => parentNowIn(r, parentId)));
       }),
     );
   const write = (projectId: string, key: string, baseRev: number, op: PartOp | null, run: (t: Reader, s: Scene) => OpPlan) =>
@@ -122,6 +137,24 @@ export function makeRealPart(deps: RealDeps): ServerPart {
       return ok({ outcome: o.value, view: view.value });
     });
 
+  /** A kernel verb that appends a row by itself (undo, revert): run it, kick the gates, answer the view. */
+  const back = (projectId: string, key: string, run: (store: Store, partId: string) => Result<PartOutcome>): Result<PartOpResult> =>
+    withStore((store) => {
+      const partId = unwrap(
+        store.read((r) => {
+          const s = sceneOf(r, projectId, key, deps.now());
+          return s.ok ? ok(s.value.part.id) : s;
+        }),
+      );
+      if (!partId.ok) return partId;
+      const u = run(store, partId.value);
+      if (!u.ok) return u;
+      kick(store, projectId);
+      const view = read(store, projectId, key);
+      if (!view.ok) return view;
+      return ok(u.value.kind === "conflict" ? { kind: "conflict", current: view.value } : { kind: "applied", view: view.value });
+    });
+
   return {
     loadPart: ({ projectId, key }) => withStore((store) => read(store, projectId, key)),
     opPart: ({ projectId, key, baseRev, op }, who) => {
@@ -129,21 +162,10 @@ export function makeRealPart(deps: RealDeps): ServerPart {
       if (!w.ok) return w;
       return ok(w.value.outcome.kind === "conflict" ? { kind: "conflict", current: w.value.view } : { kind: "applied", view: w.value.view });
     },
-    undoPart: ({ projectId, key, baseRev }, who) =>
-      withStore((store) => {
-        const at = store.read((r) => {
-          const s = sceneOf(r, projectId, key, deps.now());
-          return s.ok ? ok(s.value.part.id) : s;
-        });
-        const partId = unwrap(at);
-        if (!partId.ok) return partId;
-        const u = undoPart(store, { projectId, partId: partId.value, baseRev, by: actorOfWho(who) });
-        if (!u.ok) return u;
-        kick(store, projectId);
-        const view = read(store, projectId, key);
-        if (!view.ok) return view;
-        return ok(u.value.kind === "conflict" ? { kind: "conflict", current: view.value } : { kind: "applied", view: view.value });
-      }),
+    undoPart: ({ projectId, key, baseRev }, who) => back(projectId, key, (store, partId) => undoPart(store, { projectId, partId, baseRev, by: actorOfWho(who) })),
+    diffPart: ({ projectId, key, n, against }) => withStore((store) => unwrap(store.read((r) => diffIn(r, projectId, key, deps.now(), n, against)))),
+    revertPart: ({ projectId, key, baseRev, n }, who) => back(projectId, key, (store, partId) => revertPart(store, { projectId, partId, baseRev, n, by: actorOfWho(who) })),
+    restorePart: ({ projectId, key, baseRev, n, groups }, who) => back(projectId, key, (store) => unwrap(store.tx((t) => restoreIn(t, projectId, key, deps.now(), { baseRev, n, groups, by: actorOfWho(who) })))),
     actReceipt: ({ projectId, key, act, target }) => receiptFor(deps, projectId, key, act, target),
     act: async ({ projectId, key, act, token, target }, who) => {
       const store = deps.store();

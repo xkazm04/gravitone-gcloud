@@ -17,6 +17,7 @@ import { Chip } from "../chip/Chip.tsx";
 import { Crumbs, type Crumb } from "../crumbs/Crumbs.tsx";
 import { ErrorLine } from "../errorline/ErrorLine.tsx";
 import { Keycaps } from "../keycaps/Keycaps.tsx";
+import { Toggle } from "../toggle/Toggle.tsx";
 import { UpstreamBreak } from "../upstream/UpstreamBreak.tsx";
 import { PartTabs } from "./PartTabs.tsx";
 import { VerdictChip } from "./VerdictChip.tsx";
@@ -50,7 +51,12 @@ export type PartWorkspaceProps = {
   /** The part's newest job, failed or interrupted: the store's sentence in full and its door on
    *  Runs, where the retry is. Absent or null draws nothing. */
   readonly failed?: PartJobFailure | null;
+  /** The part's trail (../trail/Trail.tsx): its row count on a header toggle, drawn under the
+   *  header while open. Absent or null draws nothing. */
+  readonly history?: PartHistory | null;
 };
+
+export type PartHistory = { readonly count: number; readonly open: boolean; readonly onToggle: (open: boolean) => void; readonly children: ReactNode };
 
 export type PartJobFailure = { readonly jobId: string; readonly state: string; readonly error?: string; readonly href: string };
 
@@ -60,7 +66,7 @@ export function PartWorkspace(p: PartWorkspaceProps) {
   const facts = new Set(p.facts ?? []);
   const running = p.running ?? [];
   return (
-    <div className={s.ws} data-component="PartWorkspace">
+    <div className={p.history?.open === true ? `${s.ws} ${s.withTrail}` : s.ws} data-component="PartWorkspace">
       <header className={s.head}>
         <div className={s.crumbs}>
           <Crumbs trail={p.trail} here={p.here} />
@@ -77,6 +83,7 @@ export function PartWorkspace(p: PartWorkspaceProps) {
           ))}
         </div>
         {p.next != null && <Button label={`next · ${p.next.label}`} size="sm" glyphAfter="chevR" href={p.next.href} />}
+        {p.history != null && p.history.count > 0 && <Toggle label="trail" on={p.history.open} count={p.history.count} controls="part-trail" onToggle={p.history.onToggle} />}
         {/* Nothing to undo draws no control (the legend still names ⌫): a disarmed button is
             illegible by design and says less than its absence. */}
         {p.undo.last !== null && <Button label={`undo ${p.undo.last}`} size="sm" shortcut={{ mode: "part", verb: "undo" }} onPress={p.undo.onUndo} />}
@@ -90,6 +97,11 @@ export function PartWorkspace(p: PartWorkspaceProps) {
           </div>
         )}
       </header>
+      {p.history?.open === true && (
+        <section id="part-trail" className={s.trail} aria-label="trail">
+          {p.history.children}
+        </section>
+      )}
       <div className={p.inspector === null ? `${s.body} ${s.solo}` : s.body}>
         <section className={s.rail} aria-label={p.rail.label}>
           {p.rail.children}

@@ -8,6 +8,7 @@ import { GAMES_OPS } from "./tools/games.ts";
 import { JOB_OPS } from "./tools/job.ts";
 import { LAUNCH_OPS } from "./tools/launch.ts";
 import { MIX_OPS } from "./tools/mix.ts";
+import { PART_OPS } from "./tools/parts.ts";
 import { READ_OPS } from "./tools/read.ts";
 import { REEL_CHAT_LAUNCH_OPS, REEL_CHAT_READ_OPS } from "./tools/reelChat.ts";
 import { RELEASE_OPS } from "./tools/release.ts";
@@ -44,6 +45,7 @@ export const REGISTRY: readonly McpToolSpec[] = [
   ...GAMES_OPS,
   ...TREES_OPS,
   ...MIX_OPS,
+  ...PART_OPS,
 ];
 
 /** A description is a tool's whole introduction to a model; past this it is a paragraph. */

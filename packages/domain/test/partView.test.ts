@@ -105,7 +105,7 @@ describe("op labels", () => {
     { op: "note-add", cardId: "f-etf", kind: "descope" },
     { op: "note-remove", noteId: "n-1" },
     { op: "accept", versionId: "v2" },
-    { op: "accept-over-gate", versionId: "v2" },
+    { op: "accept-over-gate", versionId: "v2", waived: [{ rule: "traceability", subject: "2031", at: "0:14" }] },
     { op: "discard-staged", versionId: "v2" },
     { op: "restore-version", versionId: "v1" },
     { op: "patch-beat", beatId: "b1", text: "x" },

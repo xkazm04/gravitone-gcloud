@@ -8,6 +8,7 @@ import { stripsKernel } from "../../../../lib/producers/strips.ts";
 import type { ProducePort } from "./contract.ts";
 import type { ActOutcome, LaneHoldView, ProduceJob } from "./contract.ts";
 import * as acts from "./fixtureActs.ts";
+import { deriveFixture } from "./fixtureDerive.ts";
 import { universe } from "./fixture.ts";
 import { composeChoices, composerChoices, holdsView, jobsView, planView, projectList } from "./fixtureRead.ts";
 import { actorOf, makeRealProduce } from "./real.ts";
@@ -67,7 +68,7 @@ const fixture: ServerProduce = {
   listProjects: () => ({ ok: true, value: projectList(u(), now()) }),
   loadPlan: ({ id }) => planView(u(), id, now()),
   composeChoices: () => ({ ok: true, value: composeChoices(u()) }),
-  compose: (i) => acts.compose(u(), i, now()),
+  compose: (i) => (i.from === undefined ? acts.compose(u(), i, now()) : deriveFixture(u(), { ...i, from: i.from }, now())),
   setPart: ({ id, rev, partId, patch }) => {
     const r = acts.setPart(u(), id, rev, partId, patch, now());
     return r.ok ? planView(u(), id, now()) : r;

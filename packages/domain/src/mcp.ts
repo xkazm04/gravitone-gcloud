@@ -17,8 +17,9 @@ import type { ComposerInput, Receipt } from "./produce.ts";
  *  is a release's packaging (spark studio-to-release), its own family for the same reason; `canvas` is the scout
  *  canvas's conversation (spark canvas-agent); `games` is the decision-story games' (spark games), an outside agent
  *  setting up and driving one game; `trees` the music
- *  rubric's song trees (2026-11-23); `mix` a /scout production's mix and its $0 remix (spark audio-control). */
-export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas", "games", "trees", "mix"] as const;
+ *  rubric's song trees (2026-11-23); `mix` a /scout production's mix and its $0 remix (spark audio-control);
+ *  `edit` is a part's view and op log (tiger S2). */
+export const MCP_FAMILIES = ["read", "launch", "job", "spend", "songlab", "release", "canvas", "games", "trees", "mix", "edit"] as const;
 export type McpFamily = (typeof MCP_FAMILIES)[number];
 
 /** `family`: one tool per family (`gt_read` + `op`). `operation`: one tool per op (`gt_read_projects`). */

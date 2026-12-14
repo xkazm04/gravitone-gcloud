@@ -20,6 +20,8 @@ import { adRenderRequest, seedFinish, shotRows } from "@/lib/cut/ads/finish";
 import { adExportFilePath, AdRenderError, REAL_AD_RENDER_DEPS, startAdRender, type AdRenderDeps, type AdRenderReceipt } from "@/lib/adRender";
 import type { AdBrief, AdsFinishData, AdsShotsData } from "@/lib/ads/types";
 import { compileCut, cutDocumentHash, takePointers, type CutDocument } from "@/lib/cut/cutDocument";
+import { compileCredentials, credentialsDigest, credentialsJson } from "@/lib/cut/credentials";
+import { credentialInputsIn } from "@/lib/parts/credentialsRead";
 import { deriveTimeline, type DerivedCut } from "@/lib/cut/deriveTimeline";
 import { EXPLAINER_SKIPS, explainerCut } from "@/lib/cut/explainer";
 import { ExportError, runCutExport, type CutExportResult } from "@/lib/cutExport";
@@ -226,6 +228,14 @@ async function animaticUnit(ctx: StepContext, unit: ActUnit, s: PartSnapshot, f:
   const bytes = out?.bytes ?? standBytes(`animatic ${hash}`);
   const blob = await ctx.fx.blob(bytes, "video/mp4");
   if (!blob.ok) return { kind: "vendor-failure", message: blob.error.message };
+  // The cut's credentials beside its mp4 (tiger L1): compiled from the same EDL, the project's
+  // records and every part's log, stored as a JSON blob and named by digest on the export row.
+  const inputs = ctx.fx.tx("cut.credentials", (t) => credentialInputsIn(t, projectId, f.plan.parts));
+  if (!inputs.ok) return { kind: "vendor-failure", message: inputs.error.message };
+  const creds = compileCredentials(doc, s.records, inputs.value.logs, inputs.value.jobs, inputs.value.packets);
+  const credBlob = await ctx.fx.blob(new TextEncoder().encode(credentialsJson(creds)), "application/json");
+  if (!credBlob.ok) return { kind: "vendor-failure", message: credBlob.error.message };
+  const credentials = { blob: credBlob.value, digest: credentialsDigest(creds) };
   // What the render measured travels with it: loudness (and its acceptance), what was not
   // reachable, what is drawn, and the delivered length beside the planned one. A dry job
   // measured nothing, so it carries none of them - absent, not zero.
@@ -233,6 +243,7 @@ async function animaticUnit(ctx: StepContext, unit: ActUnit, s: PartSnapshot, f:
   const body = {
     blob: blob.value,
     document: hash,
+    credentials,
     totalS: doc.totalS,
     exportId: r?.id ?? `dry-${hash}`,
     unreachable: r?.unreachable ?? [],
@@ -287,7 +298,7 @@ function landCut(job: { readonly id: string }, plan: ActPlan, made: ReadonlyMap<
   if (m === undefined) return err("internal", "export-animatic: no render booked");
   const rec = recOf(s, "cut");
   const prior = Array.isArray(rec["exports"]) ? rec["exports"] : [];
-  return ok({ cut: { ...rec, offsets: rec["offsets"] ?? {}, exports: [...prior, { id: job.id, label: `animatic ${prior.length + 1}`, blob: m["blob"], document: m["document"], totalS: m["totalS"], exportId: m["exportId"], unreachable: m["unreachable"], at, jobId: job.id, mode: m["mode"], ...measuredOf(m) }] } });
+  return ok({ cut: { ...rec, offsets: rec["offsets"] ?? {}, exports: [...prior, { id: job.id, label: `animatic ${prior.length + 1}`, blob: m["blob"], document: m["document"], credentials: m["credentials"], totalS: m["totalS"], exportId: m["exportId"], unreachable: m["unreachable"], at, jobId: job.id, mode: m["mode"], ...measuredOf(m) }] } });
 }
 
 export function cutProducer(lane: ResourceLane = "box.render", hooks: DriveHooks = {}, engines: Partial<CutEngines> & { readonly adDeps?: AdRenderDeps } = {}): Producer {

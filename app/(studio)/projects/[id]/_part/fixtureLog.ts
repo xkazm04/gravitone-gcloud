@@ -1,6 +1,8 @@
 import "server-only";
 
 import { err, ok, type Result } from "@gt/domain/errors";
+import type { Actor, ActorKind } from "@gt/domain/event";
+import type { PartLogJob } from "@gt/domain/partView";
 
 // THE FIXTURE PART RECORD AND ITS LOG - one revisioned record per editor part, and the op log
 // whose rules ./fixture.ts states (a stale op writes nothing; undo APPENDS its inverse and is
@@ -15,6 +17,12 @@ export type Entry<R> = {
   readonly at: number;
   /** Operator edits are undoable; job landings and undo lines are not. */
   readonly kind: "op" | "job" | "undo";
+  /** Who, as the ledger would name them (the real side reads its event's actor kind). */
+  readonly actor: ActorKind;
+  /** A Board gate's cull: the packet it came from (lib/parts/gates.ts lands it as `{gate}`). */
+  readonly gate?: string;
+  /** A landing's job: dry or live, its spend, its route. */
+  readonly job?: PartLogJob;
   readonly before: Partial<R>;
   readonly wrote: Partial<R>;
   undone: boolean;
@@ -33,9 +41,11 @@ function diff<R extends object>(prev: R, next: R): { before: Partial<R>; wrote: 
   return { before, wrote };
 }
 
-export function write<R extends object>(rec: Rec<R>, next: R, meta: { readonly label: string; readonly by: string; readonly kind: Entry<R>["kind"]; readonly at: number }): void {
+type Meta<R> = Pick<Entry<R>, "label" | "by" | "kind" | "at" | "gate" | "job"> & { readonly actor?: ActorKind };
+
+export function write<R extends object>(rec: Rec<R>, next: R, meta: Meta<R>): void {
   const { before, wrote } = diff(rec.data, next);
-  rec.log.push({ n: rec.log.length + 1, ...meta, before, wrote, undone: false });
+  rec.log.push({ n: rec.log.length + 1, ...meta, actor: meta.actor ?? (meta.kind === "job" ? "machine" : "operator"), before, wrote, undone: false });
   rec.data = next;
   rec.rev++;
 }
@@ -43,18 +53,21 @@ export function write<R extends object>(rec: Rec<R>, next: R, meta: { readonly l
 /** An operator's edit: the kernel refuses one that changes nothing (@gt/kernel/parts/driver.ts
  *  writePartIn, `<label>: changes nothing`) - no rev, no undo line - and so does this side. The
  *  real side compares the records by JSON (realRecs.ts `changed`); this compares the working record. */
-export function opWrite<R extends object>(rec: Rec<R>, next: R, label: string, at: number): Result<null> {
+export const OPERATOR: Actor = { kind: "operator", id: "operator" };
+
+export function opWrite<R extends object>(rec: Rec<R>, next: R, label: string, at: number, by: Actor = OPERATOR): Result<null> {
   if (JSON.stringify(next) === JSON.stringify(rec.data)) return err("invalid", `${label}: changes nothing`);
-  write(rec, next, { label, by: "operator", kind: "op", at });
+  write(rec, next, { label, by: by.id, actor: by.kind, kind: "op", at });
   return ok(null);
 }
 
 export const effective = <R>(rec: Rec<R>): Entry<R>[] => rec.log.filter((e) => e.kind === "op" && !e.undone).reverse();
 
-export function undoIn<R extends object>(rec: Rec<R>, now: number): Result<null> {
+export function undoIn<R extends object>(rec: Rec<R>, now: number, by: Actor = OPERATOR): Result<null> {
   const last = effective(rec)[0];
   // The kernel's refusal, code and words (@gt/kernel/parts/core.ts planUndo).
   if (last === undefined) return err("refused", "nothing on this part is left to undo");
+  if (by.kind === "agent" && last.by !== by.id) return err("refused", `${last.label} is ${last.by}'s; ${by.id} undoes only its own op`);
   for (const k of Object.keys(last.wrote) as (keyof R)[]) {
     if (rec.data[k] !== last.wrote[k]) {
       // The writer as planUndo names a landing: its job and the act it landed.
@@ -63,6 +76,6 @@ export function undoIn<R extends object>(rec: Rec<R>, now: number): Result<null>
     }
   }
   last.undone = true;
-  write(rec, { ...rec.data, ...last.before }, { label: `undo ${last.label}`, by: "operator", kind: "undo", at: now });
+  write(rec, { ...rec.data, ...last.before }, { label: `undo ${last.label}`, by: by.id, actor: by.kind, kind: "undo", at: now });
   return ok(null);
 }

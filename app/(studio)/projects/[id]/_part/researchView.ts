@@ -7,6 +7,8 @@ import type { Cue } from "@/lib/script/trailer/types";
 import { reviseNotebook } from "@/lib/research/revisions";
 import type { AdBriefField, Connector, FollowUpView, ResearchCard, ResearchData, ResearchFace } from "@gt/domain/partView";
 
+import type { ClaimUse } from "@/lib/parts/claimTrace";
+
 import type { ResearchRec } from "./fixtureResearch.ts";
 
 // The research record and the v1 arithmetic over it, drawn as the view (`ResearchData`). Pure
@@ -14,11 +16,12 @@ import type { ResearchRec } from "./fixtureResearch.ts";
 // landing from `reviseNotebook`; nothing here decides.
 
 type Summary = { readonly source: NotebookSource; readonly cards: Card[]; readonly s: ReturnType<typeof scopeSummary>; readonly moved: readonly string[] } | null;
-type Extra = { readonly orphan?: { readonly decisions: number }; readonly missing: readonly AdBriefField[]; readonly briefChanged: boolean; readonly cue?: Cue };
+type Extra = { readonly orphan?: { readonly decisions: number }; readonly missing: readonly AdBriefField[]; readonly briefChanged: boolean; readonly cue?: Cue; readonly uses?: ReadonlyMap<string, ClaimUse> };
 
 const KINDS = new Set(["fact", "mechanism", "reversal", "steel-man", "counter", "conclusion"]);
 
-function cardView(c: Card, x: NonNullable<Summary>, scope: ResearchRec["scope"]): ResearchCard {
+function cardView(c: Card, x: NonNullable<Summary>, scope: ResearchRec["scope"], uses?: ReadonlyMap<string, ClaimUse>): ResearchCard {
+  const u = uses?.get(c.id);
   const optIn = optInIds(x.source);
   const st = stateOf(scope, c.id, optIn);
   const fact = x.source.byId.facts[c.id];
@@ -46,6 +49,7 @@ function cardView(c: Card, x: NonNullable<Summary>, scope: ResearchRec["scope"])
     deepen: st.deepen,
     ...(wound === undefined ? {} : { wound: { severity: wound.severity, missing: wound.missing } }),
     moved: x.moved.includes(c.id),
+    ...(u === undefined ? {} : { uses: { beats: u.beats, figures: u.figures, seconds: u.seconds } }),
   };
 }
 
@@ -139,7 +143,7 @@ export function researchData(r: ResearchRec, face: ResearchFace, free: boolean, 
     topic: r.topic,
     source: x === null ? null : { kind: x.source.kind, digest: x.source.digest, claims: x.source.notebook.facts.length },
     dimensions: (t?.byDim ?? []).map((d) => ({ id: String(d.id), label: d.label, kept: d.kept, total: d.total })).filter((d) => d.total > 0),
-    cards: x === null ? [] : x.cards.map((c) => cardView(c, x, r.scope)),
+    cards: x === null ? [] : x.cards.map((c) => cardView(c, x, r.scope, extra.uses)),
     tally: {
       kept: t?.kept ?? 0,
       total: t?.total ?? 0,

@@ -6,8 +6,8 @@ import { ADS_SHOTS, FRAMES, FRAMES_ALTS } from "./frames.ts";
 import { ADS_FINISH, ADS_SCORE, CUT, MOTION_DIRECTION, SCORE } from "./finish.ts";
 import { ARTICLE, RENDER, STRIPS, VOICE, WORDS } from "./parts.ts";
 import { decodeStep, encodeStep, STEP_OWNERS, type StepOwner, type StepRecordDef } from "./record.ts";
-import { ADS_BRIEF, ADS_IDEAS, MUSIC_VIDEO_SOURCE, RESEARCH, RESEARCH_BEATS, RESEARCH_MODE, RESEARCH_NOTEBOOK, RESEARCH_SCOPE } from "./research.ts";
-import { ADS_SCENARIOS, SCRIPT_ADOPTED, SCRIPT_TRAILER, SCRIPT_VERSIONS } from "./script.ts";
+import { ADS_BRIEF, ADS_IDEAS, MUSIC_VIDEO_SOURCE, RESEARCH, RESEARCH_BEATS, RESEARCH_LINEAGE, RESEARCH_MODE, RESEARCH_NOTEBOOK, RESEARCH_SCOPE } from "./research.ts";
+import { ADS_SCENARIOS, SCRIPT_ADOPTED, SCRIPT_CONTRACT, SCRIPT_TRAILER, SCRIPT_VERSIONS } from "./script.ts";
 import { STILL } from "./still.ts";
 
 // EVERY STEP RECORD, DECLARED ONCE - the server's RECORD_DEFS. v1's list (stepContract.ts:133)
@@ -27,6 +27,7 @@ export const STEP_RECORDS = {
   "research-scope": RESEARCH_SCOPE,
   "research-mode": RESEARCH_MODE,
   "research-beats": RESEARCH_BEATS,
+  "research-lineage": RESEARCH_LINEAGE,
   "music-video-source": MUSIC_VIDEO_SOURCE,
   "ads-brief": ADS_BRIEF,
   "ads-ideas": ADS_IDEAS,
@@ -34,6 +35,7 @@ export const STEP_RECORDS = {
   "script-versions": SCRIPT_VERSIONS,
   "script-trailer": SCRIPT_TRAILER,
   "ads-scenarios": ADS_SCENARIOS,
+  "script-contract": SCRIPT_CONTRACT,
   frames: FRAMES,
   "frames-alts": FRAMES_ALTS,
   "ads-shots": ADS_SHOTS,

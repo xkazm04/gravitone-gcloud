@@ -345,11 +345,13 @@ Part workspace (`/projects/[id]/[part]`).
 
 | Kit name | Replaces (v1 / prototype) | Pages | States / variants |
 | --- | --- | --- | --- |
-| `PartWorkspace` | STEPS-DESIGN §1; v1 research page | P (every part editor) | header crumbs, verdict, acts, jobs in flight (a live region of chips: act, stage, since), the walk's next door once ready, undo, the newest job's failure (ErrorLine in full + its door on Runs); rail, one primary and an optional inspector as labelled regions; foot part tabs and the upstream break when a part is not ready; fixed viewport |
+| `PartWorkspace` | STEPS-DESIGN §1; v1 research page | P (every part editor) | header crumbs, verdict, acts, jobs in flight (a live region of chips: act, stage, since), the walk's next door once ready, undo, the newest job's failure (ErrorLine in full + its door on Runs); rail, one primary and an optional inspector as labelled regions; the trail toggle (its row count) and its region under the header while open; foot part tabs and the upstream break when a part is not ready; fixed viewport |
 | `PartTabs` | v1 phase rail | P | the project's parts in recipe order with a state mark; the current one; a part with no editor, a gate and the slot aria-disabled; `[` `]` walk the rail |
 | `RailList` | v1 research board (39 cards, 7000 px) | P | one listbox, windowed past a screen, active-descendant keyboard (J / K); selected row scrolled into view; row height `h-pile-face`, or 1.5x when tall |
 | `VerdictChip` | STEPS-DESIGN §1 header verdict | P | the part's state as a status pill, its first reason in the work's words, the rest in a Tip on `+N` |
 | `FrameCanvas` | v1 app/_phases/frames/parts.tsx `FrameCanvas` | P (Frames, Motion) | plate underneath, vector elements, then texts, in percent of the frame; 16:9 or 9:16; plate absent as a dashed ground; hidden layer faint, selected ringed with a resize handle; unsourced figure marked ●; drag local until release, one edit; Motion movers over the same plate |
+| `Trail` | new: tiger C1 (P06, P16, P20); EventRow's actor rule and glyph | P (every part editor) | one row per write of the part's log, newest first: #n, actor glyph, label (struck when undone), by, a gate cull chip, the job's mode + spend and model chips, time; `changes` opens what it changed (place, before struck → after), `vs #m` against the previous landing of its act, `revert` on a landing that is not a cull; a Frames landing's plate and layer groups, each restorable or named by the writer that moved it |
+| `BeatCompare` | none (the prototype has no revision view; tiger C3a) | P (Script) | a staged revision against the accepted one, a row per beat: glyph per change (= kept, ~ rewritten, ↦ retimed, − cut, + added), timecode before → after, old line struck and new line in ink, cards before → after when they moved; a simulated revision drawn as card seconds before → after, never prose; every row named |
 
 Cull and status.
 

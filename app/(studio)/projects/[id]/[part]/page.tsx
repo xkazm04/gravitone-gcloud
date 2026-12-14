@@ -11,8 +11,10 @@ import { notFound } from "next/navigation";
 import { partNow, serverPart } from "../_part/port.ts";
 import { PART_PORT } from "../_part/wire.ts";
 import { PartEditor } from "./_edit/PartEditor.tsx";
+import { PartFocusProvider } from "./_edit/doors.tsx";
 
 type Params = Promise<{ readonly id: string; readonly part: string }>;
+type Search = Promise<{ readonly [key: string]: string | string[] | undefined }>;
 
 const decoded = (raw: string): string => {
   if (!raw.includes("%")) return raw;
@@ -28,12 +30,23 @@ export async function generateMetadata({ params }: { readonly params: Params }):
   return { title: `Gravitone · ${decoded(part)}` };
 }
 
-export default async function PartPage({ params }: { readonly params: Params }) {
+export default async function PartPage({ params, searchParams }: { readonly params: Params; readonly searchParams: Search }) {
   const { id, part } = await params;
+  // `?card=<id>`: a door from a beat chip or a figure's citation, opening that card in Research.
+  // `?unit=<id>`: a door from a card's picture use, opening that unit in Frames.
+  const q = await searchParams;
+  const one = (k: string): string | null => {
+    const v = q[k];
+    return typeof v === "string" && v !== "" ? v : null;
+  };
   const view = await serverPart().loadPart({ projectId: decoded(id), key: decoded(part) });
   if (!view.ok) {
     if (view.error.code === "not-found") notFound();
     throw view.error;
   }
-  return <PartEditor first={view.value} port={PART_PORT} nowMs={partNow()} />;
+  return (
+    <PartFocusProvider card={one("card")} unit={one("unit")}>
+      <PartEditor first={view.value} port={PART_PORT} nowMs={partNow()} />
+    </PartFocusProvider>
+  );
 }

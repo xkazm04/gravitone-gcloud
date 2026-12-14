@@ -13,6 +13,7 @@
 
 import type { FxChain } from "./audio.fx.ts";
 import type { EngineView } from "./partView.data.ts";
+import type { CredentialsView } from "./partView.credentials.ts";
 
 /* ── one clock (lib/cut/deriveTimeline.ts, shared by score and cut) ──────── */
 
@@ -173,6 +174,8 @@ export type ExportView = {
   readonly plannedS?: number;
   /** The delivered file's length as ffprobe read it; null when it could not. */
   readonly measuredS?: number | null;
+  /** The digest of the credentials the export shipped with (lib/cut/credentials.ts). */
+  readonly credentials?: string;
 };
 
 /** One picture under the monitor: the plate if there is one, else the unit's words. `url` is the
@@ -202,6 +205,8 @@ export type TimelineData = {
   readonly exports: readonly ExportView[];
   /** The EDL's digest (cutDocument.ts `cutDocumentHash`): an export is of THIS cut or an older one. */
   readonly docHash: string;
+  /** The cut's credentials as it stands now, attached by the part side (it reads every part's log). */
+  readonly credentials?: CredentialsView;
 };
 
 export type AdAspect = "9:16" | "1:1" | "4:5" | "16:9";

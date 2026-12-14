@@ -1,0 +1,19 @@
+/* A staged revision against the accepted one, a row per beat (lib/script/compare.ts). No prototype
+   source: the prototype had no revision view. A glyph per change kind, the timecode before and
+   after, the old line struck through and the new one in the work's ink, the cards each side
+   cites. Every colour is a token; the struck line keeps --muted so it still reads (4.5:1). */
+.list{display:flex;flex-direction:column;gap:var(--sp-1);margin:0;padding:0;list-style:none}
+.row{display:grid;grid-template-columns:var(--sp-5) minmax(0,max-content) minmax(0,1fr);gap:var(--sp-1) var(--sp-2);align-items:baseline;padding:var(--sp-1) 0;border-top:1px solid var(--hair-2)}
+.glyph{font:700 var(--fs-ui)/1 var(--mono);text-align:center}
+.kept .glyph{color:var(--muted)}
+.rewritten .glyph{color:var(--amber)}
+.retimed .glyph{color:var(--cyan)}
+.cut .glyph{color:var(--rose)}
+.added .glyph{color:var(--emerald)}
+.tc{font:500 var(--fs-meta)/1.3 var(--mono);color:var(--muted);white-space:nowrap}
+.body{display:flex;flex-direction:column;gap:var(--sp-hair);min-width:0}
+.line{font-size:var(--fs-ui);line-height:1.45;color:var(--text);margin:0}
+.old{font-size:var(--fs-ui);line-height:1.45;color:var(--muted);margin:0;text-decoration:line-through}
+.cards{display:flex;flex-wrap:wrap;gap:var(--sp-tight);align-items:center}
+.arrow{font:600 var(--fs-meta)/1 var(--mono);color:var(--muted)}
+.w{font:500 var(--fs-meta)/1.3 var(--mono);color:var(--text)}

@@ -1,11 +1,15 @@
+import { z } from "zod";
+import { parseJsonAt } from "@gt/domain/door";
 import { AppError, err, ok, type Result } from "@gt/domain/errors";
-import type { Actor } from "@gt/domain/event";
-import { decodeRecord, isStepKey, isStepKind, STEP_RECORDS, type StepKind } from "@gt/domain/steps/registry";
+import { ACTOR_KINDS, type Actor, type ActorKind } from "@gt/domain/event";
+import { jobSchema } from "@gt/domain/job";
+import type { PartLogJob, PartLogLine } from "@gt/domain/partView.history";
+import { decodeRecord, encodeRecord, isStepKey, isStepKind, STEP_RECORDS, type StepKind } from "@gt/domain/steps/registry";
 import { canonical } from "../canonical.ts";
 import { append } from "../events.ts";
 import { loadParts } from "../records/schema.ts";
 import type { Reader, Store, Tx } from "../store.ts";
-import { effective, planUndo, planWrites, type Current } from "./core.ts";
+import { effective, history, isGateLanding, planRevert, planUndo, planWrites, recordsAt, type Current } from "./core.ts";
 import { OP_COLUMNS, readOpRow, readRecordRow, type OpRow, type Write } from "./schema.ts";
 
 // THE PART DRIVER - read a part, apply an op or a job's landing, undo; each write ONE
@@ -151,10 +155,80 @@ export function undoPart(store: Store, input: PartAt & { readonly baseRev: numbe
   const r = store.tx((t): Result<PartOutcome> => {
     const s = readPartIn(t, input);
     if (input.baseRev !== s.rev) return ok({ kind: "conflict", rev: s.rev });
-    const plan = planUndo(partRows(t, input), projectRows(t, input.projectId), s.records);
+    const plan = planUndo(partRows(t, input), projectRows(t, input.projectId), s.records, input.by);
     if (!plan.ok) return plan;
     for (const [key, value] of plan.value.restore) putRecord(t, s, key, value);
     const n = logRow(t, s, { act: "undo", op: { undo: plan.value.target.n }, label: `undo ${plan.value.target.label}`, undoes: plan.value.target.n, writes: plan.value.writes, by: input.by });
+    return ok({ kind: "applied", rev: n + 1, n });
+  });
+  return r.ok ? r.value : r;
+}
+
+/* ── the trail (tiger C1) ─────────────────────────────────────────────────── */
+
+/** Who made a row, as its ledger event names them (the log row keeps only the id). */
+function actorKindOf(r: Reader, at: PartAt, row: OpRow): ActorKind {
+  const k = r.get(
+    "SELECT actor_kind FROM events WHERE subject_kind = 'part' AND subject_id = ? AND type IN ('part.op', 'part.undone') AND actor_id = ? AND json_extract(data, '$.projectId') = ? AND json_extract(data, '$.n') = ? ORDER BY seq DESC LIMIT 1",
+    at.partId, row.by, at.projectId, row.n,
+  )?.["actor_kind"];
+  const known = ACTOR_KINDS.find((x) => x === k);
+  return known ?? (row.act === "land" ? "machine" : "operator");
+}
+
+/** A landing's job as its record says: dry or live, its spend, and the route it took if any. */
+function jobOf(r: Reader, jobId: string): PartLogJob | undefined {
+  const row = r.get("SELECT record FROM jobs WHERE id = ?", jobId);
+  if (row === undefined) return undefined;
+  const j = parseJsonAt("job record", jobSchema, String(row["record"]));
+  if (!j.ok) return undefined;
+  const routed = r.get("SELECT data FROM events WHERE type = 'router.routed' AND subject_id = ? ORDER BY seq DESC LIMIT 1", jobId)?.["data"];
+  const parsed = typeof routed === "string" ? parseJsonAt("router event", z.looseObject({}), routed) : undefined;
+  const d: Readonly<Record<string, unknown>> = parsed?.ok === true ? parsed.value : {};
+  const provider = typeof d["provider"] === "string" ? d["provider"] : undefined;
+  const model = typeof d["model"] === "string" ? d["model"] : undefined;
+  return { mode: j.value.mode.kind, usd: j.value.spend.usd, ...(provider === undefined ? {} : { provider }), ...(model === undefined ? {} : { model }) };
+}
+
+/** The part's whole log as the trail draws it, newest first, at most `limit` rows. */
+export function partHistory(r: Reader, at: PartAt, limit: number): PartLogLine[] {
+  return history(partRows(r, at))
+    .slice(0, limit)
+    .map((row) => {
+      const job = row.act === "land" ? jobOf(r, row.by) : undefined;
+      return { n: row.n, act: row.act, label: row.label, by: row.by, actor: actorKindOf(r, at, row), at: row.at, undone: row.undone, gate: isGateLanding(row), ...(job === undefined ? {} : { job }) };
+    });
+}
+
+/** One row of the part's log by its number, with the project's rows it sits among. */
+export function partRow(r: Reader, at: PartAt, n: number): Result<{ readonly row: OpRow; readonly project: readonly OpRow[] }> {
+  const row = partRows(r, at).find((x) => x.n === n);
+  return row === undefined ? err("not-found", `${at.partId} has no row ${n}`) : ok({ row, project: projectRows(r, at.projectId) });
+}
+
+/** The project's decoded records as they stood just after one of its log rows (./core.ts `recordsAt`). */
+export function recordsAfter(r: Reader, projectId: string, project: readonly OpRow[], seq: number): Current {
+  return recordsAt(project, projectRecords(r, projectId).records, seq);
+}
+
+/** Revert a landing of this part as an operator's op (./core.ts `planRevert`); ⌫ re-applies it.
+ *  Every restored value passes its record's door again before a row is written. */
+export function revertPart(store: Store, input: PartAt & { readonly baseRev: number; readonly n: number; readonly by: Actor }): Result<PartOutcome> {
+  const r = store.tx((t): Result<PartOutcome> => {
+    const s = readPartIn(t, input);
+    if (input.baseRev !== s.rev) return ok({ kind: "conflict", rev: s.rev });
+    const at = partRow(t, input, input.n);
+    if (!at.ok) return at;
+    const plan = planRevert(at.value.row, at.value.project, s.records);
+    if (!plan.ok) return plan;
+    for (const [key, value] of plan.value.restore) {
+      if (value !== null) {
+        const enc = encodeRecord(key, value);
+        if (!enc.ok) return enc;
+      }
+      putRecord(t, s, key, value);
+    }
+    const n = logRow(t, s, { act: "op", op: { revert: input.n }, label: `revert ${at.value.row.label}`, undoes: null, writes: plan.value.writes, by: input.by });
     return ok({ kind: "applied", rev: n + 1, n });
   });
   return r.ok ? r.value : r;

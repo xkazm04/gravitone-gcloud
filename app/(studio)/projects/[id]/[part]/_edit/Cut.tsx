@@ -23,6 +23,7 @@ import { useKeys } from "@gt/ui/keymap/dispatch";
 import { tokens } from "@gt/ui/tokens";
 
 import { CLOCK_ZOOM_OPTIONS, CutClock, useClockT, useTransport, zoomStep, type ClockLane, type ClockStore, type ClockZoom } from "./CutClock.tsx";
+import { CutCredentials } from "./CutCredentials.tsx";
 import { CutFinish, ExportGates } from "./CutFinish.tsx";
 import type { EditorProps, Send } from "./PartEditor.tsx";
 import s from "./Cut.module.css";
@@ -206,6 +207,7 @@ function Timeline(p: P & { readonly data: TimelineData }) {
                     <div className={s.row}>
                       <span className={cx(s.grow, s.ell)}>{e.label}</span>
                       {e.mode === "dry" && <Chip label="dry" casing="lower" />}
+                      {e.credentials !== undefined && <Chip label="credentials" value={e.credentials.slice(0, 8)} casing="lower" />}
                       {e.blob !== undefined && <Button label="mp4" size="sm" href={`/api/blob/${e.blob}`} />}
                     </div>
                     <ExportGates e={e} />
@@ -242,6 +244,7 @@ function Timeline(p: P & { readonly data: TimelineData }) {
                   </div>
                 </div>
                 <CutClock label="lanes" totalS={d.totalS} scenes={d.scenes} lanes={lanes} zoom={Number(zoom)} clock={tr.clock} selected={sel} sceneLane={false} marks={d.turn === null ? [] : [d.turn, ...(d.moreTurns ?? [])].map((t) => ({ atS: t.atS, label: t.label }))} onSeek={tr.seek} onSelect={setSel} />
+                {d.credentials !== undefined && <CutCredentials view={d.credentials} />}
               </>
             )}
           </>
