@@ -20915,59 +20915,75 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T02:22:04.563Z",
-      "worker": "46ce2617-3a31-4991-9202-2e3cb6543eec",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:14:11.591Z",
+      "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
       "techniques": [
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "deviation",
-          "evidence": "tests/golden-path/articles-git-env.probe.spec.ts:65 The file's header names the landing code, but no case drives landRun under an inherited GIT_DIR, and no mutant in either registry touches the adoption (repo search for cwdBoundGitEnv and GIT_DIR). Inferred from reading, no mutation was run."
-        },
-        {
-          "technique": "fixture-economics",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/_articles.ts:74 Build once, copy per sandbox, with a private origin and registry per case and a measured build cost."
-        },
-        {
-          "technique": "far-side-oracle",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:154 The pushed result is read back from the bare origin, not from the run record. The GitHub PR itself is only an argv logged by a stub."
-        },
-        {
-          "technique": "assert-through-the-reader",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:165 The approved patch goes through real git apply and is asserted by its effect at the origin."
-        },
-        {
-          "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "conformant",
-          "evidence": "tests/fixtures/articles/registry-fixture.mjs:63 The stub gate says it is a stub and names the real one, which limits the claim. No comparison against the real gate exists, so publication/1 acceptance by the real gate is unproven here."
-        },
-        {
-          "technique": "isolation-lanes",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/_articles.ts:126 Each sandbox gets its own store, registry and temp directory, and cleanup restores them."
-        },
-        {
-          "technique": "platform-quirk-absorption",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/_articles.ts:100 The hook-environment quirk is absorbed once in the sandbox, with its incident recorded in the probe header."
+          "evidence": "lib/articles/registryWrite.ts:80 Of the predicate and its adoption, only the predicate is asserted. The sandbox makes the hazard unreachable for landing code, and the file does not name that crossing as uncovered."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants/registry.ts:526 A seeded mutant proves the retry branch can fail its probe. It does not cover the environment adoption above."
+          "evidence": "tests/mutants/registry.ts:550 The landing's retry path has a seeded mutant (article-landing-retry-pushes-second-branch) that articles-engine.probe must kill. The git-env adoption has none."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/articles-git-env.probe.spec.ts:22 The probe restores the repo-locating git variables it plants, so the lane's later files do not inherit a victim GIT_DIR."
+        },
+        {
+          "technique": "fixture-economics",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/_articles.ts:74 Build once, copy per sandbox, with a private origin and registry per case and a measured build cost.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "far-side-oracle",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:154 The pushed result is read back from the bare origin, not from the run record. The GitHub PR itself is only an argv logged by a stub.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "assert-through-the-reader",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:165 The approved patch goes through real git apply and is asserted by its effect at the origin.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "tests/fixtures/articles/registry-fixture.mjs:63 The stub gate says it is a stub and names the real one, which limits the claim. No comparison against the real gate exists, so publication/1 acceptance by the real gate is unproven here.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "platform-quirk-absorption",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/_articles.ts:100 The hook-environment quirk is absorbed once in the sandbox, with its incident recorded in the probe header.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:146 The landing is reached through the shipped engine after the shipped approveRun, not through a composition the test assembled."
+          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:146 The landing is reached through the shipped engine after the shipped approveRun, not through a composition the test assembled.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "recorded-interaction-fixtures",
           "verdict": "not-applicable",
-          "evidence": "tests/fixtures/articles/stub-gh.mjs:13 A single request with a one-line answer falls under the technique's trivial-exchange exclusion."
+          "evidence": "tests/fixtures/articles/stub-gh.mjs:13 A single request with a one-line answer falls under the technique's trivial-exchange exclusion.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/articles/registryWrite.ts:80 The landing's adoption of the cwd-bound git environment is unpinned: the predicate is tested alone and articleSandbox deletes the variables before article code runs, so reverting this call site would stay green while a hook's GIT_DIR could redirect a landing's add, commit and push.",
+          "evaluatedAt": "2026-11-09T02:22:04.563Z",
+          "worker": "46ce2617-3a31-4991-9202-2e3cb6543eec",
+          "reason": "replaced by 65b323e0-c14e-4685-96e5-e71cdb2edf57"
         }
       ]
     },
@@ -21097,26 +21113,46 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T03:06:37.073Z",
-      "worker": "fb64c161-2615-4360-9d9d-ec788cbab3a7",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:14:11.591Z",
       "techniques": [
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "deviation",
-          "evidence": "lib/sound/suno/fakeDriver.ts:60 Health and create both default to a pass. The fake sits outside this context's file list, but it is the only thing standing in for this context's lib/suno/driver.ts in tests. suno-queue.probe does set unhealthy states explicitly."
+          "evidence": "lib/sound/suno/fakeDriver.ts:59 The fake has a passing default (health ok, failWith returns null), and no lane runs the real driver, browser or selectors. The fake's name says it is a fake, but no claim limits what the Suno probes certify."
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "tests/golden-path/music-body-deadline.probe.spec.ts:60 The verdict is the MusicError kind raised by the request's own abort signal; the 3 s race is only a loose hang guard against one timer shortened to 50 ms."
+          "evidence": "tests/golden-path/music-body-deadline.probe.spec.ts:51 The cutoff is proved by shortening the adapter's own 240 s timer and asserting the error kind. The 3 s wall bound at line 60 is only a one-sided hang guard."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/suno-queue.probe.spec.ts:68 The probe restores every environment variable it overrides (store paths, driver, dry mode), so later files in the lane do not inherit them."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:1696 A registered mutant drops the speech-hold release in elevenlabs.ts to prove its test can fail."
+          "evidence": "tests/mutants-unit/registry.ts:1696 A registered mutant drops the speech-hold release in elevenlabs.ts to prove its test can fail.",
+          "carriedFrom": "2026-11-09"
         }
-      ]
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/sound/suno/fakeDriver.ts:59 Offline Suno probes run against this stand-in for lib/suno/driver.ts, which starts healthy with no failure configured, while a grep finds no test importing the real driver, browser or selectors, so a green suite says nothing about the shipped Suno path.",
+          "evaluatedAt": "2026-11-09T03:06:37.073Z",
+          "worker": "fb64c161-2615-4360-9d9d-ec788cbab3a7",
+          "reason": "replaced by 65b323e0-c14e-4685-96e5-e71cdb2edf57"
+        }
+      ],
+      "withdrawn": {
+        "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
+        "state": "deviation",
+        "at": "2026-12-15T23:15:41.307660+00:00",
+        "reason": "reviewer (sonnet): The browser driver does look untested, but 'a green suite says nothing about the shipped Suno path' and 'no lane runs the real driver, browser or selectors' are false: tests/next-server/suno-api-driver.test.ts runs the shipped, auto-selected API driver (lib/suno/api/driver.ts) over an injected clien"
+      }
     },
     "04e4702a-4221-4673-9cfa-130cbd21f93e/agent-memory": {
       "context": "library-projection-feeds",
@@ -21702,56 +21738,75 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T04:58:01.062Z",
-      "worker": "08b889b5-dd17-45e4-ace3-867b486f2968",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:14:11.591Z",
       "techniques": [
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "packages/kernel/test/job.test.ts:16 Rebuild per test where the build-once copy helper exists one import away."
-        },
-        {
-          "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "conformant",
-          "evidence": "packages/kernel/test/job-fixture.ts:31 Same openStore (WAL, pragmas), migrate and liveEffects as production. Caveat: KERNEL is a four-module subset under a neutral name, though a missing table fails loudly."
+          "evidence": "packages/kernel/test/job-fixture.ts:32 Each job world is built by migration, with no template copy. lease.test.ts:16 does use templateStores (build once, copy per test, probe at handoff), so the remedy is already in the repo. The cost ratio was not measured here."
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
-          "verdict": "conformant",
-          "evidence": "packages/kernel/test/job.worker.test.ts:103 Capacity is proved with gated producers and observed in-flight sets. Caveat: the job.test.ts heartbeat cases still lean on slow(150) with heartbeatMs 20."
+          "verdict": "deviation",
+          "evidence": "packages/kernel/test/job.queue.test.ts:192 The cap claim (two slots running, a third answers busy) waits 20 ms on the wall clock for both drives to reach the gate, instead of waiting on an observed in-flight count. On a loaded runner a drive may not have claimed yet, and the test goes red with no defect. The same pattern appears at lines 118 and 213."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:363 The crash harness itself has a seeded mutant, and each job and lease test file has entries."
-        },
-        {
-          "technique": "platform-quirk-absorption",
-          "verdict": "conformant",
-          "evidence": "packages/kernel/test/helpers.ts:30 A missing interpreter becomes a named failure on CI instead of a green skip."
+          "evidence": "packages/kernel/test/crash.test.ts:94 The crash-prefix enumerator is proved against a deliberately split-transaction driver and must report the violations. tests/mutants-unit/registry.ts also carries lease and job mutants, for example lease-expiry-is-not-loss."
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "packages/kernel/src/effects.ts:18 The effect port is a value passed to the driver, not a shared singleton."
+          "evidence": "tests/next-server/worker.test.ts:42 The spawned worker gets a temp store and forced dry mode, so it never inherits the operator's store or spend."
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "packages/kernel/test/job-fixture.ts:31 Same openStore (WAL, pragmas), migrate and liveEffects as production. Caveat: KERNEL is a four-module subset under a neutral name, though a missing table fails loudly.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "platform-quirk-absorption",
+          "verdict": "conformant",
+          "evidence": "packages/kernel/test/helpers.ts:30 A missing interpreter becomes a named failure on CI instead of a green skip.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "workers/worker.ts:292 The worker entry point calls the same workLoop the tests drive."
+          "evidence": "workers/worker.ts:292 The worker entry point calls the same workLoop the tests drive.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/job.kill.test.ts:89 The log names which process performed each step, so the answer carries its producer."
+          "evidence": "packages/kernel/test/job.kill.test.ts:89 The log names which process performed each step, so the answer carries its producer.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/next-server/worker.test.ts:68 The worker's real runner is spawned as a process, and job.kill.test.ts kills a real child mid-step."
+          "evidence": "tests/next-server/worker.test.ts:68 The worker's real runner is spawned as a process, and job.kill.test.ts kills a real child mid-step.",
+          "carriedFrom": "2026-11-09"
         }
-      ]
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/kernel/test/job-fixture.ts:32 openWorld runs the migration chain for every world and the job suites call it once per test (job.test.ts 21 uses of world(), job.queue.test.ts 13), though lease.test.ts and dryrun.test.ts already use the kernel's build-once templateStores; the cost was not measured here.",
+          "evaluatedAt": "2026-11-09T04:58:01.062Z",
+          "worker": "08b889b5-dd17-45e4-ace3-867b486f2968",
+          "reason": "replaced by 65b323e0-c14e-4685-96e5-e71cdb2edf57"
+        }
+      ],
+      "withdrawn": {
+        "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
+        "state": "deviation",
+        "at": "2026-12-15T23:15:41.250338+00:00",
+        "reason": "reviewer (sonnet): The template-copy point holds, but the job.queue.test.ts:192 flake claim (also cited for lines 118 and 213) is false: the test producer has no health check, so runJob claims in a synchronous fx.tx (job-run.ts:158-199) before its first await, and both drives have claimed before the 20 ms timer starts"
+      }
     },
     "862d474e-1da6-4513-a2c9-f7c8b54c7a29/video-assembly": {
       "context": "style-trials-cull",
@@ -21904,29 +21959,44 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T05:42:38.279Z",
-      "worker": "3271e62e-5a7a-48ab-b63b-377719c6a36f",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:14:11.591Z",
+      "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
       "techniques": [
         {
-          "technique": "gate-scope-is-not-report-scope",
+          "technique": "pin-the-call-not-the-name",
           "verdict": "deviation",
-          "evidence": "tests/next-server/library-screen.test.ts:42 An 'every' claim runs over a hand-written list of a directory; the technique's repair is to enumerate the directory at run time, as tests/next-server/style-atelier.test.ts:72 does."
+          "evidence": "tests/next-server/library-screen.test.ts:53 The needle is sound (port.verb followed by an open parenthesis) and comments are stripped first (line 40). The population, the technique's third setting, is a fixed list rather than the directory."
         },
         {
-          "technique": "pin-the-call-not-the-name",
+          "technique": "derived-selection-must-be-measured",
           "verdict": "conformant",
-          "evidence": "tests/next-server/library-screen.test.ts:55 The needle requires a call's opening parenthesis, reads comment-stripped source, and line 61 pins the exact call sites as a floor."
+          "evidence": "tests/next-server/library-screen.test.ts:61 The walk declares what it must have matched, so a needle that stops matching fails instead of reading as clean."
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/next-server/library-page.test.ts:2 The file states why its sides are stubbed and which refusal it therefore makes reachable."
+          "evidence": "tests/next-server/library-screen.test.ts:50 Both halves are asserted: settle's behaviour (line 43, a rejection answers unavailable) and its adoption at the call sites. The adoption is within the population limit noted above."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/library.live.spec.ts:24 The lane locates the screen through a role identifier kept in product code, and its header confines the lane to claims only the running page can show."
+          "evidence": "tests/live/library.live.spec.ts:5 Claims that only the running page can decide (URL-synced filter, scroll fetch, keys, drawers) are held in a live browser lane over the fixture side."
+        },
+        {
+          "technique": "gate-scope-is-not-report-scope",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/library-screen.test.ts:42 An 'every' claim runs over a hand-written list of a directory; the technique's repair is to enumerate the directory at run time, as tests/next-server/style-atelier.test.ts:72 does.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/library-screen.test.ts:53 The check that every port call goes through settle walks a hand-written file list that omits CharacterDetail, GenreDetail, ModelDetail and VentureDetail, so a bare port call in those or in any new _library file would stay green; none of the four references port today, so this is a gap in the instrument and not a live defect.",
+          "evaluatedAt": "2026-11-09T05:42:38.279Z",
+          "worker": "3271e62e-5a7a-48ab-b63b-377719c6a36f",
+          "reason": "replaced by 65b323e0-c14e-4685-96e5-e71cdb2edf57"
         }
       ]
     },
@@ -21935,39 +22005,56 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T05:42:38.279Z",
-      "worker": "3271e62e-5a7a-48ab-b63b-377719c6a36f",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:14:11.591Z",
+      "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
       "techniques": [
         {
-          "technique": "gate-scope-is-not-report-scope",
+          "technique": "unreached-decisions-pin-nothing",
           "verdict": "deviation",
-          "evidence": "tests/next-server/library-fixture-parity.test.ts:272 The 'every' claim omits genre and venture from packages/domain/src/library.ts:23, and adding a kind turns nothing red; lines 238, 255 and 297 use the same nine-kind list."
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:276 The test name claims every kind. A search for 'every kind' would stop here, although genre and venture never reach the comparison. The list is not derived from LIBRARY_KINDS."
         },
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "tests/next-server/library-fixture-parity.test.ts:52 The kernel is built once per suite and items go through upsertItems, but project rows are raw inserts of a record projectSchema would refuse (recipe, rev and createdAt missing), with no invariant check afterwards."
-        },
-        {
-          "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "conformant",
-          "evidence": "tests/next-server/library-fixture-parity.test.ts:164 The same input goes to the fixture and the kernel and the answers are compared, which is the technique's check of the claim."
-        },
-        {
-          "technique": "proved-off-the-path",
-          "verdict": "conformant",
-          "evidence": "app/(studio)/library/_port/port.ts:57 Production builds the real side with the same constructor the tests drive in tests/next-server/library-real.test.ts:64."
-        },
-        {
-          "technique": "isolation-lanes",
-          "verdict": "conformant",
-          "evidence": "tests/next-server/library-handoff.test.ts:35 The test asserts the process actually adopted the temp store before relying on it."
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:56 Items are seeded through the product door (upsertItems, line 36), and the kernel is built once in beforeAll. But jobs and projects are raw INSERTs, including an empty '{}' job record the product never writes, and no invariant check follows. This is minor because only link existence depends on them."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/library-real.live.spec.ts:211 After Pin the lane reads the effect back from the store instead of trusting the toast."
+          "evidence": "tests/live/library-real.live.spec.ts:4 The real side of the port has its own browser lane against a running next dev, beside the fixture lane."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/live/library-real.live.spec.ts:16 The real-side lane runs on its own temp universe and temp store, never the operator's."
+        },
+        {
+          "technique": "gate-scope-is-not-report-scope",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:272 The 'every' claim omits genre and venture from packages/domain/src/library.ts:23, and adding a kind turns nothing red; lines 238, 255 and 297 use the same nine-kind list.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:164 The same input goes to the fixture and the kernel and the answers are compared, which is the technique's check of the claim.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "proved-off-the-path",
+          "verdict": "conformant",
+          "evidence": "app/(studio)/library/_port/port.ts:57 Production builds the real side with the same constructor the tests drive in tests/next-server/library-real.test.ts:64.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:273 The parity suite claims 'every kind' over nine hand-written kinds while LIBRARY_KINDS has eleven and the corpus holds genre and venture items, so those two kinds are never compared between fixture and kernel on this surface.",
+          "evaluatedAt": "2026-11-09T05:42:38.279Z",
+          "worker": "3271e62e-5a7a-48ab-b63b-377719c6a36f",
+          "reason": "replaced by 65b323e0-c14e-4685-96e5-e71cdb2edf57"
         }
       ]
     },

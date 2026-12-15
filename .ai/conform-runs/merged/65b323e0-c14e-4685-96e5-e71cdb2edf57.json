@@ -1,0 +1,189 @@
+{
+  "schema": "conform-run/1",
+  "worker": "65b323e0-c14e-4685-96e5-e71cdb2edf57",
+  "subject": "test-harness",
+  "evaluatedAt": "2026-12-15T23:14:11.591951+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "article-human-gate-and-landing",
+      "subject": "test-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evidence": "lib/articles/registryWrite.ts:80 The landing's adoption of cwdBoundGitEnv is not pinned. articles-git-env.probe.spec.ts tests the predicate alone (line 33) and shows that articleSandbox deletes GIT_DIR (line 65) before any article code runs, and tests/mutants/registry.ts has no mutant for this call site. Reverting it would stay green while an inherited GIT_DIR could redirect a landing's add, commit and push.",
+      "techniques": [
+        {
+          "technique": "unreached-decisions-pin-nothing",
+          "verdict": "deviation",
+          "evidence": "lib/articles/registryWrite.ts:80 Of the predicate and its adoption, only the predicate is asserted. The sandbox makes the hazard unreachable for landing code, and the file does not name that crossing as uncovered."
+        },
+        {
+          "technique": "negative-control-tests",
+          "verdict": "conformant",
+          "evidence": "tests/mutants/registry.ts:550 The landing's retry path has a seeded mutant (article-landing-retry-pushes-second-branch) that articles-engine.probe must kill. The git-env adoption has none."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/articles-git-env.probe.spec.ts:22 The probe restores the repo-locating git variables it plants, so the lane's later files do not inherit a victim GIT_DIR."
+        }
+      ]
+    },
+    {
+      "context": "library-port",
+      "subject": "test-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evidence": "tests/next-server/library-fixture-parity.test.ts:277 The parity suite hand-lists nine kinds, while LIBRARY_KINDS (packages/domain/src/library.ts:23) has eleven and the fixture corpus builds genre and venture items (fixtureCorpus.ts:183). Fixture and kernel are therefore never compared on detail vocabulary, lineage, media or cover for those two kinds, while the test names claim every kind.",
+      "techniques": [
+        {
+          "technique": "unreached-decisions-pin-nothing",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:276 The test name claims every kind. A search for 'every kind' would stop here, although genre and venture never reach the comparison. The list is not derived from LIBRARY_KINDS."
+        },
+        {
+          "technique": "fixture-economics",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:56 Items are seeded through the product door (upsertItems, line 36), and the kernel is built once in beforeAll. But jobs and projects are raw INSERTs, including an empty '{}' job record the product never writes, and no invariant check follows. This is minor because only link existence depends on them."
+        },
+        {
+          "technique": "live-app-harness",
+          "verdict": "conformant",
+          "evidence": "tests/live/library-real.live.spec.ts:4 The real side of the port has its own browser lane against a running next dev, beside the fixture lane."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/live/library-real.live.spec.ts:16 The real-side lane runs on its own temp universe and temp store, never the operator's."
+        }
+      ]
+    },
+    {
+      "context": "library-browser-screen",
+      "subject": "test-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evidence": "tests/next-server/library-screen.test.ts:53 The structural pin that every port call goes through settle walks a hand-written population. It omits CharacterDetail.tsx, GenreDetail.tsx, ModelDetail.tsx, VentureDetail.tsx and live.ts, all present in _library. A bare port call added there would stay green. None of them references port today, so this is a gap in the instrument and not a live defect.",
+      "techniques": [
+        {
+          "technique": "pin-the-call-not-the-name",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/library-screen.test.ts:53 The needle is sound (port.verb followed by an open parenthesis) and comments are stripped first (line 40). The population, the technique's third setting, is a fixed list rather than the directory."
+        },
+        {
+          "technique": "derived-selection-must-be-measured",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/library-screen.test.ts:61 The walk declares what it must have matched, so a needle that stops matching fails instead of reading as clean."
+        },
+        {
+          "technique": "unreached-decisions-pin-nothing",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/library-screen.test.ts:50 Both halves are asserted: settle's behaviour (line 43, a rejection answers unavailable) and its adoption at the call sites. The adoption is within the population limit noted above."
+        },
+        {
+          "technique": "live-app-harness",
+          "verdict": "conformant",
+          "evidence": "tests/live/library.live.spec.ts:5 Claims that only the running page can decide (URL-synced filter, scroll fetch, keys, drawers) are held in a live browser lane over the fixture side."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "test-harness",
+      "context": "job-queue-and-leases",
+      "reason": "withdrawn after review: reviewer (sonnet): The template-copy point holds, but the job.queue.test.ts:192 flake claim (also cited for lines 118 and 213) is false: the test producer has no health check, so runJob claims in a synchronous fx.tx (job-run.ts:158-199) before its first await, and both drives have claimed before the 20 ms timer starts"
+    },
+    {
+      "subject": "test-harness",
+      "context": "music-vendors-and-publish",
+      "reason": "withdrawn after review: reviewer (sonnet): The browser driver does look untested, but 'a green suite says nothing about the shipped Suno path' and 'no lane runs the real driver, browser or selectors' are false: tests/next-server/suno-api-driver.test.ts runs the shipped, auto-selected API driver (lib/suno/api/driver.ts) over an injected clien"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-12-15T23:14:11.591951+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "assert-the-schedule-not-the-stopwatch",
+        "fixture-economics",
+        "isolation-lanes",
+        "negative-control-tests"
+      ],
+      "deviations": 1,
+      "context": "job-queue-and-leases",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:14:11.591951+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "a-test-helper-is-a-fork-of-the-driver",
+        "assert-the-schedule-not-the-stopwatch",
+        "isolation-lanes"
+      ],
+      "deviations": 1,
+      "context": "music-vendors-and-publish",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:14:11.591951+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "isolation-lanes",
+        "negative-control-tests",
+        "unreached-decisions-pin-nothing"
+      ],
+      "deviations": 1,
+      "context": "article-human-gate-and-landing",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:14:11.591951+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "fixture-economics",
+        "isolation-lanes",
+        "live-app-harness",
+        "unreached-decisions-pin-nothing"
+      ],
+      "deviations": 1,
+      "context": "library-port",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:14:11.591951+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "derived-selection-must-be-measured",
+        "live-app-harness",
+        "pin-the-call-not-the-name",
+        "unreached-decisions-pin-nothing"
+      ],
+      "deviations": 1,
+      "context": "library-browser-screen",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

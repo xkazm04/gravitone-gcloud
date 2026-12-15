@@ -2523,12 +2523,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/articles/registryWrite.ts:80 The landing's adoption of the cwd-bound git environment is unpinned: the predicate is tested alone and articleSandbox deletes the variables before article code runs, so reverting this call site would stay green while a hook's GIT_DIR could redirect a landing's add, commit and push.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/articles/registryWrite.ts:80 The landing's adoption of cwdBoundGitEnv is not pinned. articles-git-env.probe.spec.ts tests the predicate alone (line 33) and shows that articleSandbox deletes GIT_DIR (line 65) before any article code runs, and tests/mutants/registry.ts has no mutant for this call site. Reverting it would stay green while an inherited GIT_DIR could redirect a landing's add, commit and push.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "mcp-tools",
@@ -10714,11 +10713,7 @@
           "confidence": "probable",
           "state": "deviation",
           "evidence": "packages/kernel/test/job-fixture.ts:32 openWorld runs the migration chain for every world and the job suites call it once per test (job.test.ts 21 uses of world(), job.queue.test.ts 13), though lease.test.ts and dryrun.test.ts already use the kernel's build-once templateStores; the cost was not measured here.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evaluatedAt": "2026-11-09"
         },
         {
           "subject": "delivery-guarantees",
@@ -13374,12 +13369,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/next-server/library-screen.test.ts:53 The check that every port call goes through settle walks a hand-written file list that omits CharacterDetail, GenreDetail, ModelDetail and VentureDetail, so a bare port call in those or in any new _library file would stay green; none of the four references port today, so this is a gap in the instrument and not a live defect.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/library-screen.test.ts:53 The structural pin that every port call goes through settle walks a hand-written population. It omits CharacterDetail.tsx, GenreDetail.tsx, ModelDetail.tsx, VentureDetail.tsx and live.ts, all present in _library. A bare port call added there would stay green. None of them references port today, so this is a gap in the instrument and not a live defect.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-memory",
@@ -13659,12 +13653,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/next-server/library-fixture-parity.test.ts:273 The parity suite claims 'every kind' over nine hand-written kinds while LIBRARY_KINDS has eleven and the corpus holds genre and venture items, so those two kinds are never compared between fixture and kernel on this surface.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/library-fixture-parity.test.ts:277 The parity suite hand-lists nine kinds, while LIBRARY_KINDS (packages/domain/src/library.ts:23) has eleven and the fixture corpus builds genre and venture items (fixtureCorpus.ts:183). Fixture and kernel are therefore never compared on detail vocabulary, lineage, media or cover for those two kinds, while the test names claim every kind.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "demo-data-plane",
@@ -14730,11 +14723,7 @@
           "confidence": "probable",
           "state": "deviation",
           "evidence": "lib/sound/suno/fakeDriver.ts:59 Offline Suno probes run against this stand-in for lib/suno/driver.ts, which starts healthy with no failure configured, while a grep finds no test importing the real driver, browser or selectors, so a green suite says nothing about the shipped Suno path.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evaluatedAt": "2026-11-09"
         },
         {
           "subject": "prompt-assembly",
