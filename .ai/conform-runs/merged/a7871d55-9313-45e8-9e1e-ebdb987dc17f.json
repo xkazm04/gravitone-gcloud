@@ -1,0 +1,177 @@
+{
+  "schema": "conform-run/1",
+  "worker": "a7871d55-9313-45e8-9e1e-ebdb987dc17f",
+  "subject": "video-assembly",
+  "evaluatedAt": "2026-12-15T22:36:00.466569+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "bound-producers",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "lib/producers/score.ts:103 A vendor refusal of a music cue ends the job as a fatal sentence, and landScore binds only takes that were made, so the refusal never lands on the spot and the cut shows the refused cue as 'no take in hand'.",
+      "techniques": [
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "lib/producers/score.ts:180 Only made takes reach the spot, so a refused cue leaves no state on the clock region. Motion refusals (motion.ts:252) are also fatal and not landed, while frames refusals land on the unit (frames.ts:244)."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/producers/motion.ts:163 The image-to-video clip lands with its model and motion brief kept as provenance, anchored on the unit's plate."
+        },
+        {
+          "technique": "cut-compiled-from-source",
+          "verdict": "conformant",
+          "evidence": "lib/producers/cut.ts:39 The cut job renders from the compiled document, not from a playhead."
+        }
+      ]
+    },
+    {
+      "context": "visual-producers",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "packages/producers/src/frames/define.ts:44 The default render-plates batch plans a refused plate again with nothing about its brief changed, so a provider refusal is treated as a retriable hole when the standard calls it a terminal outcome that needs a re-brief.",
+      "techniques": [
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "packages/producers/src/frames/define.ts:44 Refused is grouped with empty and re-bought by the batch default, with no check that the subject changed."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "packages/producers/src/motion/define.ts:64 A clip is generated only for a plate with accepted motion. Direction declines when nothing can move (line 9), so a model clip needs a named reason to climb off rung zero."
+        },
+        {
+          "technique": "cut-compiled-from-source",
+          "verdict": "conformant",
+          "evidence": "packages/producers/src/cut/define.ts:7 The cut act executes the compiled EDL."
+        },
+        {
+          "technique": "verify-cheapest-artifact-first",
+          "verdict": "conformant",
+          "evidence": "packages/producers/src/cut/define.ts:43 A blocking finish check refuses the render before any render spend."
+        }
+      ]
+    },
+    {
+      "context": "music-video-pipeline",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "lib/sound/mv/render.ts:273 When ffprobe cannot read the muxed output, the render reports the envelope's planned duration as the container's own, so a file that cannot be decoded still produces a successful, plausible result with no error naming it.",
+      "techniques": [
+        {
+          "technique": "silent-defects-get-a-code-or-an-error",
+          "verdict": "deviation",
+          "evidence": "lib/sound/mv/render.ts:273 An unreadable output resolves to a quiet default instead of an error or an unmeasured null. The cut export returns null in the same case. Empty inputs elsewhere do throw (steps.ts:134, fetchAudio.ts:47)."
+        },
+        {
+          "technique": "seek-stable-composition-authoring",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/compositor.ts:245 Particle state is arithmetic over (seed, frameIndex), with no carried simulation state."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/treatment.ts:246 The generated still is moved by the compositor (rung zero), and a motion change keeps the still instead of regenerating it."
+        },
+        {
+          "technique": "derived-turn-markers",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/sections.ts:8 Chapter boundaries are computed from the track's own envelope, never typed in."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "video-assembly",
+      "context": "frames-picture-composition",
+      "reason": "the seat returned unknown"
+    },
+    {
+      "subject": "video-assembly",
+      "context": "cut-and-export",
+      "reason": "withdrawn after review: reviewer (sonnet): The evidence says a cue the vendor refused adds to the failing coverage number, but lib/cut/finishLine.ts:100 runs coveredS over every music clip whatever its status, and lib/cut/deriveTimeline.ts:280-290 still emits a clip with status 'missing' for a spotted cue with no take, so that cue counts as "
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-12-15T22:36:00.466569+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "cut-compiled-from-source",
+        "derived-turn-markers",
+        "drift-correction",
+        "gap-and-refusal-honesty",
+        "multitrack-timeline-discipline",
+        "music-spotting-against-picture",
+        "seek-stable-composition-authoring",
+        "silent-defects-get-a-code-or-an-error"
+      ],
+      "deviations": 1,
+      "context": "cut-and-export",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T22:36:00.466569+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "cut-compiled-from-source",
+        "gap-and-refusal-honesty",
+        "generated-shot-sourcing"
+      ],
+      "deviations": 1,
+      "context": "bound-producers",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T22:36:00.466569+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "cut-compiled-from-source",
+        "gap-and-refusal-honesty",
+        "generated-shot-sourcing",
+        "verify-cheapest-artifact-first"
+      ],
+      "deviations": 1,
+      "context": "visual-producers",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T22:36:00.466569+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "derived-turn-markers",
+        "generated-shot-sourcing",
+        "seek-stable-composition-authoring",
+        "silent-defects-get-a-code-or-an-error"
+      ],
+      "deviations": 1,
+      "context": "music-video-pipeline",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

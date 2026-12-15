@@ -6345,12 +6345,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/producers/score.ts:103 A music refusal ends the job as a fatal sentence and nothing lands on the spot, so the refusal is never recorded at the region of the clock it costs and the cue reads the same as one never rendered.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/producers/score.ts:103 A vendor refusal of a music cue ends the job as a fatal sentence, and landScore binds only takes that were made, so the refusal never lands on the spot and the cut shows the refused cue as 'no take in hand'.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "test-harness",
@@ -6931,11 +6930,7 @@
           "confidence": "strong",
           "state": "deviation",
           "evidence": "lib/cut/deriveTimeline.ts:314 The act-two turn mark is derived from the material's label, but when two scenes match /turn/ the first is taken silently instead of surfacing the double match as a story defect, and two other techniques (silence spotting, drift threshold) are also missed in this context.",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:5f548f222df2e692",
-          "evaluatedRevision": 20,
-          "revisionsBehind": 4,
-          "stale": true
+          "evaluatedAt": "2026-11-03"
         },
         {
           "subject": "live-system-demo-film",
@@ -14936,15 +14931,14 @@
           "revision": 24,
           "changedAt": "2026-11-08",
           "confidence": "strong",
-          "state": "conformant",
-          "evidence": "lib/sound/mv/compositor.ts:245 Every frame is computed from (seed, frameIndex) and precomputed arrays, so the headless export and a scrub draw the same frame for the same index. Sections are derived from the track's own envelope, and the generated still is moved by code (rung zero), not by a video model.",
-          "evaluatedAt": "2026-10-24",
-          "evaluatedAgainst": "sha256-b2:5f548f222df2e692",
-          "evaluatedRevision": 20,
+          "state": "deviation",
+          "evidence": "lib/sound/mv/render.ts:273 When ffprobe cannot read the muxed output, the render reports the envelope's planned duration as the container's own, so a file that cannot be decoded still produces a successful, plausible result with no error naming it.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
           "source": "renamed",
           "renamedFrom": "30a879d3-b06e-4530-a9fa-051ee66769dd",
-          "revisionsBehind": 4,
-          "stale": true
+          "revisionsBehind": 4
         },
         {
           "subject": "music-video-production",
@@ -25331,12 +25325,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "packages/producers/src/frames/define.ts:44 The default render-plates batch plans a refused plate again with nothing changed about its brief, treating a provider refusal as a retriable hole even though the operator confirms the receipt.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/producers/src/frames/define.ts:44 The default render-plates batch plans a refused plate again with nothing about its brief changed, so a provider refusal is treated as a retriable hole when the standard calls it a terminal outcome that needs a re-brief.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "visual-style-locking",

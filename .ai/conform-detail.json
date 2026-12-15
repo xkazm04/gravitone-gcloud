@@ -13965,62 +13965,77 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-03",
-      "evaluatedTs": "2026-11-03T22:54:44.953Z",
-      "worker": "9a48b6a4-490a-4679-84dc-54ce7d2bdd93",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:36:00.466Z",
       "techniques": [
-        {
-          "technique": "derived-turn-markers",
-          "verdict": "deviation",
-          "evidence": "lib/cut/deriveTimeline.ts:314 Derived from a labelled scene (good), but `find` silently takes the first of several matching scenes; the rule says to surface two candidates as a material defect."
-        },
         {
           "technique": "music-spotting-against-picture",
           "verdict": "deviation",
-          "evidence": "lib/cut/finishLine.ts:99 Cue spans are re-derived from the scenes (deriveTimeline.ts:264), but the finish line fails any second not under a cue as 'unscored'; no spot kind for silence exists, so silence chosen on purpose cannot be told apart from a hole."
-        },
-        {
-          "technique": "drift-correction",
-          "verdict": "deviation",
-          "evidence": "lib/cut/finishLine.ts:58 Status is re-derived from the current offset (offsets.ts:37, good), but the tolerance is zero: a clip a few ms off still fails the drift row, against the ~15 ms early / ~45 ms late leave-it threshold, and there is no head/tail measurement."
+          "evidence": "lib/cut/finishLine.ts:106 Full coverage is the pass condition, so silence spotted on purpose can never pass. That is the poured-underneath default the technique rejects."
         },
         {
           "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "lib/cut/deriveTimeline.ts:280 In a project cut, a refused music cue cannot be told apart from one never rendered (both are 'no take in hand'). The fixture has a 'refused' failure, but the derived cut has no such state."
+        },
+        {
+          "technique": "derived-turn-markers",
           "verdict": "conformant",
-          "evidence": "lib/cut/cutDocument.ts:146 A missing plate compiles to an explicit gap carrying its reason, and the export renders it black and lists it in sidecar gaps; voice lines are drawn as MISSING 'written, not recorded'."
+          "evidence": "lib/cut/deriveTimeline.ts:325 The turn is derived from the scene label. Every match is returned, and the caller surfaces extras as moreTurns (fixtureCut.ts:227), so the earlier silent-first-match defect is fixed. No match gives null."
+        },
+        {
+          "technique": "drift-correction",
+          "verdict": "conformant",
+          "evidence": "lib/cut/offsets.ts:36 Status is re-derived from the current offset: a clip zeroed back to its mark shows as ok."
         },
         {
           "technique": "multitrack-timeline-discipline",
           "verdict": "conformant",
-          "evidence": "lib/cut/finishLine.ts:93 Coverage is a union reduced over the same music clips that drew the lane, not prose; picture, voice and music are kept in separate lanes."
+          "evidence": "lib/cut/offsets.ts:32 One value feeds both the bench number and the block position. Lanes come from one scene clock shared with Score."
         },
         {
           "technique": "cut-compiled-from-source",
           "verdict": "conformant",
-          "evidence": "lib/cut/cutDocument.ts:177 The cut compiles to a deterministic, key-sorted, hashed edit decision list that the export only executes."
-        },
-        {
-          "technique": "seek-stable-composition-authoring",
-          "verdict": "conformant",
-          "evidence": "lib/musicVideoExport.ts:6 The music-video export calls renderFrameAt(frameIndex) with the same compositor the preview uses."
+          "evidence": "lib/cut/cutDocument.ts:177 The cut is compiled into a versioned, hashed document that the export only executes."
         },
         {
           "technique": "silent-defects-get-a-code-or-an-error",
           "verdict": "conformant",
-          "evidence": "lib/cutExport.ts:305 A silent stand-in take, which would otherwise mix as plausible narration, becomes an unreachable row that names it; plate-only drawing is declared as `drawn: \"plates\"`."
+          "evidence": "lib/cutExport.ts:368 A plate or take that cannot be resolved renders as a named gap in the result, not as silent black."
+        },
+        {
+          "technique": "seek-stable-composition-authoring",
+          "verdict": "conformant",
+          "evidence": "lib/musicVideoExport.ts:216 The music-video export captures each frame by index through renderFrameAt(i), so no value comes from playback order."
         },
         {
           "technique": "verify-cheapest-artifact-first",
           "verdict": "conformant",
-          "evidence": "lib/cutExport.ts:341 The document's shape and that the picture tiles the clock are checked before any ffmpeg spawn, and the render is a stills animatic; there is no contact-sheet rung."
+          "evidence": "lib/cutExport.ts:341 The document's shape and that the picture tiles the clock are checked before any ffmpeg spawn, and the render is a stills animatic; there is no contact-sheet rung.",
+          "carriedFrom": "2026-11-03"
         },
         {
           "technique": "unreferenced-channels-resample",
           "verdict": "conformant",
-          "evidence": "lib/adRender.ts:384 Generated clips' own sound is explicitly stripped rather than left to occupy a lane; this is the honest 'strip and author in the cut' route."
+          "evidence": "lib/adRender.ts:384 Generated clips' own sound is explicitly stripped rather than left to occupy a lane; this is the honest 'strip and author in the cut' route.",
+          "carriedFrom": "2026-11-03"
         }
       ],
-      "registryProposal": "drift-correction states a perceptual tolerance (~15 ms early / ~45 ms late) but the golden path also asks for a snap that returns the offset to exactly zero; a technique line saying whether a gate should pass an offset inside the tolerance (vs. requiring zero) would settle whether a zero-tolerance finish gate is a deviation."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/cut/deriveTimeline.ts:314 The act-two turn mark is derived from the material's label, but when two scenes match /turn/ the first is taken silently instead of surfacing the double match as a story defect, and two other techniques (silence spotting, drift threshold) are also missed in this context.",
+          "evaluatedAt": "2026-11-03T22:54:44.953Z",
+          "worker": "9a48b6a4-490a-4679-84dc-54ce7d2bdd93",
+          "reason": "replaced by a7871d55-9313-45e8-9e1e-ebdb987dc17f"
+        }
+      ],
+      "withdrawn": {
+        "worker": "a7871d55-9313-45e8-9e1e-ebdb987dc17f",
+        "state": "deviation",
+        "at": "2026-12-15T22:37:03.192457+00:00",
+        "reason": "reviewer (sonnet): The evidence says a cue the vendor refused adds to the failing coverage number, but lib/cut/finishLine.ts:100 runs coveredS over every music clip whatever its status, and lib/cut/deriveTimeline.ts:280-290 still emits a clip with status 'missing' for a spotted cue with no take, so that cue counts as "
+      }
     },
     "d74a16c1-aca7-4dee-9935-c890f5785336/quality-gates": {
       "context": "resource-gates-and-gpu",
@@ -19975,39 +19990,50 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T00:25:18.946Z",
-      "worker": "2f891c6a-1a79-41b7-a1fd-8add78fae73e",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:36:00.466Z",
+      "worker": "a7871d55-9313-45e8-9e1e-ebdb987dc17f",
       "techniques": [
         {
           "technique": "gap-and-refusal-honesty",
           "verdict": "deviation",
-          "evidence": "packages/producers/src/frames/define.ts:44 A refusal is a terminal outcome needing a re-brief or an accepted hole; here it sits beside empty in the batch."
+          "evidence": "packages/producers/src/frames/define.ts:44 Refused is grouped with empty and re-bought by the batch default, with no check that the subject changed."
         },
         {
           "technique": "generated-shot-sourcing",
           "verdict": "conformant",
-          "evidence": "packages/producers/src/motion/define.ts:69 A clip is single-image anchored and needs human-accepted motion, and a decline is a produced outcome. Outside this context, lib/producers/motion.ts:54 fixes durationS at 5 rather than the slot's length."
+          "evidence": "packages/producers/src/motion/define.ts:64 A clip is generated only for a plate with accepted motion. Direction declines when nothing can move (line 9), so a model clip needs a named reason to climb off rung zero."
         },
         {
           "technique": "cut-compiled-from-source",
           "verdict": "conformant",
-          "evidence": "packages/producers/src/cut/define.ts:7 The export is compiled from a deterministic document over the derived timeline."
+          "evidence": "packages/producers/src/cut/define.ts:7 The cut act executes the compiled EDL."
         },
         {
           "technique": "verify-cheapest-artifact-first",
           "verdict": "conformant",
-          "evidence": "packages/producers/src/strips/plan.ts:9 Lint runs before capture, and a passing round looks at a contact sheet (plan.ts:11)."
+          "evidence": "packages/producers/src/cut/define.ts:43 A blocking finish check refuses the render before any render spend."
         },
         {
           "technique": "seek-stable-composition-authoring",
           "verdict": "conformant",
-          "evidence": "packages/producers/src/strips/plan.ts:17 A failing seek gate sends the card back for a fix; the gate itself re-renders frames cold and out of order (pipeline/strips/render.mts:280)."
+          "evidence": "packages/producers/src/strips/plan.ts:17 A failing seek gate sends the card back for a fix; the gate itself re-renders frames cold and out of order (pipeline/strips/render.mts:280).",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "storyboard-grid-conditioning",
           "verdict": "not-applicable",
-          "evidence": "packages/producers/src/frames/define.ts:13 Plates are per-unit images, the per-shot anchoring the technique says to prefer; rg storyboard|grid over these producers finds only a trial-grid comment."
+          "evidence": "packages/producers/src/frames/define.ts:13 Plates are per-unit images, the per-shot anchoring the technique says to prefer; rg storyboard|grid over these producers finds only a trial-grid comment.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/producers/src/frames/define.ts:44 The default render-plates batch plans a refused plate again with nothing changed about its brief, treating a provider refusal as a retriable hole even though the operator confirms the receipt.",
+          "evaluatedAt": "2026-11-09T00:25:18.946Z",
+          "worker": "2f891c6a-1a79-41b7-a1fd-8add78fae73e",
+          "reason": "replaced by a7871d55-9313-45e8-9e1e-ebdb987dc17f"
         }
       ]
     },
@@ -20361,59 +20387,75 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T01:26:34.918Z",
-      "worker": "b7c08f51-7b85-4035-b6c5-9afbcf2226e0",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:36:00.466Z",
+      "worker": "a7871d55-9313-45e8-9e1e-ebdb987dc17f",
       "techniques": [
         {
           "technique": "gap-and-refusal-honesty",
           "verdict": "deviation",
-          "evidence": "lib/producers/score.ts:103 lib/music/errors.ts keeps refused distinct from failed, but here it is only a job outcome. Motion's WAN_LIVE refusal does say its seam honestly."
-        },
-        {
-          "technique": "music-spotting-against-picture",
-          "verdict": "deviation",
-          "evidence": "lib/producers/score.ts:182 Landing writes only takes that were made, so no refused-silence outcome reaches the spotting record. Cue durations are correctly derived from the picture at line 67."
+          "evidence": "lib/producers/score.ts:180 Only made takes reach the spot, so a refused cue leaves no state on the clock region. Motion refusals (motion.ts:252) are also fatal and not landed, while frames refusals land on the unit (frames.ts:244)."
         },
         {
           "technique": "generated-shot-sourcing",
-          "verdict": "deviation",
-          "evidence": "lib/producers/motion.ts:54 Every clip is briefed at a fixed 5 s and ClipRequest carries no duration, so the brief does not state the length of the timeline slot it must fill."
+          "verdict": "conformant",
+          "evidence": "lib/producers/motion.ts:163 The image-to-video clip lands with its model and motion brief kept as provenance, anchored on the unit's plate."
         },
         {
           "technique": "cut-compiled-from-source",
           "verdict": "conformant",
-          "evidence": "lib/producers/cut.ts:184 The export renders a deterministic compiled document, and the job is identified by that document's hash."
+          "evidence": "lib/producers/cut.ts:39 The cut job renders from the compiled document, not from a playhead."
+        },
+        {
+          "technique": "music-spotting-against-picture",
+          "verdict": "deviation",
+          "evidence": "lib/producers/score.ts:182 Landing writes only takes that were made, so no refused-silence outcome reaches the spotting record. Cue durations are correctly derived from the picture at line 67.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "drift-correction",
           "verdict": "conformant",
-          "evidence": "lib/producers/cut.ts:183 Judged on the producer's share only: dialled offsets are read from the stored record into the render, so a correction ships as data without regenerating material."
+          "evidence": "lib/producers/cut.ts:183 Judged on the producer's share only: dialled offsets are read from the stored record into the render, so a correction ships as data without regenerating material.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "silent-defects-get-a-code-or-an-error",
           "verdict": "conformant",
-          "evidence": "lib/producers/cut.ts:212 Segments the export could not reach are booked on the export record; an absent plate is carried as a gap in a draft animatic, which the technique allows."
+          "evidence": "lib/producers/cut.ts:212 Segments the export could not reach are booked on the export record; an absent plate is carried as a gap in a draft animatic, which the technique allows.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "multitrack-timeline-discipline",
           "verdict": "conformant",
-          "evidence": "lib/producers/score.ts:67 Cue timing is computed from the same picture projection the cut derives its clock from, so there is one time authority."
+          "evidence": "lib/producers/score.ts:67 Cue timing is computed from the same picture projection the cut derives its clock from, so there is one time authority.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "storyboard-grid-conditioning",
           "verdict": "not-applicable",
-          "evidence": "lib/producers/motion.ts:182 Each shot is anchored on its own plate; the technique names per-shot frame anchoring as the stronger instrument when an exact start frame exists."
+          "evidence": "lib/producers/motion.ts:182 Each shot is anchored on its own plate; the technique names per-shot frame anchoring as the stronger instrument when an exact start frame exists.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreferenced-channels-resample",
           "verdict": "not-applicable",
-          "evidence": "lib/producers/voice.ts:41 Narration comes from an offline speech pipeline with one stored voice and the animatic picture is stills, so no generator-emitted sound channel reaches the cut."
+          "evidence": "lib/producers/voice.ts:41 Narration comes from an offline speech pipeline with one stored voice and the animatic picture is stills, so no generator-emitted sound channel reaches the cut.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "alignment-names-its-text",
           "verdict": "not-applicable",
-          "evidence": "lib/producers/voice.ts:33 A line is held whole against its card and nothing places a cue inside a clip; a search of lib/ for alignment payload names hit only music-clip's lyric code."
+          "evidence": "lib/producers/voice.ts:33 A line is held whole against its card and nothing places a cue inside a clip; a search of lib/ for alignment payload names hit only music-clip's lyric code.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/producers/score.ts:103 A music refusal ends the job as a fatal sentence and nothing lands on the spot, so the refusal is never recorded at the region of the clock it costs and the cue reads the same as one never rendered.",
+          "evaluatedAt": "2026-11-09T01:26:34.918Z",
+          "worker": "b7c08f51-7b85-4035-b6c5-9afbcf2226e0",
+          "reason": "replaced by a7871d55-9313-45e8-9e1e-ebdb987dc17f"
         }
       ]
     },
@@ -27939,6 +27981,46 @@
           "evaluatedAt": "2026-10-24",
           "worker": null,
           "reason": "replaced by 4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd"
+        }
+      ]
+    },
+    "311a7f00-ddc9-4938-b67a-60807c67e0b4/video-assembly": {
+      "context": "music-video-pipeline",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:36:00.466Z",
+      "worker": "a7871d55-9313-45e8-9e1e-ebdb987dc17f",
+      "techniques": [
+        {
+          "technique": "silent-defects-get-a-code-or-an-error",
+          "verdict": "deviation",
+          "evidence": "lib/sound/mv/render.ts:273 An unreadable output resolves to a quiet default instead of an error or an unmeasured null. The cut export returns null in the same case. Empty inputs elsewhere do throw (steps.ts:134, fetchAudio.ts:47)."
+        },
+        {
+          "technique": "seek-stable-composition-authoring",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/compositor.ts:245 Particle state is arithmetic over (seed, frameIndex), with no carried simulation state."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/treatment.ts:246 The generated still is moved by the compositor (rung zero), and a motion change keeps the still instead of regenerating it."
+        },
+        {
+          "technique": "derived-turn-markers",
+          "verdict": "conformant",
+          "evidence": "lib/sound/mv/sections.ts:8 Chapter boundaries are computed from the track's own envelope, never typed in."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "conformant",
+          "evidence": "lib/sound/mv/compositor.ts:245 Every frame is computed from (seed, frameIndex) and precomputed arrays, so the headless export and a scrub draw the same frame for the same index. Sections are derived from the track's own envelope, and the generated still is moved by code (rung zero), not by a video model.",
+          "evaluatedAt": "2026-10-24",
+          "worker": null,
+          "reason": "replaced by a7871d55-9313-45e8-9e1e-ebdb987dc17f"
         }
       ]
     }
