@@ -13797,24 +13797,34 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-03",
-      "evaluatedTs": "2026-11-03T14:58:47.655Z",
-      "worker": "08ac3fff-5bc3-45e8-99f4-9eb22091539e",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:27:14.946Z",
+      "worker": "ba31ca12-a9a8-42cd-aeb9-33b40be95b8e",
       "techniques": [
         {
           "technique": "isolation-lanes",
           "verdict": "deviation",
-          "evidence": "tests/live/floor.live.spec.ts:52 The fixture universe is opt-in through env. By default the lane inherits the machine's v1 data, while the board-exit lane seeds its own universe."
+          "evidence": "tests/live/floor.live.spec.ts:52 When the env var is missing, the lane silently inherits the developer's world instead of refusing to run. On a clean clone it fails at line 67's empty-store floor; on a developer's machine it certifies their data."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/floor.live.spec.ts:5 The browser-rendered lanes are checked against the store's own live read."
+          "evidence": "tests/live/floor.live.spec.ts:72 The lane drives the real next dev build and reads the expected piles back from the store through the operator's own CLI (ledger-sync live), not from a copied constant."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:5118 Only 1 mutant covers _floor, and it is not in the ledger. Floor.tsx, LaneCells, Month, Composers and load.ts have none."
+          "evidence": "tests/mutants-unit/registry.ts:5118 Only 1 mutant covers _floor, and it is not in the ledger. Floor.tsx, LaneCells, Month, Composers and load.ts have none.",
+          "carriedFrom": "2026-11-03"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/live/floor.live.spec.ts:52 playwright.live.config.ts never sets NEXT_PUBLIC_GRAVITONE_DATA, so by default the Floor's live lane seeds nothing and checks the page against whatever v1 stores this machine holds: the lane inherits the developer's world and fails on a clean clone (its own 'no pile anywhere fails loudly' floor).",
+          "evaluatedAt": "2026-11-03T14:58:47.655Z",
+          "worker": "08ac3fff-5bc3-45e8-99f4-9eb22091539e",
+          "reason": "replaced by ba31ca12-a9a8-42cd-aeb9-33b40be95b8e"
         }
       ]
     },
@@ -19736,36 +19746,53 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:35:32.827Z",
-      "worker": "582093c7-bd51-4762-8300-3322655ae471",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:27:14.946Z",
       "techniques": [
         {
           "technique": "gate-scope-is-not-report-scope",
           "verdict": "deviation",
-          "evidence": "packages/domain/test/machines.test.ts:44 All seven current defineMachine sites in packages/domain/src are listed today, but nothing derives the population or asserts its count; outside transitions.test.ts's own toy machines, no test or pipeline file references defineMachine."
+          "evidence": "packages/domain/test/machines.test.ts:43 A universal claim over a hand-written member list. productionMachine is missing from the list (production.test.ts checks its legal-move table but not the closure, schema or reachability checks), so a new defineMachine export would turn nothing red."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:146 The break of job.machine.ts is registered as data, and tests/mutants-unit/ledger.json records it killed by machines.test.ts."
+          "evidence": "tests/mutants-unit/registry.ts:1375 A seeded mutant (an interrupted job resuming straight to running) is required to turn machines.test.ts red, so the machine test has been observed failing."
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "packages/domain/test/machines.test.ts:212 The check drives the real derivation over a population taken from the table itself, so the decision it names is executed for every edge."
+          "evidence": "packages/domain/test/machines.test.ts:212 The check drives the real derivation over a population taken from the table itself, so the decision it names is executed for every edge.",
+          "carriedFrom": "2026-11-08"
         },
         {
           "technique": "fixture-economics",
           "verdict": "conformant",
-          "evidence": "packages/domain/test/machines.test.ts:133 Pure logic uses in-memory literals, the cheapest fixture that can witness the claim."
+          "evidence": "packages/domain/test/machines.test.ts:133 Pure logic uses in-memory literals, the cheapest fixture that can witness the claim.",
+          "carriedFrom": "2026-11-08"
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "not-applicable",
-          "evidence": "packages/domain/test/transitions.test.ts:10 The test calls the shipped constructor directly; pure logic with no setup has nothing to fork."
+          "evidence": "packages/domain/test/transitions.test.ts:10 The test calls the shipped constructor directly; pure logic with no setup has nothing to fork.",
+          "carriedFrom": "2026-11-08"
         }
-      ]
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/domain/test/machines.test.ts:43 The suite claims a rule over every machine but runs over seven hand-written closedMachine calls, so an eighth defineMachine export would turn nothing red and the claim is about the list, not the set.",
+          "evaluatedAt": "2026-11-08T23:35:32.827Z",
+          "worker": "582093c7-bd51-4762-8300-3322655ae471",
+          "reason": "replaced by ba31ca12-a9a8-42cd-aeb9-33b40be95b8e"
+        }
+      ],
+      "withdrawn": {
+        "worker": "ba31ca12-a9a8-42cd-aeb9-33b40be95b8e",
+        "state": "deviation",
+        "at": "2026-12-15T22:29:07.331112+00:00",
+        "reason": "reviewer (sonnet): The hand-written list does omit productionMachine, but that machine is not among this context's files (context-map.json lists it in no context) and both of this context's machines, job and run, are in the list, so the gap is in a package-wide test about code outside this context."
+      }
     },
     "453eefad-eacc-4fdc-87fb-37e83ded0b47/test-harness": {
       "context": "floor-calendar-port",
@@ -19859,46 +19886,63 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T00:05:32.173Z",
-      "worker": "63b50347-e246-4af6-9784-6f4d8c8e54ce",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:27:14.946Z",
       "techniques": [
         {
           "technique": "platform-quirk-absorption",
           "verdict": "deviation",
-          "evidence": "tests/next-server/producer-gpu-harness.ts:25 The missing-interpreter quirk is absorbed in the kernel helper with its reason attached, but this copy returns undefined under CI and neither forge nor Dojo tests print a warning, so one entry point stays unabsorbed."
-        },
-        {
-          "technique": "gate-scope-is-not-report-scope",
-          "verdict": "deviation",
-          "evidence": "tests/next-server/worker-lanes.test.ts:66 The test claims 'every studio step' over a hand copy of the registry's unexported STEPS, so a tenth step bound there is outside the assertion and nothing goes red."
-        },
-        {
-          "technique": "pin-the-call-not-the-name",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/producer-registry-loads.probe.spec.ts:64 The static-import walk strips comments, skips type-only imports and declares a floor on what it read, and the file explains why the site cannot be witnessed by importing."
-        },
-        {
-          "technique": "isolation-lanes",
-          "verdict": "conformant",
-          "evidence": "tests/next-server/produce-real.test.ts:47 The process kernel is pointed at a temp store before any import resolves, with the incident that forced it recorded beside the line."
-        },
-        {
-          "technique": "negative-control-tests",
-          "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:2385 Bound producers carry named mutants on production lines, each tied to the test file claimed to guard it."
+          "evidence": "tests/next-server/producer-gpu-harness.ts:30 The quirk was fixed once in packages/kernel/test/helpers.ts, but this second copy of the probe has no fix, so a missing interpreter turns into silent skips instead of a named diagnosis."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/producer-gpu-harness.ts:47 The universe is a file store built by the shipped constructor, so WAL and the full migration chain match what the Python and Node children open."
+          "evidence": "tests/next-server/producer-gpu-harness.ts:47 Each test universe migrates its store through the shipped openKernel door before any Python opens it, rather than through a test-only construction route."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/producer-gpu-harness.ts:45 Every child process gets a per-test store, runs, training and frames dir, plus DRY_ONLY, so nothing is inherited from the operator's foundry-out."
+        },
+        {
+          "technique": "negative-control-tests",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:4734 Seeded mutants in the bound Suno producer (re-creating a model that already has clips; swallowing a crash) must turn producer-suno-crash.test.ts red."
+        },
+        {
+          "technique": "gate-scope-is-not-report-scope",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/worker-lanes.test.ts:66 The test claims 'every studio step' over a hand copy of the registry's unexported STEPS, so a tenth step bound there is outside the assertion and nothing goes red.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "pin-the-call-not-the-name",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/producer-registry-loads.probe.spec.ts:64 The static-import walk strips comments, skips type-only imports and declares a floor on what it read, and the file explains why the site cannot be witnessed by importing.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "tests/next-server/worker-lanes.test.ts:18 The test reads the registry the worker binds and spawns the real workers/runner.mts instead of composing its own producer list."
+          "evidence": "tests/next-server/worker-lanes.test.ts:18 The test reads the registry the worker binds and spawns the real workers/runner.mts instead of composing its own producer list.",
+          "carriedFrom": "2026-11-09"
         }
-      ]
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/producer-gpu-harness.ts:25 This second copy of the interpreter probe lacks the CI throw that packages/kernel/test/helpers.ts:30 added, so on a runner without Python every forge and Dojo describe.skipIf block skips and the lane still reports green.",
+          "evaluatedAt": "2026-11-09T00:05:32.173Z",
+          "worker": "63b50347-e246-4af6-9784-6f4d8c8e54ce",
+          "reason": "replaced by ba31ca12-a9a8-42cd-aeb9-33b40be95b8e"
+        }
+      ],
+      "withdrawn": {
+        "worker": "ba31ca12-a9a8-42cd-aeb9-33b40be95b8e",
+        "state": "deviation",
+        "at": "2026-12-15T22:29:07.426673+00:00",
+        "reason": "reviewer (sonnet): The harness does lack the CI throw, but 'the lane reads green' is contradicted: `vitest run` also collects packages/*/test, where suites such as events.python.test.ts:21 call the helpers.ts findPython at module level, which throws under CI, so a CI runner with no Python turns the lane red with a nam"
+      }
     },
     "3ceb5985-07f1-4504-830b-fca7669a4404/test-harness": {
       "context": "review-and-runs-history",

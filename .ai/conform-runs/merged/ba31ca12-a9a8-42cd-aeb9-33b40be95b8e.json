@@ -1,0 +1,100 @@
+{
+  "schema": "conform-run/1",
+  "worker": "ba31ca12-a9a8-42cd-aeb9-33b40be95b8e",
+  "subject": "test-harness",
+  "evaluatedAt": "2026-12-15T22:27:14.946149+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "floor-hub-screen",
+      "subject": "test-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evidence": "tests/live/floor.live.spec.ts:52 playwright.live.config.ts sets GRAVITONE_STORE_PATH but never NEXT_PUBLIC_GRAVITONE_DATA, so a local `npm run test:live` seeds nothing and compares the Floor against whatever v1 stores the developer's machine holds; only CI (.github/workflows/gates.yml:521) supplies the fixture env, so the isolation is left to the invoker instead of being enforced by the lane.",
+      "techniques": [
+        {
+          "technique": "isolation-lanes",
+          "verdict": "deviation",
+          "evidence": "tests/live/floor.live.spec.ts:52 When the env var is missing, the lane silently inherits the developer's world instead of refusing to run. On a clean clone it fails at line 67's empty-store floor; on a developer's machine it certifies their data."
+        },
+        {
+          "technique": "live-app-harness",
+          "verdict": "conformant",
+          "evidence": "tests/live/floor.live.spec.ts:72 The lane drives the real next dev build and reads the expected piles back from the store through the operator's own CLI (ledger-sync live), not from a copied constant."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "test-harness",
+      "context": "decision-and-gates",
+      "reason": "evidence leans on decision/driver.ts, which is not a tracked file"
+    },
+    {
+      "subject": "test-harness",
+      "context": "run-records-and-slots",
+      "reason": "evidence leans on slots/sweep.ts, which is not a tracked file"
+    },
+    {
+      "subject": "test-harness",
+      "context": "domain-run-job-steps",
+      "reason": "withdrawn after review: reviewer (sonnet): The hand-written list does omit productionMachine, but that machine is not among this context's files (context-map.json lists it in no context) and both of this context's machines, job and run, are in the list, so the gap is in a package-wide test about code outside this context."
+    },
+    {
+      "subject": "test-harness",
+      "context": "bound-producers",
+      "reason": "withdrawn after review: reviewer (sonnet): The harness does lack the CI throw, but 'the lane reads green' is contradicted: `vitest run` also collects packages/*/test, where suites such as events.python.test.ts:21 call the helpers.ts findPython at module level, which throws under CI, so a CI runner with no Python turns the lane red with a nam"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-12-15T22:27:14.946149+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "gate-scope-is-not-report-scope",
+        "negative-control-tests"
+      ],
+      "deviations": 1,
+      "context": "domain-run-job-steps",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T22:27:14.946149+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "a-test-helper-is-a-fork-of-the-driver",
+        "isolation-lanes",
+        "negative-control-tests",
+        "platform-quirk-absorption"
+      ],
+      "deviations": 1,
+      "context": "bound-producers",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T22:27:14.946149+00:00",
+      "bundle": "software-engineering",
+      "subjects": [
+        "test-harness"
+      ],
+      "techniques": [
+        "isolation-lanes",
+        "live-app-harness"
+      ],
+      "deviations": 1,
+      "context": "floor-hub-screen",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

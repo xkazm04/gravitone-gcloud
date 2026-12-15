@@ -6368,11 +6368,7 @@
           "confidence": "probable",
           "state": "deviation",
           "evidence": "tests/next-server/producer-gpu-harness.ts:25 This second copy of the interpreter probe lacks the CI throw that packages/kernel/test/helpers.ts:30 added, so on a runner without Python every forge and Dojo describe.skipIf block skips and the lane still reports green.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evaluatedAt": "2026-11-09"
         },
         {
           "subject": "module-design",
@@ -7941,11 +7937,7 @@
           "confidence": "strong",
           "state": "deviation",
           "evidence": "packages/domain/test/machines.test.ts:43 The suite claims a rule over every machine but runs over seven hand-written closedMachine calls, so an eighth defineMachine export would turn nothing red and the claim is about the list, not the set.",
-          "evaluatedAt": "2026-11-08",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evaluatedAt": "2026-11-08"
         },
         {
           "subject": "fleet-orchestration",
@@ -8550,12 +8542,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "tests/live/floor.live.spec.ts:52 playwright.live.config.ts never sets NEXT_PUBLIC_GRAVITONE_DATA, so by default the Floor's live lane seeds nothing and checks the page against whatever v1 stores this machine holds: the lane inherits the developer's world and fails on a clean clone (its own 'no pile anywhere fails loudly' floor).",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:c96e1ee699a88119",
-          "evaluatedRevision": 27,
-          "revisionsBehind": 3,
-          "stale": true
+          "evidence": "tests/live/floor.live.spec.ts:52 playwright.live.config.ts sets GRAVITONE_STORE_PATH but never NEXT_PUBLIC_GRAVITONE_DATA, so a local `npm run test:live` seeds nothing and compares the Floor against whatever v1 stores the developer's machine holds; only CI (.github/workflows/gates.yml:521) supplies the fixture env, so the isolation is left to the invoker instead of being enforced by the lane.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 3
         },
         {
           "subject": "supply-chain",
