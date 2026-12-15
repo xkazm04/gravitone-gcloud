@@ -1778,12 +1778,11 @@
           "changedAt": "2026-11-07",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/agent/envelope.ts:34 Reviewer engines act as judges inside the article critique loop, yet the parsed envelope keeps only final, errors, turns and costUsd and never the model the call resolved to, so a verdict is stamped with the requested slug (lib/articles/critique.ts rv.model) and not with the instrument that actually scored it.",
-          "evaluatedAt": "2026-11-04",
-          "evaluatedAgainst": "sha256-b2:7ccead00b7f92aba",
-          "evaluatedRevision": 37,
-          "revisionsBehind": 2,
-          "stale": true
+          "evidence": "lib/agent/envelope.ts:5 Reviewer engines are judges in the article critique, but the seam reduces each engine's stdout to final/errors/turns/costUsd and drops the model the call actually resolved to, so no run artifact can show which instrument scored a review.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:fde9b0a89e3b5c4c",
+          "evaluatedRevision": 42,
+          "revisionsBehind": 2
         },
         {
           "subject": "test-harness",
@@ -2215,14 +2214,13 @@
           "changedAt": "2026-11-07",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/articles/critique.ts:378 The truth-dimension `critique` item passes once the writer (the reviewed candidate) has written a disposition with any non-empty reason for each blocker factual finding. It reads the writer's own account of how a finding was handled, never the revised post. Nothing checks those dispositions against the post, and the last round's rewrite is not re-reviewed (critique.ts:244), so a green critique row can stand over an artifact no reviewer saw.",
-          "evaluatedAt": "2026-10-24",
-          "evaluatedAgainst": "sha256-b2:7ccead00b7f92aba",
-          "evaluatedRevision": 37,
+          "evidence": "lib/articles/critique.ts:384 The truth-dimension critique item passes once the writer (the reviewed candidate) gives each blocker factual finding a disposition with a non-empty reason. It reads the candidate's account and never the revised post, and the last round's rewrite is never re-reviewed, so a green critique row can stand over an artifact no reviewer saw.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:fde9b0a89e3b5c4c",
+          "evaluatedRevision": 42,
           "source": "renamed",
           "renamedFrom": "0572228c-bd2e-42a3-a146-6a91d10fa08f",
-          "revisionsBehind": 2,
-          "stale": true
+          "revisionsBehind": 2
         },
         {
           "subject": "review-iteration-loops",
@@ -2749,11 +2747,7 @@
           "confidence": "probable",
           "state": "deviation",
           "evidence": "lib/articles/types.ts:689 The trial contract this engine writes posts around decides upheld or challenged only by comparing delta with a declared minimum-effect band, and the per-arm sd and the CI are reported but never decide; nothing checks that the between-arm spread clears the within-arm SD, so with n=3 and a wide sd a band-clearing delta still publishes an order that sits inside the noise (computeVerdict in lib/articles/trial/verdict.ts, in another context, works the same way).",
-          "evaluatedAt": "2026-11-04",
-          "evaluatedAgainst": "sha256-b2:7ccead00b7f92aba",
-          "evaluatedRevision": 37,
-          "revisionsBehind": 2,
-          "stale": true
+          "evaluatedAt": "2026-11-04"
         },
         {
           "subject": "agent-instruction-files",
@@ -2853,12 +2847,11 @@
           "changedAt": "2026-11-07",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "lib/articles/trial/verdict.ts:369 computeVerdict calls a trial challenged or upheld when the delta clears the preregistered band, and never compares that delta with the arms' within-condition SD, which it computes and only reports; so an order can be published that sits inside one SD of run-to-run noise.",
-          "evaluatedAt": "2026-11-04",
-          "evaluatedAgainst": "sha256-b2:7ccead00b7f92aba",
-          "evaluatedRevision": 37,
-          "revisionsBehind": 2,
-          "stale": true
+          "evidence": "lib/articles/trial/verdict.ts:369 computeVerdict publishes challenged or upheld whenever the mean delta clears the preregistered band. It never compares the delta with the standard error of the difference, or with the arms' SD it computes, so with n=3 an order can be published from inside run-to-run noise.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:fde9b0a89e3b5c4c",
+          "evaluatedRevision": 42,
+          "revisionsBehind": 2
         },
         {
           "subject": "test-harness",
@@ -17996,14 +17989,13 @@
           "changedAt": "2026-11-07",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "packages/ui/src/components/review/PacketReview.tsx:205 The human gate draws each check row in one of two tones. The ReviewCheck type carries only `ok: boolean`, and the article adapter (lib/decision/v1/sources/article.ts:153) sets ok whenever the status is not \"fail\", so a not-measured item is drawn in the emerald pass tone. That is the green row nobody measured that lib/articles/checks.ts says must never read as passed; only the value text says \"not measured\".",
-          "evaluatedAt": "2026-10-24",
-          "evaluatedAgainst": "sha256-b2:7ccead00b7f92aba",
-          "evaluatedRevision": 37,
+          "evidence": "packages/ui/src/components/review/PacketReview.tsx:242 The human gate draws each check row in one of two tones from a boolean. The adapter sets ok for every status except fail, so a not-measured item is drawn in the emerald pass tone, which is the green row nobody measured that the check source forbids.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:fde9b0a89e3b5c4c",
+          "evaluatedRevision": 42,
           "source": "renamed",
           "renamedFrom": "571eae96-e297-40c6-a556-3a3bf8f48e3f",
-          "revisionsBehind": 2,
-          "stale": true
+          "revisionsBehind": 2
         },
         {
           "subject": "agent-cli-transport",

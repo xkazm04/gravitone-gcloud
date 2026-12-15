@@ -15140,52 +15140,71 @@
       "subject": "eval-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-04",
-      "evaluatedTs": "2026-11-04T03:50:49.125Z",
-      "worker": "fcc88a97-d113-4c08-b82c-919499414d56",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:45:18.761Z",
+      "worker": "368de655-2c42-4ba1-aa89-16b5dca9ff8a",
       "techniques": [
         {
           "technique": "resolution-precondition",
           "verdict": "deviation",
-          "evidence": "lib/articles/trial/verdict.ts:369 The order is decided by delta > minEffect band only. sampleSd is computed per arm but never gates the verdict, so a two-arm order can be published inside one SD of the arms' own spread."
+          "evidence": "lib/articles/trial/verdict.ts:16 The noise estimate (the bootstrap CI and the per-arm sd) is computed but explicitly never gates the order. The tie is reported only when delta falls inside the band."
         },
         {
           "technique": "metric-role-contract",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/registryRecord.ts:119 There is exactly one optimized metric with a direction, and every other metric is a threshold guard. An arm that fails a guard cannot win (verdict.ts:335 failedGuards)."
+          "evidence": "lib/articles/trial/store.ts:17 One optimized metric plus threshold guards, sealed by hash before the first measured run."
+        },
+        {
+          "technique": "comparison-modes",
+          "verdict": "conformant",
+          "evidence": "lib/articles/trial/verdict.ts:10 A two-arm comparison with the winner rule and the aggregation (mean delta) declared in advance."
         },
         {
           "technique": "scenario-design",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/store.ts:236 The prereg is sealed by sha256. Exec and close refuse a prereg changed since the seal, so the exam cannot change under a stable trial id."
+          "evidence": "lib/articles/trial/store.ts:236 The prereg is sealed by sha256. Exec and close refuse a prereg changed since the seal, so the exam cannot change under a stable trial id.",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "selection-over-noise",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/registryRecord.ts:135 Every measured command after the seal is printed in the published record, so the attempt count travels with the number. Pilots are counted separately (line 140)."
+          "evidence": "lib/articles/trial/registryRecord.ts:135 Every measured command after the seal is printed in the published record, so the attempt count travels with the number. Pilots are counted separately (line 140).",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "eval-economics",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/verdict.ts:362 The model-call and wall budgets are declared and sealed before measurement. Overspending voids the trial instead of producing a result."
+          "evidence": "lib/articles/trial/verdict.ts:362 The model-call and wall budgets are declared and sealed before measurement. Overspending voids the trial instead of producing a result.",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "reliability-aggregation",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/verdict.ts:156 N is declared before the run with a floor of 3, and an arm short of n voids the trial (line 361). The aggregation rule is the mean, declared in the header contract."
+          "evidence": "lib/articles/trial/verdict.ts:156 N is declared before the run with a floor of 3, and an arm short of n voids the trial (line 361). The aggregation rule is the mean, declared in the header contract.",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "failure-attribution",
           "verdict": "conformant",
-          "evidence": "lib/articles/trial/verdict.ts:357 A failed control or a short arm is attributed to the protocol layer (void, plus a registry lead at store.ts:775), not counted against either arm."
+          "evidence": "lib/articles/trial/verdict.ts:357 A failed control or a short arm is attributed to the protocol layer (void, plus a registry lead at store.ts:775), not counted against either arm.",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "candidate-write-access",
           "verdict": "not-applicable",
-          "evidence": "lib/articles/trial/store.ts:21 The arms are the techniques under test, not agents with a shell. The agent that writes results.json is the experimenter, a surface the code names openly; see registryProposal."
+          "evidence": "lib/articles/trial/store.ts:21 The arms are the techniques under test, not agents with a shell. The agent that writes results.json is the experimenter, a surface the code names openly; see registryProposal.",
+          "carriedFrom": "2026-11-04"
         }
       ],
-      "registryProposal": "candidate-write-access lists the candidate's write surfaces, but it has no row for an experimenter-agent that frames the prereg, builds the harness, and itself writes the results file the verdict computes from. A sha256 seal plus an exec log (store.ts:17-21) catches drift but not fabrication. The technique could say what a harness must assert when the measurer, not the candidate, holds the pen."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/articles/trial/verdict.ts:369 computeVerdict calls a trial challenged or upheld when the delta clears the preregistered band, and never compares that delta with the arms' within-condition SD, which it computes and only reports; so an order can be published that sits inside one SD of run-to-run noise.",
+          "evaluatedAt": "2026-11-04T03:50:49.125Z",
+          "worker": "fcc88a97-d113-4c08-b82c-919499414d56",
+          "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
+        }
+      ]
     },
     "d74a16c1-aca7-4dee-9935-c890f5785336/eval-harness": {
       "context": "resource-gates-and-gpu",
@@ -15506,37 +15525,57 @@
       "subject": "eval-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-04",
-      "evaluatedTs": "2026-11-04T04:21:42.594Z",
-      "worker": "d80ab54f-4dff-49a5-8204-5a9335b9a24d",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:45:18.761Z",
       "techniques": [
         {
           "technique": "resolution-precondition",
           "verdict": "deviation",
-          "evidence": "lib/articles/types.ts:689 Only the declared band decides (types.ts:624 minEffect). Nothing compares delta with sd before upheld or challenged is emitted, so an order can be published inside the noise."
+          "evidence": "lib/articles/types.ts:708 The contract declares that the noise never gates the published order."
         },
         {
           "technique": "metric-role-contract",
           "verdict": "conformant",
-          "evidence": "lib/articles/types.ts:584 Exactly one optimized metric, plus TrialThreshold guards that each arm must clear to win."
-        },
-        {
-          "technique": "assertion-vs-judgment",
-          "verdict": "conformant",
-          "evidence": "lib/articles/types.ts:679 The verdict is code over prereg and results; the model reviewers critique the prose only. engine.ts:18 makes the post check code as well."
+          "evidence": "lib/articles/types.ts:675 Arm results separate the one optimized metric (observations) from per-threshold guards (line 677)."
         },
         {
           "technique": "eval-economics",
           "verdict": "conformant",
-          "evidence": "lib/articles/types.ts:634 The model-call and wall-time budget is sealed in the prereg, and going over it voids the trial. The dry stand-in (dryAgent.ts) is a mock mode at the job level."
+          "evidence": "lib/articles/dryAgent.ts:8 A per-job dry stand-in runs the whole seam (argv, workspace, envelope) without spending a seat."
+        },
+        {
+          "technique": "candidate-write-access",
+          "verdict": "conformant",
+          "evidence": "lib/articles/types.ts:248 Writes are listed as a surface: a reviewer's leftovers are recorded and never read back."
+        },
+        {
+          "technique": "assertion-vs-judgment",
+          "verdict": "conformant",
+          "evidence": "lib/articles/types.ts:679 The verdict is code over prereg and results; the model reviewers critique the prose only. engine.ts:18 makes the post check code as well.",
+          "carriedFrom": "2026-11-04"
         },
         {
           "technique": "comparison-modes",
           "verdict": "conformant",
-          "evidence": "lib/articles/types.ts:566 A two-arm question with a declared vocabulary of winners, including null and void, so a tie or a broken protocol is not reported as a win."
+          "evidence": "lib/articles/types.ts:566 A two-arm question with a declared vocabulary of winners, including null and void, so a tie or a broken protocol is not reported as a win.",
+          "carriedFrom": "2026-11-04"
         }
       ],
-      "registryProposal": "candidate-write-access covers only the CANDIDATE writing to the instrument. Here an agent with a shell and a declared prior (types.ts:617) writes the harness that measures both arms and the results.json the coded verdict reads, and only the prereg is sealed. The technique could name the experimenter-writes-the-measurement surface: an agent arbitrating between two techniques, rather than being scored itself."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/articles/types.ts:689 The trial contract this engine writes posts around decides upheld or challenged only by comparing delta with a declared minimum-effect band, and the per-arm sd and the CI are reported but never decide; nothing checks that the between-arm spread clears the within-arm SD, so with n=3 and a wide sd a band-clearing delta still publishes an order that sits inside the noise (computeVerdict in lib/articles/trial/verdict.ts, in another context, works the same way).",
+          "evaluatedAt": "2026-11-04T04:21:42.594Z",
+          "worker": "d80ab54f-4dff-49a5-8204-5a9335b9a24d",
+          "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
+        }
+      ],
+      "withdrawn": {
+        "worker": "368de655-2c42-4ba1-aa89-16b5dca9ff8a",
+        "state": "deviation",
+        "at": "2026-12-15T23:46:29.847888+00:00",
+        "reason": "reviewer (sonnet): The deviation is about the trial's decision rule, which is implemented by computeVerdict in lib/articles/trial/verdict.ts (context article-trials-and-medium), while the anchor types.ts:708 is only a type comment saying the CI is not decisive; the engine's own code neither computes nor applies that v"
+      }
     },
     "18bf2edc-835f-4f6d-85cd-1d95474fb6bb/eval-harness": {
       "context": "cull-run-desk",
@@ -15804,34 +15843,51 @@
       "subject": "eval-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-04",
-      "evaluatedTs": "2026-11-04T05:08:23.808Z",
-      "worker": "622cbf6f-5118-46fb-9463-6118264663f9",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:45:18.761Z",
+      "worker": "368de655-2c42-4ba1-aa89-16b5dca9ff8a",
       "techniques": [
         {
           "technique": "judge-stability",
           "verdict": "deviation",
-          "evidence": "lib/agent/envelope.ts:34 The standard says a pin is verified by what it resolved to, stamped on the run artifact. The envelope drops the resolved model identifier, leaving only the requested slug."
+          "evidence": "lib/agent/envelope.ts:5 A pin is checked by what it resolved to. The parsed envelope (claude, codex and agy readers alike) keeps no resolved model id, so the judge pin rests on the requested slug alone."
         },
         {
-          "technique": "monitor-inside-the-loop",
+          "technique": "eval-economics",
           "verdict": "conformant",
-          "evidence": "lib/agent/reviewerEngines.ts:22 The reviewer reads the work product itself (the post, its sources and the experiment files), not the writer's account of it."
-        },
-        {
-          "technique": "assertion-vs-judgment",
-          "verdict": "conformant",
-          "evidence": "lib/agent/reviewerEngines.ts:16 The judge returns its verdict as structured output, and nothing it writes to disk is read back, so measuring cannot contaminate what is measured."
-        },
-        {
-          "technique": "outcome-conditioned-cost",
-          "verdict": "conformant",
-          "evidence": "lib/agent/cliSeam.ts:45 Unavailable and seat-limit runs are classified as runs that did not happen, kept apart from completed or errored work. This separates harness failures from arm failures."
+          "evidence": "lib/agent/agentArgs.ts:64 A mock mode: an argv override runs a stub instead of spending a seat, and resolveEngineBin has the same override per reviewer engine."
         },
         {
           "technique": "candidate-write-access",
           "verdict": "conformant",
-          "evidence": "lib/agent/cliSeam.ts:65 The candidate writer runs in an isolated workspace (checked by assertIsolatedWorkspace) that cannot hold the reviewer's REVIEW.md rubric."
+          "evidence": "lib/agent/cliSeam.ts:59 The writer (the candidate) gets no shell, and assertIsolatedWorkspace limits its workspace to inputs/ and out/, so it cannot reach the checks that score it."
+        },
+        {
+          "technique": "monitor-inside-the-loop",
+          "verdict": "conformant",
+          "evidence": "lib/agent/reviewerEngines.ts:22 The reviewer reads the work product itself (the post, its sources and the experiment files), not the writer's account of it.",
+          "carriedFrom": "2026-11-04"
+        },
+        {
+          "technique": "assertion-vs-judgment",
+          "verdict": "conformant",
+          "evidence": "lib/agent/reviewerEngines.ts:16 The judge returns its verdict as structured output, and nothing it writes to disk is read back, so measuring cannot contaminate what is measured.",
+          "carriedFrom": "2026-11-04"
+        },
+        {
+          "technique": "outcome-conditioned-cost",
+          "verdict": "conformant",
+          "evidence": "lib/agent/cliSeam.ts:45 Unavailable and seat-limit runs are classified as runs that did not happen, kept apart from completed or errored work. This separates harness failures from arm failures.",
+          "carriedFrom": "2026-11-04"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/agent/envelope.ts:34 Reviewer engines act as judges inside the article critique loop, yet the parsed envelope keeps only final, errors, turns and costUsd and never the model the call resolved to, so a verdict is stamped with the requested slug (lib/articles/critique.ts rv.model) and not with the instrument that actually scored it.",
+          "evaluatedAt": "2026-11-04T05:08:23.808Z",
+          "worker": "622cbf6f-5118-46fb-9463-6118264663f9",
+          "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
         }
       ]
     },
@@ -28543,6 +28599,76 @@
           "evaluatedAt": "2026-10-24",
           "worker": null,
           "reason": "replaced by a99f7b0b-36a5-45d6-b600-36391aaae966"
+        }
+      ]
+    },
+    "396608fd-9886-4a9d-829d-4a5efb6ea9d3/eval-harness": {
+      "context": "article-check-and-critique",
+      "subject": "eval-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:45:18.761Z",
+      "worker": "368de655-2c42-4ba1-aa89-16b5dca9ff8a",
+      "techniques": [
+        {
+          "technique": "monitor-inside-the-loop",
+          "verdict": "deviation",
+          "evidence": "lib/articles/critique.ts:384 The gate reads the writer's story about the fix, not the artifact, and no second reviewer diffs the two."
+        },
+        {
+          "technique": "judge-stability",
+          "verdict": "deviation",
+          "evidence": "lib/articles/critique.ts:212 Each review is stamped with the panel's requested model, not the resolved one. The panel spans providers, which addresses own-family preference, but the pin is never verified."
+        },
+        {
+          "technique": "assertion-vs-judgment",
+          "verdict": "conformant",
+          "evidence": "lib/articles/checks.ts:3 Deterministic checks sit as the outer gate, with model critique reserved for truth and quality."
+        },
+        {
+          "technique": "failure-signatures-beside-the-pass-rate",
+          "verdict": "conformant",
+          "evidence": "lib/articles/checks.ts:7 A detector that cannot fire reports not-measured rather than pass, at the source."
+        },
+        {
+          "technique": "eval-economics",
+          "verdict": "conformant",
+          "evidence": "lib/articles/critiqueStep.ts:37 The critique loop's spend is bounded and computed (8 to 39 turns) as a design input."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/articles/critique.ts:378 The truth-dimension `critique` item passes once the writer (the reviewed candidate) has written a disposition with any non-empty reason for each blocker factual finding. It reads the writer's own account of how a finding was handled, never the revised post. Nothing checks those dispositions against the post, and the last round's rewrite is not re-reviewed (critique.ts:244), so a green critique row can stand over an artifact no reviewer saw.",
+          "evaluatedAt": "2026-10-24",
+          "worker": null,
+          "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
+        }
+      ]
+    },
+    "3ceb5985-07f1-4504-830b-fca7669a4404/eval-harness": {
+      "context": "review-and-runs-history",
+      "subject": "eval-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:45:18.761Z",
+      "worker": "368de655-2c42-4ba1-aa89-16b5dca9ff8a",
+      "techniques": [
+        {
+          "technique": "failure-signatures-beside-the-pass-rate",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/review/PacketReview.tsx:242 A zero from a detector that cannot fire must read as not measured. The two-tone row collapses it into pass, and only the value text differs."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/ui/src/components/review/PacketReview.tsx:205 The human gate draws each check row in one of two tones. The ReviewCheck type carries only `ok: boolean`, and the article adapter (lib/decision/v1/sources/article.ts:153) sets ok whenever the status is not \"fail\", so a not-measured item is drawn in the emerald pass tone. That is the green row nobody measured that lib/articles/checks.ts says must never read as passed; only the value text says \"not measured\".",
+          "evaluatedAt": "2026-10-24",
+          "worker": null,
+          "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
         }
       ]
     }
