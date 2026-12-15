@@ -20531,16 +20531,31 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "not-applicable",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T01:26:34.918Z",
-      "worker": "b7c08f51-7b85-4035-b6c5-9afbcf2226e0",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:22:15.982Z",
       "techniques": [
         {
           "technique": "music-spotting-against-picture",
           "verdict": "not-applicable",
-          "evidence": "packages/ui/src/components/audio/batch.ts:42 A selectable prompt-technique label for standalone sound generation; nothing here places a cue against picture."
+          "evidence": "packages/ui/src/components/audio/batch.ts:42 A selectable prompt-technique label for standalone sound generation; nothing here places a cue against picture.",
+          "carriedFrom": "2026-11-09"
         }
-      ]
+      ],
+      "superseded": [
+        {
+          "state": "not-applicable",
+          "evidence": "packages/ui/src/components/audio/brief.ts:24 A brief here asks only for tempo, key and length with no position on any clock: a case-insensitive search of the whole audio component directory for timeline, compileCut, deriveTimeline, offsetMs and storyboard found nothing, and the one picture word is the sfx technique label picture-as-timing-brief in batch.ts:42.",
+          "evaluatedAt": "2026-11-09T01:26:34.918Z",
+          "worker": "b7c08f51-7b85-4035-b6c5-9afbcf2226e0",
+          "reason": "replaced by ccd0f075-4635-44e9-bd4a-87b062cc1dcd"
+        }
+      ],
+      "withdrawn": {
+        "worker": "ccd0f075-4635-44e9-bd4a-87b062cc1dcd",
+        "state": "not-applicable",
+        "at": "2026-12-15T23:23:31.221947+00:00",
+        "reason": "reviewer (sonnet): The claim that a brief here asks only for tempo, key and length is contradicted by BatchBrief (batch.ts, lines shortly after 125), which also carries prompt, negative, technique, terms and loop; brief.ts:24 is only the subset used to compare brief with measurement, so it is the wrong anchor for show"
+      }
     },
     "7d7b94f7-f312-4ea4-b315-23df705c2286/video-assembly": {
       "context": "bound-producers",
@@ -21002,44 +21017,67 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "not-applicable",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T02:50:58.393Z",
-      "worker": "fe98f84f-1351-4332-a814-e1b3edf58f5c",
-      "techniques": []
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:22:15.982Z",
+      "worker": "ccd0f075-4635-44e9-bd4a-87b062cc1dcd",
+      "techniques": [],
+      "superseded": [
+        {
+          "state": "not-applicable",
+          "evidence": "lib/articles/checksStatic.ts:82 These gates measure the prose, figures and rendered HTML of a written post and never assemble media on a clock; a case-insensitive search of all of lib/articles for timeline, spotting, storyboard, keyframe and nudge found no hits.",
+          "evaluatedAt": "2026-11-09T02:50:58.393Z",
+          "worker": "fe98f84f-1351-4332-a814-e1b3edf58f5c",
+          "reason": "replaced by ccd0f075-4635-44e9-bd4a-87b062cc1dcd"
+        }
+      ]
     },
     "51e3f5c9-f984-40e7-9588-f8eab2b916f9/video-assembly": {
       "context": "score-and-ads",
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T02:50:58.393Z",
-      "worker": "fe98f84f-1351-4332-a814-e1b3edf58f5c",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:22:15.982Z",
+      "worker": "ccd0f075-4635-44e9-bd4a-87b062cc1dcd",
       "techniques": [
         {
           "technique": "music-spotting-against-picture",
           "verdict": "deviation",
-          "evidence": "lib/score/spots.ts:69 Purpose and hard constraints are well carried (takes.ts:83) and silence is not filled, but there is no mark-plus-offset form; the intended tail of a cue survives only as prose at lib/studio/score.ts:167."
+          "evidence": "lib/score/spots.ts:69 A cue is addressed by scene references with no offset, so it cannot enter or exit mid-scene or overhang by intent. The purpose sentence does travel as the brief (takes.ts cue.intent = note)."
         },
         {
           "technique": "gap-and-refusal-honesty",
           "verdict": "deviation",
-          "evidence": "lib/score/spots.ts:231 ScoreSpot has no failure or refused field and this projection passes none, so the CueSpot.failure vocabulary reaches only the hand-typed SPOTS fixture; a real refusal cannot be held as a state of the cue. Unplaced movements are honest, with reasons (spots.ts:169)."
+          "evidence": "lib/studio/score.ts:298 In the same file, SPOTS marks cue-2 as refused (line 158, failure: \"refused\"). The fixture timeline still draws it as plain 'missing', which merges refused and missing, the two states the technique keeps apart. The fixture is used for the seeded project's Cut."
+        },
+        {
+          "technique": "multitrack-timeline-discipline",
+          "verdict": "deviation",
+          "evidence": "lib/studio/score.ts:297 The fixture TIMELINE hand-types start and length values that sceneClock/cuesFrom compute in the same file (line 178). They agree today only by coincidence, and this is the copy the Cut draws for the seeded project."
         },
         {
           "technique": "derived-turn-markers",
           "verdict": "conformant",
-          "evidence": "lib/score/picture.ts:88 The semantic source is a labelled field carrying a note that it is load-bearing, taken from the beat's own kind rather than an index. The position computation lives outside this context."
+          "evidence": "lib/score/picture.ts:105 The turn's semantic source is the script beat's role (kind 'turn'), carried onto the scene so the act marker can be derived from the material rather than typed."
         },
         {
           "technique": "generated-shot-sourcing",
           "verdict": "conformant",
-          "evidence": "lib/motion/direction.ts:24 Rung zero is implemented: a plate with no separable element is declined with a reason, and proposed moves are filtered in code against the reading."
+          "evidence": "lib/motion/direction.ts:23 The motion author can decline: a plate with nothing separable gets no model motion line and is left for the editor to move."
         },
         {
-          "technique": "multitrack-timeline-discipline",
+          "technique": "window-plan-validation-is-asymmetric",
           "verdict": "conformant",
-          "evidence": "lib/studio/score.ts:178 One derivation of the clock from scene holds, with cue spans computed from it; the hand-typed TIMELINE beside it is fixture data."
+          "evidence": "lib/ads/validate.ts:602 A runtime off target is kept and the sum is shown, never trimmed to fit. Separately, shots with no duration are refused, as the technique asks."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/score/spots.ts:69 A spot's whole address is a list of scene ids, which re-derives on a retime but cannot express a mid-scene entry, exit or authored overhang, so the cue is not free to resolve inside a scene as the technique requires.",
+          "evaluatedAt": "2026-11-09T02:50:58.393Z",
+          "worker": "fe98f84f-1351-4332-a814-e1b3edf58f5c",
+          "reason": "replaced by ccd0f075-4635-44e9-bd4a-87b062cc1dcd"
         }
       ]
     },
@@ -21523,34 +21561,45 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T04:24:49.209Z",
-      "worker": "eb3425f0-3bc4-4f2a-ad67-771287a337e6",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:22:15.982Z",
+      "worker": "ccd0f075-4635-44e9-bd4a-87b062cc1dcd",
       "techniques": [
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "packages/producers/src/score/define.ts:61 Refused and never-rendered collapse into !taken. The plan job re-requests the refused cue, the quiet retry the technique forbids."
+        },
         {
           "technique": "music-spotting-against-picture",
           "verdict": "deviation",
-          "evidence": "packages/producers/src/score/define.ts:31 The cue view knows only taken or not. lib/music/errors.ts:5-7 says a refusal reverts the cue to refused-silence, but lib/producers/score.ts ends it as a job failure and writes nothing on the spot. The brief itself does carry purpose and tempo (cueTakeRequest)."
-        },
-        {
-          "technique": "gap-and-refusal-honesty",
-          "verdict": "conformant",
-          "evidence": "packages/producers/src/voice/define.ts:32 Scoped to no phantom capability: a missing engine is stated as a seam and refused. The vendor-refused cue state is the music-spotting deviation above."
-        },
-        {
-          "technique": "silent-defects-get-a-code-or-an-error",
-          "verdict": "conformant",
-          "evidence": "packages/producers/src/voice/define.ts:69 A take with no bytes fails by name before the chain runs, rather than rendering silence."
+          "evidence": "packages/producers/src/score/define.ts:31 Spotting generated music requires a refused cue's region to be labelled refused-silence until it is re-briefed. This view has no field that can carry that state."
         },
         {
           "technique": "verify-cheapest-artifact-first",
           "verdict": "conformant",
-          "evidence": "packages/producers/src/mv/plan.ts:17 The cheap validated step runs before the multi-minute render, in STEP_ORDER."
+          "evidence": "packages/producers/src/mv/plan.ts:17 The cheap metadata validation is ordered before the multi-minute video render, so a failure stops the track before the render is spent. This is partial: it checks metadata, not the composition."
+        },
+        {
+          "technique": "silent-defects-get-a-code-or-an-error",
+          "verdict": "conformant",
+          "evidence": "packages/producers/src/voice/define.ts:69 A take with no bytes fails by name before the chain runs, rather than rendering silence.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "alignment-names-its-text",
           "verdict": "not-applicable",
-          "evidence": "packages/producers/src/voice/define.ts:7 Each line is one unit held whole; no cue is derived from a position inside a narration clip."
+          "evidence": "packages/producers/src/voice/define.ts:7 Each line is one unit held whole; no cue is derived from a position inside a narration clip.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/producers/src/score/define.ts:61 A cue the vendor refused has no state of its own, so the plan job treats it as a cue never rendered and asks for it again instead of labelling the region refused-silence.",
+          "evaluatedAt": "2026-11-09T04:24:49.209Z",
+          "worker": "eb3425f0-3bc4-4f2a-ad67-771287a337e6",
+          "reason": "replaced by ccd0f075-4635-44e9-bd4a-87b062cc1dcd"
         }
       ]
     },

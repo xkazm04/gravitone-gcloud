@@ -1,0 +1,161 @@
+{
+  "schema": "conform-run/1",
+  "worker": "ccd0f075-4635-44e9-bd4a-87b062cc1dcd",
+  "subject": "video-assembly",
+  "evaluatedAt": "2026-12-15T23:22:15.982073+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "article-check-and-critique",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evidence": "lib/articles/checks.ts:1 These gates measure the prose, figures and rendered HTML of a written post and never put media on a clock. A case-insensitive search of all of lib/articles found no hits for timeline, offsetMs, spotting, storyboard or keyframe. The only video mention is a static check for remote src attributes (checksStatic.ts:164).",
+      "techniques": [],
+      "absenceTerms": [
+        "timeline",
+        "offsetMs",
+        "spotting",
+        "storyboard",
+        "keyframe"
+      ]
+    },
+    {
+      "context": "score-and-ads",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "lib/score/spots.ts:69 A cue's whole address is a list of scene ids. It is re-derived when a scene is retimed, but it cannot hold a mid-scene entry or exit, or an authored tail past picture: cue-3's 'Tail rings 1.5s past picture — intended' lives only in prose while its span stops at the scene's end.",
+      "techniques": [
+        {
+          "technique": "music-spotting-against-picture",
+          "verdict": "deviation",
+          "evidence": "lib/score/spots.ts:69 A cue is addressed by scene references with no offset, so it cannot enter or exit mid-scene or overhang by intent. The purpose sentence does travel as the brief (takes.ts cue.intent = note)."
+        },
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "lib/studio/score.ts:298 In the same file, SPOTS marks cue-2 as refused (line 158, failure: \"refused\"). The fixture timeline still draws it as plain 'missing', which merges refused and missing, the two states the technique keeps apart. The fixture is used for the seeded project's Cut."
+        },
+        {
+          "technique": "multitrack-timeline-discipline",
+          "verdict": "deviation",
+          "evidence": "lib/studio/score.ts:297 The fixture TIMELINE hand-types start and length values that sceneClock/cuesFrom compute in the same file (line 178). They agree today only by coincidence, and this is the copy the Cut draws for the seeded project."
+        },
+        {
+          "technique": "derived-turn-markers",
+          "verdict": "conformant",
+          "evidence": "lib/score/picture.ts:105 The turn's semantic source is the script beat's role (kind 'turn'), carried onto the scene so the act marker can be derived from the material rather than typed."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/motion/direction.ts:23 The motion author can decline: a plate with nothing separable gets no model motion line and is left for the editor to move."
+        },
+        {
+          "technique": "window-plan-validation-is-asymmetric",
+          "verdict": "conformant",
+          "evidence": "lib/ads/validate.ts:602 A runtime off target is kept and the sum is shown, never trimmed to fit. Separately, shots with no duration are refused, as the technique asks."
+        }
+      ]
+    },
+    {
+      "context": "audio-text-producers",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "packages/producers/src/score/define.ts:61 CueView records only whether a cue has a take (`taken: boolean`), so a cue the vendor refused looks exactly like one never asked for. The plan job then asks for it again instead of keeping refused-silence as its own terminal state.",
+      "techniques": [
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "packages/producers/src/score/define.ts:61 Refused and never-rendered collapse into !taken. The plan job re-requests the refused cue, the quiet retry the technique forbids."
+        },
+        {
+          "technique": "music-spotting-against-picture",
+          "verdict": "deviation",
+          "evidence": "packages/producers/src/score/define.ts:31 Spotting generated music requires a refused cue's region to be labelled refused-silence until it is re-briefed. This view has no field that can carry that state."
+        },
+        {
+          "technique": "verify-cheapest-artifact-first",
+          "verdict": "conformant",
+          "evidence": "packages/producers/src/mv/plan.ts:17 The cheap metadata validation is ordered before the multi-minute video render, so a failure stops the track before the render is spent. This is partial: it checks metadata, not the composition."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "video-assembly",
+      "context": "library-projection-feeds",
+      "reason": "evidence leans on feeds/genre.ts, which is not a tracked file"
+    },
+    {
+      "subject": "video-assembly",
+      "context": "audio-composer-briefs",
+      "reason": "withdrawn after review: reviewer (sonnet): The claim that a brief here asks only for tempo, key and length is contradicted by BatchBrief (batch.ts, lines shortly after 125), which also carries prompt, negative, technique, terms and loop; brief.ts:24 is only the subset used to compare brief with measurement, so it is the wrong anchor for show"
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-12-15T23:22:15.982073+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "article-check-and-critique",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:22:15.982073+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "derived-turn-markers",
+        "gap-and-refusal-honesty",
+        "generated-shot-sourcing",
+        "multitrack-timeline-discipline",
+        "music-spotting-against-picture",
+        "window-plan-validation-is-asymmetric"
+      ],
+      "deviations": 1,
+      "context": "score-and-ads",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:22:15.982073+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "audio-composer-briefs",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:22:15.982073+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "gap-and-refusal-honesty",
+        "music-spotting-against-picture",
+        "verify-cheapest-artifact-first"
+      ],
+      "deviations": 1,
+      "context": "audio-text-producers",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

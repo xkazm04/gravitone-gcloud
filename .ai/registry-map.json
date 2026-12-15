@@ -2323,12 +2323,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "not-applicable",
-          "evidence": "lib/articles/checksStatic.ts:82 These gates measure the prose, figures and rendered HTML of a written post and never assemble media on a clock; a case-insensitive search of all of lib/articles for timeline, spotting, storyboard, keyframe and nudge found no hits.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/articles/checks.ts:1 These gates measure the prose, figures and rendered HTML of a written post and never put media on a clock. A case-insensitive search of all of lib/articles found no hits for timeline, offsetMs, spotting, storyboard or keyframe. The only video mention is a static check for remote src attributes (checksStatic.ts:164).",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-instruction-files",
@@ -3661,11 +3660,7 @@
           "confidence": "probable",
           "state": "not-applicable",
           "evidence": "packages/ui/src/components/audio/brief.ts:24 A brief here asks only for tempo, key and length with no position on any clock: a case-insensitive search of the whole audio component directory for timeline, compileCut, deriveTimeline, offsetMs and storyboard found nothing, and the one picture word is the sfx technique label picture-as-timing-brief in batch.ts:42.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evaluatedAt": "2026-11-09"
         },
         {
           "subject": "eval-harness",
@@ -5444,12 +5439,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "packages/producers/src/score/define.ts:61 A cue the vendor refused has no state of its own, so the plan job treats it as a cue never rendered and asks for it again instead of labelling the region refused-silence.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/producers/src/score/define.ts:61 CueView records only whether a cue has a take (`taken: boolean`), so a cue the vendor refused looks exactly like one never asked for. The plan job then asks for it again instead of keeping refused-silence as its own terminal state.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "test-harness",
@@ -18803,12 +18797,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/score/spots.ts:69 A spot's whole address is a list of scene ids, which re-derives on a retime but cannot express a mid-scene entry, exit or authored overhang, so the cue is not free to resolve inside a scene as the technique requires.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/score/spots.ts:69 A cue's whole address is a list of scene ids. It is re-derived when a scene is retimed, but it cannot hold a mid-scene entry or exit, or an authored tail past picture: cue-3's 'Tail rings 1.5s past picture — intended' lives only in prose while its span stops at the scene's end.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "live-system-demo-film",
