@@ -9872,15 +9872,14 @@
           "revision": 24,
           "changedAt": "2026-11-08",
           "confidence": "strong",
-          "state": "conformant",
-          "evidence": "lib/frames/directionPlan.ts:19 The direction pass's answer becomes typed composition ops that are shown, accepted per beat and reverted, never applied wholesale. Frames are a declarative source (plate, vector elements, texts) derived from the script's beats, with refusals and stale plates kept as states.",
-          "evaluatedAt": "2026-10-24",
-          "evaluatedAgainst": "sha256-b2:5f548f222df2e692",
-          "evaluatedRevision": 20,
+          "state": "deviation",
+          "evidence": "lib/frames/directionPlan.ts:151 A direction pass can rewrite the motion brief on a clip that is already rendered and leave its status and blob alone, and FrameClip records neither the plate that anchored the clip nor the brief it was rendered from, so the clip's brief and anchor are lost and it can only be regenerated, not re-briefed.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
           "source": "renamed",
           "renamedFrom": "158d061e-feaa-4660-a1d3-6e8774b1f152",
-          "revisionsBehind": 4,
-          "stale": true
+          "revisionsBehind": 4
         },
         {
           "subject": "frame-direction",
@@ -10403,12 +10402,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/imaging/video/types.ts:66 The stored clip record keeps the motion line, model, duration and dates but not the identity of the key image that conditioned it, so a clip's anchor is lost and it can be regenerated but not re-briefed from its own record.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/imaging/video/types.ts:66 The stored clip record keeps the motion line, style sent, model, duration and dates, but not the key image that conditioned the clip (store.ts writes only the record and the clip bytes), so a clip can be regenerated but not re-briefed from its own record.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "data-video-art-direction",
@@ -14693,12 +14691,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/music/plan.ts:94 A cue brief starts at its first scene and is sized by whole scenes, so the vendor layer cannot express an entry or exit inside a scene even though purpose, exact durations and tempo are briefed well.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/music/plan.ts:94 A cue's entry is its first scene's start and its length is a sum of whole scenes (CuePicture has no in or out offset), so the vendor brief cannot express an entry or exit inside a scene, which music spotting requires.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "voice-io",
@@ -20581,12 +20578,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "lib/sound/generate.ts:361 A failed render records a 'failed' state with the vendor's sentence only on hunt nodes; a refused score cue is rethrown as a job failure and never becomes a state of the cue, so the spotting surface cannot show refused-silence at the cue's place on the clock.",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:5f548f222df2e692",
-          "evaluatedRevision": 20,
-          "revisionsBehind": 4,
-          "stale": true
+          "evidence": "lib/sound/generate.ts:361 A failed or refused render becomes a recorded 'failed' state with the vendor's sentence only on a hunt node. A refused score cue is rethrown (generate.ts:414-415) and no record is left in this engine, so the refusal never becomes a state at the cue's region of the clock.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 4
         },
         {
           "subject": "generative-provider-routing",
@@ -22669,12 +22665,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "not-applicable",
-          "evidence": "lib/text/router.ts:17 This module routes reasoning calls across providers and assembles no media; a search of lib/text found none of the listed terms, and the only timeline or video mentions are unrelated comments and task names such as wiki timeline and mv-metadata.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/text/router.ts:1 This context routes reasoning calls across provider chains and assembles no cut. A case-insensitive search of lib/text and lib/text/providers for cue, subtitle, caption, ffmpeg and spotting found nothing. The 'video', 'timeline' and 'composition' hits are task names and comments (the music-video pair, wiki timeline, and lyric-times, which is implemented in lib/music-clip), not assembly code.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "mcp-tools",

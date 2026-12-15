@@ -1,0 +1,248 @@
+{
+ "schema": "conform-run/1",
+ "worker": "a99f7b0b-36a5-45d6-b600-36391aaae966",
+ "subject": "video-assembly",
+ "evaluatedAt": "2026-12-15T23:04:42.868587+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "frames-picture-composition",
+   "subject": "video-assembly",
+   "bundle": "media-generation",
+   "state": "deviation",
+   "evidence": "lib/frames/directionPlan.ts:151 A direction pass can rewrite the motion brief on a clip that is already rendered and leave its status and blob alone, and FrameClip records neither the plate that anchored the clip nor the brief it was rendered from, so the clip's brief and anchor are lost and it can only be regenerated, not re-briefed.",
+   "techniques": [
+    {
+     "technique": "generated-shot-sourcing",
+     "verdict": "deviation",
+     "evidence": "lib/frames/frames.ts:135 FrameClip keeps only the current motion, blob and model: no rendered-from brief (the plate has renderedSubject but the clip has no equivalent), no anchor plate identity and no date. lib/producers/motion.ts:227 lands a clip without adding any of these, so the provenance the technique requires does not travel with the clip."
+    },
+    {
+     "technique": "cut-compiled-from-source",
+     "verdict": "conformant",
+     "evidence": "lib/frames/directionPlan.ts:19 A frame is a declarative source (plate, vector elements, texts). The direction pass returns typed per-element ops that are accepted per beat and can be reverted, and frames of rows that were not accepted are returned by reference."
+    },
+    {
+     "technique": "derived-turn-markers",
+     "verdict": "conformant",
+     "evidence": "lib/frames/frames.ts:244 Holds are derived from the gaps between beat positions. A beat that cannot be placed returns null rather than 0, so absence and zero stay different facts."
+    },
+    {
+     "technique": "multitrack-timeline-discipline",
+     "verdict": "conformant",
+     "evidence": "lib/frames/frames.ts:231 There is one timecode parser for frames, shots and units, so every position comes from one clock. The comments record three earlier parser copies that disagreed."
+    },
+    {
+     "technique": "gap-and-refusal-honesty",
+     "verdict": "conformant",
+     "evidence": "lib/frames/frames.ts:76 An empty plate and a refused plate are separate states. The proposal also lists missing beats separately from rejected ones (directionPlan.ts missing/rejected)."
+    },
+    {
+     "technique": "silent-defects-get-a-code-or-an-error",
+     "verdict": "conformant",
+     "evidence": "lib/frames/sceneSpec.ts:140 A subject that would produce an unusable plate with glyphs is refused before the render, and the error names the defect, instead of being found by looking at the plate."
+    },
+    {
+     "technique": "verify-cheapest-artifact-first",
+     "verdict": "conformant",
+     "evidence": "lib/frames/shotReview.ts:485 Shot prompts are proposed and reviewed mechanically (existence, style block, no-text clause, length) before any paid plate render. finalise() downgrades a pass that examined nothing."
+    }
+   ]
+  },
+  {
+   "context": "sound-generation-engine",
+   "subject": "video-assembly",
+   "bundle": "media-generation",
+   "state": "deviation",
+   "evidence": "lib/sound/generate.ts:361 A failed or refused render becomes a recorded 'failed' state with the vendor's sentence only on a hunt node. A refused score cue is rethrown (generate.ts:414-415) and no record is left in this engine, so the refusal never becomes a state at the cue's region of the clock.",
+   "techniques": [
+    {
+     "technique": "gap-and-refusal-honesty",
+     "verdict": "deviation",
+     "evidence": "lib/sound/generate.ts:414 The only failure state recorded is on a hunt node. A cue render (origin score) leaves only an exception, so refused-silence is never recorded at the cue."
+    },
+    {
+     "technique": "music-spotting-against-picture",
+     "verdict": "conformant",
+     "evidence": "lib/sound/generate.ts:120 A cue request must carry a purpose sentence, a bpm and the picture it plays under. The length bought is derived from the picture (cueDurationS), not typed. How refusals are labelled is covered under gap-and-refusal-honesty."
+    },
+    {
+     "technique": "window-plan-validation-is-asymmetric",
+     "verdict": "conformant",
+     "evidence": "lib/sound/generate.ts:180 An over-long draft is refused with its number rather than drafted shorter and filed as a different take. Plan sections with zero duration are refused at :185 rather than dropped, although that message does not name which section."
+    },
+    {
+     "technique": "silent-defects-get-a-code-or-an-error",
+     "verdict": "conformant",
+     "evidence": "lib/sound/generate.ts:198 The plan builder would silently read an unknown mode as 'keep'. The door turns that into an error that names the input, and it does the same for promptInfluence on a music op."
+    }
+   ]
+  },
+  {
+   "context": "text-reasoning-engine",
+   "subject": "video-assembly",
+   "bundle": "media-generation",
+   "state": "not-applicable",
+   "evidence": "lib/text/router.ts:1 This context routes reasoning calls across provider chains and assembles no cut. A case-insensitive search of lib/text and lib/text/providers for cue, subtitle, caption, ffmpeg and spotting found nothing. The 'video', 'timeline' and 'composition' hits are task names and comments (the music-video pair, wiki timeline, and lyric-times, which is implemented in lib/music-clip), not assembly code.",
+   "techniques": [],
+   "absenceTerms": [
+    "cue",
+    "subtitle",
+    "caption",
+    "ffmpeg",
+    "spotting"
+   ]
+  },
+  {
+   "context": "music-vendors-and-publish",
+   "subject": "video-assembly",
+   "bundle": "media-generation",
+   "state": "deviation",
+   "evidence": "lib/music/plan.ts:94 A cue's entry is its first scene's start and its length is a sum of whole scenes (CuePicture has no in or out offset), so the vendor brief cannot express an entry or exit inside a scene, which music spotting requires.",
+   "techniques": [
+    {
+     "technique": "music-spotting-against-picture",
+     "verdict": "deviation",
+     "evidence": "lib/music/plan.ts:94 The cue is addressed by scene references with no offset from the structural mark, so a mid-scene entry or exit cannot be expressed. The purpose sentence, exact durations and tempo are briefed well."
+    },
+    {
+     "technique": "derived-turn-markers",
+     "verdict": "conformant",
+     "evidence": "lib/music/plan.ts:90 A cue's length is a fold over its scenes rather than a stored number. Its one caller (lib/studio/score.ts) sends cues with no picture to an 'unspottable' list, so cueStartS's fallback to 0 is never drawn."
+    },
+    {
+     "technique": "window-plan-validation-is-asymmetric",
+     "verdict": "conformant",
+     "evidence": "lib/music/plan.ts:101 A scene shorter than the floor is merged, never dropped. Over-long packs are split rather than trimmed, and more than 30 sections is refused (:186) instead of being cut down to fit."
+    },
+    {
+     "technique": "seek-stable-composition-authoring",
+     "verdict": "conformant",
+     "evidence": "lib/audioEnvelope.ts:7 Audio-driven effects read a precomputed per-frame array, so each frame's value depends only on its index, whether it is reached by a scrub or by a frame-by-frame export."
+    },
+    {
+     "technique": "silent-defects-get-a-code-or-an-error",
+     "verdict": "conformant",
+     "evidence": "app/api/sound/mv/jobs/[id]/file/route.ts:30 When a render's file is missing, the route returns a named not-found error that identifies the job instead of serving an empty file."
+    }
+   ]
+  },
+  {
+   "context": "imaging-vendor-providers-and-video",
+   "subject": "video-assembly",
+   "bundle": "media-generation",
+   "state": "deviation",
+   "evidence": "lib/imaging/video/types.ts:66 The stored clip record keeps the motion line, style sent, model, duration and dates, but not the key image that conditioned the clip (store.ts writes only the record and the clip bytes), so a clip can be regenerated but not re-briefed from its own record.",
+   "techniques": [
+    {
+     "technique": "generated-shot-sourcing",
+     "verdict": "deviation",
+     "evidence": "lib/imaging/video/clips.ts:188 The record keeps the brief but not the start-frame anchor (leonardo.ts:210 conditions on an uploaded key image whose identity is never stored). Provenance does not include the anchors."
+    },
+    {
+     "technique": "gap-and-refusal-honesty",
+     "verdict": "conformant",
+     "evidence": "lib/imaging/video/types.ts:35 Failed and refused are separate terminal states, each carrying the vendor's own words. Moderation answers become 'refused' rather than being retried."
+    },
+    {
+     "technique": "unreferenced-channels-resample",
+     "verdict": "conformant",
+     "evidence": "lib/imaging/video/leonardo.ts:209 The joint audio channel is switched off at the request, with the reason stated (Score owns music). No sound channel is synthesised, so none drifts unpinned."
+    },
+    {
+     "technique": "silent-defects-get-a-code-or-an-error",
+     "verdict": "conformant",
+     "evidence": "lib/imaging/video/clips.ts:153 A clip left stuck mid-render by a restart is closed as failed with a sentence naming the vendor job, rather than being polled forever as if it were still running."
+    }
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-12-15T23:04:42.868587+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "video-assembly"
+   ],
+   "techniques": [
+    "cut-compiled-from-source",
+    "derived-turn-markers",
+    "gap-and-refusal-honesty",
+    "generated-shot-sourcing",
+    "multitrack-timeline-discipline",
+    "silent-defects-get-a-code-or-an-error",
+    "verify-cheapest-artifact-first"
+   ],
+   "deviations": 1,
+   "context": "frames-picture-composition",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:04:42.868587+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "video-assembly"
+   ],
+   "techniques": [
+    "gap-and-refusal-honesty",
+    "music-spotting-against-picture",
+    "silent-defects-get-a-code-or-an-error",
+    "window-plan-validation-is-asymmetric"
+   ],
+   "deviations": 1,
+   "context": "sound-generation-engine",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:04:42.868587+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "video-assembly"
+   ],
+   "techniques": [],
+   "deviations": 0,
+   "context": "text-reasoning-engine",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:04:42.868587+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "video-assembly"
+   ],
+   "techniques": [
+    "derived-turn-markers",
+    "music-spotting-against-picture",
+    "seek-stable-composition-authoring",
+    "silent-defects-get-a-code-or-an-error",
+    "window-plan-validation-is-asymmetric"
+   ],
+   "deviations": 1,
+   "context": "music-vendors-and-publish",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:04:42.868587+00:00",
+   "bundle": "media-generation",
+   "subjects": [
+    "video-assembly"
+   ],
+   "techniques": [
+    "gap-and-refusal-honesty",
+    "generated-shot-sourcing",
+    "silent-defects-get-a-code-or-an-error",
+    "unreferenced-channels-resample"
+   ],
+   "deviations": 1,
+   "context": "imaging-vendor-providers-and-video",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
