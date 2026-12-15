@@ -1,0 +1,150 @@
+{
+ "schema": "conform-run/1",
+ "worker": "a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e",
+ "subject": "quality-gates",
+ "evaluatedAt": "2026-12-15T23:38:10.896259+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "resource-gates-and-gpu",
+   "subject": "quality-gates",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "packages/domain/src/resource.ts:161 When the CPU reading is absent (a probe that threw reads as {} at gate.ts:75), a CPU-costly job is admitted with ok:true and nothing is recorded, so a could-not-check looks the same as checked-and-clean to the operator, while unread commit charge (line 152) is refused out loud.",
+   "techniques": [
+    {
+     "technique": "unmeasurable-criteria",
+     "verdict": "deviation",
+     "evidence": "packages/domain/src/resource.ts:161 Folds a could-not-check into clean, with no third outcome or operator signal. The same gate handles the memory channel correctly (line 152, refuse \"unread\"). The comfy queue at line 164 has the same shape."
+    },
+    {
+     "technique": "gate-liveness",
+     "verdict": "deviation",
+     "evidence": "packages/kernel/src/resources/gate.ts:75 A probe throw is swallowed into an empty reading with its message lost. It surfaces only indirectly, as an `unread` refusal for memory-costly jobs; CPU-only jobs pass without any trace."
+    },
+    {
+     "technique": "refusal-names-a-reachable-remedy",
+     "verdict": "conformant",
+     "evidence": "lib/capabilities.ts:296 Capability refusals name the cause and an executable remedy. lease.ts:365 does the same: \"(acquire one first)\"."
+    },
+    {
+     "technique": "policy-projection",
+     "verdict": "conformant",
+     "evidence": "lib/capabilities.ts:286 One ABSENCE_REASON table is projected to every surface, so two surfaces cannot describe the same refusal differently."
+    }
+   ]
+  },
+  {
+   "context": "project-step-store",
+   "subject": "quality-gates",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 The ratchet guarding this context's step-key rule sends the reader to patchRecord and useRecord, but both retired with app/_phases (recordRegistry.ts:27, patchStep.ts:40-41) and neither is exported from lib/steps, so two of the three remedies it names are dead ends.",
+   "techniques": [
+    {
+     "technique": "refusal-names-a-reachable-remedy",
+     "verdict": "deviation",
+     "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 Only readRecord resolves. The only patchRecord in the tree is a private helper in lib/producers/{mv,suno}.ts, which is unrelated."
+    },
+    {
+     "technique": "prose-rule-drift",
+     "verdict": "deviation",
+     "evidence": "lib/steps/recordRegistry.ts:193 The no-write-after-refused-read rule lost its mechanism when useRecord retired. saveStep (saveStep.ts:16-53) has no guard, so a write after a refused or failed read simply succeeds, and the rule now lives only in prose."
+    },
+    {
+     "technique": "unmeasurable-criteria",
+     "verdict": "conformant",
+     "evidence": "lib/steps/readStep.ts:16 Never-written, failed and refused are three distinct outcomes. A record from a newer build is refused rather than cast (recordRegistry.ts:163)."
+    }
+   ]
+  },
+  {
+   "context": "foundry-mesh-gates",
+   "subject": "quality-gates",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The rig gate reads skin weights, zero-weight vertices and vertex count from the first primitive of the first mesh only, yet reports them as the whole asset (line 269, 'N of M vertices carry no weight'), so unweighted geometry on later primitives passes unseen, and a skin on a later mesh fails as unrigged.",
+   "techniques": [
+    {
+     "technique": "match-the-resolved-artifact",
+     "verdict": "deviation",
+     "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 Members dropped from the walk (other primitives and meshes) are neither read nor named as could-not-check. Line 129 shows the authors know the skin read covers a single primitive."
+    },
+    {
+     "technique": "unmeasurable-criteria",
+     "verdict": "conformant",
+     "evidence": "lib/foundry/mesh/gates/rig-gate.ts:307 Unread joint names or morph counts fail closed with a remedy instead of passing. mesh-score.ts:32 keeps an absent histogram distinct from []."
+    },
+    {
+     "technique": "policy-projection",
+     "verdict": "conformant",
+     "evidence": "lib/foundry/mesh/gates/version.ts:1 The effective rule version travels with each verdict, and rig-gate.ts:4 freezes the rules to the ported commit."
+    }
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "quality-gates",
+   "context": "article-check-and-critique",
+   "reason": "evidence leans on s.primary/s.counte, which is not a tracked file"
+  },
+  {
+   "subject": "quality-gates",
+   "context": "scout-engine-core",
+   "reason": "evidence leans on ../pof/scripts/asset-needs.ts, which is not a tracked file"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-12-15T23:38:10.896259+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "quality-gates"
+   ],
+   "techniques": [
+    "gate-liveness",
+    "policy-projection",
+    "refusal-names-a-reachable-remedy",
+    "unmeasurable-criteria"
+   ],
+   "deviations": 1,
+   "context": "resource-gates-and-gpu",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:38:10.896259+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "quality-gates"
+   ],
+   "techniques": [
+    "prose-rule-drift",
+    "refusal-names-a-reachable-remedy",
+    "unmeasurable-criteria"
+   ],
+   "deviations": 1,
+   "context": "project-step-store",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:38:10.896259+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "quality-gates"
+   ],
+   "techniques": [
+    "match-the-resolved-artifact",
+    "policy-projection",
+    "unmeasurable-criteria"
+   ],
+   "deviations": 1,
+   "context": "foundry-mesh-gates",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

@@ -13863,49 +13863,69 @@
       "subject": "quality-gates",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-03",
-      "evaluatedTs": "2026-11-03T22:33:45.341Z",
-      "worker": "8b4abd9a-e8dd-45c9-aa5d-44fd76071993",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:38:10.896Z",
+      "worker": "a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e",
       "techniques": [
         {
-          "technique": "gate-liveness",
+          "technique": "match-the-resolved-artifact",
           "verdict": "deviation",
-          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The population is cut to one primitive by structure and reported in the same words as a whole-asset verdict. Morph targets are read across every mesh (line 129), so the narrower weight read is known, and nothing asserts it."
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 Members dropped from the walk (other primitives and meshes) are neither read nor named as could-not-check. Line 129 shows the authors know the skin read covers a single primitive."
         },
         {
           "technique": "unmeasurable-criteria",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/face-budget.ts:115 A missing request or measurement returns 'unmeasured' with a reason, never 'honored'. The rig gate also fails closed on unread joint names and morph counts."
-        },
-        {
-          "technique": "false-positive-economics",
-          "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/mesh-score.ts:163 A component-count rule that misfired on assembled characters was narrowed with a face-share histogram, not deleted. The blunt rule stays wherever the histogram is absent."
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:307 Unread joint names or morph counts fail closed with a remedy instead of passing. mesh-score.ts:32 keeps an absent histogram distinct from []."
         },
         {
           "technique": "policy-projection",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/mesh-score.ts:56 The thresholds are exported so the download door derives its ceiling from the number the grader uses, with no second hand-written copy."
+          "evidence": "lib/foundry/mesh/gates/version.ts:1 The effective rule version travels with each verdict, and rig-gate.ts:4 freezes the rules to the ported commit."
+        },
+        {
+          "technique": "gate-liveness",
+          "verdict": "deviation",
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The population is cut to one primitive by structure and reported in the same words as a whole-asset verdict. Morph targets are read across every mesh (line 129), so the narrower weight read is known, and nothing asserts it.",
+          "carriedFrom": "2026-11-03"
+        },
+        {
+          "technique": "false-positive-economics",
+          "verdict": "conformant",
+          "evidence": "lib/foundry/mesh/gates/mesh-score.ts:163 A component-count rule that misfired on assembled characters was narrowed with a face-share histogram, not deleted. The blunt rule stays wherever the histogram is absent.",
+          "carriedFrom": "2026-11-03"
         },
         {
           "technique": "instrument-answers-only-its-own-question",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/mesh-score.ts:231 The three.js geometry scorer names the topology codes it cannot measure (GATE_ONLY_CODES) and does not let its green stand for them."
+          "evidence": "lib/foundry/mesh/gates/mesh-score.ts:231 The three.js geometry scorer names the topology codes it cannot measure (GATE_ONLY_CODES) and does not let its green stand for them.",
+          "carriedFrom": "2026-11-03"
         },
         {
           "technique": "advancement-evidence-fields",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/version.ts:6 Each GateResult carries the exact ported rule version that judged it, so a satisfied verdict points at the version it was measured on."
+          "evidence": "lib/foundry/mesh/gates/version.ts:6 Each GateResult carries the exact ported rule version that judged it, so a satisfied verdict points at the version it was measured on.",
+          "carriedFrom": "2026-11-03"
         },
         {
           "technique": "refusal-names-a-reachable-remedy",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/face-budget.ts:132 Budget findings name a remedy the reader can act on. The quad-trap branch points at providerFaceLimit, which ships in the same tree."
+          "evidence": "lib/foundry/mesh/gates/face-budget.ts:132 Budget findings name a remedy the reader can act on. The quad-trap branch points at providerFaceLimit, which ships in the same tree.",
+          "carriedFrom": "2026-11-03"
         },
         {
           "technique": "unparseable-form-is-a-finding",
           "verdict": "conformant",
-          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:376 Bytes the parser cannot read get their own outcome, separate from both pass and fail, and are never read as a clean rig."
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:376 Bytes the parser cannot read get their own outcome, separate from both pass and fail, and are never read as a clean rig.",
+          "carriedFrom": "2026-11-03"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The rig gate reads skin weights, zero-weight vertices and the vertex count from the first primitive of the first mesh only. It still reports them as the whole asset ('N of M vertices carry no weight'), so a multi-primitive or multi-shell character passes with unweighted geometry the gate never saw, or fails as unrigged when its skin sits on a later mesh.",
+          "evaluatedAt": "2026-11-03T22:33:45.341Z",
+          "worker": "8b4abd9a-e8dd-45c9-aa5d-44fd76071993",
+          "reason": "replaced by a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e"
         }
       ]
     },
@@ -13914,49 +13934,63 @@
       "subject": "quality-gates",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-03",
-      "evaluatedTs": "2026-11-03T23:15:56.647Z",
-      "worker": "930e38bc-cd24-431b-8e42-e3d50f8207a1",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:38:10.896Z",
+      "worker": "a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e",
       "techniques": [
         {
           "technique": "refusal-names-a-reachable-remedy",
           "verdict": "deviation",
-          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 Two of the three remedies it names no longer exist: a repo-wide grep finds only unrelated private patchRecord helpers in lib/producers."
-        },
-        {
-          "technique": "unparseable-form-is-a-finding",
-          "verdict": "deviation",
-          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:15 The check knows a key passed through a const escapes it. On owned code it accepts that blind spot and does not refuse the unrecognised form."
-        },
-        {
-          "technique": "renameable-detector-keys",
-          "verdict": "deviation",
-          "evidence": "tests/golden-path/shared-notebook-contracts.probe.spec.ts:140 The connection-close gate for withStore's rule matches the literal 'await openDb()'. An aliased import or openDb().then(...) drops a caller out of the population without any change to what the check is about."
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 Only readRecord resolves. The only patchRecord in the tree is a private helper in lib/producers/{mv,suno}.ts, which is unrelated."
         },
         {
           "technique": "prose-rule-drift",
-          "verdict": "conformant",
-          "evidence": "lib/steps/withStore.ts:38 The close-what-you-open rule was taken out of a stale prose count and mechanised in a probe."
-        },
-        {
-          "technique": "gate-liveness",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:55 The instrument is asserted before the result: a walk that found almost nothing fails instead of passing."
-        },
-        {
-          "technique": "match-the-resolved-artifact",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:17 The haystack is normalised to code, so a comment quoting the forbidden call neither counts nor hides."
-        },
-        {
-          "technique": "waiver-names-its-finding",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/shared-notebook-contracts.probe.spec.ts:184 Exemptions are keyed by file, must carry a reason, and fail once the file stops leaking (lines 186-190)."
+          "verdict": "deviation",
+          "evidence": "lib/steps/recordRegistry.ts:193 The no-write-after-refused-read rule lost its mechanism when useRecord retired. saveStep (saveStep.ts:16-53) has no guard, so a write after a refused or failed read simply succeeds, and the rule now lives only in prose."
         },
         {
           "technique": "unmeasurable-criteria",
           "verdict": "conformant",
-          "evidence": "lib/steps/recordRegistry.ts:190 A future or malformed record gets a distinct 'refused' outcome, separate from both failed and never-written, and is never cast."
+          "evidence": "lib/steps/readStep.ts:16 Never-written, failed and refused are three distinct outcomes. A record from a newer build is refused rather than cast (recordRegistry.ts:163)."
+        },
+        {
+          "technique": "unparseable-form-is-a-finding",
+          "verdict": "deviation",
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:15 The check knows a key passed through a const escapes it. On owned code it accepts that blind spot and does not refuse the unrecognised form.",
+          "carriedFrom": "2026-11-03"
+        },
+        {
+          "technique": "renameable-detector-keys",
+          "verdict": "deviation",
+          "evidence": "tests/golden-path/shared-notebook-contracts.probe.spec.ts:140 The connection-close gate for withStore's rule matches the literal 'await openDb()'. An aliased import or openDb().then(...) drops a caller out of the population without any change to what the check is about.",
+          "carriedFrom": "2026-11-03"
+        },
+        {
+          "technique": "gate-liveness",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:55 The instrument is asserted before the result: a walk that found almost nothing fails instead of passing.",
+          "carriedFrom": "2026-11-03"
+        },
+        {
+          "technique": "match-the-resolved-artifact",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:17 The haystack is normalised to code, so a comment quoting the forbidden call neither counts nor hides.",
+          "carriedFrom": "2026-11-03"
+        },
+        {
+          "technique": "waiver-names-its-finding",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/shared-notebook-contracts.probe.spec.ts:184 Exemptions are keyed by file, must carry a reason, and fail once the file stops leaking (lines 186-190).",
+          "carriedFrom": "2026-11-03"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 The ratchet that guards this context's step-key rule tells the reader to use patchRecord and useRecord, but both retired with app/_phases (recordRegistry.ts:27, patchStep.ts:40-41) and neither exists in lib/steps. Only readRecord resolves, so most of the refusal's remedy is a dead end.",
+          "evaluatedAt": "2026-11-03T23:15:56.647Z",
+          "worker": "930e38bc-cd24-431b-8e42-e3d50f8207a1",
+          "reason": "replaced by a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e"
         }
       ]
     },
@@ -14042,27 +14076,46 @@
       "subject": "quality-gates",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-03",
-      "evaluatedTs": "2026-11-03T23:15:56.647Z",
-      "worker": "930e38bc-cd24-431b-8e42-e3d50f8207a1",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:38:10.896Z",
+      "worker": "a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e",
       "techniques": [
         {
           "technique": "unmeasurable-criteria",
           "verdict": "deviation",
-          "evidence": "packages/domain/src/resource.ts:161 The admission gate sits in the work's path, so letting the actor through on a broken instrument is allowed, but only if it is loud to the operator on a code of its own. An unread cpuBusy is quietly treated as clean, and no waiting/unread event is written. An unread comfyQueue (line 164) gets the same silent pass, but profileReady refuses on it. The memory branch (line 152, refuse 'unread') does conform."
+          "evidence": "packages/domain/src/resource.ts:161 Folds a could-not-check into clean, with no third outcome or operator signal. The same gate handles the memory channel correctly (line 152, refuse \"unread\"). The comfy queue at line 164 has the same shape."
         },
         {
           "technique": "gate-liveness",
+          "verdict": "deviation",
+          "evidence": "packages/kernel/src/resources/gate.ts:75 A probe throw is swallowed into an empty reading with its message lost. It surfaces only indirectly, as an `unread` refusal for memory-costly jobs; CPU-only jobs pass without any trace."
+        },
+        {
+          "technique": "refusal-names-a-reachable-remedy",
           "verdict": "conformant",
-          "evidence": "packages/kernel/src/resources/gate.ts:30 A probe that throws gives an empty MachineLoad, so memory-costly jobs wait as 'unread' and are never admitted on a reading of zero."
+          "evidence": "lib/capabilities.ts:296 Capability refusals name the cause and an executable remedy. lease.ts:365 does the same: \"(acquire one first)\"."
+        },
+        {
+          "technique": "policy-projection",
+          "verdict": "conformant",
+          "evidence": "lib/capabilities.ts:286 One ABSENCE_REASON table is projected to every surface, so two surfaces cannot describe the same refusal differently."
         },
         {
           "technique": "self-reported-gate-inputs",
           "verdict": "conformant",
-          "evidence": "packages/domain/src/resource.ts:16 Admission charges peaks that the kernel's profiler measured, not a cost the producer declares. A profile job is never profiled itself (PROFILER, line 98)."
+          "evidence": "packages/domain/src/resource.ts:16 Admission charges peaks that the kernel's profiler measured, not a cost the producer declares. A profile job is never profiled itself (PROFILER, line 98).",
+          "carriedFrom": "2026-11-03"
         }
       ],
-      "registryProposal": "The in-path split in unmeasurable-criteria (open to the actor, loud to the operator) covers runtime admission gates as well as CI gates. use_when could name 'a resource admission gate whose probe can come back partly unread' so that seats judging runtime gates find it."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/domain/src/resource.ts:161 When the probe cannot read CPU load, the admission gate admits the CPU-costly job and records nothing about the missing reading, so 'could not check' looks the same as 'checked and clean' to the operator, while an unread commit charge two conditions earlier (line 152) is refused out loud.",
+          "evaluatedAt": "2026-11-03T23:15:56.647Z",
+          "worker": "930e38bc-cd24-431b-8e42-e3d50f8207a1",
+          "reason": "replaced by a4ed8aa0-e2f6-432e-9fb9-47f8b0f0164e"
+        }
+      ]
     },
     "67420468-b503-4a5c-bf04-0e24a9bbc225/quality-gates": {
       "context": "scout-engine-core",

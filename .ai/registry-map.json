@@ -9379,12 +9379,11 @@
           "changedAt": "2026-11-06",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The rig gate reads skin weights, zero-weight vertices and the vertex count from the first primitive of the first mesh only. It still reports them as the whole asset ('N of M vertices carry no weight'), so a multi-primitive or multi-shell character passes with unweighted geometry the gate never saw, or fails as unrigged when its skin sits on a later mesh.",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:0d8378dd13155e59",
-          "evaluatedRevision": 54,
-          "revisionsBehind": 2,
-          "stale": true
+          "evidence": "lib/foundry/mesh/gates/rig-gate.ts:149 The rig gate reads skin weights, zero-weight vertices and vertex count from the first primitive of the first mesh only, yet reports them as the whole asset (line 269, 'N of M vertices carry no weight'), so unweighted geometry on later primitives passes unseen, and a skin on a later mesh fails as unrigged.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:1c4c662d19c3f2fb",
+          "evaluatedRevision": 58,
+          "revisionsBehind": 2
         },
         {
           "subject": "talking-avatar",
@@ -16973,12 +16972,11 @@
           "changedAt": "2026-11-06",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 The ratchet that guards this context's step-key rule tells the reader to use patchRecord and useRecord, but both retired with app/_phases (recordRegistry.ts:27, patchStep.ts:40-41) and neither exists in lib/steps. Only readRecord resolves, so most of the refusal's remedy is a dead end.",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:0d8378dd13155e59",
-          "evaluatedRevision": 54,
-          "revisionsBehind": 2,
-          "stale": true
+          "evidence": "tests/golden-path/step-record-literal-keys.probe.spec.ts:70 The ratchet guarding this context's step-key rule sends the reader to patchRecord and useRecord, but both retired with app/_phases (recordRegistry.ts:27, patchStep.ts:40-41) and neither is exported from lib/steps, so two of the three remedies it names are dead ends.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:1c4c662d19c3f2fb",
+          "evaluatedRevision": 58,
+          "revisionsBehind": 2
         },
         {
           "subject": "test-harness",
@@ -17712,12 +17710,11 @@
           "changedAt": "2026-11-06",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "packages/domain/src/resource.ts:161 When the probe cannot read CPU load, the admission gate admits the CPU-costly job and records nothing about the missing reading, so 'could not check' looks the same as 'checked and clean' to the operator, while an unread commit charge two conditions earlier (line 152) is refused out loud.",
-          "evaluatedAt": "2026-11-03",
-          "evaluatedAgainst": "sha256-b2:0d8378dd13155e59",
-          "evaluatedRevision": 54,
-          "revisionsBehind": 2,
-          "stale": true
+          "evidence": "packages/domain/src/resource.ts:161 When the CPU reading is absent (a probe that threw reads as {} at gate.ts:75), a CPU-costly job is admitted with ok:true and nothing is recorded, so a could-not-check looks the same as checked-and-clean to the operator, while unread commit charge (line 152) is refused out loud.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:1c4c662d19c3f2fb",
+          "evaluatedRevision": 58,
+          "revisionsBehind": 2
         },
         {
           "subject": "mcp-tools",
