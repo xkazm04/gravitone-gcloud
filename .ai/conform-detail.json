@@ -21429,39 +21429,51 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T03:44:18.294Z",
-      "worker": "839fa2e1-0253-403f-8248-740922e6f623",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:31:01.659Z",
+      "worker": "685a70bf-1e2d-4fa1-ae0a-d20930965c33",
       "techniques": [
         {
           "technique": "pin-the-call-not-the-name",
           "verdict": "deviation",
-          "evidence": "tests/live/kit.live.spec.ts:31 A needle that matches a syntax shape rather than the resource. LibraryRow and LibraryTile (memo) and ModelStage (default export) are outside the 189 matched. No damage today: the first two have specimens and ModelStage is drawn inside ModelViewer."
+          "evidence": "tests/live/kit.live.spec.ts:47 The needle defaults toward green. Memo-wrapped and default-exported components fall out of the walked population, and ModelStage has no specimen today."
         },
         {
           "technique": "derived-selection-must-be-measured",
           "verdict": "conformant",
-          "evidence": "tests/live/kit.live.spec.ts:56 A derived population with a declared floor, so an empty walk fails rather than passing. The floor is far under the 189 matched, so it catches emptiness and not shrinkage."
+          "evidence": "tests/live/kit.live.spec.ts:71 The derived population has a declared floor, so a walk that finds nothing fails."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/kit.live.spec.ts:51 Claims that only exist in a rendered page, located through data-specimen identifiers maintained in app/(studio)/kit/Spec.tsx."
+          "evidence": "tests/live/kit.live.spec.ts:67 The 'every component has a specimen' claim is checked against the rendered /kit pages, and page errors fail the run."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:7239 The kit-sheet claims carry seeded breaks in the kit's own files."
+          "evidence": "tests/mutants-unit/registry.ts:7239 The kit-sheet claims carry seeded breaks in the kit's own files.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "fixture-economics",
           "verdict": "conformant",
-          "evidence": "app/(studio)/kit/boardKitData.ts:4 Specimen ids are built through the product's validation door rather than written as states it could not produce."
+          "evidence": "app/(studio)/kit/boardKitData.ts:4 Specimen ids are built through the product's validation door rather than written as states it could not produce.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/kit-source-unreadable.test.ts:26 The failure path is asserted by rendering the shipped page, with only the file read made to fail."
+          "evidence": "tests/next-server/kit-source-unreadable.test.ts:26 The failure path is asserted by rendering the shipped page, with only the file read made to fail.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/live/kit.live.spec.ts:31 The specimen walk claims every exported component, but its needle only sees `export function`, so memo-wrapped and default-exported components leave the required population without any failure, and a future one could ship with no specimen on a green lane.",
+          "evaluatedAt": "2026-11-09T03:44:18.294Z",
+          "worker": "839fa2e1-0253-403f-8248-740922e6f623",
+          "reason": "replaced by 685a70bf-1e2d-4fa1-ae0a-d20930965c33"
         }
       ]
     },
@@ -21741,44 +21753,58 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T04:58:01.062Z",
-      "worker": "08b889b5-dd17-45e4-ace3-867b486f2968",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:31:01.659Z",
+      "worker": "685a70bf-1e2d-4fa1-ae0a-d20930965c33",
       "techniques": [
         {
           "technique": "proved-off-the-path",
           "verdict": "deviation",
-          "evidence": "lib/script/trailer/plan.ts:108 A walk from production entry points finds zero calls to parseTrailerPlan, replayTrailerPlan, structureDelta or notesFromFindings; only the regression script calls them. The green count is evidence about a library."
-        },
-        {
-          "technique": "pin-the-call-not-the-name",
-          "verdict": "deviation",
-          "evidence": "pipeline/trailer-structure-regression.mts:513 The consumed_by check matches a bare identifier against unstripped source, so a comment naming the symbol satisfies a claim about the code that reads the value. Its floor on line 515 is sound; the needle is the defect."
-        },
-        {
-          "technique": "derived-selection-must-be-measured",
-          "verdict": "conformant",
-          "evidence": "pipeline/trailer-structure-regression.mts:515 The walk fails when it selects zero claims."
+          "evidence": "lib/script/trailer/plan.ts:108 Only the regression CLI imports plan.ts and notes.ts. No producer turn or route calls them, so their thorough cases are evidence about a library, not about the product."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "pipeline/trailer-structure-regression.mts:22 Cases are fixtures built to be broken, with an opposite control against false findings."
+          "evidence": "pipeline/trailer-structure-regression.mts:348 The control has a fail-before group (line 174) and a pass-after or false-positive group, so the checker is shown to go both red and green."
+        },
+        {
+          "technique": "pin-the-call-not-the-name",
+          "verdict": "deviation",
+          "evidence": "pipeline/trailer-structure-regression.mts:513 The consumed_by check matches a bare identifier against unstripped source, so a comment naming the symbol satisfies a claim about the code that reads the value. Its floor on line 515 is sound; the needle is the defect.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "derived-selection-must-be-measured",
+          "verdict": "conformant",
+          "evidence": "pipeline/trailer-structure-regression.mts:515 The walk fails when it selects zero claims.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "fixture-economics",
           "verdict": "conformant",
-          "evidence": "pipeline/trailer-structure-regression.mts:67 In-memory baseline cut; each case is one edit from it, with no environment cost."
+          "evidence": "pipeline/trailer-structure-regression.mts:67 In-memory baseline cut; each case is one edit from it, with no environment cost.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/next-server/trailer-cut-log-readers.test.ts:25 Adoption is asserted at each of the three readers, not only ops.ts logFromRecord."
+          "evidence": "tests/next-server/trailer-cut-log-readers.test.ts:25 Adoption is asserted at each of the three readers, not only ops.ts logFromRecord.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/trailer-cut-log-readers.test.ts:19 The origin cut comes from the shipped composeCut, not a test-only constructor."
+          "evidence": "tests/next-server/trailer-cut-log-readers.test.ts:19 The origin cut comes from the shipped composeCut, not a test-only constructor.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/script/trailer/plan.ts:108 The model-plan refusal layer in plan.ts, and notes.ts beside it, are imported only by pipeline/trailer-structure-regression.mts (git grep over lib, app, packages, workers, pipeline, tests and .claude/skills), so its plan cases prove a path no production entry point takes.",
+          "evaluatedAt": "2026-11-09T04:58:01.062Z",
+          "worker": "08b889b5-dd17-45e4-ace3-867b486f2968",
+          "reason": "replaced by 685a70bf-1e2d-4fa1-ae0a-d20930965c33"
         }
       ]
     },
@@ -21878,42 +21904,61 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T05:14:42.772Z",
-      "worker": "e284f2a8-000e-42a8-87a3-5899a831731a",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:31:01.659Z",
+      "worker": "685a70bf-1e2d-4fa1-ae0a-d20930965c33",
       "techniques": [
         {
           "technique": "far-side-oracle",
           "verdict": "deviation",
-          "evidence": "tests/next-server/publish-youtube.test.ts:25 Near-side only. Searches for armLive, PUBLISH_MODE, videos.list and googleapis in tests found stubs and dry holds, no credential-gated lane that skips when unset."
+          "evidence": "packages/producers/src/publish/publish.ts:172 The product's whole claim is an effect on YouTube, but the only oracle is near-side: the upload's own answer. videos.list is used only for production stats, never as a test lane's far-side observer."
+        },
+        {
+          "technique": "live-app-harness",
+          "verdict": "not-applicable",
+          "evidence": "packages/producers/src/publish/mode.ts:31 The claim here is an external effect, not product state, so far-side-oracle is the rung that governs it, not in-product readback."
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "tests/next-server/publish-timers.test.ts:115 Waits on observed tick counts; the 10 s limit is only a hang guard."
+          "evidence": "tests/next-server/publish-timers.test.ts:115 Waits on observed tick counts; the 10 s limit is only a hang guard.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/publish-tick.test.ts:23 The worker-level tests use the same binding workers/runner.mts loads; the cheaper stub world in publish.test.ts says what it leaves out in its header."
+          "evidence": "tests/next-server/publish-tick.test.ts:23 The worker-level tests use the same binding workers/runner.mts loads; the cheaper stub world in publish.test.ts says what it leaves out in its header.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "tests/next-server/publish-tick.test.ts:24 Drives the roster production builds at workers/worker.ts:210, not a composition of the test's own."
+          "evidence": "tests/next-server/publish-tick.test.ts:24 Drives the roster production builds at workers/worker.ts:210, not a composition of the test's own.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "packages/producers/test/publish.test.ts:125 Counts on the stub prove the live act was never entered, beside a refused and counted fetch."
+          "evidence": "packages/producers/test/publish.test.ts:125 Counts on the stub prove the live act was never entered, beside a refused and counted fetch.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "packages/producers/test/publish.test.ts:41 Temp directory with a named reaper, and each world opens its own store file."
+          "evidence": "packages/producers/test/publish.test.ts:41 Temp directory with a named reaper, and each world opens its own store file.",
+          "carriedFrom": "2026-11-09"
         }
       ],
-      "registryProposal": "far-side-oracle describes a deployed agent on a host the lane controls. For a third-party API, the only available oracle is a read under a separate credential, so the technique could say what the oracle is when nothing can be deployed on the far side."
+      "registryProposal": "far-side-oracle does not say how to deploy an observer when the far side is a SaaS platform with a quota-priced API rather than a host you can push a daemon to. A read-only API probe holding its own credential (here videos.list on the returned id) is the natural form, and the technique could name it.",
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/producers/src/publish/mode.ts:12 Publishing's whole claim is an effect on a platform it does not own, yet the live path is exercised only with stub adapters and a fake wire, and my search found no lane that reads back from the platform that an upload landed, so a green suite cannot witness delivery.",
+          "evaluatedAt": "2026-11-09T05:14:42.772Z",
+          "worker": "e284f2a8-000e-42a8-87a3-5899a831731a",
+          "reason": "replaced by 685a70bf-1e2d-4fa1-ae0a-d20930965c33"
+        }
+      ]
     },
     "862d474e-1da6-4513-a2c9-f7c8b54c7a29/eval-harness": {
       "context": "style-trials-cull",

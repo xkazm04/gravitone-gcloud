@@ -11753,12 +11753,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/live/kit.live.spec.ts:31 The specimen walk claims every exported component, but its needle only sees `export function`, so memo-wrapped and default-exported components leave the required population without any failure, and a future one could ship with no specimen on a green lane.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/live/kit.live.spec.ts:47 The specimen walk builds its required list with a needle that only sees `export function`. LibraryRow and LibraryTile (`export const X = memo(...)`) are absent from the requirement, though they happen to have specimens. ModelStage (`export default function`) has no specimen anywhere under app/(studio)/kit, and the lane stays green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "docs-sync",
@@ -17459,12 +17458,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "packages/producers/src/publish/mode.ts:12 Publishing's whole claim is an effect on a platform it does not own, yet the live path is exercised only with stub adapters and a fake wire, and my search found no lane that reads back from the platform that an upload landed, so a green suite cannot witness delivery.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/producers/src/publish/publish.ts:172 A live publish is recorded from the upload response alone, and every lane that drives this step uses a stub adapter (packages/producers/test/publish.test.ts) or a fake resumable-upload wire. No lane, even one that skips without credentials, reads back from the platform that the video landed, so a green suite cannot witness delivery.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "quality-gates",
@@ -22896,12 +22894,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/script/trailer/plan.ts:108 The model-plan refusal layer in plan.ts, and notes.ts beside it, are imported only by pipeline/trailer-structure-regression.mts (git grep over lib, app, packages, workers, pipeline, tests and .claude/skills), so its plan cases prove a path no production entry point takes.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/script/trailer/plan.ts:108 The refusal layer (parseTrailerPlan, replayTrailerPlan) and notesFromFindings are reached only from pipeline/trailer-structure-regression.mts, so the plan and notes cases in check:trailer-structure prove a code path no production entry point takes; git grep -E over the whole tree finds no other importer, and the repo's own docs (capture-pass-5) say these modules have 'no caller'.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "short-form-narrative-structure",

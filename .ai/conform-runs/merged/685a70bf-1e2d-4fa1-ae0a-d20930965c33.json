@@ -1,0 +1,133 @@
+{
+ "schema": "conform-run/1",
+ "worker": "685a70bf-1e2d-4fa1-ae0a-d20930965c33",
+ "subject": "test-harness",
+ "evaluatedAt": "2026-12-15T23:31:01.659282+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "trailer-structure-engine",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/script/trailer/plan.ts:108 The refusal layer (parseTrailerPlan, replayTrailerPlan) and notesFromFindings are reached only from pipeline/trailer-structure-regression.mts, so the plan and notes cases in check:trailer-structure prove a code path no production entry point takes; git grep -E over the whole tree finds no other importer, and the repo's own docs (capture-pass-5) say these modules have 'no caller'.",
+   "techniques": [
+    {
+     "technique": "proved-off-the-path",
+     "verdict": "deviation",
+     "evidence": "lib/script/trailer/plan.ts:108 Only the regression CLI imports plan.ts and notes.ts. No producer turn or route calls them, so their thorough cases are evidence about a library, not about the product."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "pipeline/trailer-structure-regression.mts:348 The control has a fail-before group (line 174) and a pass-after or false-positive group, so the checker is shown to go both red and green."
+    }
+   ]
+  },
+  {
+   "context": "publish-producers",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "packages/producers/src/publish/publish.ts:172 A live publish is recorded from the upload response alone, and every lane that drives this step uses a stub adapter (packages/producers/test/publish.test.ts) or a fake resumable-upload wire. No lane, even one that skips without credentials, reads back from the platform that the video landed, so a green suite cannot witness delivery.",
+   "techniques": [
+    {
+     "technique": "far-side-oracle",
+     "verdict": "deviation",
+     "evidence": "packages/producers/src/publish/publish.ts:172 The product's whole claim is an effect on YouTube, but the only oracle is near-side: the upload's own answer. videos.list is used only for production stats, never as a test lane's far-side observer."
+    },
+    {
+     "technique": "live-app-harness",
+     "verdict": "not-applicable",
+     "evidence": "packages/producers/src/publish/mode.ts:31 The claim here is an external effect, not product state, so far-side-oracle is the rung that governs it, not in-product readback."
+    }
+   ],
+   "registryProposal": "far-side-oracle does not say how to deploy an observer when the far side is a SaaS platform with a quota-priced API rather than a host you can push a daemon to. A read-only API probe holding its own credential (here videos.list on the returned id) is the natural form, and the technique could name it."
+  },
+  {
+   "context": "kit-screen-specimens",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/live/kit.live.spec.ts:47 The specimen walk builds its required list with a needle that only sees `export function`. LibraryRow and LibraryTile (`export const X = memo(...)`) are absent from the requirement, though they happen to have specimens. ModelStage (`export default function`) has no specimen anywhere under app/(studio)/kit, and the lane stays green.",
+   "techniques": [
+    {
+     "technique": "pin-the-call-not-the-name",
+     "verdict": "deviation",
+     "evidence": "tests/live/kit.live.spec.ts:47 The needle defaults toward green. Memo-wrapped and default-exported components fall out of the walked population, and ModelStage has no specimen today."
+    },
+    {
+     "technique": "derived-selection-must-be-measured",
+     "verdict": "conformant",
+     "evidence": "tests/live/kit.live.spec.ts:71 The derived population has a declared floor, so a walk that finds nothing fails."
+    },
+    {
+     "technique": "live-app-harness",
+     "verdict": "conformant",
+     "evidence": "tests/live/kit.live.spec.ts:67 The 'every component has a specimen' claim is checked against the rendered /kit pages, and page errors fail the run."
+    }
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "test-harness",
+   "context": "audio-cover-desk",
+   "reason": "the seat returned unknown"
+  },
+  {
+   "subject": "test-harness",
+   "context": "audio-studio-host",
+   "reason": "the seat returned unknown"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-12-15T23:31:01.659282+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "negative-control-tests",
+    "proved-off-the-path"
+   ],
+   "deviations": 1,
+   "context": "trailer-structure-engine",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:31:01.659282+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "far-side-oracle",
+    "live-app-harness"
+   ],
+   "deviations": 1,
+   "context": "publish-producers",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T23:31:01.659282+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "derived-selection-must-be-measured",
+    "live-app-harness",
+    "pin-the-call-not-the-name"
+   ],
+   "deviations": 1,
+   "context": "kit-screen-specimens",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
