@@ -1,0 +1,179 @@
+{
+ "schema": "conform-run/1",
+ "worker": "e0dd90a7-ce1d-4a98-b4d2-98a083971526",
+ "subject": "test-harness",
+ "evaluatedAt": "2026-12-15T22:16:28.823797+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "studio-routes-and-redirects",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/clipboard.test.ts:42 The 'every copy site goes through copyText' walk looks for one spelling and declares no floor, so `navigator.clipboard?.writeText(x)` or an aliased clipboard handle passes while the click still says nothing, which is the defect clipboard.ts exists to close.",
+   "techniques": [
+    {
+     "technique": "pin-the-call-not-the-name",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/clipboard.test.ts:42 The needle is one literal spelling, and the hand-written exemption list at line 39 is checked in only one direction."
+    },
+    {
+     "technique": "derived-selection-must-be-measured",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/clipboard.test.ts:44 The only assertion is an empty offender list. No floor is declared on files read or sites matched, so a walk that read nothing would also pass."
+    },
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/agent-nav.test.ts:21 The go_to enum claim is checked against a population read from SECTIONS, not a hand-written list."
+    },
+    {
+     "technique": "live-app-harness",
+     "verdict": "conformant",
+     "evidence": "tests/live/board-exit.live.spec.ts:228 The @sheet overlay is driven in the live lane against the running app, and /board redirects are checked there too (line 354)."
+    }
+   ]
+  },
+  {
+   "context": "part-editor-media-cut-score",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/part-editor-media.test.ts:570 The claim covers every media write button but runs over a hand-written MEDIA list of frames, motion and trailer. Cut.tsx (nudge, snap) and Score.tsx (add cue, delete cue) do disable on busy today, but they are outside the walk, as are the hand-listed LOCAL sub-components at line 466 (which omit ClipInspector and CueInspector), so a new or regressed editor would turn nothing red.",
+   "techniques": [
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/part-editor-media.test.ts:570 An 'every' claim over 3 of the media editors the file header names (frames, motion, cut, score, render, voice), plus trailer."
+    },
+    {
+     "technique": "derived-selection-must-be-measured",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/part-editor-media.test.ts:574 Each listed editor's walk must find its expected write buttons, so a walk that found nothing goes red."
+    }
+   ]
+  },
+  {
+   "context": "part-port-real-and-contract",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/parts-real.test.ts:39 universe() opens a new kernel and runs the full migration chain inside each test (11 calls over 11 cases). packages/kernel/test/helpers.ts already offers templateStores (migrate once, copy per test), so this suite pays a build per test where the repo has the copy.",
+   "techniques": [
+    {
+     "technique": "fixture-economics",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/parts-real.test.ts:67 Builds per test rather than building once and copying."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/parts-real.test.ts:40 Each test gets its own private store dir; the afterAll at line 29 removes the dirs and the afterEach closes the kernels."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/parts-real.test.ts:42 Same open call as the shipped processKernel (packages/kernel/src/process.ts:67, openKernel(location) with no options), so the store is not forked."
+    }
+   ]
+  },
+  {
+   "context": "floor-calendar-port",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/floor-real.test.ts:231 Every case mutates one kernel store seeded in beforeAll. This refusal holds only because the previous case put item A on youtube, and placedSlot (line 285) carries state between cases, so test order is a hidden input.",
+   "techniques": [
+    {
+     "technique": "fixture-economics",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/floor-real.test.ts:94 A shared mutable fixture: one instance for the whole file, with cases depending on earlier writes."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/floor-real.test.ts:15 Store, publish dir and channel variables point at a temp world, or are cleared, before any module reads them; nothing is inherited from the operator's machine."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/floor-real.test.ts:44 The store is opened through the app's own kernel door, not a test-only builder."
+    }
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "test-harness",
+   "context": "domain-run-job-steps",
+   "reason": "evidence leans on steps/registry.ts, which is not a tracked file"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-12-15T22:16:28.823797+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "derived-selection-must-be-measured",
+    "gate-scope-is-not-report-scope",
+    "live-app-harness",
+    "pin-the-call-not-the-name"
+   ],
+   "deviations": 1,
+   "context": "studio-routes-and-redirects",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:16:28.823797+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "derived-selection-must-be-measured",
+    "gate-scope-is-not-report-scope"
+   ],
+   "deviations": 1,
+   "context": "part-editor-media-cut-score",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:16:28.823797+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "fixture-economics",
+    "isolation-lanes"
+   ],
+   "deviations": 1,
+   "context": "part-port-real-and-contract",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:16:28.823797+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "fixture-economics",
+    "isolation-lanes"
+   ],
+   "deviations": 1,
+   "context": "floor-calendar-port",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

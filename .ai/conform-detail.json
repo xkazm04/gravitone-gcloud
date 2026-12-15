@@ -19772,29 +19772,39 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:35:32.827Z",
-      "worker": "582093c7-bd51-4762-8300-3322655ae471",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:16:28.823Z",
+      "worker": "e0dd90a7-ce1d-4a98-b4d2-98a083971526",
       "techniques": [
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "tests/next-server/floor-real.test.ts:213 This write is the undeclared input of two later cases. The live spec states the opposite discipline for its own tests at tests/live/calendar.live.spec.ts:16."
+          "evidence": "tests/next-server/floor-real.test.ts:94 A shared mutable fixture: one instance for the whole file, with cases depending on earlier writes."
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "tests/next-server/floor-real.test.ts:15 The store path is redirected in a hoisted block, and channel variables are cleared, before any store module loads."
+          "evidence": "tests/next-server/floor-real.test.ts:15 Store, publish dir and channel variables point at a temp world, or are cleared, before any module reads them; nothing is inherited from the operator's machine."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/floor-real.test.ts:37 The test reaches the real side through the app's own kernel accessor and real.ts, not a test-only construction."
+          "evidence": "tests/next-server/floor-real.test.ts:44 The store is opened through the app's own kernel door, not a test-only builder."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/calendar.live.spec.ts:166 The live lane drives the real side as well as the fixture side, so the port's real wiring is exercised in the running product."
+          "evidence": "tests/live/calendar.live.spec.ts:166 The live lane drives the real side as well as the fixture side, so the port's real wiring is exercised in the running product.",
+          "carriedFrom": "2026-11-08"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/floor-real.test.ts:87 One kernel store seeded in beforeAll is mutated by every case, and later cases depend on earlier writes: line 222 expects item A already on youtube from the prior test and line 271 finds Glass Harbor, so test order is a hidden input.",
+          "evaluatedAt": "2026-11-08T23:35:32.827Z",
+          "worker": "582093c7-bd51-4762-8300-3322655ae471",
+          "reason": "replaced by e0dd90a7-ce1d-4a98-b4d2-98a083971526"
         }
       ]
     },
@@ -19993,34 +20003,56 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T00:47:11.464Z",
-      "worker": "91c7cbd3-e5e5-4ecb-b27e-eef061f6be5f",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:16:28.823Z",
+      "worker": "e0dd90a7-ce1d-4a98-b4d2-98a083971526",
       "techniques": [
         {
           "technique": "pin-the-call-not-the-name",
           "verdict": "deviation",
-          "evidence": "tests/next-server/clipboard.test.ts:42 The needle names one shape rather than the resource; line 44 asserts only an empty result with no floor on files read or sites matched; the one clipboard mutant (copy-text-bare-clipboard) mutates the exempted helper, so the pin has no control. Latent: no bypass exists today (grep found only clipboard.ts and DevInspector)."
+          "evidence": "tests/next-server/clipboard.test.ts:42 The needle is one literal spelling, and the hand-written exemption list at line 39 is checked in only one direction."
         },
         {
-          "technique": "proved-off-the-path",
+          "technique": "derived-selection-must-be-measured",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/clipboard.test.ts:44 The only assertion is an empty offender list. No floor is declared on files read or sites matched, so a walk that read nothing would also pass."
+        },
+        {
+          "technique": "gate-scope-is-not-report-scope",
           "verdict": "conformant",
-          "evidence": "app/(studio)/calendar/page.tsx:13 The shipped page calls the same pure target function the unit test asserts, so the walk from the entry point reaches it."
+          "evidence": "tests/next-server/agent-nav.test.ts:21 The go_to enum claim is checked against a population read from SECTIONS, not a hand-written list."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/board-exit.live.spec.ts:228 The @sheet overlay route is driven in a real browser from the Floor."
+          "evidence": "tests/live/board-exit.live.spec.ts:228 The @sheet overlay is driven in the live lane against the running app, and /board redirects are checked there too (line 354)."
+        },
+        {
+          "technique": "proved-off-the-path",
+          "verdict": "conformant",
+          "evidence": "app/(studio)/calendar/page.tsx:13 The shipped page calls the same pure target function the unit test asserts, so the walk from the entry point reaches it.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:6087 Redirect tables and agentNav have mutants naming the test that must fail; this does not extend to the clipboard source pin."
+          "evidence": "tests/mutants-unit/registry.ts:6087 Redirect tables and agentNav have mutants naming the test that must fail; this does not extend to the clipboard source pin.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "assert-through-the-reader",
           "verdict": "not-applicable",
-          "evidence": "tests/next-server/agent-nav.test.ts:7 The reader (Athena's gate) is outside this repository and its lanes, which is the technique's stated exception; the test title still claims more than the flags it asserts."
+          "evidence": "tests/next-server/agent-nav.test.ts:7 The reader (Athena's gate) is outside this repository and its lanes, which is the technique's stated exception; the test title still claims more than the flags it asserts.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/clipboard.test.ts:42 The 'every copy site goes through copyText' pin matches one spelling and declares no floor, so `navigator.clipboard?.writeText(x)` or an aliased clipboard passes it while the click still says nothing, which is the defect clipboard.ts exists to close.",
+          "evaluatedAt": "2026-11-09T00:47:11.464Z",
+          "worker": "91c7cbd3-e5e5-4ecb-b27e-eef061f6be5f",
+          "reason": "replaced by e0dd90a7-ce1d-4a98-b4d2-98a083971526"
         }
       ]
     },
@@ -20489,44 +20521,64 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T02:22:04.563Z",
-      "worker": "46ce2617-3a31-4991-9202-2e3cb6543eec",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:16:28.823Z",
+      "worker": "e0dd90a7-ce1d-4a98-b4d2-98a083971526",
       "techniques": [
         {
           "technique": "gate-scope-is-not-report-scope",
           "verdict": "deviation",
-          "evidence": "tests/next-server/part-editor-media.test.ts:570 A universal claim over a three-member hand list. The population is not derived from the editor kinds, and part-editor-writing.test.ts covers only the writing editors."
+          "evidence": "tests/next-server/part-editor-media.test.ts:570 An 'every' claim over 3 of the media editors the file header names (frames, motion, cut, score, render, voice), plus trailer."
+        },
+        {
+          "technique": "derived-selection-must-be-measured",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/part-editor-media.test.ts:574 Each listed editor's walk must find its expected write buttons, so a walk that found nothing goes red."
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "tests/next-server/part-editor-media.test.ts:249 The preview's 30 fps claim is driven by a stubbed rAF with fabricated timestamps and asserted as a frame index, not by wall time."
+          "evidence": "tests/next-server/part-editor-media.test.ts:249 The preview's 30 fps claim is driven by a stubbed rAF with fabricated timestamps and asserted as a frame index, not by wall time.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/part-finish.live.spec.ts:3 Score, cut, voice and render journeys run in a real browser, and the lane states which claims need one."
+          "evidence": "tests/live/part-finish.live.spec.ts:3 Score, cut, voice and render journeys run in a real browser, and the lane states which claims need one.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "configuration-axes-cross-the-ladder",
           "verdict": "conformant",
-          "evidence": "tests/live/part-finish.live.spec.ts:11 The lane names the side it runs, so its green carries that predicate."
+          "evidence": "tests/live/part-finish.live.spec.ts:11 The lane names the side it runs, so its green carries that predicate.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/part-editor-media.test.ts:3 The cheaper hook dispatcher says what it leaves out, in the file header rather than its name, and the browser rung sits above it."
+          "evidence": "tests/next-server/part-editor-media.test.ts:3 The cheaper hook dispatcher says what it leaves out, in the file header rather than its name, and the browser rung sits above it.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/next-server/part-editor-media.test.ts:24 The mocked compositor is declared in the file that makes it unreachable, along with the one fact still observed."
+          "evidence": "tests/next-server/part-editor-media.test.ts:24 The mocked compositor is declared in the file that makes it unreachable, along with the one fact still observed.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:7634 A seeded mutant demands a red run for the transport; the registry also carries CutFinish, Render, Score, ScoreTakes, Takes and Voice entries."
+          "evidence": "tests/mutants-unit/registry.ts:7634 A seeded mutant demands a red run for the transport; the registry also carries CutFinish, Render, Score, ScoreTakes, Takes and Voice entries.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/part-editor-media.test.ts:560 The claim that no media write button reads as pressable mid-write runs over a hand-written list of frames, motion and trailer, so the send-bound write buttons in Cut.tsx (nudge, snap) and Score.tsx (add cue, delete cue) are outside the walk and a new editor would turn nothing red.",
+          "evaluatedAt": "2026-11-09T02:22:04.563Z",
+          "worker": "46ce2617-3a31-4991-9202-2e3cb6543eec",
+          "reason": "replaced by e0dd90a7-ce1d-4a98-b4d2-98a083971526"
         }
       ]
     },
@@ -20937,32 +20989,47 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T03:44:18.294Z",
-      "worker": "839fa2e1-0253-403f-8248-740922e6f623",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:16:28.823Z",
+      "worker": "e0dd90a7-ce1d-4a98-b4d2-98a083971526",
       "techniques": [
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "tests/next-server/parts-real.test.ts:40 openKernel runs migrate() (packages/kernel/src/kernel.ts:113). parts-fixture-parity repeats the shape at its line 47. No template copy was found for these files. The cost per build was not measured, because this seat is read-only, so the deviation is of shape and its size is unknown."
+          "evidence": "tests/next-server/parts-real.test.ts:67 Builds per test rather than building once and copying."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/parts-real.test.ts:40 Each test gets its own private store dir; the afterAll at line 29 removes the dirs and the afterEach closes the kernels."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/parts-fixture-parity.test.ts:24 Drives one verb on both sides and compares the code and words, which is rule 3 applied to a whole-implementation fixture."
+          "evidence": "tests/next-server/parts-real.test.ts:42 Same open call as the shipped processKernel (packages/kernel/src/process.ts:67, openKernel(location) with no options), so the store is not forked."
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "app/(studio)/projects/[id]/_part/real.ts:215 The shipped port is built by the same factory the suite calls, so the tested path is the production construction with only store, clock and gates injected."
+          "evidence": "app/(studio)/projects/[id]/_part/real.ts:215 The shipped port is built by the same factory the suite calls, so the tested path is the production construction with only store, clock and gates injected.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:3307 Seeded breaks exist for real.ts, realResearch.ts, realScript.ts, actions.ts and schema.ts in this context."
+          "evidence": "tests/mutants-unit/registry.ts:3307 Seeded breaks exist for real.ts, realResearch.ts, realScript.ts, actions.ts and schema.ts in this context.",
+          "carriedFrom": "2026-11-09"
         }
       ],
-      "registryProposal": "fixture-economics gives no floor below which a per-test build of a small embedded store is acceptable; a stated ratio or absolute cost would let a seat tell a real defect from a shape match without timing it."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/parts-real.test.ts:40 universe() opens a new kernel and runs the full migration chain from inside each test (8 call sites over 9 cases), so the suite pays build per test rather than build once and copy, which fixture-economics names as the failure.",
+          "evaluatedAt": "2026-11-09T03:44:18.294Z",
+          "worker": "839fa2e1-0253-403f-8248-740922e6f623",
+          "reason": "replaced by e0dd90a7-ce1d-4a98-b4d2-98a083971526"
+        }
+      ]
     },
     "21a8a03c-bd42-4bad-a36e-a6e929a471e0/test-harness": {
       "context": "kit-screen-specimens",
