@@ -1,0 +1,175 @@
+{
+  "schema": "conform-run/1",
+  "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
+  "subject": "video-assembly",
+  "evaluatedAt": "2026-12-15T23:50:03.108117+00:00",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "pairs": [
+    {
+      "context": "library-projection-feeds",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evidence": "lib/library/project.ts:14 The module ingests finished items' media into blobs and upserts them into a search index without building a cut; a case-insensitive search of lib/library for timeline, spotting, concat, ffmpeg and offsetMs found no hits, and its caption and keyframe mentions are catalogue facets and tile images.",
+      "techniques": [],
+      "absenceTerms": [
+        "timeline",
+        "spotting",
+        "concat",
+        "ffmpeg",
+        "offsetMs"
+      ]
+    },
+    {
+      "context": "ledger-v1-sources",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "not-applicable",
+      "evidence": "lib/ledger/v1/sources/mv.ts:17 Even the music-video source only projects v1 job records and their attempt clocks into ledger events, so no lanes, cuts or sync are assembled here; a case-insensitive search of lib/ledger/v1/sources for timeline, spotting, concat, ffmpeg and offsetMs found no hits.",
+      "techniques": [],
+      "absenceTerms": [
+        "timeline",
+        "spotting",
+        "concat",
+        "ffmpeg",
+        "offsetMs"
+      ]
+    },
+    {
+      "context": "scout-producers",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "lib/producers/scoutPieceActs.ts:183 A refused or missing panel clip is filtered out and the piece is concatenated without it, so the hole closes into a shorter continuous cut and the failure survives only as a sentence in the candidate's error field.",
+      "techniques": [
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "deviation",
+          "evidence": "lib/producers/scoutPieceActs.ts:183 Null (refused or missing) clips are dropped instead of held as a marked gap in the cut."
+        },
+        {
+          "technique": "silent-defects-get-a-code-or-an-error",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutPieceActs.ts:286 The cut's picture and sound lengths are each measured against the parts. A mismatch, or a stream that cannot be measured, throws instead of passing."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutStoryboardActs.ts:72 Each LTX clip is image-anchored to its own panel still, and the guard refuses any other source."
+        },
+        {
+          "technique": "verify-cheapest-artifact-first",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutReelActs.ts:39 A reel is linted, then one cold frame is rendered as its tile; only a full cut renders the whole mp4."
+        }
+      ]
+    },
+    {
+      "context": "style-trials-cull",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "deviation",
+      "evidence": "packages/ui/src/components/cut/CutReview.tsx:37 A reviewer's note on a cut is flattened into a prose line keyed to a caption beat at whole-second precision, with no frame number, frame-fraction spot, marked frame image, done flag or cut revision, so the editor must still search for what the reviewer meant.",
+      "techniques": [
+        {
+          "technique": "pinned-frame-notes",
+          "verdict": "deviation",
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:37 The note is prose on a beat index with an m:ss clock, and carries no frame, spot, image, done flag or revision."
+        },
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:155 A cut with no caption beats shows a ghost 'no captions' chip instead of an empty list."
+        }
+      ]
+    }
+  ],
+  "declined": [
+    {
+      "subject": "video-assembly",
+      "context": "music-clip-engine",
+      "reason": "withdrawn after review: reviewer (sonnet): The claim that every render contract is checked cold and out of order is not borne out: only the Board B hero is shot that way (boards.ts:287), gpuShot shoots keyframes on fresh pages in the listed order, and renderSpan draws the film span sequentially on one page with no purity check, assuming the "
+    }
+  ],
+  "consults": [
+    {
+      "ts": "2026-12-15T23:50:03.108117+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "library-projection-feeds",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:50:03.108117+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [],
+      "deviations": 0,
+      "context": "ledger-v1-sources",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:50:03.108117+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "gap-and-refusal-honesty",
+        "generated-shot-sourcing",
+        "silent-defects-get-a-code-or-an-error",
+        "verify-cheapest-artifact-first"
+      ],
+      "deviations": 1,
+      "context": "scout-producers",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:50:03.108117+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "gap-and-refusal-honesty",
+        "pinned-frame-notes"
+      ],
+      "deviations": 1,
+      "context": "style-trials-cull",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-12-15T23:50:03.108117+00:00",
+      "bundle": "media-generation",
+      "subjects": [
+        "video-assembly"
+      ],
+      "techniques": [
+        "alignment-names-its-text",
+        "cut-compiled-from-source",
+        "derived-turn-markers",
+        "gap-and-refusal-honesty",
+        "generated-shot-sourcing",
+        "seek-stable-composition-authoring",
+        "silent-defects-get-a-code-or-an-error",
+        "verify-cheapest-artifact-first",
+        "window-plan-validation-is-asymmetric"
+      ],
+      "deviations": 0,
+      "context": "music-clip-engine",
+      "via": "curator-multi:claude",
+      "model": "claude-opus-5-5"
+    }
+  ]
+}

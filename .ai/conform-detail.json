@@ -21116,10 +21116,19 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "not-applicable",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T02:36:14.603Z",
-      "worker": "85d09863-b159-4d61-946a-92a9e3621c7e",
-      "techniques": []
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:50:03.108Z",
+      "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
+      "techniques": [],
+      "superseded": [
+        {
+          "state": "not-applicable",
+          "evidence": "lib/library/project.ts:15 This module indexes finished items for search and builds no cut; a search of lib/library found none of the listed terms, and its caption, keyframe and storyboard mentions are catalog facets and tile images for media already made.",
+          "evaluatedAt": "2026-11-09T02:36:14.603Z",
+          "worker": "85d09863-b159-4d61-946a-92a9e3621c7e",
+          "reason": "replaced by 54311ff6-9490-4611-bd1e-58340116fe33"
+        }
+      ]
     },
     "396608fd-9886-4a9d-829d-4a5efb6ea9d3/video-assembly": {
       "context": "article-check-and-critique",
@@ -21729,14 +21738,24 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "not-applicable",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T04:24:49.209Z",
-      "worker": "eb3425f0-3bc4-4f2a-ad67-771287a337e6",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:50:03.108Z",
+      "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
       "techniques": [
         {
           "technique": "gap-and-refusal-honesty",
           "verdict": "not-applicable",
-          "evidence": "lib/ledger/v1/sources/clips.ts:37 Refused is carried here as a job's terminal status in a ledger event; there is no region of a clock for it to be drawn on."
+          "evidence": "lib/ledger/v1/sources/clips.ts:37 Refused is carried here as a job's terminal status in a ledger event; there is no region of a clock for it to be drawn on.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "not-applicable",
+          "evidence": "lib/ledger/v1/sources/mv.ts:183 Each source projects v1 job records into events, live jobs, a weir and tallies with no lanes or clock of a cut; a case-insensitive search of lib/ledger/v1/sources for the absence terms found no hits.",
+          "evaluatedAt": "2026-11-09T04:24:49.209Z",
+          "worker": "eb3425f0-3bc4-4f2a-ad67-771287a337e6",
+          "reason": "replaced by 54311ff6-9490-4611-bd1e-58340116fe33"
         }
       ]
     },
@@ -21811,49 +21830,62 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T04:47:22.182Z",
-      "worker": "d5539da7-2f9c-42b6-8b8d-c0c39fdaa7d2",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:50:03.108Z",
+      "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
       "techniques": [
         {
           "technique": "gap-and-refusal-honesty",
           "verdict": "deviation",
-          "evidence": "lib/producers/scoutPieceActs.ts:183 The failure is recorded per index, but the cut drops the slot rather than holding its place on the clock, an automatic edit nobody approved."
-        },
-        {
-          "technique": "generated-shot-sourcing",
-          "verdict": "deviation",
-          "evidence": "lib/producers/scoutPieceActs.ts:30 Baked audio is kept by one blanket rule, not decided per clip as keep, demote or strip. Failed clips do revert to a null index with their sentence."
-        },
-        {
-          "technique": "unreferenced-channels-resample",
-          "verdict": "deviation",
-          "evidence": "lib/producers/scoutPieceActs.ts:132 The clip is conditioned on a still alone and the record says nothing about its unpinned sound channel. The LTX graph file matched an audio-node search; whether a character actually speaks across clips was not established."
-        },
-        {
-          "technique": "cut-compiled-from-source",
-          "verdict": "conformant",
-          "evidence": "lib/producers/scoutReelActs.ts:209 The assistant's output is a source page; the image or mp4 is rendered from it afterwards."
-        },
-        {
-          "technique": "seek-stable-composition-authoring",
-          "verdict": "conformant",
-          "evidence": "lib/producers/scoutReelActs.ts:102 A static frame-purity lint gates each strip, and the tile frame is rendered cold."
-        },
-        {
-          "technique": "verify-cheapest-artifact-first",
-          "verdict": "conformant",
-          "evidence": "lib/producers/scoutReelActs.ts:298 A strip still failing its lint stops before any frame or full render is drawn."
+          "evidence": "lib/producers/scoutPieceActs.ts:183 Null (refused or missing) clips are dropped instead of held as a marked gap in the cut."
         },
         {
           "technique": "silent-defects-get-a-code-or-an-error",
           "verdict": "conformant",
-          "evidence": "lib/producers/scoutPieceActs.ts:240 An input with no video stream is an error naming the file rather than black frames."
+          "evidence": "lib/producers/scoutPieceActs.ts:286 The cut's picture and sound lengths are each measured against the parts. A mismatch, or a stream that cannot be measured, throws instead of passing."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutStoryboardActs.ts:72 Each LTX clip is image-anchored to its own panel still, and the guard refuses any other source."
+        },
+        {
+          "technique": "verify-cheapest-artifact-first",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutReelActs.ts:39 A reel is linted, then one cold frame is rendered as its tile; only a full cut renders the whole mp4."
+        },
+        {
+          "technique": "unreferenced-channels-resample",
+          "verdict": "deviation",
+          "evidence": "lib/producers/scoutPieceActs.ts:132 The clip is conditioned on a still alone and the record says nothing about its unpinned sound channel. The LTX graph file matched an audio-node search; whether a character actually speaks across clips was not established.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "cut-compiled-from-source",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutReelActs.ts:209 The assistant's output is a source page; the image or mp4 is rendered from it afterwards.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "seek-stable-composition-authoring",
+          "verdict": "conformant",
+          "evidence": "lib/producers/scoutReelActs.ts:102 A static frame-purity lint gates each strip, and the tile frame is rendered cold.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "storyboard-grid-conditioning",
           "verdict": "not-applicable",
-          "evidence": "lib/producers/scoutStoryboardActs.ts:24 Each panel is its own frame and its own clip anchor; no multi-panel grid conditions one generation."
+          "evidence": "lib/producers/scoutStoryboardActs.ts:24 Each panel is its own frame and its own clip anchor; no multi-panel grid conditions one generation.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/producers/scoutPieceActs.ts:183 A refused or missing clip is filtered out and the piece is concatenated without it, so the hole closes into a shorter continuous cut and the failure survives only as a sentence in the candidate's error field.",
+          "evaluatedAt": "2026-11-09T04:47:22.182Z",
+          "worker": "d5539da7-2f9c-42b6-8b8d-c0c39fdaa7d2",
+          "reason": "replaced by 54311ff6-9490-4611-bd1e-58340116fe33"
         }
       ]
     },
@@ -21997,14 +22029,28 @@
       "subject": "video-assembly",
       "bundle": "media-generation",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T05:06:40.226Z",
-      "worker": "a0d5bf71-b2a6-4424-bc9a-9f1170913493",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:50:03.108Z",
+      "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
       "techniques": [
         {
           "technique": "pinned-frame-notes",
           "verdict": "deviation",
-          "evidence": "packages/ui/src/components/cut/CutReview.tsx:36 The notes are joined into one verdict note line per beat, keyed to a caption beat's m:ss start, and none of the five parts of a pinned note beyond the text is captured."
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:37 The note is prose on a beat index with an m:ss clock, and carries no frame, spot, image, done flag or revision."
+        },
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "conformant",
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:155 A cut with no caption beats shows a ghost 'no captions' chip instead of an empty list."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:36 A cut reviewer's note is stored as prose against a whole-second beat time, with no frame number, frame-fraction spot, marked frame image, done flag or cut revision, so the editor must still search for what was meant.",
+          "evaluatedAt": "2026-11-09T05:06:40.226Z",
+          "worker": "a0d5bf71-b2a6-4424-bc9a-9f1170913493",
+          "reason": "replaced by 54311ff6-9490-4611-bd1e-58340116fe33"
         }
       ]
     },
@@ -28671,6 +28717,67 @@
           "reason": "replaced by 368de655-2c42-4ba1-aa89-16b5dca9ff8a"
         }
       ]
+    },
+    "4801e7ab-d365-4c2d-8351-adcf188ba3c1/video-assembly": {
+      "context": "music-clip-engine",
+      "subject": "video-assembly",
+      "bundle": "media-generation",
+      "state": "unknown",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T23:50:03.108Z",
+      "techniques": [
+        {
+          "technique": "cut-compiled-from-source",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/shotlist.ts:1 The edit is data: a plan expanded into exact cut times, which the film page reads."
+        },
+        {
+          "technique": "derived-turn-markers",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/shotlist.ts:107 Cut points come from each section's measured start, end and beats, not from typed times."
+        },
+        {
+          "technique": "window-plan-validation-is-asymmetric",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/shotlist.ts:170 A too-short shot is refused by name instead of being trimmed away."
+        },
+        {
+          "technique": "gap-and-refusal-honesty",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/boardShell.ts:295 A keyframe with no frame behind it is drawn in its slot as 'not shot' or 'no scene.html'. The shotlist gate also refuses any gap. Caveat: Board A's palette swatch for a missing fragment carries no mark."
+        },
+        {
+          "technique": "seek-stable-composition-authoring",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/boards.ts:287 The hero render(t) is sampled cold and out of order, each frame on a fresh page."
+        },
+        {
+          "technique": "silent-defects-get-a-code-or-an-error",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/boards.ts:316 A plausible but frozen render is reported by name. A render that cannot be called, or that throws, is also reported, and the GPU renderer string is returned with every shot."
+        },
+        {
+          "technique": "verify-cheapest-artifact-first",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/treatments.ts:11 Schema validation, then keyframe stills and a contact sheet, all come before any film render."
+        },
+        {
+          "technique": "alignment-names-its-text",
+          "verdict": "conformant",
+          "evidence": "lib/music-clip/analyze.ts:136 For a Suno-rendered track, the synthesiser's own lyrics alignment is matched to the authored lyric lines instead of recognising the audio again."
+        },
+        {
+          "technique": "generated-shot-sourcing",
+          "verdict": "not-applicable",
+          "evidence": "lib/music-clip/gpuShot.ts:13 Shots are authored three.js scenes photographed on the GPU, not briefs sent to a generative video model."
+        }
+      ],
+      "withdrawn": {
+        "worker": "54311ff6-9490-4611-bd1e-58340116fe33",
+        "state": "conformant",
+        "at": "2026-12-15T23:53:54.770104+00:00",
+        "reason": "reviewer (sonnet): The claim that every render contract is checked cold and out of order is not borne out: only the Board B hero is shot that way (boards.ts:287), gpuShot shoots keyframes on fresh pages in the listed order, and renderSpan draws the film span sequentially on one page with no purity check, assuming the "
+      }
     }
   }
 }

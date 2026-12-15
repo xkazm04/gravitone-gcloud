@@ -13049,12 +13049,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "not-applicable",
-          "evidence": "lib/ledger/v1/sources/mv.ts:183 Each source projects v1 job records into events, live jobs, a weir and tallies with no lanes or clock of a cut; a case-insensitive search of lib/ledger/v1/sources for the absence terms found no hits.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/ledger/v1/sources/mv.ts:17 Even the music-video source only projects v1 job records and their attempt clocks into ledger events, so no lanes, cuts or sync are assembled here; a case-insensitive search of lib/ledger/v1/sources for timeline, spotting, concat, ffmpeg and offsetMs found no hits.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "broadcast-software-control",
@@ -13921,12 +13920,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "not-applicable",
-          "evidence": "lib/library/project.ts:15 This module indexes finished items for search and builds no cut; a search of lib/library found none of the listed terms, and its caption, keyframe and storyboard mentions are catalog facets and tile images for media already made.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/library/project.ts:14 The module ingests finished items' media into blobs and upserts them into a search index without building a cut; a case-insensitive search of lib/library for timeline, spotting, concat, ffmpeg and offsetMs found no hits, and its caption and keyframe mentions are catalogue facets and tile images.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "quality-gates",
@@ -14449,8 +14447,8 @@
           "revision": 24,
           "changedAt": "2026-11-08",
           "confidence": "strong",
-          "state": "unknown",
-          "arrived": true
+          "arrived": true,
+          "state": "unknown"
         },
         {
           "subject": "music-prompt-composition",
@@ -19667,12 +19665,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/producers/scoutPieceActs.ts:183 A refused or missing clip is filtered out and the piece is concatenated without it, so the hole closes into a shorter continuous cut and the failure survives only as a sentence in the candidate's error field.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/producers/scoutPieceActs.ts:183 A refused or missing panel clip is filtered out and the piece is concatenated without it, so the hole closes into a shorter continuous cut and the failure survives only as a sentence in the candidate's error field.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "test-harness",
@@ -22318,12 +22315,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "packages/ui/src/components/cut/CutReview.tsx:36 A cut reviewer's note is stored as prose against a whole-second beat time, with no frame number, frame-fraction spot, marked frame image, done flag or cut revision, so the editor must still search for what was meant.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:b47fafe05146f90b",
-          "evaluatedRevision": 23,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/ui/src/components/cut/CutReview.tsx:37 A reviewer's note on a cut is flattened into a prose line keyed to a caption beat at whole-second precision, with no frame number, frame-fraction spot, marked frame image, done flag or cut revision, so the editor must still search for what the reviewer meant.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:0b580453fabab423",
+          "evaluatedRevision": 26,
+          "revisionsBehind": 1
         },
         {
           "subject": "repository-landing-document",
