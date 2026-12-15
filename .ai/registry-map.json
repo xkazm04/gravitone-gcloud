@@ -2262,12 +2262,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/golden-path/articles-critique.probe.spec.ts:284 The test's name claims the reviewers run in parallel (lib/articles/critiqueReviews.ts:66 is a Promise.all) but its body only asserts outcomes and files, and neither the stub nor the probe records overlap, so a serialised panel would stay green.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/golden-path/articles-critique.probe.spec.ts:289 The test's name claims the panel reviews in parallel (critiqueReviews.ts:66 is a Promise.all), but its body asserts only outcomes and files, and neither the stub agent nor the probe records how many reviewers were in flight, so a serialised panel would stay green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "docs-sync",
@@ -17143,12 +17142,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/next-server/produce-fixture-parity.test.ts:1 The file claims fixture and real sides agree, but it runs over hand-picked verbs with no enumeration of ProducePort, so 7 of 19 verbs (composerChoices, composerReceipt, launchRun, listProjects, composeChoices, discard, pauseJob) are never driven and can drift under a green parity suite.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/produce-fixture-parity.test.ts:1 The file claims the whole fixture side agrees with the real side, but its cases are a hand-picked list of verbs with nothing derived from ProducePort, so composerChoices, composerReceipt, launchRun, listProjects, composeChoices, discard and pauseJob are never driven on both sides and can drift while the parity suite stays green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-memory",
@@ -17946,12 +17944,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "packages/ui/test/components/review-schedule.test.ts:47 The test claims 'only' over the PacketSource union but samples article, mv and forge, so adding suno or another source to SCHEDULE_CHANNELS offers a calendar control at the Board with this test green and no other test reading that table.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/ui/test/components/review-schedule.test.ts:47 The test claims 'only' over the 16-member PacketSource union but checks 3 of them, and SCHEDULE_CHANNELS is a Partial record the type checker never makes complete, so a source added to the table would offer a calendar control at the Board with this test still green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "prompt-assembly",
@@ -18412,12 +18409,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/live/runs.live.spec.ts:10 The lane's server forces only the produce side to fixture, and load.ts keeps the real v1 reading beside it, so without NEXT_PUBLIC_GRAVITONE_DATA the bar-driven Runs tests depend on this machine's real piles and fail on a machine with none.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/live/runs.live.spec.ts:10 The live lane's server pins only the kernel store and the produce side (playwright.live.config.ts:167-168). load.ts:82 still runs liveNow() over the v1 stores, whose *_STORE_DIR is unset there and falls back to foundry-out, so the bars the Runs journeys click and walk include whatever this machine's real v1 piles hold.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "voice-io",
@@ -18616,12 +18612,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/gitEnv.ts:16 The header says the probe holds the fixture's copied variable list to the library's, but the probe aims only GIT_DIR at the fixture, so dropping any of the copy's other nine names stays green.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/gitEnv.ts:16 The header says the probe holds the fixture's copy of the ten-name list to the library's, but the probe compares no lists and aims only GIT_DIR at the fixture, so a copy that drops any of the other nine names stays green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "tenant-scoped-agent-runtime",

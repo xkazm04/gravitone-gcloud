@@ -1,0 +1,255 @@
+{
+ "schema": "conform-run/1",
+ "worker": "ec9f2fb6-5568-400d-8818-52bdaf5c1a4b",
+ "subject": "test-harness",
+ "evaluatedAt": "2026-12-15T22:57:31.232945+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "projects-index-port",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/produce-fixture-parity.test.ts:1 The file claims the whole fixture side agrees with the real side, but its cases are a hand-picked list of verbs with nothing derived from ProducePort, so composerChoices, composerReceipt, launchRun, listProjects, composeChoices, discard and pauseJob are never driven on both sides and can drift while the parity suite stays green.",
+   "techniques": [
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/produce-fixture-parity.test.ts:1 A claim over the closed set of ProducePort verbs (contract.ts:97-116) walks a hand-written subset. No table keyed by keyof ProducePort lists which verbs are compared."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/produce-fixture-parity.test.ts:6 The fixture side is a whole second implementation, and the file follows rule 3 by sending the same input through both sides and comparing the outcomes. How many verbs it covers is the gate-scope deviation."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/produce-fixture-parity.test.ts:22 Every store a real verb could touch is pointed at a temp directory, in a hoisted block that runs before any import."
+    },
+    {
+     "technique": "fixture-economics",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/produce-fixture-parity.test.ts:64 The kernel is opened once per file (line 49) and the fixture universe is reset cheaply before each test."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "tests/mutants-unit/registry.ts:5584 The real port's decisions (real.ts, realReroute.ts, realChoices.ts, realRead.ts) carry seeded mutants that must turn produce-real.test red."
+    }
+   ]
+  },
+  {
+   "context": "review-and-runs-history",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "packages/ui/test/components/review-schedule.test.ts:47 The test claims 'only' over the 16-member PacketSource union but checks 3 of them, and SCHEDULE_CHANNELS is a Partial record the type checker never makes complete, so a source added to the table would offer a calendar control at the Board with this test still green.",
+   "techniques": [
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "deviation",
+     "evidence": "packages/ui/test/components/review-schedule.test.ts:47 A claim over the whole union is backed by three sampled members (article, mv, forge) and is not derived from PACKET_SOURCES. The same context does it right for lanes at runs.test.ts:174, which walks RESOURCE_LANES."
+    },
+    {
+     "technique": "assert-through-the-reader",
+     "verdict": "conformant",
+     "evidence": "packages/ui/test/components/review-schedule.test.ts:17 The encoded note is checked by decoding it with decodeSchedule, the same reader the appliers use (lib/decision/v1/sources/articleSlot.ts:38), rather than by matching its text."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "tests/mutants-unit/registry.ts:2570 The runs dayline, thread and lanes code and the schedule codec (registry.ts:7800) have seeded mutants their tests must kill."
+    }
+   ]
+  },
+  {
+   "context": "article-check-and-critique",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/golden-path/articles-critique.probe.spec.ts:289 The test's name claims the panel reviews in parallel (critiqueReviews.ts:66 is a Promise.all), but its body asserts only outcomes and files, and neither the stub agent nor the probe records how many reviewers were in flight, so a serialised panel would stay green.",
+   "techniques": [
+    {
+     "technique": "assert-the-schedule-not-the-stopwatch",
+     "verdict": "deviation",
+     "evidence": "tests/golden-path/articles-critique.probe.spec.ts:289 An overlap claim with no in-flight count or barrier. A grep of stub-agent.mjs for inflight, overlap, barrier or concurrent finds nothing."
+    },
+    {
+     "technique": "unreached-decisions-pin-nothing",
+     "verdict": "deviation",
+     "evidence": "lib/articles/critiqueReviews.ts:66 Replacing this decision with a serial loop would not turn the test whose name claims it red, so the name overstates what the test pins."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/articles-critique.probe.spec.ts:7 The stub replaces only the CLI binary. The probe goes through the shipped seam and the engine's critique step, not through a test-only driver."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/articles-critique.probe.spec.ts:77 Each run gets a sandboxed store and a throwaway registry, and the real registry is never named."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "tests/mutants-unit/registry.ts:11123 checkLoop, checksRendered and checksReport carry seeded mutants. No mutant targets the critique files."
+    }
+   ]
+  },
+  {
+   "context": "runtime-support-and-local-mode",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/gitEnv.ts:16 The header says the probe holds the fixture's copy of the ten-name list to the library's, but the probe compares no lists and aims only GIT_DIR at the fixture, so a copy that drops any of the other nine names stays green.",
+   "techniques": [
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "deviation",
+     "evidence": "lib/gitEnv.ts:14 The fixture restates the list (registry-fixture.mjs:34) instead of sharing it, and nothing compares the copy with lib/gitEnv.ts."
+    },
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "deviation",
+     "evidence": "tests/golden-path/articles-git-env.probe.spec.ts:48 The claim covers the closed set REPO_LOCATING_GIT_VARS, but the fixture is driven with one member. Line 35 walks every member, but only through the library function, not the copy."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "lib/fixtures/mode.ts:20 The fixture universe states its residual seam, the store it does not isolate, at its own front door. kernelProcess.ts:25 lets GRAVITONE_STORE_PATH override both universes."
+    },
+    {
+     "technique": "platform-quirk-absorption",
+     "verdict": "not-applicable",
+     "evidence": "lib/renameRetry.ts:1 This absorbs a Windows quirk in the product runtime, with its incident attached, not in a test runner, so the technique's precondition (a quirk that fires before the first test runs) does not hold."
+    }
+   ]
+  },
+  {
+   "context": "runs-console",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/live/runs.live.spec.ts:10 The live lane's server pins only the kernel store and the produce side (playwright.live.config.ts:167-168). load.ts:82 still runs liveNow() over the v1 stores, whose *_STORE_DIR is unset there and falls back to foundry-out, so the bars the Runs journeys click and walk include whatever this machine's real v1 piles hold.",
+   "techniques": [
+    {
+     "technique": "isolation-lanes",
+     "verdict": "deviation",
+     "evidence": "tests/live/runs.live.spec.ts:10 The lane takes on the developer's real v1 world instead of a constructed one. Fixture produce jobs do give it bars on any machine, so the earlier claim that it fails on a machine with no piles is overstated, but the population it walks is not hermetic."
+    },
+    {
+     "technique": "live-app-harness",
+     "verdict": "conformant",
+     "evidence": "tests/live/runs.live.spec.ts:25 It drives the real dev server in a browser and waits for a readiness attribute the product sets, not for a fixed time."
+    },
+    {
+     "technique": "gate-scope-is-not-report-scope",
+     "verdict": "conformant",
+     "evidence": "tests/live/runs.live.spec.ts:30 The hand-written lane list is compared with the page, which draws from RESOURCE_LANES, so a new domain lane turns the test red."
+    },
+    {
+     "technique": "unreached-decisions-pin-nothing",
+     "verdict": "conformant",
+     "evidence": "tests/live/runs.live.spec.ts:104 A floor on how much it engages: a day-line with no bars fails instead of passing the keymap checks vacuously."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "tests/mutants-unit/registry.ts:10715 load.ts, view.ts, Acts.tsx and Runs.tsx carry seeded mutants their tests must kill."
+    }
+   ]
+  }
+ ],
+ "declined": [],
+ "consults": [
+  {
+   "ts": "2026-12-15T22:57:31.232945+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "fixture-economics",
+    "gate-scope-is-not-report-scope",
+    "isolation-lanes",
+    "negative-control-tests"
+   ],
+   "deviations": 1,
+   "context": "projects-index-port",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:57:31.232945+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "assert-through-the-reader",
+    "gate-scope-is-not-report-scope",
+    "negative-control-tests"
+   ],
+   "deviations": 1,
+   "context": "review-and-runs-history",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:57:31.232945+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "assert-the-schedule-not-the-stopwatch",
+    "isolation-lanes",
+    "negative-control-tests",
+    "unreached-decisions-pin-nothing"
+   ],
+   "deviations": 1,
+   "context": "article-check-and-critique",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:57:31.232945+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "gate-scope-is-not-report-scope",
+    "isolation-lanes",
+    "platform-quirk-absorption"
+   ],
+   "deviations": 1,
+   "context": "runtime-support-and-local-mode",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:57:31.232945+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "gate-scope-is-not-report-scope",
+    "isolation-lanes",
+    "live-app-harness",
+    "negative-control-tests",
+    "unreached-decisions-pin-nothing"
+   ],
+   "deviations": 1,
+   "context": "runs-console",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}
