@@ -19572,29 +19572,44 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:09:59.611Z",
-      "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:05:46.000Z",
+      "worker": "4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd",
       "techniques": [
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "deviation",
-          "evidence": "tests/next-server/parts-fixture-parity.test.ts:27 The header's claim is false for the undo-conflict case at line 182, whose name also claims the kernel's words; packages/kernel/test/parts.test.ts:148 pins a separate literal, so the crossing is compared by neither file."
+          "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 The test name claims the kernel's words, but the body never calls the real side. The sibling case at :97-98 does compare both sides."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "deviation",
+          "evidence": "app/(studio)/projects/[id]/_part/fixtureLog.ts:62 The kernel's undo refusal is restated rather than shared. It already forks: the kernel names a non-land writer as `by: label`, while the fixture finds only job entries and otherwise says 'a later write'. Projects, by contrast, are seeded through the port's own compose (fixture.ts:80)."
+        },
+        {
+          "technique": "fixture-economics",
           "verdict": "conformant",
-          "evidence": "tests/next-server/parts-fixture-parity.test.ts:87 Where a case is truly two-sided it runs the same input through the fixture and the real port and compares the outcome code, which is the technique's step 3."
+          "evidence": "app/(studio)/projects/[id]/_part/fixture.ts:61 The in-memory part universe is reset in constant time per test (resetParts in the parity test's beforeEach), with nothing rebuilt per test."
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "tests/next-server/parts-fixture-parity.test.ts:39 The fixture side's process-wide state has a defined reset before every test."
+          "evidence": "tests/next-server/parts-fixture-parity.test.ts:45 The real side of each parity case opens its kernel in a temp directory, never the operator's store."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:4101 Fixture modules carry seeded defects with a named guard test; the entry was read, the mutant was not run."
+          "evidence": "tests/mutants-unit/registry.ts:4101 Fixture modules carry seeded defects with a named guard test; the entry was read, the mutant was not run.",
+          "carriedFrom": "2026-11-08"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 This case drives only the fixture's undoPart and compares it to a literal, so a change to the kernel's wording in planUndo leaves the hand-restated string at fixture.ts:338 and this parity test green.",
+          "evaluatedAt": "2026-11-08T23:09:59.611Z",
+          "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+          "reason": "replaced by 4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd"
         }
       ]
     },
@@ -19670,34 +19685,49 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:35:32.827Z",
-      "worker": "582093c7-bd51-4762-8300-3322655ae471",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:05:46.000Z",
+      "worker": "4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd",
       "techniques": [
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "deviation",
-          "evidence": "tests/next-server/board-keepalive.test.ts:6 The header claims how the id arrives, but the test supplies the encoded value and the route never runs. A search of tests/ and packages/ui/test for keepalive finds only this file and a mutant registry entry, and the uncovered crossing is not declared."
+          "evidence": "tests/next-server/board-keepalive.test.ts:45 The decision was lifted into a reachable unit (the right first repair), but its adoption at the route and beacon crossing is asserted nowhere."
         },
         {
-          "technique": "fixture-economics",
-          "verdict": "deviation",
-          "evidence": "tests/next-server/board-real.test.ts:73 One mutable store and fixture universe serve the first describe's tests. The first test's 'first sight' check at line 115 expects only decision.opened, which holds only if it runs before the later test commits the same forge pile, so test order is a hidden input."
+          "technique": "negative-control-tests",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:7496 A seeded mutant that drops the actor proves the keepalive test can fail."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "conformant",
-          "evidence": "tests/next-server/board-real.test.ts:85 The test uses the same factory as port.ts over a real file-backed kernel. Only the store handle, weir reader and kick are supplied, and the apply is then driven through the real applier."
-        },
-        {
-          "technique": "isolation-lanes",
-          "verdict": "conformant",
-          "evidence": "tests/next-server/board-real.test.ts:23 A temp universe is created before any store module loads, cwd is redirected and the operator's store variables are deleted, so the file inherits nothing from the machine."
+          "evidence": "tests/next-server/board-keepalive.test.ts:23 Every verb the stand-in board does not model refuses; there is no passing default."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "tests/live/board-exit.live.spec.ts:10 Browser journeys through a real Next server are read back from the store and from v1's files, not from the UI's own response."
+          "evidence": "tests/live/board-exit.live.spec.ts:1 Decisions are driven in a real browser against the running app, with readback from the SQLite file."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/live/board-exit.live.spec.ts:17 The live lane seeds a temp universe and starts its own server, never the operator's stores."
+        },
+        {
+          "technique": "fixture-economics",
+          "verdict": "deviation",
+          "evidence": "tests/next-server/board-real.test.ts:73 One mutable store and fixture universe serve the first describe's tests. The first test's 'first sight' check at line 115 expects only decision.opened, which holds only if it runs before the later test commits the same forge pile, so test order is a hidden input.",
+          "carriedFrom": "2026-11-08"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/board-keepalive.test.ts:45 The keepalive test hands flushKeepalive a params promise it composed itself, and no test posts to the route, so the beacon URL and body, the route's rev-requiring schema and its guard are pinned by neither this file nor board-gate.test.ts, and neither file names that crossing.",
+          "evaluatedAt": "2026-11-08T23:35:32.827Z",
+          "worker": "582093c7-bd51-4762-8300-3322655ae471",
+          "reason": "replaced by 4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd"
         }
       ]
     },
@@ -19999,62 +20029,76 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T00:47:11.464Z",
-      "worker": "91c7cbd3-e5e5-4ecb-b27e-eef061f6be5f",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:05:46.000Z",
+      "worker": "4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd",
       "techniques": [
         {
           "technique": "assert-through-the-reader",
           "verdict": "deviation",
-          "evidence": "tests/golden-path/articles-critique.probe.spec.ts:114 A value quoted for codex's own config parser is pinned by substring; agentArgs and reviewerCommand argv are asserted only as arrays. `git grep` for --safe-mode and --permission-prompts outside .ai and docs finds only the emitters, a comment and these string assertions."
-        },
-        {
-          "technique": "recorded-interaction-fixtures",
-          "verdict": "deviation",
-          "evidence": "tests/_engine/cassettes/engine-door.json:3 All 12 cassettes are hand-written, the recorder is on demand, and no workflow cron or registered gate runs a live lane. Freshness identity is met (cliVersion, argv fingerprint, 180-day refusal at tests/golden-path/_helpers.ts:160); the live-cadence obligation is not. Codex and agy envelopes are inline JSON with no date at all."
-        },
-        {
-          "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "conformant",
-          "evidence": "tests/_engine/fake-claude.mjs:28 The stand-in sits on PATH behind the real door and has no passing default for an unmatched prompt."
-        },
-        {
-          "technique": "proved-off-the-path",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/cli-sandbox-args.probe.spec.ts:91 A test-side copy of the spawn was replaced by runClaude's own spawn, asserted on the argv the stand-in received."
+          "evidence": "lib/agent/cliSeam.ts:35 The zero-cost parse check (empty stdin returns 'Input must be provided', not 'unknown option') is a one-off manual act, not a lane."
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/_engine/fake-claude.mjs:83 The cassette turn is selected by a marker derived from the prompt the door wrote, so an answer names its input."
+          "evidence": "tests/golden-path/articles-engine.probe.spec.ts:126 agentArgs is pure and asserted directly (:73), and its adoption is pinned from the argv the stub actually received."
         },
         {
-          "technique": "live-app-harness",
+          "technique": "recorded-interaction-fixtures",
           "verdict": "conformant",
-          "evidence": "lib/harness/protocol.ts:130 A typed, versioned, product-level control surface shared by both sides and held out of production builds."
-        },
-        {
-          "technique": "negative-control-tests",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/cli-kill-tree.probe.spec.ts:18 The kill-tree probe proves the naive variant fails; tests/mutants/registry.ts also holds claudeCli mutants."
-        },
-        {
-          "technique": "assert-the-schedule-not-the-stopwatch",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/cli-kill-tree.probe.spec.ts:53 A cutoff is proved by observing the sleeper's own pid. The one stopwatch found, claude-run-bounded.probe.spec.ts:33, is a loose one-sided 2 s guard, the form the technique permits."
-        },
-        {
-          "technique": "pin-the-call-not-the-name",
-          "verdict": "conformant",
-          "evidence": "tests/golden-path/harness-gate.probe.spec.ts:49 The gate pin over the control-surface files reads code with comments stripped, and gateFrom refuses when its expression is not found."
+          "evidence": "tests/golden-path/_helpers.ts:240 Cassettes carry recordedAt, cliVersion and an argv fingerprint and refuse when stale. This covers only the reason and retrieve doors, not the agent seam's argv."
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "tests/golden-path/_helpers.ts:143 The stand-in's environment is a named set each file restores, so it cannot leak across the single-process lane."
+          "evidence": "tests/golden-path/engine-door.probe.spec.ts:15 The fake engine refuses to run unless the binary on PATH is the stand-in, so no test can reach a spending engine."
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "tests/_engine/fake-claude.mjs:28 The stand-in sits on PATH behind the real door and has no passing default for an unmatched prompt.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "proved-off-the-path",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/cli-sandbox-args.probe.spec.ts:91 A test-side copy of the spawn was replaced by runClaude's own spawn, asserted on the argv the stand-in received.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "live-app-harness",
+          "verdict": "conformant",
+          "evidence": "lib/harness/protocol.ts:130 A typed, versioned, product-level control surface shared by both sides and held out of production builds.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "negative-control-tests",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/cli-kill-tree.probe.spec.ts:18 The kill-tree probe proves the naive variant fails; tests/mutants/registry.ts also holds claudeCli mutants.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "assert-the-schedule-not-the-stopwatch",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/cli-kill-tree.probe.spec.ts:53 A cutoff is proved by observing the sleeper's own pid. The one stopwatch found, claude-run-bounded.probe.spec.ts:33, is a loose one-sided 2 s guard, the form the technique permits.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "pin-the-call-not-the-name",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/harness-gate.probe.spec.ts:49 The gate pin over the control-surface files reads code with comments stripped, and gateFrom refuses when its expression is not found.",
+          "carriedFrom": "2026-11-09"
         }
       ],
-      "registryProposal": "assert-through-the-reader excepts a reader not available in the lane, but does not rule on a reader installed on the operator's box and absent from CI, whose real use spends while its argument parsing does not. A parse-only check gated on the binary's presence looks like the intended repair."
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/agent/cliSeam.ts:35 The agent fence's argv was shown to the real CLI once by hand at no spend and no lane repeats that, so probes assert the flags as strings against a stub that ignores them and a renamed fence flag surfaces only on a real paid turn.",
+          "evaluatedAt": "2026-11-09T00:47:11.464Z",
+          "worker": "91c7cbd3-e5e5-4ecb-b27e-eef061f6be5f",
+          "reason": "replaced by 4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd"
+        }
+      ]
     },
     "1b623dc8-2658-4458-af5f-c1cae9f0a02b/test-harness": {
       "context": "projects-index-port",
@@ -27739,6 +27783,51 @@
           "technique": "declared-vs-derived-outputs",
           "verdict": "not-applicable",
           "evidence": "packages/domain/src/audio.yue2.ts:44 The post-chain works on rendered audio takes. It does not post-process a network output tensor declared in model metadata. Lineage is recorded per take, outside any model package."
+        }
+      ]
+    },
+    "868afe8a-01af-428e-9f7c-d561ee033d4c/test-harness": {
+      "context": "project-step-store",
+      "subject": "test-harness",
+      "bundle": "software-engineering",
+      "state": "deviation",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:05:46.000Z",
+      "worker": "4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd",
+      "techniques": [
+        {
+          "technique": "negative-control-tests",
+          "verdict": "deviation",
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:257 No mutation of saveOrder.ts is recorded in the probe's comments or in tests/mutants*/registry.ts. Only the classify-coupling case records that an earlier version was seen to fail (:227)."
+        },
+        {
+          "technique": "pin-the-call-not-the-name",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:229 The needle requires a constructor call with an argument, and the population is every rejection rather than only the words being matched."
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:19 The cheaper engine (fake-indexeddb, a real spec implementation) states what it leaves out."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:71 Every test resets the save slots and wipes all stores."
+        },
+        {
+          "technique": "mutation-lane-with-a-triaged-baseline",
+          "verdict": "deviation",
+          "evidence": "tests/mutants-unit/registry.ts:5818 The mutation lane reaches lib/steps through this one entry only; saveOrder, readStep and troubleChannel carry no mutant and no triage record."
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:258 The probes that hold lib/steps' guarantees (latest-wins, failed-read honesty, storage-trouble clearing) have no seeded mutant: no tests/mutants/registry.ts entry names dal-real-engine, storage-remedy or step-records. They are among the 159 unguarded probes, and only the coupling case records that it was ever seen to fail, so the others remain unvalidated instruments.",
+          "evaluatedAt": "2026-10-24",
+          "worker": null,
+          "reason": "replaced by 4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd"
         }
       ]
     }

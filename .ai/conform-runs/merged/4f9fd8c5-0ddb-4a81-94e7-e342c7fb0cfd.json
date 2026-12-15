@@ -1,0 +1,215 @@
+{
+ "schema": "conform-run/1",
+ "worker": "4f9fd8c5-0ddb-4a81-94e7-e342c7fb0cfd",
+ "subject": "test-harness",
+ "evaluatedAt": "2026-12-15T22:05:46.000150+00:00",
+ "provider": "claude",
+ "model": "claude-opus-5-5",
+ "pairs": [
+  {
+   "context": "part-port-fixtures",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 This parity case drives only the fixture's undoPart and compares the result to a literal. A change to planUndo's wording (packages/kernel/src/parts/core.ts:82), or to how it names a later writer, leaves the restated string in fixtureLog.ts:62 and this test green, so the name claims a parity the assertions never reach.",
+   "techniques": [
+    {
+     "technique": "unreached-decisions-pin-nothing",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 The test name claims the kernel's words, but the body never calls the real side. The sibling case at :97-98 does compare both sides."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "deviation",
+     "evidence": "app/(studio)/projects/[id]/_part/fixtureLog.ts:62 The kernel's undo refusal is restated rather than shared. It already forks: the kernel names a non-land writer as `by: label`, while the fixture finds only job entries and otherwise says 'a later write'. Projects, by contrast, are seeded through the port's own compose (fixture.ts:80)."
+    },
+    {
+     "technique": "fixture-economics",
+     "verdict": "conformant",
+     "evidence": "app/(studio)/projects/[id]/_part/fixture.ts:61 The in-memory part universe is reset in constant time per test (resetParts in the parity test's beforeEach), with nothing rebuilt per test."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/parts-fixture-parity.test.ts:45 The real side of each parity case opens its kernel in a temp directory, never the operator's store."
+    }
+   ]
+  },
+  {
+   "context": "board-decision-desk",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/next-server/board-keepalive.test.ts:45 The test drives the lifted flushKeepalive body with a params promise it builds itself, and no test posts to the route. So the crossing (Board.tsx's beacon URL and `{rev, changes}` body against route.ts's rev-requiring schema and money guard) is pinned by nothing.",
+   "techniques": [
+    {
+     "technique": "unreached-decisions-pin-nothing",
+     "verdict": "deviation",
+     "evidence": "tests/next-server/board-keepalive.test.ts:45 The decision was lifted into a reachable unit (the right first repair), but its adoption at the route and beacon crossing is asserted nowhere."
+    },
+    {
+     "technique": "negative-control-tests",
+     "verdict": "conformant",
+     "evidence": "tests/mutants-unit/registry.ts:7496 A seeded mutant that drops the actor proves the keepalive test can fail."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/next-server/board-keepalive.test.ts:23 Every verb the stand-in board does not model refuses; there is no passing default."
+    },
+    {
+     "technique": "live-app-harness",
+     "verdict": "conformant",
+     "evidence": "tests/live/board-exit.live.spec.ts:1 Decisions are driven in a real browser against the running app, with readback from the SQLite file."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/live/board-exit.live.spec.ts:17 The live lane seeds a temp universe and starts its own server, never the operator's stores."
+    }
+   ]
+  },
+  {
+   "context": "project-step-store",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:257 lib/steps' central guarantees (latest-wins in saveOrder.ts, failed-read honesty, storage-trouble clearing) are held by probes with no recorded negative control. Neither mutant registry seeds them: the only lib/steps entry is withStore's index check. So these probes remain unvalidated instruments.",
+   "techniques": [
+    {
+     "technique": "negative-control-tests",
+     "verdict": "deviation",
+     "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:257 No mutation of saveOrder.ts is recorded in the probe's comments or in tests/mutants*/registry.ts. Only the classify-coupling case records that an earlier version was seen to fail (:227)."
+    },
+    {
+     "technique": "pin-the-call-not-the-name",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:229 The needle requires a constructor call with an argument, and the population is every rejection rather than only the words being matched."
+    },
+    {
+     "technique": "a-test-helper-is-a-fork-of-the-driver",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:19 The cheaper engine (fake-indexeddb, a real spec implementation) states what it leaves out."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:71 Every test resets the save slots and wipes all stores."
+    },
+    {
+     "technique": "mutation-lane-with-a-triaged-baseline",
+     "verdict": "deviation",
+     "evidence": "tests/mutants-unit/registry.ts:5818 The mutation lane reaches lib/steps through this one entry only; saveOrder, readStep and troubleChannel carry no mutant and no triage record."
+    }
+   ]
+  },
+  {
+   "context": "agent-cli-and-turns",
+   "subject": "test-harness",
+   "bundle": "software-engineering",
+   "state": "deviation",
+   "evidence": "lib/agent/cliSeam.ts:35 The agent fence's argv (agentArgs.ts) was shown to the real CLI, its reader, once by hand at no spend, and no lane repeats that. Probes assert the flags as strings and through a stub's argv log, so a renamed or removed fence flag first surfaces on a real paid turn.",
+   "techniques": [
+    {
+     "technique": "assert-through-the-reader",
+     "verdict": "deviation",
+     "evidence": "lib/agent/cliSeam.ts:35 The zero-cost parse check (empty stdin returns 'Input must be provided', not 'unknown option') is a one-off manual act, not a lane."
+    },
+    {
+     "technique": "unreached-decisions-pin-nothing",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/articles-engine.probe.spec.ts:126 agentArgs is pure and asserted directly (:73), and its adoption is pinned from the argv the stub actually received."
+    },
+    {
+     "technique": "recorded-interaction-fixtures",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/_helpers.ts:240 Cassettes carry recordedAt, cliVersion and an argv fingerprint and refuse when stale. This covers only the reason and retrieve doors, not the agent seam's argv."
+    },
+    {
+     "technique": "isolation-lanes",
+     "verdict": "conformant",
+     "evidence": "tests/golden-path/engine-door.probe.spec.ts:15 The fake engine refuses to run unless the binary on PATH is the stand-in, so no test can reach a spending engine."
+    }
+   ]
+  }
+ ],
+ "declined": [
+  {
+   "subject": "test-harness",
+   "context": "studio-routes-and-redirects",
+   "reason": "evidence leans on calendar/page.tsx, which is not a tracked file"
+  }
+ ],
+ "consults": [
+  {
+   "ts": "2026-12-15T22:05:46.000150+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "fixture-economics",
+    "isolation-lanes",
+    "unreached-decisions-pin-nothing"
+   ],
+   "deviations": 1,
+   "context": "part-port-fixtures",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:05:46.000150+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "isolation-lanes",
+    "live-app-harness",
+    "negative-control-tests",
+    "unreached-decisions-pin-nothing"
+   ],
+   "deviations": 1,
+   "context": "board-decision-desk",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:05:46.000150+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "a-test-helper-is-a-fork-of-the-driver",
+    "isolation-lanes",
+    "mutation-lane-with-a-triaged-baseline",
+    "negative-control-tests",
+    "pin-the-call-not-the-name"
+   ],
+   "deviations": 1,
+   "context": "project-step-store",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  },
+  {
+   "ts": "2026-12-15T22:05:46.000150+00:00",
+   "bundle": "software-engineering",
+   "subjects": [
+    "test-harness"
+   ],
+   "techniques": [
+    "assert-through-the-reader",
+    "isolation-lanes",
+    "recorded-interaction-fixtures",
+    "unreached-decisions-pin-nothing"
+   ],
+   "deviations": 1,
+   "context": "agent-cli-and-turns",
+   "via": "curator-multi:claude",
+   "model": "claude-opus-5-5"
+  }
+ ]
+}

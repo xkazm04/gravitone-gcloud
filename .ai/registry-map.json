@@ -1800,12 +1800,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "lib/agent/cliSeam.ts:35 The agent fence's argv was shown to the real CLI once by hand at no spend and no lane repeats that, so probes assert the flags as strings against a stub that ignores them and a renamed fence flag surfaces only on a real paid turn.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/agent/cliSeam.ts:35 The agent fence's argv (agentArgs.ts) was shown to the real CLI, its reader, once by hand at no spend, and no lane repeats that. Probes assert the flags as strings and through a stub's argv log, so a renamed or removed fence flag first surfaces on a real paid turn.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-runtime-assembly",
@@ -5885,12 +5884,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "tests/next-server/board-keepalive.test.ts:45 The keepalive test hands flushKeepalive a params promise it composed itself, and no test posts to the route, so the beacon URL and body, the route's rev-requiring schema and its guard are pinned by neither this file nor board-gate.test.ts, and neither file names that crossing.",
-          "evaluatedAt": "2026-11-08",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/board-keepalive.test.ts:45 The test drives the lifted flushKeepalive body with a params promise it builds itself, and no test posts to the route. So the crossing (Board.tsx's beacon URL and `{rev, changes}` body against route.ts's rev-requiring schema and money guard) is pinned by nothing.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "quality-gates",
@@ -15924,12 +15922,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 This case drives only the fixture's undoPart and compares it to a literal, so a change to the kernel's wording in planUndo leaves the hand-restated string at fixture.ts:338 and this parity test green.",
-          "evaluatedAt": "2026-11-08",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/parts-fixture-parity.test.ts:182 This parity case drives only the fixture's undoPart and compares the result to a literal. A change to planUndo's wording (packages/kernel/src/parts/core.ts:82), or to how it names a later writer, leaves the restated string in fixtureLog.ts:62 and this test green, so the name claims a parity the assertions never reach.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "video-assembly",
@@ -17041,14 +17038,13 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:258 The probes that hold lib/steps' guarantees (latest-wins, failed-read honesty, storage-trouble clearing) have no seeded mutant: no tests/mutants/registry.ts entry names dal-real-engine, storage-remedy or step-records. They are among the 159 unguarded probes, and only the coupling case records that it was ever seen to fail, so the others remain unvalidated instruments.",
-          "evaluatedAt": "2026-10-24",
-          "evaluatedAgainst": "sha256-b2:c96e1ee699a88119",
-          "evaluatedRevision": 27,
+          "evidence": "tests/golden-path/dal-real-engine.probe.spec.ts:257 lib/steps' central guarantees (latest-wins in saveOrder.ts, failed-read honesty, storage-trouble clearing) are held by probes with no recorded negative control. Neither mutant registry seeds them: the only lib/steps entry is withStore's index check. So these probes remain unvalidated instruments.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
           "source": "renamed",
           "renamedFrom": "e2f6231a-d39f-4d39-9465-0a48436cae92",
-          "revisionsBehind": 3,
-          "stale": true
+          "revisionsBehind": 3
         },
         {
           "subject": "migrations",
