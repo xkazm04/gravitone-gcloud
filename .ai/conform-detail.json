@@ -19643,34 +19643,54 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:09:59.611Z",
-      "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:46:11.910Z",
+      "worker": "cfb41edb-2b52-4363-add7-9b430d123d16",
       "techniques": [
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "packages/kernel/test/parts.gates.test.ts:21 Build-once-copy is right here (templateStores, also decision.test.ts:10); the seeded-data honesty rule is what fails."
+          "evidence": "packages/kernel/test/parts.gates.test.ts:25 Raw insertion that bypasses openPacket/commit, with no invariant check afterwards. The template-copy store it sits on (helpers.ts templateStores) is itself the build-once pattern."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "deviation",
-          "evidence": "packages/kernel/test/parts.test.ts:22 Narrow: the neutral helper film() opens :memory:, which skips the WAL requirement at store.ts:135, and neither its name nor a comment says so; the file makes no locking claim, so the exposure is future tests."
+          "verdict": "conformant",
+          "evidence": "packages/kernel/test/decision.gate.test.ts:25 The gate-commit suite builds its packet through the product's openPacket, patchMany and commit, then reads gatePacketFact, so open and committed are also proved on the door's route."
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/decision.crash.test.ts:119 The crash enumeration asserts the effects it actually crossed beside the zero-violation verdict, so an empty scenario cannot pass."
+          "evidence": "packages/kernel/test/parts.gates.test.ts:110 The index-seek test first proves the read reached the packet table, so an empty spy list cannot pass the scan check vacuously."
         },
         {
           "technique": "assert-through-the-reader",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/parts.gates.test.ts:64 The index-seek claim is settled by asking SQLite for its plan on the statements actually issued, not by reading the SQL text."
+          "evidence": "packages/kernel/test/parts.gates.test.ts:112 The no-scan claim about the emitted SQL is checked by asking SQLite's own planner rather than by pattern-matching the SQL text."
+        },
+        {
+          "technique": "mutation-lane-with-a-triaged-baseline",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:1576 gates.ts carries 4 seeded mutants (decision/*.ts 18 more) run by pipeline/unit-mutants.mts, which demands a failed test."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "packages/kernel/test/parts.gates.test.ts:53 Each planned() world is a private in-memory kernel with an injected clock that is closed in afterAll, so nothing is inherited from the machine or from a previous test."
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:403 A seeded recovery defect names decision.crash.test.ts as its guard; the entry was read, the mutant was not run."
+          "evidence": "tests/mutants-unit/registry.ts:403 A seeded recovery defect names decision.crash.test.ts as its guard; the entry was read, the mutant was not run.",
+          "carriedFrom": "2026-11-08"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/kernel/test/parts.gates.test.ts:21 The gate-fact tests seed packets by raw INSERT with body '{}' and committed or returned rows at rev 0, bypassing openPacket and commit with no invariant check afterwards, so gatePacketFact is certified against rows the product's door would not write.",
+          "evaluatedAt": "2026-11-08T23:09:59.611Z",
+          "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+          "reason": "replaced by cfb41edb-2b52-4363-add7-9b430d123d16"
         }
       ]
     },
@@ -19679,29 +19699,45 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-08",
-      "evaluatedTs": "2026-11-08T23:09:59.611Z",
-      "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:46:11.910Z",
+      "worker": "cfb41edb-2b52-4363-add7-9b430d123d16",
       "techniques": [
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "deviation",
-          "evidence": "tests/next-server/live-feed.test.ts:1 Two suites each pin their own half of a marshalled event name, and the handing-over belongs to neither, which is the case the technique names."
-        },
-        {
-          "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "conformant",
-          "evidence": "tests/next-server/shell-handoff.test.ts:4 A deliberately cheaper React stand-in that states what it keeps."
+          "evidence": "tests/next-server/live-feed.test.ts:1 The claim names the crossing, but the value at the crossing comes from the test's own literal; mutating only sse.ts's frame name leaves this file green."
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "tests/next-server/live-feed.test.ts:76 Coalescing is proved under fake timers with a refresh count, not an elapsed-time bound."
+          "evidence": "tests/next-server/live-feed.test.ts:91 Coalescing is asserted on fake timers advanced by the module's own constant, not on wall-clock sleeps."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/live-feed.test.ts:72 Stubbed EventSource, window and document are reaped after every test, so no later file inherits them."
+        },
+        {
+          "technique": "a-test-helper-is-a-fork-of-the-driver",
+          "verdict": "conformant",
+          "evidence": "tests/next-server/shell-handoff.test.ts:4 A deliberately cheaper React stand-in that states what it keeps.",
+          "carriedFrom": "2026-11-08"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:8056 A seeded defect names shell-session-post.test.ts as its guard; the entry was read, the mutant was not run."
+          "evidence": "tests/mutants-unit/registry.ts:8056 A seeded defect names shell-session-post.test.ts as its guard; the entry was read, the mutant was not run.",
+          "carriedFrom": "2026-11-08"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/next-server/live-feed.test.ts:1 The test claims the wire sse.ts writes, yet its FakeSource hand-spells the frames and imports nothing from sse.ts, while sse.test.ts never feeds openFeed and no file under tests/live, tests/golden-path or tests/next-gates names openFeed or liveFeed, so the string-typed `rotate` crossing is pinned by neither side.",
+          "evaluatedAt": "2026-11-08T23:09:59.611Z",
+          "worker": "990124d0-c425-415e-b2b4-353efecb6327",
+          "reason": "replaced by cfb41edb-2b52-4363-add7-9b430d123d16"
         }
       ]
     },
@@ -19855,44 +19891,67 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T00:05:32.173Z",
-      "worker": "63b50347-e246-4af6-9784-6f4d8c8e54ce",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:46:11.910Z",
+      "worker": "cfb41edb-2b52-4363-add7-9b430d123d16",
       "techniques": [
         {
-          "technique": "gate-scope-is-not-report-scope",
+          "technique": "pin-the-call-not-the-name",
           "verdict": "deviation",
-          "evidence": "packages/kernel/test/records.options.test.ts:163 A uniformity claim runs over a hand-written population of three files instead of one derived from the tree. The needle also misses a '>=' comparison."
+          "evidence": "packages/kernel/test/records.options.test.ts:181 The population setting is a fixed list rather than a walk, so the absence claim fails toward green on any new site. It does strip comments from the haystack first."
+        },
+        {
+          "technique": "unreached-decisions-pin-nothing",
+          "verdict": "deviation",
+          "evidence": "packages/kernel/test/records.options.test.ts:176 The test's name claims a repo-wide absence that its assertion over three files does not make. A grep for the guard ends here."
         },
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
-          "verdict": "deviation",
-          "evidence": "packages/kernel/test/records.test.ts:23 The helper is named store() and opens :memory:, which store.ts:134 exempts from the WAL requirement production holds. The mode fork is not stated in the name; the same helper is in records.runs, records.reroute and records.preflight. These files make no locking claim, so the defect is the unnamed fork, not a known wrong result."
-        },
-        {
-          "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/slots.process.test.ts:58 The two-process claim is asserted as a count of distinct claimed slots under a fixed clock; the 60 s timeout is only a hang guard."
+          "evidence": "packages/kernel/test/slots.fixture.ts:47 The calendar's test world opens a whole kernel on a scratch file through the boot path, not a hand-built store."
         },
         {
           "technique": "isolation-lanes",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/slots.claim.test.ts:18 Each file owns an OS-temp scratch directory with a named reaper, so nothing touches the operator's store."
+          "evidence": "packages/kernel/test/slots.child.ts:15 The cross-process claim test spawns real child processes on a scratch store that exit holding claims, so the interrupted-claim recovery runs against a dead holder rather than a simulated one."
+        },
+        {
+          "technique": "mutation-lane-with-a-triaged-baseline",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:3448 records/*.ts and slots/*.ts carry seeded mutants (launch.ts 10, sweep.ts 5, others 1-4) in the unit mutant registry."
+        },
+        {
+          "technique": "gate-scope-is-not-report-scope",
+          "verdict": "deviation",
+          "evidence": "packages/kernel/test/records.options.test.ts:163 A uniformity claim runs over a hand-written population of three files instead of one derived from the tree. The needle also misses a '>=' comparison.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "assert-the-schedule-not-the-stopwatch",
+          "verdict": "conformant",
+          "evidence": "packages/kernel/test/slots.process.test.ts:58 The two-process claim is asserted as a count of distinct claimed slots under a fixed clock; the 60 s timeout is only a hang guard.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:4949 The slot sweep's window comparison has a named mutant bound to the test file that claims to guard it; the context has further entries for sweep, core, import and records."
-        },
-        {
-          "technique": "unreached-decisions-pin-nothing",
-          "verdict": "conformant",
-          "evidence": "packages/kernel/test/slots.mode.test.ts:104 The L63 cases use a readiness that really reads the store, so the ordering of the existence check against the write is reached instead of answered by a stub."
+          "evidence": "tests/mutants-unit/registry.ts:4949 The slot sweep's window comparison has a named mutant bound to the test file that claims to guard it; the context has further entries for sweep, core, import and records.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "proved-off-the-path",
           "verdict": "conformant",
-          "evidence": "packages/kernel/test/slots.child.ts:25 The child process runs the shipped sweep, which production reaches from packages/producers/src/publish/tick.ts."
+          "evidence": "packages/kernel/test/slots.child.ts:25 The child process runs the shipped sweep, which production reaches from packages/producers/src/publish/tick.ts.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "packages/kernel/test/records.options.test.ts:163 The test named 'no second spelling remains' reads three hand-listed files, so a fourth site spelling the ceiling crossing its own way turns nothing red and the claim covers only the list.",
+          "evaluatedAt": "2026-11-09T00:05:32.173Z",
+          "worker": "63b50347-e246-4af6-9784-6f4d8c8e54ce",
+          "reason": "replaced by cfb41edb-2b52-4363-add7-9b430d123d16"
         }
       ]
     },
@@ -20248,34 +20307,50 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T01:05:58.734Z",
-      "worker": "71029a63-b8fa-436a-979f-bd9fe31a5812",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:46:11.910Z",
+      "worker": "cfb41edb-2b52-4363-add7-9b430d123d16",
       "techniques": [
         {
           "technique": "isolation-lanes",
           "verdict": "deviation",
-          "evidence": "tests/live/floor.live.spec.ts:16 The spec documents inheriting the developer's universe; the lane config's server env sets store, produce side and dry-only but not NEXT_PUBLIC_GRAVITONE_DATA, so the isolated world is opt-in."
-        },
-        {
-          "technique": "suite-partitioning",
-          "verdict": "conformant",
-          "evidence": "tests/live/floor.live.spec.ts:3 The live spec states what is exclusive to its rung; pure lane rules live in the vitest file packages/ui/test/components/floor.test.ts."
-        },
-        {
-          "technique": "negative-control-tests",
-          "verdict": "conformant",
-          "evidence": "tests/mutants-unit/registry.ts:1221 A registered mutant removes modeOf's article branch in floor.ts and is bound to floor.test.ts."
+          "evidence": "tests/live/floor.live.spec.ts:52 The isolated fixture world is opt-in by the invoker's environment rather than enforced by the launcher."
         },
         {
           "technique": "live-app-harness",
           "verdict": "conformant",
-          "evidence": "packages/ui/src/components/floor/Lane.tsx:38 Identifiers name the role and compose the entity id (data-lane), not an index; the live spec locates lanes through them."
+          "evidence": "tests/live/floor.live.spec.ts:73 Reads the Lane and Pile hrefs the running product drew and compares them with the operator CLI's live read, page against store."
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/live/floor.live.spec.ts:67 The per-lane pile comparison refuses to pass over an empty population (0 = 0)."
+          "evidence": "tests/live/floor.live.spec.ts:67 Refuses to pass when four empty lanes would match an empty Weir."
+        },
+        {
+          "technique": "mutation-lane-with-a-triaged-baseline",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:2687 floor.ts has a seeded mutant (every-gate-opens-blind-pairs) guarded by packages/ui/test/components/floor.test.ts."
+        },
+        {
+          "technique": "suite-partitioning",
+          "verdict": "conformant",
+          "evidence": "tests/live/floor.live.spec.ts:3 The live spec states what is exclusive to its rung; pure lane rules live in the vitest file packages/ui/test/components/floor.test.ts.",
+          "carriedFrom": "2026-11-09"
+        },
+        {
+          "technique": "negative-control-tests",
+          "verdict": "conformant",
+          "evidence": "tests/mutants-unit/registry.ts:1221 A registered mutant removes modeOf's article branch in floor.ts and is bound to floor.test.ts.",
+          "carriedFrom": "2026-11-09"
+        }
+      ],
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "tests/live/floor.live.spec.ts:52 Run without two env vars that playwright.live.config.ts does not set, the Floor's live spec seeds nothing and compares against whatever v1 work sits in this machine's foundry-out, so its result depends on the developer's data and fails on a machine with no pile waiting.",
+          "evaluatedAt": "2026-11-09T01:05:58.734Z",
+          "worker": "71029a63-b8fa-436a-979f-bd9fe31a5812",
+          "reason": "replaced by cfb41edb-2b52-4363-add7-9b430d123d16"
         }
       ]
     },
@@ -20827,37 +20902,65 @@
       "subject": "test-harness",
       "bundle": "software-engineering",
       "state": "deviation",
-      "evaluatedAt": "2026-11-09",
-      "evaluatedTs": "2026-11-09T03:06:37.073Z",
-      "worker": "fb64c161-2615-4360-9d9d-ec788cbab3a7",
+      "evaluatedAt": "2026-12-15",
+      "evaluatedTs": "2026-12-15T22:46:11.910Z",
+      "worker": "cfb41edb-2b52-4363-add7-9b430d123d16",
       "techniques": [
         {
           "technique": "a-test-helper-is-a-fork-of-the-driver",
           "verdict": "deviation",
-          "evidence": "lib/medium/fake.ts:10 A passing default, the setting the technique names as the worst: probes must opt in to failure, and the figure count has no failing setting at all."
+          "evidence": "lib/medium/fake.ts:38 A fake whose default is 'satisfied'. It also derives `expected` from <figure> count where the real driver uses captions.length."
+        },
+        {
+          "technique": "recorded-interaction-fixtures",
+          "verdict": "deviation",
+          "evidence": "tests/golden-path/articles-medium.probe.spec.ts:3 The remote service is modelled by a hand-written fake rather than replayed from recorded traffic, and no live certification lane for lib/medium/driver.ts was found under tests/."
+        },
+        {
+          "technique": "isolation-lanes",
+          "verdict": "conformant",
+          "evidence": "tests/golden-path/articles-medium.probe.spec.ts:36 Each probe runs in an article sandbox that is reaped after the test, with resetFakeMedium in beforeEach."
+        },
+        {
+          "technique": "mutation-lane-with-a-triaged-baseline",
+          "verdict": "conformant",
+          "evidence": "tests/mutants/registry.ts:398 The trial verdict and registry record modules carry seeded mutants in the v1 mutant registry."
         },
         {
           "technique": "fixture-economics",
           "verdict": "deviation",
-          "evidence": "tests/fixtures/articles/trialSeeds.ts:7 Cloning one real run per verdict is the right economics, but the manifests bypass the store and neither the seeds nor the gate probe call a validator afterwards, which the seeded-data rule requires of a raw write."
+          "evidence": "tests/fixtures/articles/trialSeeds.ts:7 Cloning one real run per verdict is the right economics, but the manifests bypass the store and neither the seeds nor the gate probe call a validator afterwards, which the seeded-data rule requires of a raw write.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "assert-the-schedule-not-the-stopwatch",
           "verdict": "conformant",
-          "evidence": "tests/golden-path/articles-trial.probe.spec.ts:395 The cutoff is read from the exec record's own duration, with a loose 30 s one-sided hang guard on the next line and polling for the killed pids."
+          "evidence": "tests/golden-path/articles-trial.probe.spec.ts:395 The cutoff is read from the exec record's own duration, with a loose 30 s one-sided hang guard on the next line and polling for the killed pids.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "unreached-decisions-pin-nothing",
           "verdict": "conformant",
-          "evidence": "tests/golden-path/articles-trial.probe.spec.ts:381 The probe detaches the grandchild on Windows precisely so the tree-kill decision is reached and another mechanism cannot answer for it."
+          "evidence": "tests/golden-path/articles-trial.probe.spec.ts:381 The probe detaches the grandchild on Windows precisely so the tree-kill decision is reached and another mechanism cannot answer for it.",
+          "carriedFrom": "2026-11-09"
         },
         {
           "technique": "negative-control-tests",
           "verdict": "conformant",
-          "evidence": "tests/mutants/registry.ts:384 A registered mutant makes every trial record better, proving the registry-record probe can fail."
+          "evidence": "tests/mutants/registry.ts:384 A registered mutant makes every trial record better, proving the registry-record probe can fail.",
+          "carriedFrom": "2026-11-09"
         }
       ],
-      "registryProposal": "The technique marks its no-default rule for fakes as inference. These fakes reset to ok and each failing path is set explicitly, so the measured harm here is narrower: an outcome the fake has no knob for. The rule could be sharpened to require that every outcome the real driver can report is reachable through the fake."
+      "registryProposal": "Candidate addition to a-test-helper-is-a-fork-of-the-driver: a fake can fork the driver's own definition of a number, not just default it to passing. Here the fake computes `expected` from a different source (the <figure> count) than the real driver (captions.length). A probe that compares fake output with driver output should compare each field's definition, not only its value.",
+      "superseded": [
+        {
+          "state": "deviation",
+          "evidence": "lib/medium/fake.ts:38 The fake always reports every figure held and no leftover markers with no knob to change it, and figuresOf appears in no test, so the short read-back the real driver exists to report (three of thirteen figures once lost) is never exercised.",
+          "evaluatedAt": "2026-11-09T03:06:37.073Z",
+          "worker": "fb64c161-2615-4360-9d9d-ec788cbab3a7",
+          "reason": "replaced by cfb41edb-2b52-4363-add7-9b430d123d16"
+        }
+      ]
     },
     "95dd9201-2503-481d-8cdd-a863f6566283/test-harness": {
       "context": "music-vendors-and-publish",

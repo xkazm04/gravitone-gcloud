@@ -2878,12 +2878,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "lib/medium/fake.ts:38 The fake always reports every figure held and no leftover markers with no knob to change it, and figuresOf appears in no test, so the short read-back the real driver exists to report (three of thirteen figures once lost) is never exercised.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "lib/medium/fake.ts:38 The fake always reports every figure held and zero leftover markers, and FAKE_MEDIUM has no knob to change that. The short read-back the real driver exists to report (driver.ts:98: three of thirteen figures once lost) is never exercised, and mediumDraft.ts:72 records figures/figuresOf (dropping markers) under a passing default no test can contradict.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "production-pipeline-phasing",
@@ -7138,12 +7137,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "packages/kernel/test/parts.gates.test.ts:21 The gate-fact tests seed packets by raw INSERT with body '{}' and committed or returned rows at rev 0, bypassing openPacket and commit with no invariant check afterwards, so gatePacketFact is certified against rows the product's door would not write.",
-          "evaluatedAt": "2026-11-08",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/kernel/test/parts.gates.test.ts:25 The gatePacketFact suite seeds packets by raw INSERT with body '{}' and 'committed' rows that have no packet_commits row, and asserts no invariant afterwards. commit() always writes one, so the attempt-ordering and index-seek claims are certified against states the door never writes; fixture-economics names exactly this as a seeded-data dishonesty.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "hitl-approval",
@@ -8733,12 +8731,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/live/floor.live.spec.ts:52 Run without two env vars that playwright.live.config.ts does not set, the Floor's live spec seeds nothing and compares against whatever v1 work sits in this machine's foundry-out, so its result depends on the developer's data and fails on a machine with no pile waiting.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/live/floor.live.spec.ts:52 playwright.live.config.ts sets GRAVITONE_STORE_PATH but never NEXT_PUBLIC_GRAVITONE_DATA, so a default lane run seeds nothing. The Floor's lanes and piles are then compared against whatever v1 work this machine's foundry-out holds, and the spec fails on a clean machine with no pile waiting: the lane inherits the developer's world.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "retrieval",
@@ -18211,12 +18208,11 @@
           "changedAt": "2026-11-08",
           "confidence": "strong",
           "state": "deviation",
-          "evidence": "packages/kernel/test/records.options.test.ts:163 The test named 'no second spelling remains' reads three hand-listed files, so a fourth site spelling the ceiling crossing its own way turns nothing red and the claim covers only the list.",
-          "evaluatedAt": "2026-11-09",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "packages/kernel/test/records.options.test.ts:181 The absence pin walks a hand-listed population of three files and declares no floor. A fourth site that spells the ceiling crossing its own way stays green; packages/kernel/src/job-core.ts:201 already matches the needle outside the list. So 'no second spelling remains' holds only for the list.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-memory",
@@ -21979,12 +21975,11 @@
           "changedAt": "2026-11-08",
           "confidence": "probable",
           "state": "deviation",
-          "evidence": "tests/next-server/live-feed.test.ts:1 The test claims the wire sse.ts writes, yet its FakeSource hand-spells the frames and imports nothing from sse.ts, while sse.test.ts never feeds openFeed and no file under tests/live, tests/golden-path or tests/next-gates names openFeed or liveFeed, so the string-typed `rotate` crossing is pinned by neither side.",
-          "evaluatedAt": "2026-11-08",
-          "evaluatedAgainst": "sha256-b2:a3c517733d58374b",
-          "evaluatedRevision": 29,
-          "revisionsBehind": 1,
-          "stale": true
+          "evidence": "tests/next-server/live-feed.test.ts:1 The file claims to drive liveFeed against the wire sse.ts writes, but its FakeSource hand-spells every frame and imports neither eventFrame nor controlFrame. If sse.ts renames `rotate` (with sse.test.ts updated), liveFeed.ts:93's listener goes deaf to the planned rotation while this file stays green.",
+          "evaluatedAt": "2026-12-15",
+          "evaluatedAgainst": "sha256-b2:eed5647affa1a8bd",
+          "evaluatedRevision": 34,
+          "revisionsBehind": 1
         },
         {
           "subject": "agent-runtime-assembly",
